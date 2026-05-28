@@ -67,6 +67,14 @@ html.dark {
     --el-color-primary-light-9: #262727;
   }
 
+  .el-table {
+    --el-table-current-row-bg-color: var(--el-color-primary-dark-7)
+  }
+
+  .el-dropdown__popper {
+    --el-dropdown-menuItem-hover-fill: var(--el-color-primary-dark-7)
+  }
+
   .el-button {
     --el-button-hover-bg-color: var(--el-color-primary-dark-9);
     --el-button-hover-border-color: var(--el-color-primary-dark-7);
