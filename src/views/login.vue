@@ -268,7 +268,7 @@ const getLoginData = () => {
   const { code, uuid } = loginForm.value;
   loginForm.value = {
     username: username === null ? String(loginForm.value.username ?? '') : username,
-    password: '',
+    password: username === null ? String(loginForm.value.password ?? '') : '',
     rememberMe: rememberMe === 'true',
     code,
     uuid
