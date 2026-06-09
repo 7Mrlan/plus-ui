@@ -2,24 +2,13 @@ import type { UserQuery, UserVO } from '@/api/system/user/types';
 import type { PageResult } from '@/api/types';
 import type { AxiosPromise } from '@/utils/api-types';
 import request from '@/utils/request';
-import type { RoleDeptTree, RoleQuery, RoleVO } from './types';
+import type { AuthUserBatchPayload, AuthUserCancelPayload, RoleDeptTree, RoleForm, RoleQuery, RoleVO } from './types';
 
 export const listRole = (query: RoleQuery): AxiosPromise<PageResult<RoleVO>> => {
   return request({
     url: '/system/role/list',
     method: 'get',
     params: query
-  });
-};
-
-/**
- * 通过roleIds查询角色
- * @param roleIds
- */
-export const optionSelect = (roleIds: (number | string)[]): AxiosPromise<RoleVO[]> => {
-  return request({
-    url: '/system/role/optionselect?roleIds=' + roleIds,
-    method: 'get'
   });
 };
 
@@ -36,7 +25,7 @@ export const getRole = (roleId: string | number): AxiosPromise<RoleVO> => {
 /**
  * 新增角色
  */
-export const addRole = (data: any) => {
+export const addRole = (data: RoleForm) => {
   return request({
     url: '/system/role',
     method: 'post',
@@ -48,7 +37,7 @@ export const addRole = (data: any) => {
  * 修改角色基础信息
  * @param data
  */
-export const updateRole = (data: any) => {
+export const updateRole = (data: RoleForm) => {
   return request({
     url: '/system/role',
     method: 'put',
@@ -57,11 +46,11 @@ export const updateRole = (data: any) => {
 };
 
 /**
- * 修改角色权限（菜单权限 + 数据权限）
+ * 角色数据权限
  */
-export const updateRolePermission = (data: any) => {
+export const dataScope = (data: RoleForm) => {
   return request({
-    url: '/system/role/permission',
+    url: '/system/role/dataScope',
     method: 'put',
     data: data
   });
@@ -117,7 +106,7 @@ export const unallocatedUserList = (query: UserQuery): AxiosPromise<PageResult<U
 /**
  * 取消用户授权角色
  */
-export const authUserCancel = (data: any) => {
+export const authUserCancel = (data: AuthUserCancelPayload) => {
   return request({
     url: '/system/role/authUser/cancel',
     method: 'put',
@@ -128,7 +117,7 @@ export const authUserCancel = (data: any) => {
 /**
  * 批量取消用户授权角色
  */
-export const authUserCancelAll = (data: any) => {
+export const authUserCancelAll = (data: AuthUserBatchPayload) => {
   return request({
     url: '/system/role/authUser/cancelAll',
     method: 'put',
@@ -139,7 +128,7 @@ export const authUserCancelAll = (data: any) => {
 /**
  * 授权用户选择
  */
-export const authUserSelectAll = (data: any) => {
+export const authUserSelectAll = (data: AuthUserBatchPayload) => {
   return request({
     url: '/system/role/authUser/selectAll',
     method: 'put',
@@ -155,6 +144,6 @@ export const deptTreeSelect = (roleId: string | number): AxiosPromise<RoleDeptTr
 };
 
 export default {
-  optionSelect,
-  listRole
+  listRole,
+  getRole
 };

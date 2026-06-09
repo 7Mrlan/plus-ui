@@ -1,10 +1,11 @@
 export interface TableVO extends BaseEntity {
   createDept: number | string;
   tableId: string | number;
-  dataName: string;
   tableName: string;
   tableComment: string;
   className: string;
+  genType?: string;
+  genPath?: string;
   tplCategory: string;
   frontendType: string;
   packageName: string;
@@ -39,7 +40,6 @@ export interface TableVO extends BaseEntity {
 export interface TableQuery extends PageQuery {
   tableName: string;
   tableComment: string;
-  dataName: string;
 }
 
 export interface DbColumnVO extends BaseEntity {
@@ -112,7 +112,6 @@ export interface DbTableVO {
 }
 
 export interface DbTableQuery extends PageQuery {
-  dataName: string;
   tableName: string;
   tableComment: string;
 }

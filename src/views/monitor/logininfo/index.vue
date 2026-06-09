@@ -56,7 +56,7 @@
           </div>
           <div class="toolbar-actions">
             <el-button
-              v-hasPermi="['monitor:logininfo:remove']"
+              v-hasPermi="['monitor:logininfor:remove']"
               type="danger"
               plain
               icon="Delete"
@@ -65,11 +65,11 @@
             >
               删除
             </el-button>
-            <el-button v-hasPermi="['monitor:logininfo:remove']" type="danger" plain icon="Delete" @click="handleClean">
+            <el-button v-hasPermi="['monitor:logininfor:remove']" type="danger" plain icon="Delete" @click="handleClean">
               清空
             </el-button>
             <el-button
-              v-hasPermi="['monitor:logininfo:unlock']"
+              v-hasPermi="['monitor:logininfor:unlock']"
               type="primary"
               plain
               icon="Unlock"
@@ -79,7 +79,7 @@
               解锁
             </el-button>
             <el-button
-              v-hasPermi="['monitor:logininfo:export']"
+              v-hasPermi="['monitor:logininfor:export']"
               type="warning"
               plain
               icon="Download"
@@ -154,8 +154,8 @@
 </template>
 
 <script setup name="LoginInfo" lang="ts">
-import { list, delLoginInfo, cleanLoginInfo, unlockLoginInfo } from '@/api/monitor/loginInfo';
-import { LoginInfoQuery, LoginInfoVO } from '@/api/monitor/loginInfo/types';
+import { list, delLoginInfo, cleanLoginInfo, unlockLoginInfo } from '@/api/monitor/logininfor';
+import { LoginInfoQuery, LoginInfoVO } from '@/api/monitor/logininfor/types';
 import { useLoading } from '@/hooks/async/useLoading';
 import { useDateRangeQuery } from '@/hooks/form/useDateRangeQuery';
 import { useSearchReset } from '@/hooks/form/useSearchReset';
@@ -255,7 +255,7 @@ const handleUnlock = async () => {
 /** 导出按钮操作 */
 const handleExport = () => {
   requestDownload(
-    'monitor/loginInfo/export',
+    'monitor/logininfor/export',
     {
       ...queryParams.value
     },

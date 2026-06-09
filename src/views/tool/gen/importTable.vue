@@ -2,11 +2,6 @@
   <!-- 导入表 -->
   <el-dialog v-model="visible" title="导入表" width="1100px" top="5vh" append-to-body>
     <el-form ref="queryFormRef" :model="queryParams" :inline="true">
-      <el-form-item label="数据源" prop="dataName">
-        <el-select v-model="queryParams.dataName" filterable placeholder="请选择/输入数据源名称">
-          <el-option v-for="item in dataNameList" :key="item" :label="item" :value="item"></el-option>
-        </el-select>
-      </el-form-item>
       <el-form-item label="表名称" prop="tableName">
         <el-input v-model="queryParams.tableName" placeholder="请输入表名称" clearable @keyup.enter="handleQuery" />
       </el-form-item>
@@ -51,7 +46,7 @@
 </template>
 
 <script setup lang="ts">
-import { listDbTable, importTable, getDataNames } from '@/api/tool/gen';
+import { listDbTable, importTable } from '@/api/tool/gen';
 import { DbTableQuery, DbTableVO } from '@/api/tool/gen/types';
 import modal from '@/plugins/modal';
 
@@ -66,28 +61,16 @@ const queryFormRef = ref<ElFormInstance>();
 const queryParams = reactive<DbTableQuery>({
   pageNum: 1,
   pageSize: 10,
-  dataName: '',
   tableName: '',
   tableComment: ''
 });
-const dataNameList = ref<Array<string>>([]);
 
 const emit = defineEmits(['ok']);
 
 /** 查询参数列表 */
-const show = (dataName: string) => {
-  getDataNames().then(res => {
-    if (res.code == 200) {
-      dataNameList.value = res.data;
-      if (dataName) {
-        queryParams.dataName = dataName;
-      } else {
-        queryParams.dataName = dataNameList.value[0];
-      }
-      getList();
-      visible.value = true;
-    }
-  });
+const show = () => {
+  getList();
+  visible.value = true;
 };
 /** 单击选择行 */
 const clickRow = (row: DbTableVO) => {
@@ -122,8 +105,7 @@ const handleImportTable = async () => {
     return;
   }
   const res = await importTable({
-    tables: tableNames,
-    dataName: queryParams.dataName
+    tables: tableNames
   });
   modal.msgSuccess(res.msg ?? '');
   if (res.code === 200) {

@@ -45,7 +45,7 @@
                   class="selector-tree"
                   node-key="id"
                   :data="deptOptions"
-                  :props="{ label: 'label', children: 'children' } as any"
+                  :props="deptTreeProps"
                   :expand-on-click-node="false"
                   :filter-node-method="filterNode"
                   highlight-current
@@ -171,9 +171,10 @@ import { VxeTableInstance } from 'vxe-table';
 import animateConfig from '@/animate';
 import { DeptTreeVO, DeptVO } from '@/api/system/dept/types';
 import api from '@/api/system/user';
-import { UserQuery, UserVO } from '@/api/system/user/types';
+import { UserInfoVO, UserQuery, UserVO } from '@/api/system/user/types';
 import { useDialogState } from '@/hooks/dialog/useDialogState';
 import { useDateRangeQuery } from '@/hooks/form/useDateRangeQuery';
+import type { RuoYiAjaxResult } from '@/utils/api-types';
 import { useDict } from '@/utils/dict';
 
 interface PropType {
@@ -190,7 +191,7 @@ const prop = withDefaults(defineProps<PropType>(), {
 });
 const emit = defineEmits(['update:modelValue', 'confirmCallBack']);
 
-const { sys_normal_disable } = toRefs<any>(useDict('sys_normal_disable'));
+const { sys_normal_disable } = toRefs(useDict('sys_normal_disable'));
 
 const userList = ref<UserVO[]>();
 const loading = ref(true);
@@ -205,6 +206,10 @@ const selectUserList = ref<UserVO[]>([]);
 const deptTreeRef = ref<ElTreeInstance>();
 const queryFormRef = ref<ElFormInstance>();
 const tableRef = ref<VxeTableInstance<UserVO>>();
+const deptTreeProps = {
+  label: 'label',
+  children: 'children'
+};
 
 const { dialog, openDialog, closeDialog } = useDialogState('用户选择');
 
@@ -220,6 +225,8 @@ const queryParams = ref<UserQuery>({
 });
 
 const defaultSelectUserIds = computed(() => computedIds(prop.data));
+
+interface UserDetailResponse extends RuoYiAjaxResult<UserInfoVO>, Partial<UserInfoVO> {}
 
 /** 根据名称筛选部门树 */
 watchEffect(
@@ -237,7 +244,7 @@ const confirm = () => {
   closeDialog();
 };
 
-const computedIds = data => {
+const computedIds = (data: PropType['data']): string[] => {
   if (data === '' || data === null || data === undefined) {
     return [];
   }
@@ -254,7 +261,7 @@ const computedIds = data => {
 };
 
 /** 通过条件过滤节点  */
-const filterNode = (value: string, data: any) => {
+const filterNode = (value: string, data: DeptTreeVO) => {
   if (!value) return true;
   return data.label.indexOf(value) !== -1;
 };
@@ -344,8 +351,12 @@ const handleCloseTag = (user: UserVO) => {
 
 const initSelectUser = async () => {
   if (defaultSelectUserIds.value.length > 0) {
-    const { data } = await api.optionSelect(defaultSelectUserIds.value);
-    selectUserList.value = data;
+    const responses = await Promise.all(
+      defaultSelectUserIds.value.map(userId => api.getUser(userId) as Promise<UserDetailResponse>)
+    );
+    selectUserList.value = responses
+      .map(response => response.data?.user ?? response.user)
+      .filter((user): user is UserVO => Boolean(user));
     const users = userList.value.filter(item => {
       return defaultSelectUserIds.value.includes(String(item.userId));
     });

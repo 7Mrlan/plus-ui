@@ -45,9 +45,17 @@
   `changeXxxStatus` -> `PUT /<module>/<business>/changeStatus`
 - query string 用 `params`，请求体用 `data`。
 - 加密、防重复提交等 headers 直接写在请求配置里，例如用户重置密码中的 `isEncrypt`、`repeatSubmit`。
-- RuoYi.Net 后端任务以 `ruoyi-net-api-contract.md` 和本地 RuoYi.Net `ruoyi-ui/src/api/**` 为接口契约；不要默认套用 RuoYi-Vue-Plus 后端的 `/auth/*`、`access_token`、`clientId/grantType` 约定。
+- RuoYi.Net 后端任务以 `ruoyi-net-api-contract.md` 和本地 RuoYi.Net `ruoyi-ui/src/api/**` 为接口契约；不要默认套用 RuoYi-Vue-Plus 后端的 `/auth/*`、`access_token`、`clientId/grantType`、`isEncrypt`、`optionselect`、多数据源 generator 等约定。
 - 当前仓库有些 API 使用 `export const`，有些使用 `export function`；新增标准 CRUD 优先跟随 `gen/api.ts.vm` 和相邻模块。
 - 只有相邻模块已有 `export default { ... }` 聚合时才新增默认导出。
+
+## RuoYi.Net 适配规则
+
+- 接到 RuoYi.Net 后端适配、系统管理、监控、工具或代码生成相关任务时，先读 `ruoyi-net-api-contract.md`，再读本地 `D:\code\RuoYi.Net\ruoyi-ui\src\api\**` 对应文件。
+- 日常业务 CRUD 如果接口由公司后端明确提供，以用户给出的接口契约为准；RuoYi.Net 只作为若依后台管理范围的参考。
+- 不复制 RuoYi.Net Vue 2 页面进 Plus UI；保留本项目 Vue 3、TypeScript、Element Plus、hooks 和页面壳。
+- RuoYi.Net 没有的 Plus-only 接口不要为了维持旧组件而继续调用。优先改成 RuoYi.Net 已存在的详情/列表接口，或在不属于首批范围的 Plus-only 页面中保持隔离。
+- 代码生成页面和 `gen/*.vm` 模板必须保持当前 Plus UI Vue 3/TS/hooks 风格；只把 RuoYi.Net generator 的 endpoint、参数名和响应字段作为后端契约参考。
 
 ## 类型文件规则
 

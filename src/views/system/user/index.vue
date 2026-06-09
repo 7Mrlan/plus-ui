@@ -114,16 +114,6 @@
                 >
                   删除
                 </el-button>
-                <el-button
-                  v-hasPermi="['system:user:edit']"
-                  type="warning"
-                  plain
-                  icon="Unlock"
-                  :disabled="single"
-                  @click="handleUnlock()"
-                >
-                  解锁
-                </el-button>
                 <el-dropdown class="mt-[1px]">
                   <el-button plain type="info">
                     更多
@@ -296,7 +286,6 @@
                 value-key="id"
                 placeholder="请选择归属部门"
                 check-strictly
-                @change="handleDeptChange"
               />
             </el-form-item>
           </el-col>
@@ -455,11 +444,10 @@ import { to } from 'await-to-js';
 import { useRouter } from 'vue-router';
 import { getConfigKey } from '@/api/system/config';
 import { DeptTreeVO, DeptVO } from '@/api/system/dept/types';
-import { optionselect } from '@/api/system/post';
 import { PostVO } from '@/api/system/post/types';
 import { RoleVO } from '@/api/system/role/types';
 import api from '@/api/system/user';
-import { UserForm, UserQuery, UserVO } from '@/api/system/user/types';
+import { UserForm, UserInfoVO, UserQuery, UserVO } from '@/api/system/user/types';
 import TreePanel from '@/components/TreePanel/index.vue';
 import { useLoading } from '@/hooks/async/useLoading';
 import { useDialogState } from '@/hooks/dialog/useDialogState';
@@ -521,6 +509,19 @@ const userFormRef = ref<ElFormInstance>();
 const uploadRef = ref<ElUploadInstance>();
 const formDialogRef = ref<ElDialogInstance>();
 const userViewRef = ref<InstanceType<typeof UserViewDrawer>>();
+
+type UserInfoResponse = Partial<UserInfoVO> & {
+  data?: UserInfoVO;
+  msg?: string;
+};
+
+const resolveUserInfoPayload = (response: UserInfoResponse): UserInfoVO => {
+  return (response.data ?? response) as UserInfoVO;
+};
+
+const resolveConfigValue = (response: { data?: string; msg?: string }): string => {
+  return response.data ?? response.msg ?? '';
+};
 
 const initFormData: UserForm = {
   userId: undefined,
@@ -662,16 +663,6 @@ const handleDelete = async (row?: Partial<UserVO>) => {
   }
 };
 
-/** 解锁按钮操作 */
-const handleUnlock = async () => {
-  const userId = ids.value[0];
-  const [err] = await to(modal.confirm('是否确认解锁用户编号为"' + userId + '"的数据项?') as any);
-  if (!err) {
-    await api.unlockUser(userId);
-    modal.msgSuccess('用户编号"' + userId + '"解锁成功');
-  }
-};
-
 /** 用户状态修改  */
 const handleStatusChange = async (row: Partial<UserVO>) => {
   const text = row.status === '0' ? '启用' : '停用';
@@ -778,11 +769,12 @@ const cancel = () => {
 /** 新增按钮操作 */
 const handleAdd = async () => {
   reset();
-  const { data } = await api.getUser();
+  const response = await api.getUser();
+  const data = resolveUserInfoPayload(response as UserInfoResponse);
   setDialogTitle('新增用户');
   openUserDialog();
-  postOptions.value = data.posts;
-  roleOptions.value = data.roles;
+  postOptions.value = data.posts ?? [];
+  roleOptions.value = data.roles ?? [];
   form.value.password = initPassword.value.toString();
 };
 
@@ -790,16 +782,17 @@ const handleAdd = async () => {
 const handleUpdate = async (row?: Partial<UserForm>) => {
   reset();
   const userId = row?.userId || ids.value[0];
-  const { data } = await api.getUser(userId);
+  const response = await api.getUser(userId);
+  const data = resolveUserInfoPayload(response as UserInfoResponse);
   setDialogTitle('修改用户');
   openUserDialog();
   Object.assign(form.value, data.user);
-  postOptions.value = data.posts;
+  postOptions.value = data.posts ?? [];
   roleOptions.value = Array.from(
-    new Map([...data.roles, ...data.user.roles].map(role => [role.roleId, role])).values()
+    new Map([...(data.roles ?? []), ...(data.user?.roles ?? [])].map(role => [role.roleId, role])).values()
   );
-  form.value.postIds = data.postIds;
-  form.value.roleIds = data.roleIds;
+  form.value.postIds = data.postIds ?? [];
+  form.value.roleIds = data.roleIds ?? [];
   form.value.password = '';
 };
 
@@ -847,15 +840,9 @@ onMounted(() => {
   getDeptTree(); // 初始化部门数据
   getList(); // 初始化列表数据
   getConfigKey('sys.user.initPassword').then(response => {
-    initPassword.value = response.data;
+    initPassword.value = resolveConfigValue(response);
   });
 });
-
-async function handleDeptChange(value: number | string) {
-  const response = await optionselect(value);
-  postOptions.value = response.data;
-  form.value.postIds = [];
-}
 </script>
 
 <style lang="scss" scoped>

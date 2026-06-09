@@ -1,0 +1,154 @@
+<template>
+  <div class="p-2 app-container monitor-server-page">
+    <el-row v-loading="loading" :gutter="12" class="server-grid">
+      <el-col :xs="24" :lg="12">
+        <el-card shadow="hover" class="table-panel">
+          <template #header>
+            <div class="toolbar-shell">
+              <div class="table-heading"><h3>CPU</h3></div>
+            </div>
+          </template>
+          <el-descriptions :column="1" border>
+            <el-descriptions-item label="核心数">{{ server.cpu?.cpuNum ?? '-' }}</el-descriptions-item>
+            <el-descriptions-item label="使用率">{{ formatPercent(server.cpu?.total) }}</el-descriptions-item>
+            <el-descriptions-item label="用户使用率">{{ formatPercent(server.cpu?.used) }}</el-descriptions-item>
+            <el-descriptions-item label="系统使用率">{{ formatPercent(server.cpu?.sys) }}</el-descriptions-item>
+            <el-descriptions-item label="当前空闲率">{{ formatPercent(server.cpu?.free) }}</el-descriptions-item>
+          </el-descriptions>
+        </el-card>
+      </el-col>
+
+      <el-col :xs="24" :lg="12">
+        <el-card shadow="hover" class="table-panel">
+          <template #header>
+            <div class="toolbar-shell">
+              <div class="table-heading"><h3>内存</h3></div>
+            </div>
+          </template>
+          <el-table border class="data-table" :data="memoryRows">
+            <el-table-column label="属性" prop="label" />
+            <el-table-column label="内存" prop="mem" />
+            <el-table-column label="CLR" prop="clr" />
+          </el-table>
+        </el-card>
+      </el-col>
+
+      <el-col :span="24">
+        <el-card shadow="hover" class="table-panel">
+          <template #header>
+            <div class="toolbar-shell">
+              <div class="table-heading"><h3>服务器信息</h3></div>
+            </div>
+          </template>
+          <el-descriptions :column="2" border>
+            <el-descriptions-item label="服务器名称">{{ server.sys?.computerName ?? '-' }}</el-descriptions-item>
+            <el-descriptions-item label="操作系统">{{ server.sys?.osName ?? '-' }}</el-descriptions-item>
+            <el-descriptions-item label="服务器IP">{{ server.sys?.computerIp ?? '-' }}</el-descriptions-item>
+            <el-descriptions-item label="系统架构">{{ server.sys?.osArch ?? '-' }}</el-descriptions-item>
+          </el-descriptions>
+        </el-card>
+      </el-col>
+
+      <el-col :span="24">
+        <el-card shadow="hover" class="table-panel">
+          <template #header>
+            <div class="toolbar-shell">
+              <div class="table-heading"><h3>.NET CLR 信息</h3></div>
+            </div>
+          </template>
+          <el-descriptions :column="2" border>
+            <el-descriptions-item label=".NET 名称">{{ server.clr?.name ?? '-' }}</el-descriptions-item>
+            <el-descriptions-item label=".NET 版本">{{ server.clr?.version ?? '-' }}</el-descriptions-item>
+            <el-descriptions-item label="启动时间">{{ server.clr?.startTime ?? '-' }}</el-descriptions-item>
+            <el-descriptions-item label="运行时长">{{ server.clr?.runTime ?? '-' }}</el-descriptions-item>
+            <el-descriptions-item label="安装路径" :span="2">{{ server.clr?.home ?? '-' }}</el-descriptions-item>
+            <el-descriptions-item label="项目路径" :span="2">{{ server.sys?.userDir ?? '-' }}</el-descriptions-item>
+            <el-descriptions-item label="运行参数" :span="2">{{ server.clr?.inputArgs ?? '-' }}</el-descriptions-item>
+          </el-descriptions>
+        </el-card>
+      </el-col>
+
+      <el-col :span="24">
+        <el-card shadow="hover" class="table-panel">
+          <template #header>
+            <div class="toolbar-shell">
+              <div class="table-heading"><h3>磁盘状态</h3></div>
+            </div>
+          </template>
+          <el-table border class="data-table" :data="server.sysFiles ?? []">
+            <el-table-column label="盘符路径" prop="dirName" />
+            <el-table-column label="文件系统" prop="sysTypeName" />
+            <el-table-column label="盘符类型" prop="typeName" />
+            <el-table-column label="总大小" prop="total" />
+            <el-table-column label="可用大小" prop="free" />
+            <el-table-column label="已用大小" prop="used" />
+            <el-table-column label="已用百分比" prop="usage">
+              <template #default="scope">
+                <span :class="{ 'text-danger': scope.row.usage > 80 }">{{ scope.row.usage }}%</span>
+              </template>
+            </el-table-column>
+          </el-table>
+        </el-card>
+      </el-col>
+    </el-row>
+  </div>
+</template>
+
+<script setup name="Server" lang="ts">
+import { getServer } from '@/api/monitor/server';
+import type { ServerVO } from '@/api/monitor/server/types';
+
+const loading = ref(false);
+const server = ref<ServerVO>({});
+
+const formatPercent = (value?: number): string => {
+  return value == null ? '-' : `${value}%`;
+};
+
+const memoryRows = computed(() => [
+  {
+    label: '总内存',
+    mem: server.value.mem ? `${server.value.mem.total}G` : '-',
+    clr: server.value.clr ? `${server.value.clr.total}M` : '-'
+  },
+  {
+    label: '已用内存',
+    mem: server.value.mem ? `${server.value.mem.used}G` : '-',
+    clr: server.value.clr ? `${server.value.clr.used}M` : '-'
+  },
+  {
+    label: '剩余内存',
+    mem: server.value.mem ? `${server.value.mem.free}G` : '-',
+    clr: server.value.clr ? `${server.value.clr.free}M` : '-'
+  },
+  {
+    label: '使用率',
+    mem: server.value.mem ? `${server.value.mem.usage}%` : '-',
+    clr: server.value.clr ? `${server.value.clr.usage}%` : '-'
+  }
+]);
+
+const getList = async () => {
+  loading.value = true;
+  try {
+    const res = await getServer();
+    server.value = res.data ?? {};
+  } finally {
+    loading.value = false;
+  }
+};
+
+onMounted(() => {
+  getList();
+});
+</script>
+
+<style lang="scss" scoped>
+.server-grid {
+  row-gap: 12px;
+}
+
+.text-danger {
+  color: var(--el-color-danger);
+}
+</style>

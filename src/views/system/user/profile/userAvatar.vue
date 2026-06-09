@@ -59,8 +59,7 @@
 import 'vue-cropper/dist/index.css';
 import { UploadRawFile } from 'element-plus';
 import { VueCropper } from 'vue-cropper';
-import { uploadOss } from '@/api/system/oss';
-import { updateUserProfile } from '@/api/system/user';
+import { uploadAvatar } from '@/api/system/user';
 import modal from '@/plugins/modal';
 import { useUserStore } from '@/store/modules/user';
 
@@ -74,6 +73,13 @@ interface Options {
   previews: any; // 预览数据
   outputType: string;
   visible: boolean;
+}
+
+interface AvatarUploadResponse {
+  imgUrl?: string;
+  data?: {
+    imgUrl?: string;
+  };
 }
 
 const userStore = useUserStore();
@@ -136,11 +142,11 @@ const beforeUpload = (file: UploadRawFile): any => {
 const uploadImg = async () => {
   cropper.value.getCropBlob(async (data: any) => {
     const formData = new FormData();
-    formData.append('file', data, options.fileName || 'avatar.png');
-    const res = await uploadOss(formData);
-    await updateUserProfile({ avatar: res.data.ossId });
+    formData.append('avatarfile', data, options.fileName || 'avatar.png');
+    const res = (await uploadAvatar(formData)) as AvatarUploadResponse;
     open.value = false;
-    options.img = res.data.url;
+    const imgUrl = res.imgUrl ?? res.data?.imgUrl ?? '';
+    options.img = imgUrl.startsWith('http') ? imgUrl : import.meta.env.VITE_APP_BASE_API + imgUrl;
     userStore.setAvatar(options.img);
     modal.msgSuccess('修改成功');
     visible.value = false;

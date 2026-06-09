@@ -19,15 +19,6 @@
               @keyup.enter="handleQuery"
             />
           </el-form-item>
-          <el-form-item label="类别编码" prop="deptCategory">
-            <el-input
-              v-model="queryParams.deptCategory"
-              placeholder="请输入类别编码"
-              clearable
-              style="width: 240px"
-              @keyup.enter="handleQuery"
-            />
-          </el-form-item>
           <el-form-item label="状态" prop="status">
             <el-select v-model="queryParams.status" placeholder="部门状态" clearable>
               <el-option v-for="dict in sys_normal_disable" :key="dict.value" :label="dict.label" :value="dict.value" />
@@ -70,7 +61,6 @@
         :default-expand-all="isExpandAll"
       >
         <el-table-column prop="deptName" label="部门名称" width="260"></el-table-column>
-        <el-table-column prop="deptCategory" align="center" label="类别编码" width="200"></el-table-column>
         <el-table-column prop="orderNum" align="center" label="排序" width="200"></el-table-column>
         <el-table-column prop="status" align="center" label="状态" width="100">
           <template #default="scope">
@@ -137,25 +127,13 @@
             </el-form-item>
           </el-col>
           <el-col :span="12">
-            <el-form-item label="类别编码" prop="deptCategory">
-              <el-input v-model="form.deptCategory" placeholder="请输入类别编码" />
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
             <el-form-item label="显示排序" prop="orderNum">
               <el-input-number v-model="form.orderNum" controls-position="right" :min="0" />
             </el-form-item>
           </el-col>
           <el-col :span="12">
             <el-form-item label="负责人" prop="leader">
-              <el-select v-model="form.leader" placeholder="请选择负责人">
-                <el-option
-                  v-for="item in deptUserList"
-                  :key="item.userId"
-                  :label="item.userName"
-                  :value="item.userId"
-                />
-              </el-select>
+              <el-input v-model="form.leader" placeholder="请输入负责人" maxlength="20" />
             </el-form-item>
           </el-col>
           <el-col :span="12">
@@ -192,8 +170,6 @@
 <script setup name="Dept" lang="ts">
 import { listDept, getDept, delDept, addDept, updateDept, listDeptExcludeChild } from '@/api/system/dept';
 import { DeptForm, DeptQuery, DeptVO } from '@/api/system/dept/types';
-import { listUserByDeptId } from '@/api/system/user';
-import { UserVO } from '@/api/system/user/types';
 import { useLoading } from '@/hooks/async/useLoading';
 import { useDialogState } from '@/hooks/dialog/useDialogState';
 import { useSearchReset } from '@/hooks/form/useSearchReset';
@@ -215,7 +191,6 @@ const deptList = ref<DeptVO[]>([]);
 const { loading, withLoading } = useLoading(true);
 const { showSearch } = useSearchToggle();
 const deptOptions = ref<DeptOptionsType[]>([]);
-const deptUserList = ref<UserVO[]>([]);
 
 const deptTableRef = ref<ElTableInstance>();
 const queryFormRef = ref<ElFormInstance>();
@@ -229,7 +204,6 @@ const initFormData: DeptForm = {
   deptId: undefined,
   parentId: undefined,
   deptName: undefined,
-  deptCategory: undefined,
   orderNum: 0,
   leader: undefined,
   phone: undefined,
@@ -242,7 +216,6 @@ const initData: PageData<DeptForm, DeptQuery> = {
     pageNum: 1,
     pageSize: 10,
     deptName: undefined,
-    deptCategory: undefined,
     status: undefined
   },
   rules: {
@@ -280,14 +253,6 @@ const getList = async () => {
     }
   });
 };
-
-/** 查询当前部门的所有用户 */
-async function getDeptAllUser(deptId: any) {
-  if (deptId !== null && deptId !== '' && deptId !== undefined) {
-    const res = await listUserByDeptId(deptId);
-    deptUserList.value = res.data;
-  }
-}
 
 /** 取消按钮 */
 const cancel = () => {
@@ -330,8 +295,6 @@ const handleAdd = async (row?: Partial<DeptVO>) => {
 /** 修改按钮操作 */
 const handleUpdate = async (row: Partial<DeptVO>) => {
   reset();
-  //查询当前部门所有用户
-  getDeptAllUser(row.deptId);
   const res = await getDept(row.deptId);
   form.value = res.data;
   const response = await listDeptExcludeChild(row.deptId);

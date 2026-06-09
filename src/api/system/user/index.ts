@@ -19,17 +19,6 @@ export const listUser = (query: UserQuery): AxiosPromise<PageResult<UserVO>> => 
 };
 
 /**
- * 通过用户ids查询用户
- * @param userIds
- */
-export const optionSelect = (userIds: (number | string)[]): AxiosPromise<UserVO[]> => {
-  return request({
-    url: '/system/user/optionselect?userIds=' + userIds,
-    method: 'get'
-  });
-};
-
-/**
  * 获取用户详情
  * @param userId
  */
@@ -86,10 +75,6 @@ export const resetUserPwd = (userId: string | number, password: string) => {
   return request({
     url: '/system/user/resetPwd',
     method: 'put',
-    headers: {
-      isEncrypt: true,
-      repeatSubmit: false
-    },
     data: data
   });
 };
@@ -108,17 +93,6 @@ export const changeUserStatus = (userId: number | string, status: string) => {
     url: '/system/user/changeStatus',
     method: 'put',
     data: data
-  });
-};
-
-/**
- * 解锁用户
- * @param userId 用户ID
- */
-export const unlockUser = (userId: number | string) => {
-  return request({
-    url: '/system/user/unlock/' + userId,
-    method: 'get'
   });
 };
 
@@ -157,10 +131,18 @@ export const updateUserPwd = (oldPassword: string, newPassword: string) => {
   return request({
     url: '/system/user/profile/updatePwd',
     method: 'put',
-    headers: {
-      isEncrypt: true,
-      repeatSubmit: false
-    },
+    params: data
+  });
+};
+
+/**
+ * 用户头像上传
+ * @param data FormData
+ */
+export const uploadAvatar = (data: FormData) => {
+  return request({
+    url: '/system/user/profile/avatar',
+    method: 'post',
     data: data
   });
 };
@@ -189,17 +171,6 @@ export const updateAuthRole = (data: { userId: string; roleIds: string }) => {
 };
 
 /**
- * 查询当前部门的所有用户信息
- * @param deptId
- */
-export const listUserByDeptId = (deptId: string | number): AxiosPromise<UserVO[]> => {
-  return request({
-    url: '/system/user/list/dept/' + deptId,
-    method: 'get'
-  });
-};
-
-/**
  * 查询部门下拉树结构
  */
 export const deptTreeSelect = (): AxiosPromise<DeptTreeVO[]> => {
@@ -212,18 +183,16 @@ export const deptTreeSelect = (): AxiosPromise<DeptTreeVO[]> => {
 export default {
   listUser,
   getUser,
-  optionSelect,
   addUser,
   updateUser,
   delUser,
   resetUserPwd,
   changeUserStatus,
-  unlockUser,
   getUserProfile,
   updateUserProfile,
   updateUserPwd,
+  uploadAvatar,
   getAuthRole,
   updateAuthRole,
-  deptTreeSelect,
-  listUserByDeptId
+  deptTreeSelect
 };

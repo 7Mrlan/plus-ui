@@ -207,18 +207,15 @@ service.interceptors.response.use(
 				)
 					.then(() => {
 						isRelogin.show = false;
-						useUserStore()
-							.logout()
-							.then(() => {
-								router.replace({
-									path: "/login",
-									query: {
-										redirect: encodeURIComponent(
-											router.currentRoute.value.fullPath || "/",
-										),
-									},
-								});
-							});
+						useUserStore().clearSession();
+						router.replace({
+							path: "/login",
+							query: {
+								redirect: encodeURIComponent(
+									router.currentRoute.value.fullPath || "/",
+								),
+							},
+						});
 					})
 					.catch(() => {
 						isRelogin.show = false;

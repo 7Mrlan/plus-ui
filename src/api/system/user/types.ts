@@ -46,9 +46,9 @@ export interface UserVO extends BaseEntity {
   /** 详情接口可能返回嵌套部门 */
   dept?: { deptName?: string };
   roles: RoleVO[];
-  roleIds: any;
-  postIds: any;
-  roleId: any;
+  roleIds: Array<string | number>;
+  postIds: Array<string | number>;
+  roleId?: string | number;
   admin: boolean;
 }
 
@@ -58,7 +58,7 @@ export interface UserVO extends BaseEntity {
 export interface UserForm {
   id?: string;
   userId?: string;
-  deptId?: number;
+  deptId?: number | string | null;
   userName: string;
   nickName?: string;
   password: string;
@@ -67,8 +67,8 @@ export interface UserForm {
   gender?: string;
   status: string;
   remark?: string;
-  postIds: string[];
-  roleIds: string[];
+  postIds: Array<string | number> | null;
+  roleIds: Array<string | number> | null;
 }
 
 /**
@@ -85,9 +85,9 @@ export interface UserProfileForm {
 export interface UserInfoVO {
   user: UserVO;
   roles: RoleVO[];
-  roleIds: string[];
+  roleIds: Array<string | number>;
   posts: PostVO[];
-  postIds: string[];
+  postIds: Array<string | number>;
   roleGroup: string;
   postGroup: string;
 }

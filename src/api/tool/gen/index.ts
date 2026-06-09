@@ -40,7 +40,7 @@ export const updateGenTable = (data: DbTableForm): AxiosPromise<unknown> => {
 };
 
 // 导入表
-export const importTable = (data: { tables: string; dataName: string }): AxiosPromise<unknown> => {
+export const importTable = (data: { tables: string }): AxiosPromise<unknown> => {
   return request({
     url: '/tool/gen/importTable',
     method: 'post',
@@ -56,6 +56,14 @@ export const previewTable = (tableId: string | number) => {
   });
 };
 
+// 生成代码（自定义路径）
+export const genCode = (tableName: string): AxiosPromise<unknown> => {
+  return request({
+    url: '/tool/gen/genCode/' + tableName,
+    method: 'get'
+  });
+};
+
 // 删除表数据
 export const delTable = (tableId: string | number | Array<string | number>) => {
   return request({
@@ -65,17 +73,9 @@ export const delTable = (tableId: string | number | Array<string | number>) => {
 };
 
 // 同步数据库
-export const synchDb = (tableId: string | number) => {
+export const synchDb = (tableName: string) => {
   return request({
-    url: '/tool/gen/synchDb/' + tableId,
-    method: 'get'
-  });
-};
-
-// 获取数据源名称
-export const getDataNames = () => {
-  return request({
-    url: '/tool/gen/getDataNames',
+    url: '/tool/gen/synchDb/' + tableName,
     method: 'get'
   });
 };

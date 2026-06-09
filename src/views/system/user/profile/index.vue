@@ -68,7 +68,7 @@
             <div class="toolbar-shell">
               <div class="table-heading">
                 <h3>个人设置</h3>
-                <p>维护个人资料、密码、第三方应用和在线设备。</p>
+                <p>维护个人资料和密码。</p>
               </div>
             </div>
           </template>
@@ -79,12 +79,6 @@
             <el-tab-pane label="修改密码" name="resetPwd">
               <resetPwd />
             </el-tab-pane>
-            <el-tab-pane label="第三方应用" name="thirdParty">
-              <thirdParty :auths="state.auths" />
-            </el-tab-pane>
-            <el-tab-pane label="在线设备" name="onlineDevice">
-              <onlineDevice :devices="state.devices" />
-            </el-tab-pane>
           </el-tabs>
         </el-card>
       </el-col>
@@ -93,13 +87,10 @@
 </template>
 
 <script setup name="Profile" lang="ts">
-import { getOnline } from '@/api/monitor/online';
-import { getAuthList } from '@/api/system/social/auth';
 import { getUserProfile } from '@/api/system/user';
-import { UserVO } from '@/api/system/user/types';
-import OnlineDevice from './onlineDevice.vue';
+import { UserInfoVO, UserVO } from '@/api/system/user/types';
+import type { RuoYiAjaxResult } from '@/utils/api-types';
 import ResetPwd from './resetPwd.vue';
-import ThirdParty from './thirdParty.vue';
 import UserAvatar from './userAvatar.vue';
 import UserInfo from './userInfo.vue';
 
@@ -108,40 +99,28 @@ interface State {
   user: Partial<UserVO>;
   roleGroup: string;
   postGroup: string;
-  auths: any;
-  devices: any;
 }
 const state = ref<State>({
   user: {},
   roleGroup: '',
-  postGroup: '',
-  auths: [],
-  devices: []
+  postGroup: ''
 });
 
 const userForm = ref({});
 
-const getUser = async () => {
-  const res = await getUserProfile();
-  state.value.user = res.data.user;
-  userForm.value = { ...res.data.user };
-  state.value.roleGroup = res.data.roleGroup;
-  state.value.postGroup = res.data.postGroup;
-};
+interface UserProfileResponse extends RuoYiAjaxResult<UserInfoVO>, Partial<UserInfoVO> {}
 
-const getAuths = async () => {
-  const res = await getAuthList();
-  state.value.auths = res.data;
-};
-const getOnlines = async () => {
-  const res = await getOnline();
-  state.value.devices = res.data?.rows;
+const getUser = async () => {
+  const res = (await getUserProfile()) as UserProfileResponse;
+  const user = res.data?.user ?? res.user ?? {};
+  state.value.user = user;
+  userForm.value = { ...user };
+  state.value.roleGroup = res.roleGroup ?? res.data?.roleGroup ?? '';
+  state.value.postGroup = res.postGroup ?? res.data?.postGroup ?? '';
 };
 
 onMounted(() => {
   getUser();
-  getAuths();
-  getOnlines();
 });
 </script>
 

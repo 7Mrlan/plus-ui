@@ -125,7 +125,7 @@ const prop = withDefaults(defineProps<PropType>(), {
 });
 const emit = defineEmits(['update:modelValue', 'confirmCallBack']);
 
-const { sys_normal_disable } = toRefs<any>(useDict('sys_normal_disable'));
+const { sys_normal_disable } = toRefs(useDict('sys_normal_disable'));
 
 const roleList = ref<RoleVO[]>();
 const loading = ref(true);
@@ -155,13 +155,13 @@ const confirm = () => {
   closeDialog();
 };
 
-const computedIds = data => {
+const computedIds = (data: PropType['data']): string[] => {
   if (data instanceof Array) {
-    return [...data];
+    return data.map(item => String(item));
   } else if (typeof data === 'string') {
     return data.split(',');
   } else if (typeof data === 'number') {
-    return [data];
+    return [String(data)];
   } else {
     console.warn('<RoleSelect> The data type of data should be array or string or number, but I received other');
     return [];
@@ -243,10 +243,10 @@ const handleCloseTag = (user: RoleVO) => {
  */
 const initSelectRole = async () => {
   if (defaultSelectRoleIds.value.length > 0) {
-    const { data } = await api.optionSelect(defaultSelectRoleIds.value);
-    selectRoleList.value = data;
+    const responses = await Promise.all(defaultSelectRoleIds.value.map(roleId => api.getRole(roleId)));
+    selectRoleList.value = responses.map(response => response.data).filter((role): role is RoleVO => Boolean(role));
     const users = roleList.value.filter(item => {
-      return defaultSelectRoleIds.value.includes(String(item.roleId));
+      return defaultSelectRoleIds.value.map(roleId => String(roleId)).includes(String(item.roleId));
     });
     await nextTick(() => {
       tableRef.value.setCheckboxRow(users, true);

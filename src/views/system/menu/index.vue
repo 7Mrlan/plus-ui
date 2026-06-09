@@ -38,21 +38,11 @@
           <div class="table-heading">
             <span class="panel-kicker">Menu Dataset</span>
             <h3>菜单列表</h3>
-            <p>支持树形加载、图标选择、级联删除和目录/菜单/按钮三级维护。</p>
+            <p>支持树形加载、图标选择和目录/菜单/按钮三级维护。</p>
           </div>
           <div class="toolbar-actions">
             <el-button v-hasPermi="['system:menu:add']" type="primary" plain icon="Plus" @click="handleAdd()">
               新增
-            </el-button>
-            <el-button
-              v-hasPermi="['system:menu:remove']"
-              type="danger"
-              plain
-              icon="Delete"
-              @click="handleCascadeDelete"
-              :loading="deleteLoading"
-            >
-              级联删除
             </el-button>
             <right-toolbar v-model:show-search="showSearch" :search="false" @query-table="getList"></right-toolbar>
           </div>
@@ -342,31 +332,11 @@
         </div>
       </template>
     </el-dialog>
-
-    <el-dialog v-model="deleteDialog.visible" :title="deleteDialog.title" destroy-on-close append-to-bod width="750px">
-      <el-tree
-        ref="menuTreeRef"
-        class="tree-border"
-        :data="menuOptions"
-        show-checkbox
-        node-key="menuId"
-        :check-strictly="false"
-        empty-text="加载中，请稍候"
-        :default-expanded-keys="[0]"
-        :props="{ value: 'menuId', label: 'menuName', children: 'children' } as any"
-      />
-      <template #footer>
-        <div class="dialog-footer">
-          <el-button type="primary" @click="submitDeleteForm" :loading="deleteLoading">确 定</el-button>
-          <el-button @click="cancelCascade">取 消</el-button>
-        </div>
-      </template>
-    </el-dialog>
   </div>
 </template>
 
 <script setup name="Menu" lang="ts">
-import { addMenu, cascadeDelMenu, delMenu, getMenu, listMenu, updateMenu } from '@/api/system/menu';
+import { addMenu, delMenu, getMenu, listMenu, updateMenu } from '@/api/system/menu';
 import { MenuForm, MenuQuery, MenuVO } from '@/api/system/menu/types';
 import { MenuTypeEnum } from '@/enums/MenuTypeEnum';
 import { useLoading } from '@/hooks/async/useLoading';
@@ -580,43 +550,6 @@ const handleDelete = async (row: Partial<MenuVO>) => {
   modal.msgSuccess('删除成功');
 };
 
-const deleteLoading = ref<boolean>(false);
-const menuTreeRef = ref<ElTreeInstance>();
-
-const {
-  dialog: deleteDialog,
-  openDialog: openDeleteDialog,
-  closeDialog: closeDeleteDialog
-} = useDialogState('级联删除菜单');
-
-/** 级联删除按钮操作 */
-const handleCascadeDelete = () => {
-  menuTreeRef.value?.setCheckedKeys([]);
-  getTreeselect();
-  openDeleteDialog();
-};
-
-/** 取消按钮 */
-const cancelCascade = () => {
-  menuTreeRef.value?.setCheckedKeys([]);
-  closeDeleteDialog();
-};
-
-/** 删除提交按钮 */
-const submitDeleteForm = async () => {
-  const menuIds = menuTreeRef.value?.getCheckedKeys();
-  if (menuIds.length < 0) {
-    modal.msgWarning('请选择要删除的菜单');
-    return;
-  }
-
-  deleteLoading.value = true;
-  await cascadeDelMenu(menuIds).finally(() => (deleteLoading.value = false));
-  await getList();
-  modal.msgSuccess('删除成功');
-  closeDeleteDialog();
-};
-
 onMounted(() => {
   getList();
 });
@@ -638,12 +571,5 @@ onMounted(() => {
   .menu-name-text {
     min-width: 0;
   }
-}
-</style>
-
-<style scoped lang="scss">
-.tree-border {
-  height: 300px;
-  overflow: auto;
 }
 </style>

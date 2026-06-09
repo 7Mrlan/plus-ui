@@ -80,12 +80,51 @@ The first adaptation scope should prioritize:
 
 Many basic system CRUD prefixes are close to Plus UI, but always verify the local RuoYi.Net `ruoyi-ui/src/api/**` file before changing a page or adapter.
 
-Known mismatches to verify before implementation:
+Current RuoYi.Net first-scope differences:
 
-- Login log uses `/monitor/logininfor/*`, while Plus UI currently has `/monitor/loginInfo/*`.
-- Role data scope uses `/system/role/dataScope`, while Plus UI has related role permission APIs.
-- RuoYi.Net menu may include monitor/tool pages that Plus UI 6.X does not currently implement.
+- Department has no `deptCategory`; `leader` is a text field. Do not call `/system/user/list/dept/{deptId}` for a department leader picker.
+- User has no `/system/user/optionselect`, `/system/user/unlock`, or `/system/user/list/dept/{deptId}`. User detail/profile responses may expose `user`, `roles`, `posts`, `roleIds`, `postIds`, `roleGroup`, and `postGroup` at the top level.
+- User password APIs use normal request parameters/body from RuoYi.Net. Do not add Plus UI `isEncrypt` requirements for this backend mode.
+- User avatar upload is `POST /system/user/profile/avatar` with form field `avatarfile`; the response image URL is `imgUrl`.
+- Post has only `/system/post/list`, `/system/post/{id}`, `POST /system/post`, `PUT /system/post`, and `DELETE /system/post/{id}`. Do not call `/system/post/optionselect` or post department tree APIs.
+- Role data scope uses `PUT /system/role/dataScope`; do not call `/system/role/permission`.
+- Menu deletion uses `DELETE /system/menu/{id}`; do not call `/system/menu/cascade/{ids}`.
+- Login log uses `/monitor/logininfor/*`. Keep API adapters under `src/api/monitor/logininfor`; the view can stay at `src/views/monitor/logininfo/index.vue` through the route alias above.
 - Plus-only modules such as OSS, workflow, AI, client management, message push, and social binding are not RuoYi.Net first-scope contracts.
+
+## Monitor And Tool API Scope
+
+- Online user first scope uses `GET /monitor/online/list` and `DELETE /monitor/online/{tokenId}`. Do not call Plus-only `/monitor/online` or `/monitor/online/myself`.
+- Cache monitor supports:
+  - `GET /monitor/cache`
+  - `GET /monitor/cache/getNames`
+  - `GET /monitor/cache/getKeys/{cacheName}`
+  - `GET /monitor/cache/getValue/{cacheName}/{cacheKey}`
+  - `DELETE /monitor/cache/clearCacheName/{cacheName}`
+  - `DELETE /monitor/cache/clearCacheKey/{cacheKey}`
+  - `DELETE /monitor/cache/clearCacheAll`
+- Job monitor uses `/monitor/job/*`; job log uses `/monitor/jobLog/*`. Keep both API/type modules separate even if the page shows logs in a dialog.
+- Server monitor uses `GET /monitor/server` and should render the RuoYi.Net server payload shape, not the Plus backend shape.
+- Druid and form build pages are not guaranteed backend capabilities in RuoYi.Net first scope. Prefer accessible Vue 3 placeholders unless the backend exposes a confirmed endpoint.
+- Swagger can point an iframe to `${VITE_APP_BASE_URL}/swagger-ui/index.html`; avoid hardcoded production domains.
+
+## Code Generator Contract
+
+RuoYi.Net generator contract comes from `D:\code\RuoYi.Net\ruoyi-ui\src\api\tool\gen.js`.
+Use Plus UI Vue 3 templates in this repository for page generation; use the RuoYi.Net Vue 2 generator pages only to confirm endpoint names and payloads.
+
+- Table list: `GET /tool/gen/list`
+- Importable DB table list: `GET /tool/gen/db/list`
+- Table detail: `GET /tool/gen/{tableId}`
+- Update table config: `PUT /tool/gen`
+- Import tables: `POST /tool/gen/importTable` with `{ tables }`
+- Preview table: `GET /tool/gen/preview/{tableId}`
+- Delete table: `DELETE /tool/gen/{tableId}`
+- Generate one table: `GET /tool/gen/genCode/{tableName}`
+- Sync one table: `GET /tool/gen/synchDb/{tableName}`
+- Batch download: `/tool/gen/batchGenCode?tables=...`
+
+Do not use Plus-only generator fields or endpoints such as `getDataNames`, `dataName`, or `tableIdStr` for RuoYi.Net adaptation.
 
 ## AI Coding Rule
 

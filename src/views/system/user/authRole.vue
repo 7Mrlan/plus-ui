@@ -88,6 +88,15 @@ const form = ref<Partial<UserForm>>({
 
 const tableRef = ref<ElTableInstance>();
 
+type AuthRoleResponse = {
+  data?: {
+    user?: Partial<UserForm>;
+    roles?: RoleVO[];
+  };
+  user?: Partial<UserForm>;
+  roles?: RoleVO[];
+};
+
 /** 单击选中行数据 */
 const clickRow = (row: RoleVO) => {
   if (checkSelectable(row)) {
@@ -135,9 +144,10 @@ const getList = async () => {
   const userId = route.params && route.params.userId;
   if (userId) {
     loading.value = true;
-    const res = await getAuthRole(userId as string);
-    Object.assign(form.value, res.data.user);
-    Object.assign(roles.value, res.data.roles);
+    const res = (await getAuthRole(userId as string)) as AuthRoleResponse;
+    const data = res.data ?? res;
+    Object.assign(form.value, data.user);
+    roles.value = data.roles ?? [];
     total.value = roles.value.length;
     await nextTick(() => {
       roles.value.forEach(row => {

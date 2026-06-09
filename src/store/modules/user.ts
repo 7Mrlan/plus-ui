@@ -49,6 +49,14 @@ export const useUserStore = defineStore('user', () => {
   const roles = ref<Array<string>>([]); // 用户角色编码集合 → 判断路由权限
   const permissions = ref<Array<string>>([]); // 用户权限编码集合 → 判断按钮权限
 
+  const clearSession = (): void => {
+    closePush();
+    token.value = '';
+    roles.value = [];
+    permissions.value = [];
+    removeToken();
+  };
+
   /**
    * 登录
    * @param userInfo
@@ -97,12 +105,14 @@ export const useUserStore = defineStore('user', () => {
 
   // 注销
   const logout = async (): Promise<void> => {
-    closePush();
-    await logoutApi();
-    token.value = '';
-    roles.value = [];
-    permissions.value = [];
-    removeToken();
+    const [err] = await to(logoutApi());
+    if (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      if (!message.includes('401') && !message.includes('会话') && !message.includes('登录状态已过期')) {
+        return Promise.reject(err);
+      }
+    }
+    clearSession();
   };
 
   const setAvatar = (value: string) => {
@@ -119,6 +129,7 @@ export const useUserStore = defineStore('user', () => {
     login,
     getInfo,
     logout,
+    clearSession,
     setAvatar
   };
 });

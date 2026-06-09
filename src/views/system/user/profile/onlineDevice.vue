@@ -27,7 +27,7 @@
 </template>
 
 <script setup name="Online" lang="ts">
-import { delOnline } from '@/api/monitor/online';
+import { forceLogout } from '@/api/monitor/online';
 import modal from '@/plugins/modal';
 import tab from '@/plugins/tab';
 import { useDict } from '@/utils/dict';
@@ -45,7 +45,7 @@ const devices = computed(() => props.devices);
 const handldDelOnline = (row: any) => {
   ElMessageBox.confirm('删除设备后，在该设备登录需要重新进行验证')
     .then(() => {
-      return delOnline(row.tokenId);
+      return forceLogout(row.tokenId);
     })
     .then((res: any) => {
       if (res.code === 200) {

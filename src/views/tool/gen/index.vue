@@ -11,12 +11,6 @@
           </div>
         </template>
         <el-form ref="queryFormRef" :model="queryParams" :inline="true" class="query-form">
-          <el-form-item label="数据源" prop="dataName">
-            <el-select v-model="queryParams.dataName" filterable clearable placeholder="请选择/输入数据源名称">
-              <el-option key="" label="全部" value="" />
-              <el-option v-for="item in dataNameList" :key="item" :label="item" :value="item"></el-option>
-            </el-select>
-          </el-form-item>
           <el-form-item label="表名称" prop="tableName">
             <el-input v-model="queryParams.tableName" placeholder="请输入表名称" clearable @keyup.enter="handleQuery" />
           </el-form-item>
@@ -99,7 +93,6 @@
             <span>{{ (queryParams.pageNum - 1) * queryParams.pageSize + scope.$index + 1 }}</span>
           </template>
         </el-table-column>
-        <el-table-column label="数据源" align="center" prop="dataName" :show-overflow-tooltip="true" />
         <el-table-column label="表名称" align="center" prop="tableName" :show-overflow-tooltip="true" />
         <el-table-column label="表描述" align="center" prop="tableComment" :show-overflow-tooltip="true" />
         <el-table-column label="实体" align="center" prop="className" :show-overflow-tooltip="true" />
@@ -192,7 +185,7 @@
 
 <script setup name="Gen" lang="ts">
 import { useRoute } from 'vue-router';
-import { delTable, getDataNames, listTable, previewTable, synchDb } from '@/api/tool/gen';
+import { delTable, genCode, listTable, previewTable, synchDb } from '@/api/tool/gen';
 import { TableQuery, TableVO } from '@/api/tool/gen/types';
 import { useLoading } from '@/hooks/async/useLoading';
 import { useDialogState } from '@/hooks/dialog/useDialogState';
@@ -213,7 +206,6 @@ const { showSearch } = useSearchToggle();
 const total = ref(0);
 const { dateRange, applyDateRange, resetDateRange } = useDateRangeQuery();
 const uniqueId = ref('');
-const dataNameList = ref<Array<string>>([]);
 
 const queryFormRef = ref<ElFormInstance>();
 const importRef = ref<InstanceType<typeof ImportTable>>();
@@ -223,8 +215,7 @@ const queryParams = ref<TableQuery>({
   pageNum: 1,
   pageSize: 10,
   tableName: '',
-  tableComment: '',
-  dataName: ''
+  tableComment: ''
 });
 
 const preview = ref<{
@@ -245,12 +236,6 @@ const { dialog, openDialog: openPreviewDialog } = useDialogState('代码预览')
 const handleTableSelectionChange = (selection: TableVO[]) => {
   selectedRows.value = selection;
   updateSelection(selection);
-};
-
-/** 查询多数据源名称 */
-const getDataNameList = async () => {
-  const res = await getDataNames();
-  dataNameList.value = res.data;
 };
 
 /** 查询表集合 */
@@ -274,19 +259,31 @@ const handleGenTable = async (row?: Partial<TableVO>) => {
     return;
   }
 
-  const zipIds = currentRows.map(item => item.tableId).join(',');
-  download.zip('/tool/gen/batchGenCode?tableIdStr=' + zipIds, 'ruoyi.zip');
+  const tableNames = currentRows.map(item => item.tableName).filter(Boolean).join(',');
+  if (!tableNames) {
+    modal.msgError('请选择要生成的数据');
+    return;
+  }
+  if (row?.genType === '1' && row.tableName) {
+    await genCode(row.tableName);
+    modal.msgSuccess('成功生成到自定义路径：' + (row.genPath || ''));
+    return;
+  }
+  download.zip('/tool/gen/batchGenCode?tables=' + tableNames, 'ruoyi.zip');
 };
 /** 同步数据库操作 */
 const handleSynchDb = async (row: Partial<TableVO>) => {
-  const tableId = row.tableId;
+  if (!row.tableName) {
+    modal.msgError('请选择要同步的数据');
+    return;
+  }
   await modal.confirm('确认要强制同步"' + row.tableName + '"表结构吗？');
-  await synchDb(tableId);
+  await synchDb(row.tableName);
   modal.msgSuccess('同步成功');
 };
 /** 打开导入表弹窗 */
 const openImportTable = () => {
-  importRef.value?.show(queryParams.value.dataName);
+  importRef.value?.show();
 };
 const { resetQuery } = useSearchReset({
   queryFormRef,
@@ -336,7 +333,6 @@ onMounted(() => {
     queryFormRef.value?.resetFields();
   }
   getList();
-  getDataNameList();
 });
 </script>
 
