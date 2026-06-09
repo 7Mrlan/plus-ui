@@ -8,6 +8,8 @@ export default {
   login: {
     username: '用户名',
     password: '密码',
+    code: '验证码',
+    refreshCode: '刷新验证码',
     login: '登 录',
     logging: '登 录 中...',
     rememberPassword: '记住我',
@@ -18,6 +20,9 @@ export default {
       },
       password: {
         required: '请输入您的密码'
+      },
+      code: {
+        required: '请输入验证码'
       }
     },
     social: {

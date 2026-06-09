@@ -1,7 +1,8 @@
 import request from '@/utils/request';
+import type { AxiosPromise } from '@/utils/api-types';
 
 // 获取跳转URL
-export function authRouterUrl(source: string) {
+export function authRouterUrl(source: string): AxiosPromise<string> {
   return request({
     url: '/auth/binding/' + source,
     method: 'get'

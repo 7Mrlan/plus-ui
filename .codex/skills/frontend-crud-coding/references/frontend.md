@@ -3,6 +3,7 @@
 ## 优先参考的代码来源
 
 - 当前目标目录下最近似页面、API、types。
+- 适配 RuoYi.Net 后端时，先读 `ruoyi-net-api-contract.md`，再对照本地 `D:\code\RuoYi.Net\ruoyi-ui\src\api\**` 的具体接口。
 - 标准单表：`src/views/demo/demo/index.vue`、`src/api/demo/demo/index.ts`、`src/api/demo/demo/types.ts`。
 - 树表：`src/views/demo/tree/index.vue`、`src/views/workflow/category/index.vue`。
 - 复杂系统页：`src/views/system/user/index.vue`、`src/views/system/role/index.vue`、`src/views/system/post/index.vue`、`src/views/system/config/index.vue`。
@@ -44,6 +45,7 @@
   `changeXxxStatus` -> `PUT /<module>/<business>/changeStatus`
 - query string 用 `params`，请求体用 `data`。
 - 加密、防重复提交等 headers 直接写在请求配置里，例如用户重置密码中的 `isEncrypt`、`repeatSubmit`。
+- RuoYi.Net 后端任务以 `ruoyi-net-api-contract.md` 和本地 RuoYi.Net `ruoyi-ui/src/api/**` 为接口契约；不要默认套用 RuoYi-Vue-Plus 后端的 `/auth/*`、`access_token`、`clientId/grantType` 约定。
 - 当前仓库有些 API 使用 `export const`，有些使用 `export function`；新增标准 CRUD 优先跟随 `gen/api.ts.vm` 和相邻模块。
 - 只有相邻模块已有 `export default { ... }` 聚合时才新增默认导出。
 

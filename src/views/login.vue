@@ -55,6 +55,30 @@
           </el-input>
         </el-form-item>
 
+        <el-form-item v-if="captchaEnabled" prop="code" class="captcha-item">
+          <div class="captcha-row">
+            <el-input
+              v-model="loginForm.code"
+              type="text"
+              size="large"
+              auto-complete="off"
+              :placeholder="$t('login.code')"
+              @keyup.enter="handleLogin"
+            >
+              <template #prefix><svg-icon icon-class="validCode" class="el-input__icon input-icon" /></template>
+            </el-input>
+            <button
+              type="button"
+              class="captcha-image-button"
+              :title="$t('login.refreshCode')"
+              :aria-label="$t('login.refreshCode')"
+              @click="getCode"
+            >
+              <img v-if="codeUrl" :src="codeUrl" class="captcha-image" alt="" />
+            </button>
+          </div>
+        </el-form-item>
+
         <div class="form-meta">
           <el-checkbox v-model="loginForm.rememberMe">{{ $t('login.rememberPassword') }}</el-checkbox>
           <router-link v-if="register" class="link-type" :to="'/register'">
@@ -62,7 +86,7 @@
           </router-link>
         </div>
 
-        <div class="social-panel">
+        <div v-if="socialLoginEnabled" class="social-panel">
           <span class="social-label">第三方登录</span>
           <div class="social-actions">
             <el-button circle :title="$t('login.social.wechat')" @click="doSocialLogin('wechat')">
@@ -100,11 +124,16 @@
 
 <script setup lang="ts">
 import { to } from 'await-to-js';
+import type { RouteLocationNormalizedLoaded } from 'vue-router';
 import { useI18n } from 'vue-i18n';
+import { getCodeImg } from '@/api/login';
 import { authRouterUrl } from '@/api/system/social/auth';
-import { LoginData } from '@/api/types';
+import type { LoginData, VerifyCodeResult } from '@/api/types';
 import { HttpStatus } from '@/enums/RespEnum';
 import { useUserStore } from '@/store/modules/user';
+import type { RuoYiAjaxResult } from '@/utils/api-types';
+
+interface CaptchaResponse extends RuoYiAjaxResult<VerifyCodeResult>, VerifyCodeResult {}
 
 const title = import.meta.env.VITE_APP_TITLE;
 const currentYear = new Date().getFullYear();
@@ -117,14 +146,19 @@ const highlights = ['技术栈全面升级', '动态菜单', '多主题布局', 
 const userStore = useUserStore();
 const router = useRouter();
 const { t } = useI18n();
+const socialLoginEnabled = false;
+const codeUrl = ref('');
+const captchaEnabled = ref(true);
 
 const loginForm = ref<LoginData>({
   username: 'admin',
   password: 'admin123',
-  rememberMe: false
-} as LoginData);
+  rememberMe: false,
+  code: '',
+  uuid: ''
+});
 
-const loginRules: ElFormRules = {
+const loginRules = computed<ElFormRules>(() => ({
   username: [
     {
       required: true,
@@ -138,8 +172,17 @@ const loginRules: ElFormRules = {
       trigger: 'blur',
       message: t('login.rule.password.required')
     }
-  ]
-};
+  ],
+  code: captchaEnabled.value
+    ? [
+        {
+          required: true,
+          trigger: 'blur',
+          message: t('login.rule.code.required')
+        }
+      ]
+    : []
+}));
 
 const loading = ref(false);
 const register = ref(false);
@@ -148,14 +191,49 @@ const loginRef = ref<ElFormInstance>();
 
 watch(
   () => router.currentRoute.value,
-  (newRoute: any) => {
-    redirect.value = newRoute.query && newRoute.query.redirect && decodeURIComponent(newRoute.query.redirect);
+  (newRoute: RouteLocationNormalizedLoaded) => {
+    const routeRedirect = newRoute.query.redirect;
+    redirect.value = typeof routeRedirect === 'string' ? decodeURIComponent(routeRedirect) : '/';
   },
   { immediate: true }
 );
 
+const resolveCaptchaData = (res: CaptchaResponse): VerifyCodeResult => {
+  return res.data ?? res;
+};
+
+const getCode = async (): Promise<void> => {
+  const [err, res] = await to(getCodeImg());
+  if (err || !res) {
+    return;
+  }
+  const data = resolveCaptchaData(res as CaptchaResponse);
+  captchaEnabled.value = data.captchaEnabled ?? true;
+  if (captchaEnabled.value) {
+    codeUrl.value = data.img ? `data:image/gif;base64,${data.img}` : '';
+    loginForm.value.uuid = data.uuid ?? '';
+    return;
+  }
+  codeUrl.value = '';
+  loginForm.value.code = '';
+  loginForm.value.uuid = '';
+};
+
+const buildLoginPayload = (): LoginData => {
+  const payload: LoginData = {
+    username: loginForm.value.username?.trim(),
+    password: loginForm.value.password,
+    rememberMe: loginForm.value.rememberMe
+  };
+  if (captchaEnabled.value) {
+    payload.code = loginForm.value.code;
+    payload.uuid = loginForm.value.uuid;
+  }
+  return payload;
+};
+
 const handleLogin = () => {
-  loginRef.value?.validate(async (valid: boolean, fields: any) => {
+  loginRef.value?.validate(async (valid: boolean) => {
     if (valid) {
       loading.value = true;
       if (loginForm.value.rememberMe) {
@@ -166,16 +244,19 @@ const handleLogin = () => {
         localStorage.removeItem('rememberMe');
       }
       localStorage.removeItem('password');
-      const [err] = await to(userStore.login(loginForm.value));
+      const [err] = await to(userStore.login(buildLoginPayload()));
       if (!err) {
         const redirectUrl = redirect.value || '/';
         await router.push(redirectUrl);
         loading.value = false;
       } else {
         loading.value = false;
+        if (captchaEnabled.value) {
+          await getCode();
+        }
       }
     } else {
-      console.log('error submit!', fields);
+      console.log('error submit!');
     }
   });
 };
@@ -184,16 +265,19 @@ const getLoginData = () => {
   const username = localStorage.getItem('username');
   const rememberMe = localStorage.getItem('rememberMe');
   localStorage.removeItem('password');
+  const { code, uuid } = loginForm.value;
   loginForm.value = {
-    username: username === null ? String(loginForm.value.username) : username,
+    username: username === null ? String(loginForm.value.username ?? '') : username,
     password: '',
-    rememberMe: rememberMe === 'true'
-  } as LoginData;
+    rememberMe: rememberMe === 'true',
+    code,
+    uuid
+  };
 };
 
 const doSocialLogin = (type: string) => {
-  authRouterUrl(type).then((res: any) => {
-    if (res.code === HttpStatus.SUCCESS) {
+  authRouterUrl(type).then((res) => {
+    if (res.code === HttpStatus.SUCCESS && res.data) {
       window.location.href = res.data;
     } else {
       ElMessage.error(res.msg);
@@ -202,6 +286,7 @@ const doSocialLogin = (type: string) => {
 };
 
 onMounted(() => {
+  void getCode();
   getLoginData();
 });
 </script>
@@ -380,6 +465,40 @@ onMounted(() => {
   justify-content: space-between;
   gap: 12px;
   margin: -2px 0 18px;
+}
+
+.captcha-item {
+  margin-bottom: 18px;
+}
+
+.captcha-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.captcha-row .el-input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.captcha-image-button {
+  flex: 0 0 122px;
+  height: 48px;
+  padding: 0;
+  overflow: hidden;
+  cursor: pointer;
+  border-radius: 16px;
+  border: 1px solid var(--app-surface-border);
+  background: var(--app-elevated-soft-bg);
+}
+
+.captcha-image {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
 }
 
 .social-panel {

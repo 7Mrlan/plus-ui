@@ -19,6 +19,19 @@ for (const path in modules) {
   const dir = path.substring(viewsIndex + 7, path.lastIndexOf('.vue'));
   viewModuleMap.set(dir, modules[path] as () => Promise<any>);
 }
+
+const viewPathAliases: Record<string, string> = {
+  'monitor/logininfor': 'monitor/logininfo/index',
+  'monitor/logininfor/index': 'monitor/logininfo/index'
+};
+
+const resolveViewPath = (view: unknown): string | undefined => {
+  if (typeof view !== 'string') {
+    return undefined;
+  }
+  return viewPathAliases[view] ?? view;
+};
+
 export const usePermissionStore = defineStore('permission', () => {
   const routes = ref<RouteRecordRaw[]>([]);
   const addRoutes = ref<RouteRecordRaw[]>([]);
@@ -97,7 +110,7 @@ export const usePermissionStore = defineStore('permission', () => {
       } else if (route.component?.toString() === 'InnerLink') {
         route.component = InnerLink;
       } else {
-        route.component = loadView(route.component, route.name as string);
+        route.component = loadView(route.component, String(route.name ?? route.path));
       }
       if (route.children != null && route.children && route.children.length) {
         route.children = filterAsyncRouter(route.children, route, type);
@@ -154,11 +167,18 @@ export const filterDynamicRoutes = (routes: RouteRecordRaw[]) => {
   return res;
 };
 
-export const loadView = (view: any, name: string) => {
-  const loader = viewModuleMap.get(view);
+export const loadView = (view: unknown, name: string) => {
+  const viewPath = resolveViewPath(view);
+  const loader = viewPath ? viewModuleMap.get(viewPath) : undefined;
   if (loader) {
     return createCustomNameComponent(loader, { name });
   }
+  const fallbackLoader = viewModuleMap.get('error/404');
+  if (fallbackLoader) {
+    console.warn(`Cannot resolve route component: ${String(view)}; fallback to error/404`);
+    return createCustomNameComponent(fallbackLoader, { name });
+  }
+  console.warn(`Cannot resolve route component: ${String(view)}; fallback view is missing`);
   return undefined;
 };
 

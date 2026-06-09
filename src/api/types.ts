@@ -15,18 +15,30 @@ export interface LoginData {
   username?: string;
   password?: string;
   rememberMe?: boolean;
+  code?: string;
+  uuid?: string;
   socialCode?: string;
   socialState?: string;
   source?: string;
-  clientId: string;
-  grantType: string;
+  clientId?: string;
+  grantType?: string;
 }
 
 /**
  * 登录响应
  */
 export interface LoginResult {
-  access_token: string;
+  token?: string;
+  access_token?: string;
+}
+
+/**
+ * 验证码响应
+ */
+export interface VerifyCodeResult {
+  captchaEnabled?: boolean;
+  uuid?: string;
+  img?: string;
 }
 
 /**

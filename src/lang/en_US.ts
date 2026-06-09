@@ -8,6 +8,8 @@ export default {
   login: {
     username: 'Username',
     password: 'Password',
+    code: 'Captcha',
+    refreshCode: 'Refresh captcha',
     login: 'Login',
     logging: 'Logging...',
     rememberPassword: 'Remember me',
@@ -18,6 +20,9 @@ export default {
       },
       password: {
         required: 'Please enter your password'
+      },
+      code: {
+        required: 'Please enter captcha'
       }
     },
     social: {
