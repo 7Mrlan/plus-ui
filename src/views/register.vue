@@ -65,21 +65,6 @@
             <template #prefix><svg-icon icon-class="password" class="el-input__icon input-icon" /></template>
           </el-input>
         </el-form-item>
-        <el-form-item v-if="captchaEnabled" prop="code" class="captcha-row">
-          <el-input
-            v-model="registerForm.code"
-            size="large"
-            auto-complete="off"
-            :placeholder="$t('register.code')"
-            @keyup.enter="handleRegister"
-          >
-            <template #prefix><svg-icon icon-class="validCode" class="el-input__icon input-icon" /></template>
-          </el-input>
-          <div class="register-code">
-            <img :src="codeUrl" class="register-code-img" @click="getCode" />
-          </div>
-        </el-form-item>
-
         <div class="form-meta">
           <span class="register-tip">注册后将返回登录页继续完成认证</span>
           <router-link class="link-type" :to="'/login'">{{ $t('register.switchLoginPage') }}</router-link>
@@ -109,7 +94,7 @@
 <script setup lang="ts">
 import { to } from 'await-to-js';
 import { useI18n } from 'vue-i18n';
-import { getCodeImg, register } from '@/api/login';
+import { register } from '@/api/login';
 import { RegisterForm } from '@/api/types';
 
 const title = import.meta.env.VITE_APP_TITLE;
@@ -128,8 +113,6 @@ const registerForm = ref<RegisterForm>({
   username: '',
   password: '',
   confirmPassword: '',
-  code: '',
-  uuid: '',
   userType: 'sys_user'
 });
 
@@ -182,18 +165,9 @@ const registerRules: ElFormRules = {
       message: t('register.rule.confirmPassword.required')
     },
     { required: true, validator: equalToPassword, trigger: 'blur' }
-  ],
-  code: [
-    {
-      required: true,
-      trigger: 'change',
-      message: t('register.rule.code.required')
-    }
   ]
 };
-const codeUrl = ref('');
 const loading = ref(false);
-const captchaEnabled = ref(true);
 const registerRef = ref<ElFormInstance>();
 
 const handleRegister = () => {
@@ -209,27 +183,10 @@ const handleRegister = () => {
         await router.push('/login');
       } else {
         loading.value = false;
-        if (captchaEnabled.value) {
-          getCode();
-        }
       }
     }
   });
 };
-
-const getCode = async () => {
-  const res = await getCodeImg();
-  const { data } = res;
-  captchaEnabled.value = data.captchaEnabled === undefined ? true : data.captchaEnabled;
-  if (captchaEnabled.value) {
-    codeUrl.value = 'data:image/gif;base64,' + data.img;
-    registerForm.value.uuid = data.uuid;
-  }
-};
-
-onMounted(() => {
-  getCode();
-});
 </script>
 
 <style lang="scss" scoped>
@@ -400,14 +357,6 @@ onMounted(() => {
   margin-left: 0;
 }
 
-.captcha-row {
-  :deep(.el-form-item__content) {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 122px;
-    gap: 12px;
-  }
-}
-
 .form-meta {
   display: flex;
   align-items: center;
@@ -419,24 +368,6 @@ onMounted(() => {
 .register-tip {
   color: var(--app-text-muted);
   font-size: 13px;
-}
-
-.register-code {
-  height: 48px;
-  box-sizing: border-box;
-  border-radius: 16px;
-  overflow: hidden;
-  background: var(--el-bg-color);
-  border: 1px solid var(--app-surface-border);
-
-  img {
-    cursor: pointer;
-    vertical-align: middle;
-    display: block;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-  }
 }
 
 .submit-row {
@@ -475,11 +406,6 @@ onMounted(() => {
   letter-spacing: 0.08em;
 }
 
-.register-code-img {
-  height: 48px;
-  padding-left: 0;
-}
-
 @media (max-width: 960px) {
   .register {
     padding: 24px 14px 80px;
@@ -514,10 +440,6 @@ onMounted(() => {
   .form-meta {
     flex-direction: column;
     align-items: flex-start;
-  }
-
-  .captcha-row :deep(.el-form-item__content) {
-    grid-template-columns: 1fr;
   }
 }
 </style>

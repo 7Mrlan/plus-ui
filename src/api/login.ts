@@ -2,7 +2,7 @@ import type { UserInfo } from '@/api/system/user/types';
 import type { AxiosPromise } from '@/utils/api-types';
 import { closePush } from '@/utils/push';
 import request from '@/utils/request';
-import type { LoginData, LoginResult, VerifyCodeResult } from './types';
+import type { LoginData, LoginResult } from './types';
 
 // pc端固定客户端授权id
 const clientId = import.meta.env.VITE_APP_CLIENT_ID;
@@ -65,20 +65,6 @@ export function logout() {
   return request({
     url: '/auth/logout',
     method: 'post'
-  });
-}
-
-/**
- * 获取验证码
- */
-export function getCodeImg(): AxiosPromise<VerifyCodeResult> {
-  return request({
-    url: '/auth/code',
-    headers: {
-      isToken: false
-    },
-    method: 'get',
-    timeout: 20000
   });
 }
 

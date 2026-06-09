@@ -10,7 +10,6 @@ export default {
     password: '密码',
     login: '登 录',
     logging: '登 录 中...',
-    code: '验证码',
     rememberPassword: '记住我',
     switchRegisterPage: '立即注册',
     rule: {
@@ -19,9 +18,6 @@ export default {
       },
       password: {
         required: '请输入您的密码'
-      },
-      code: {
-        required: '请输入验证码'
       }
     },
     social: {
@@ -40,7 +36,6 @@ export default {
     register: '注 册',
     registering: '注 册 中...',
     registerSuccess: '恭喜你，您的账号 {username} 注册成功！',
-    code: '验证码',
     switchLoginPage: '使用已有账户登录',
     rule: {
       username: {
@@ -51,9 +46,6 @@ export default {
         required: '请输入您的密码',
         length: '用户密码长度必须介于 {min} 和 {max} 之间',
         pattern: '不能包含非法字符：{strings}'
-      },
-      code: {
-        required: '请输入验证码'
       },
       confirmPassword: {
         required: '请再次输入您的密码',

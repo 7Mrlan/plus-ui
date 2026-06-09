@@ -5,8 +5,6 @@ export type RegisterForm = {
   username: string;
   password: string;
   confirmPassword?: string;
-  code?: string;
-  uuid?: string;
   userType?: string;
 };
 
@@ -20,8 +18,6 @@ export interface LoginData {
   socialCode?: string;
   socialState?: string;
   source?: string;
-  code?: string;
-  uuid?: string;
   clientId: string;
   grantType: string;
 }
@@ -31,15 +27,6 @@ export interface LoginData {
  */
 export interface LoginResult {
   access_token: string;
-}
-
-/**
- * 验证码返回
- */
-export interface VerifyCodeResult {
-  captchaEnabled: boolean;
-  uuid?: string;
-  img?: string;
 }
 
 /**

@@ -10,7 +10,6 @@ export default {
     password: 'Password',
     login: 'Login',
     logging: 'Logging...',
-    code: 'Verification Code',
     rememberPassword: 'Remember me',
     switchRegisterPage: 'Sign up now',
     rule: {
@@ -19,9 +18,6 @@ export default {
       },
       password: {
         required: 'Please enter your password'
-      },
-      code: {
-        required: 'Please enter a verification code'
       }
     },
     social: {
@@ -40,7 +36,6 @@ export default {
     register: 'Register',
     registering: 'Registering...',
     registerSuccess: 'Congratulations, your {username} account has been registered!',
-    code: 'Verification Code',
     switchLoginPage: 'Log in with an existing account',
     rule: {
       username: {
@@ -51,9 +46,6 @@ export default {
         required: 'Please enter your password',
         length: 'The user password must be between {min} and {max} in length',
         pattern: "Can't contain illegal characters: {strings}"
-      },
-      code: {
-        required: 'Please enter a verification code'
       },
       confirmPassword: {
         required: 'Please enter your password again',

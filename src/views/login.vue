@@ -55,21 +55,6 @@
           </el-input>
         </el-form-item>
 
-        <el-form-item v-if="captchaEnabled" prop="code" class="captcha-row">
-          <el-input
-            v-model="loginForm.code"
-            size="large"
-            auto-complete="off"
-            :placeholder="$t('login.code')"
-            @keyup.enter="handleLogin"
-          >
-            <template #prefix><svg-icon icon-class="validCode" class="el-input__icon input-icon" /></template>
-          </el-input>
-          <div class="login-code">
-            <img :src="codeUrl" class="login-code-img" @click="getCode" />
-          </div>
-        </el-form-item>
-
         <div class="form-meta">
           <el-checkbox v-model="loginForm.rememberMe">{{ $t('login.rememberPassword') }}</el-checkbox>
           <router-link v-if="register" class="link-type" :to="'/register'">
@@ -116,7 +101,6 @@
 <script setup lang="ts">
 import { to } from 'await-to-js';
 import { useI18n } from 'vue-i18n';
-import { getCodeImg } from '@/api/login';
 import { authRouterUrl } from '@/api/system/social/auth';
 import { LoginData } from '@/api/types';
 import { HttpStatus } from '@/enums/RespEnum';
@@ -137,9 +121,7 @@ const { t } = useI18n();
 const loginForm = ref<LoginData>({
   username: 'admin',
   password: 'admin123',
-  rememberMe: false,
-  code: '',
-  uuid: ''
+  rememberMe: false
 } as LoginData);
 
 const loginRules: ElFormRules = {
@@ -156,19 +138,10 @@ const loginRules: ElFormRules = {
       trigger: 'blur',
       message: t('login.rule.password.required')
     }
-  ],
-  code: [
-    {
-      required: true,
-      trigger: 'change',
-      message: t('login.rule.code.required')
-    }
   ]
 };
 
-const codeUrl = ref('');
 const loading = ref(false);
-const captchaEnabled = ref(true);
 const register = ref(false);
 const redirect = ref('/');
 const loginRef = ref<ElFormInstance>();
@@ -201,25 +174,11 @@ const handleLogin = () => {
         loading.value = false;
       } else {
         loading.value = false;
-        if (captchaEnabled.value) {
-          await getCode();
-        }
       }
     } else {
       console.log('error submit!', fields);
     }
   });
-};
-
-const getCode = async () => {
-  const res = await getCodeImg();
-  const { data } = res;
-  captchaEnabled.value = data.captchaEnabled === undefined ? true : data.captchaEnabled;
-  if (captchaEnabled.value) {
-    loginForm.value.code = '';
-    codeUrl.value = 'data:image/gif;base64,' + data.img;
-    loginForm.value.uuid = data.uuid;
-  }
 };
 
 const getLoginData = () => {
@@ -244,7 +203,6 @@ const doSocialLogin = (type: string) => {
 };
 
 onMounted(() => {
-  getCode();
   getLoginData();
 });
 </script>
@@ -417,14 +375,6 @@ onMounted(() => {
   margin-left: 0;
 }
 
-.captcha-row {
-  :deep(.el-form-item__content) {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 122px;
-    gap: 12px;
-  }
-}
-
 .form-meta {
   display: flex;
   align-items: center;
@@ -498,24 +448,6 @@ onMounted(() => {
   color: var(--app-accent-strong);
 }
 
-.login-code {
-  height: 48px;
-  box-sizing: border-box;
-  border-radius: 16px;
-  overflow: hidden;
-  background: var(--el-bg-color);
-  border: 1px solid var(--app-surface-border);
-
-  img {
-    cursor: pointer;
-    vertical-align: middle;
-    display: block;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-  }
-}
-
 .el-login-footer {
   height: 40px;
   line-height: 40px;
@@ -526,11 +458,6 @@ onMounted(() => {
   color: rgba(226, 232, 240, 0.68);
   font-size: 12px;
   letter-spacing: 0.08em;
-}
-
-.login-code-img {
-  height: 48px;
-  padding-left: 0;
 }
 
 @media (max-width: 960px) {
@@ -571,10 +498,6 @@ onMounted(() => {
 
   .social-actions {
     justify-content: flex-start;
-  }
-
-  .captcha-row :deep(.el-form-item__content) {
-    grid-template-columns: 1fr;
   }
 }
 </style>

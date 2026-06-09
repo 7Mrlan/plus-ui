@@ -29,6 +29,10 @@ description: 在当前 plus-ui-new 前端项目中按真实 Vue 3 + TypeScript +
 
 - 前端 API、types、页面、hooks、样式和验证规则，先读 [references/frontend.md](references/frontend.md)。
 - 不确定任务边界、需要标准用例或提问方式时，再读 [references/examples.md](references/examples.md)。
+- 日常 CRUD 字段、API、types、页面布局调整和常规 hooks 使用，通常只需要 `frontend.md`、附近真实源码和必要的 `gen/*.vm` 模板。
+- 只有在 `frontend.md` 与当前源码不足以确定框架细节、用户要求官方/事实依据、或任务会修改/排查共享框架行为时，再读 [references/official-plus-ui-docs.md](references/official-plus-ui-docs.md) 和 `references/plus-ui-docs/6.X/` 下匹配主题的具体文档。
+- 官方文档触发场景包括：路由/菜单/页签缓存、权限或角色显隐、请求/下载/加密/重复提交、组件 props/events、字典、参数、图标、异常处理、内容复制，以及共享 hooks/组件/工具的行为边界。
+- 常见映射：权限读 `plus-ui-docs/6.X/permissions_use.md`；页签缓存读 `plus-ui-docs/6.X/page_cache.md`；路由读 `plus-ui-docs/6.X/router_use.md`；请求和下载读 `plus-ui-docs/6.X/request_process.md`；组件细节读 `plus-ui-docs/6.X/component_use.md` 与 `plus-ui-docs/6.X/component_doc.md`；列表页和 hooks 的疑难细节读 `plus-ui-docs/6.X/crud_page.md` 与 `plus-ui-docs/6.X/hooks_use.md`。
 - reference 只约束实现方式和自检范围；发生冲突时，以当前模块真实代码和实际调用点为准。
 
 ## 优先级规则
@@ -112,6 +116,7 @@ workflow 目录优先参考 `src/views/workflow/*`。流程定义、流程实例
 - 标准页查询、重置、分页、弹窗、提交、删除、导出流程闭环完整。
 - 复杂页面保留原有交互能力和业务约束。
 - 代码体现当前项目 hooks、页面壳和下载方式，而不是 `gen` 模板裸输出。
+- 使用本地官方 6.X 文档时，交付前列出实际读取的本地文档路径；如果没有读取，说明是按 `frontend.md` 与当前源码即可确认的常规改动。
 - 交付前说明运行过的验证命令；如果无法验证，说明原因。
 
 ## 快速检查清单
