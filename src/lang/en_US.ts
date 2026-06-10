@@ -28,7 +28,7 @@ export default {
     '代码生成': 'Code Generator',
     '表单构建': 'Form Builder',
     '系统接口': 'API Docs',
-    '若依官网': 'RuoYi Website'
+    '项目官网': 'Project Website'
   },
   common: {
     confirm: 'Confirm',

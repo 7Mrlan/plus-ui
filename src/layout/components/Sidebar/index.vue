@@ -47,7 +47,7 @@ const activeMenu = computed(() => {
 });
 
 const bgColor = computed(() => (sideTheme.value === 'theme-dark' ? '#111827' : '#ffffff'));
-const textColor = computed(() => (sideTheme.value === 'theme-dark' ? '#e5edf8' : '#1f2937'));
+const textColor = computed(() => (sideTheme.value === 'theme-dark' ? '#e5edf8' : '#707070'));
 const menuStyle = computed(() => ({
   backgroundColor: bgColor.value,
   '--el-menu-bg-color': bgColor.value,
@@ -61,18 +61,18 @@ const menuStyle = computed(() => ({
   height: 100%;
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 10px 8px 12px;
-  border: 1px solid var(--app-sidebar-border);
-  border-radius: var(--app-radius-base);
-  box-shadow: var(--app-shadow-sm);
+  gap: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
   background: v-bind(bgColor) !important;
   overflow: hidden;
 }
 
 :deep(.el-scrollbar__view) {
   min-height: 0;
-  padding-bottom: 12px;
+  padding-bottom: 16px;
 }
 
 :deep(.el-scrollbar) {

@@ -2,15 +2,16 @@
   <div class="home">
     <section class="hero-panel">
       <div class="hero-copy">
-        <h1>RuoYi-Vue-Plus 控制台</h1>
+        <h1>SSO统一认证控制台</h1>
         <p>
-          企业级后台管理系统 重写 RuoYi-Vue 所有功能 集成 Sa-Token、Mybatis-Plus、WarmFlow、SpringDoc、Hutool、OSS
-          等组件
+          面向 YZL 内部应用的统一认证管理工作台，集中处理用户、角色、菜单、权限、审计与系统运维入口。
         </p>
         <div class="hero-actions">
-          <el-button type="primary" @click="goTarget('https://gitee.com/dromara/RuoYi-Vue-Plus')">查看源码</el-button>
-          <el-button plain @click="goTarget('https://plus-doc.dromara.org/#/ruoyi-vue-plus/changlog')">
-            更新日志
+          <el-button type="primary" @click="goTarget('https://gitlab.hynn.com.cn/WebServer/c-sso/CloudOAuthSSOClient')">
+            查看仓库
+          </el-button>
+          <el-button plain @click="goTarget('https://gitlab.hynn.com.cn/WebServer/c-sso/CloudOAuthSSOClient')">
+            项目文档
           </el-button>
         </div>
       </div>
@@ -67,24 +68,24 @@
 <script setup name="Index" lang="ts">
 const products = [
   {
-    name: 'RuoYi-Vue-Plus',
-    version: 'v6.0.0',
-    summary: '面向分布式集群场景的后台管理系统，保持现有业务接口与权限逻辑，适合先完成前端壳升级。',
-    tags: ['Vue 3', 'Element Plus', 'Spring Boot', 'Sa-Token'],
-    primaryLabel: '访问 GitHub',
-    primaryUrl: 'https://github.com/dromara/RuoYi-Vue-Plus',
-    secondaryLabel: '查看更新日志',
-    secondaryUrl: 'https://plus-doc.dromara.org/#/ruoyi-vue-plus/changlog'
+    name: 'YZL SSO Client',
+    version: 'v1.0.0',
+    summary: '面向统一认证场景的前端客户端，保持现有业务接口与权限逻辑，承载系统管理与认证工作台。',
+    tags: ['Vue 3', 'Element Plus', 'SSO', 'TypeScript'],
+    primaryLabel: '访问仓库',
+    primaryUrl: 'https://gitlab.hynn.com.cn/WebServer/c-sso/CloudOAuthSSOClient',
+    secondaryLabel: '项目文档',
+    secondaryUrl: 'https://gitlab.hynn.com.cn/WebServer/c-sso/CloudOAuthSSOClient'
   },
   {
-    name: 'RuoYi-Cloud-Plus',
-    version: 'v3.0.0',
-    summary: '微服务通用权限管理系统，适合更复杂的服务治理场景，也可以沿用同样的前端升级思路。',
-    tags: ['Spring Cloud', 'Gateway', 'Nacos', 'Dubbo'],
-    primaryLabel: '访问 GitHub',
-    primaryUrl: 'https://github.com/dromara/RuoYi-Cloud-Plus',
-    secondaryLabel: '查看更新日志',
-    secondaryUrl: 'https://plus-doc.dromara.org/#/ruoyi-cloud-plus/changlog'
+    name: 'SSO Admin Console',
+    version: 'v1.0.0',
+    summary: '用于账号、组织、角色、菜单、日志和运维能力的集中管理界面，服务企业内部认证治理。',
+    tags: ['统一认证', '动态权限', '系统管理', '审计日志'],
+    primaryLabel: '访问仓库',
+    primaryUrl: 'https://gitlab.hynn.com.cn/WebServer/c-sso/CloudOAuthSSOClient',
+    secondaryLabel: '项目文档',
+    secondaryUrl: 'https://gitlab.hynn.com.cn/WebServer/c-sso/CloudOAuthSSOClient'
   }
 ];
 

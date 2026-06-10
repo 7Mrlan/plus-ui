@@ -89,7 +89,7 @@
 <script setup name="Profile" lang="ts">
 import { getUserProfile } from '@/api/system/user';
 import { UserInfoVO, UserProfileForm, UserVO } from '@/api/system/user/types';
-import type { RuoYiAjaxResult } from '@/utils/api-types';
+import type { ApiResult } from '@/utils/api-types';
 import ResetPwd from './resetPwd.vue';
 import UserAvatar from './userAvatar.vue';
 import UserInfo from './userInfo.vue';
@@ -109,7 +109,7 @@ const state = ref<State>({
 const userForm = ref<Partial<UserProfileForm>>({});
 
 type UserProfilePayload = UserInfoVO | UserVO;
-interface UserProfileResponse extends RuoYiAjaxResult<UserProfilePayload>, Partial<UserInfoVO> {}
+interface UserProfileResponse extends ApiResult<UserProfilePayload>, Partial<UserInfoVO> {}
 
 const deptDisplayName = computed(() => state.value.user.deptName ?? state.value.user.dept?.deptName ?? '');
 

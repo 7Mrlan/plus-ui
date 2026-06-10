@@ -353,7 +353,7 @@ import { useTableSelection } from '@/hooks/table/useTableSelection';
 import modal from '@/plugins/modal';
 import { useDict } from '@/utils/dict';
 import { download as requestDownload } from '@/utils/request';
-import { parseTime } from '@/utils/ruoyi';
+import { parseTime } from '@/utils/platform';
 
 const router = useRouter();
 const { sys_normal_disable } = toRefs<any>(useDict('sys_normal_disable'));
@@ -1017,7 +1017,7 @@ const handleDataScope = async (row: Partial<RoleVO>) => {
 /** 提交按钮（数据权限） */
 const submitDataScope = async () => {
   if (form.value.roleId) {
-    // RuoYi.Net keeps role menu permission and data scope as separate endpoints.
+    // The backend keeps role menu permission and data scope as separate endpoints.
     syncFormMenuPermissionIds();
     form.value.deptIds = getDeptAllCheckedKeys();
     await updateRole(form.value);

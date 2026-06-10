@@ -310,14 +310,16 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .editor-shell {
-  border: 1px solid var(--el-border-color);
-  border-radius: var(--el-border-radius-base);
+  border: 1px solid var(--app-surface-border);
+  border-radius: var(--app-radius-base);
   overflow: hidden;
-  background: var(--el-bg-color);
+  background: var(--app-surface-bg);
 }
 
 .editor-toolbar {
-  border-bottom: 1px solid var(--el-border-color);
+  min-height: var(--app-control-height);
+  border-bottom: 1px solid var(--app-surface-border);
+  background: var(--app-surface-muted);
 }
 
 .editor-body {
@@ -334,9 +336,23 @@ onBeforeUnmount(() => {
   background-color: transparent;
 }
 
+.editor-shell :deep(.w-e-bar-item button) {
+  min-width: var(--app-control-height);
+  height: var(--app-control-height);
+  border-radius: var(--app-radius-md);
+}
+
+.editor-shell :deep(.w-e-bar-item button:hover) {
+  color: var(--app-accent-strong);
+  background: var(--app-accent-subtle);
+}
+
 .editor-shell :deep(.w-e-text-container) {
   border: 0 !important;
   background-color: transparent;
+  color: var(--app-text-title);
+  font-size: var(--app-font-size-base);
+  line-height: var(--app-line-height-base);
 }
 
 .editor-shell :deep(.w-e-text-container [data-slate-editor]) {

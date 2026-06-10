@@ -9,7 +9,7 @@ import { getToken } from '@/utils/auth';
 import { decryptBase64, decryptWithAes, encryptBase64, encryptWithAes, generateAesKey } from '@/utils/crypto';
 import { errorCode } from '@/utils/errorCode';
 import { decrypt, encrypt } from '@/utils/jsencrypt';
-import { blobValidate, tansParams } from '@/utils/ruoyi';
+import { blobValidate, tansParams } from '@/utils/platform';
 import { saveBlob } from '@/utils/save';
 
 /** axios 1.13 + TS6：默认导出在类型上会被解析为不可调用的 export= 形态 */
@@ -36,7 +36,7 @@ function normalizeErrorMessage(message?: string) {
   return message;
 }
 
-function normalizeRuoYiNetResponseData(data: unknown): unknown {
+function normalizeApiResponseData(data: unknown): unknown {
   if (!data || typeof data !== 'object') {
     return data;
   }
@@ -204,7 +204,7 @@ service.interceptors.response.use(
         res.data = JSON.parse(decryptData);
       }
     }
-    res.data = normalizeRuoYiNetResponseData(res.data);
+    res.data = normalizeApiResponseData(res.data);
     // 未设置状态码则默认成功状态
     const code = res.data.code || HttpStatus.SUCCESS;
     // 获取错误信息

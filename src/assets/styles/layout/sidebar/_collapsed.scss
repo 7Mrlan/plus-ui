@@ -3,25 +3,25 @@
 #app {
   .hideSidebar {
     .sidebar-container {
-      width: 58px !important;
+      width: var(--app-sidebar-collapsed-width) !important;
     }
 
     .main-container {
-      margin-left: 70px;
+      margin-left: var(--app-sidebar-collapsed-width);
     }
 
     .sidebar-shell {
-      padding-left: 4px;
-      padding-right: 4px;
+      padding-left: 0;
+      padding-right: 0;
     }
 
     .submenu-title-noDropdown {
       padding: 0 !important;
       position: relative;
-      height: 40px;
-      width: 40px !important;
-      min-width: 40px !important;
-      margin: 3px auto !important;
+      height: 44px;
+      width: 44px !important;
+      min-width: 44px !important;
+      margin: 0 auto 6px !important;
       display: flex;
       align-items: center;
       justify-content: center !important;
@@ -30,7 +30,7 @@
       &.is-active {
         background-color: var(--side-menu-active-bg) !important;
         color: var(--side-menu-active-text) !important;
-        box-shadow: inset 3px 0 0 var(--side-menu-active-line);
+        box-shadow: inset 0 0 0 1px var(--side-menu-active-border);
       }
 
       .el-tooltip {
@@ -48,6 +48,8 @@
 
       .svg-icon {
         margin-right: 0 !important;
+        width: 24px;
+        height: 24px;
       }
     }
 
@@ -58,7 +60,7 @@
       .el-sub-menu__title,
       .el-sub-menu__title.el-tooltip__trigger {
         border-radius: var(--app-radius-md);
-        height: 40px;
+        height: 44px;
         padding: 0 !important;
         display: flex;
         align-items: center;
@@ -69,7 +71,7 @@
       &.is-active .el-sub-menu__title,
       &.is-active .el-sub-menu__title.el-tooltip__trigger {
         background-color: var(--side-menu-active-bg) !important;
-        box-shadow: inset 3px 0 0 var(--side-menu-active-line);
+        box-shadow: inset 0 0 0 1px var(--side-menu-active-border);
       }
 
       & > .el-sub-menu__title {
@@ -79,9 +81,9 @@
 
     .el-menu--collapse {
       > div > .el-sub-menu {
-        width: 40px !important;
-        min-width: 40px !important;
-        margin: 3px auto !important;
+        width: 44px !important;
+        min-width: 44px !important;
+        margin: 0 auto 6px !important;
       }
 
       > div > .el-sub-menu > .el-sub-menu__title,
@@ -102,8 +104,8 @@
         position: absolute;
         left: 50%;
         top: 50%;
-        width: 16px;
-        height: 16px;
+        width: 24px;
+        height: 24px;
         transform: translate(-50%, -50%);
         display: block;
         margin: 0 !important;

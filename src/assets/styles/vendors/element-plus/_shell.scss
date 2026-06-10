@@ -9,9 +9,9 @@
 
 .el-drawer__header {
   margin-bottom: 0;
-  padding: 18px 20px 16px;
+  padding: 16px 20px 14px;
   border-bottom: 1px solid var(--app-surface-border);
-  background: var(--app-elevated-soft-bg);
+  background: var(--app-surface-bg);
   color: var(--app-text-title);
 }
 
@@ -22,7 +22,7 @@
 }
 
 .el-drawer__body {
-  padding: 18px 20px 20px;
+  padding: 16px 20px 20px;
 }
 
 .el-drawer__close-btn {
@@ -31,7 +31,7 @@
   justify-content: center;
   width: 32px;
   height: 32px;
-  border-radius: 10px;
+  border-radius: var(--app-radius-md);
   background: var(--app-elevated-close-bg);
   color: var(--app-text-muted);
   transition:
@@ -42,7 +42,7 @@
   &:hover {
     background: var(--app-elevated-close-hover-bg);
     color: var(--app-accent-strong);
-    transform: translateY(-1px);
+    transform: none;
   }
 }
 
@@ -60,7 +60,7 @@
 }
 
 .el-descriptions__body .el-descriptions__table {
-  border-radius: 12px;
+  border-radius: var(--app-radius-base);
   overflow: hidden;
 }
 
@@ -80,9 +80,9 @@
 }
 
 .el-tree-node__content {
-  min-height: 34px;
+  min-height: var(--app-control-height);
   margin: 2px 0;
-  border-radius: 10px;
+  border-radius: var(--app-radius-md);
   transition:
     background-color 0.2s ease,
     color 0.2s ease;

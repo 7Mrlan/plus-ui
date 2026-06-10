@@ -2,11 +2,11 @@
 
 // --- 表格工具列链接按钮（全局） ---
 .data-table .el-button.is-link {
-  width: 28px !important;
-  height: 28px !important;
-  min-width: 28px !important;
+  width: 32px !important;
+  height: 32px !important;
+  min-width: 32px !important;
   padding: 0 !important;
-  border-radius: 10px !important;
+  border-radius: var(--app-radius-md) !important;
   background: var(--app-accent-soft) !important;
 }
 
@@ -29,11 +29,11 @@
 
   .el-card__header {
     display: block;
-    padding: 12px 16px !important;
+    padding: 8px 16px !important;
   }
 
   .el-card__body {
-    padding-top: 16px !important;
+    padding-top: 14px !important;
     overflow: hidden;
     max-height: 560px;
     opacity: 1;
@@ -67,8 +67,8 @@
   &::after {
     content: '';
     margin-left: auto;
-    width: 9px;
-    height: 9px;
+    width: 8px;
+    height: 8px;
     border-right: 2px solid currentColor;
     border-bottom: 2px solid currentColor;
     color: var(--app-text-muted);

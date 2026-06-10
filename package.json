@@ -1,13 +1,13 @@
 {
   "$schema": "https://json.schemastore.org/package",
-  "name": "ruoyi-vue-plus",
+  "name": "yzl-sso-client",
   "version": "5.5.3-2.5.3",
-  "description": "RuoYi-Vue-Plus后台管理系统",
+  "description": "YZL SSO统一认证平台",
   "license": "MIT",
-  "author": "LionLi",
+  "author": "YZL",
   "repository": {
     "type": "git",
-    "url": "https://gitee.com/JavaLionLi/plus-ui.git"
+    "url": "https://gitlab.hynn.com.cn/WebServer/c-sso/CloudOAuthSSOClient.git"
   },
   "type": "module",
   "scripts": {

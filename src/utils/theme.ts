@@ -1,6 +1,12 @@
 // 处理主题样式
 export const handleThemeStyle = (theme: string) => {
   document.documentElement.style.setProperty('--el-color-primary', theme);
+  document.documentElement.style.setProperty('--app-accent-strong', theme);
+  document.documentElement.style.setProperty('--app-accent-hover', getLightColor(theme, 0.12));
+  document.documentElement.style.setProperty('--app-accent-active', getDarkColor(theme, 0.2));
+  document.documentElement.style.setProperty('--app-accent-soft', hexToRgba(theme, 0.1));
+  document.documentElement.style.setProperty('--app-accent-subtle', hexToRgba(theme, 0.06));
+  document.documentElement.style.setProperty('--app-accent-border', hexToRgba(theme, 0.18));
   for (let i = 1; i <= 9; i++) {
     document.documentElement.style.setProperty(`--el-color-primary-light-${i}`, `${getLightColor(theme, i / 10)}`);
   }
@@ -30,6 +36,11 @@ export const rgbToHex = (r: string, g: string, b: string) => {
     }
   }
   return `#${hexs.join('')}`;
+};
+
+export const hexToRgba = (color: string, opacity: number) => {
+  const rgb = hexToRgb(color);
+  return `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, ${opacity})`;
 };
 
 // 变浅颜色值

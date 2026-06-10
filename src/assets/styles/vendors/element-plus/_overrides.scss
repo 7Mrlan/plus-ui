@@ -30,10 +30,44 @@
 .el-button--primary {
   --el-button-bg-color: var(--app-accent-strong);
   --el-button-border-color: var(--app-accent-strong);
-  --el-button-hover-bg-color: #4a7cff;
-  --el-button-hover-border-color: #4a7cff;
-  --el-button-active-bg-color: #2e5ce0;
-  --el-button-active-border-color: #2e5ce0;
+  --el-button-hover-bg-color: var(--app-accent-hover);
+  --el-button-hover-border-color: var(--app-accent-hover);
+  --el-button-active-bg-color: var(--app-accent-active);
+  --el-button-active-border-color: var(--app-accent-active);
+}
+
+.el-button--primary.is-plain {
+  --el-button-bg-color: var(--app-accent-soft);
+  --el-button-border-color: var(--app-accent-border);
+  --el-button-text-color: var(--app-accent-strong);
+  --el-button-hover-text-color: #ffffff;
+  --el-button-hover-bg-color: var(--app-accent-strong);
+  --el-button-hover-border-color: var(--app-accent-strong);
+  --el-button-active-text-color: #ffffff;
+  --el-button-active-bg-color: var(--app-accent-active);
+  --el-button-active-border-color: var(--app-accent-active);
+}
+
+.el-button--success {
+  --el-button-bg-color: var(--app-success-strong);
+  --el-button-border-color: var(--app-success-strong);
+}
+
+.el-button--success.is-plain {
+  --el-button-bg-color: var(--app-success-soft);
+  --el-button-border-color: var(--app-success-soft);
+  --el-button-text-color: var(--app-success-strong);
+}
+
+.el-button--warning {
+  --el-button-bg-color: var(--app-warning-strong);
+  --el-button-border-color: var(--app-warning-strong);
+}
+
+.el-button--warning.is-plain {
+  --el-button-bg-color: var(--app-warning-soft);
+  --el-button-border-color: var(--app-warning-soft);
+  --el-button-text-color: #f79628;
 }
 
 // --- 表格 CSS 变量接业务 token ---
@@ -42,7 +76,7 @@
   --el-table-header-bg-color: var(--tableHeaderBg);
   --el-table-tr-bg-color: var(--el-bg-color);
   --el-table-bg-color: var(--el-bg-color);
-  --el-table-row-hover-bg-color: var(--el-fill-color-light);
+  --el-table-row-hover-bg-color: var(--app-surface-muted);
   --el-table-current-row-bg-color: var(--el-color-primary-light-9);
   background: var(--el-bg-color);
 }

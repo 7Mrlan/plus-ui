@@ -269,7 +269,7 @@ const handleGenTable = async (row?: Partial<TableVO>) => {
     modal.msgSuccess('成功生成到自定义路径：' + (row.genPath || ''));
     return;
   }
-  download.zip('/tool/gen/batchGenCode?tables=' + tableNames, 'ruoyi.zip');
+  download.zip('/tool/gen/batchGenCode?tables=' + tableNames, 'sso.zip');
 };
 /** 同步数据库操作 */
 const handleSynchDb = async (row: Partial<TableVO>) => {

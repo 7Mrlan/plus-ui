@@ -2,23 +2,23 @@
 @use '../../tokens/sass-vars' as *;
 
 .el-table {
-  border-radius: var(--app-radius-md);
+  border-radius: var(--app-radius-base);
   border: 1px solid var(--app-surface-border);
   overflow: hidden;
 
   // 给右上角表头单元格增加右上角圆角
   thead tr:first-child th:last-child {
-    border-top-right-radius: var(--app-radius-md);
+    border-top-right-radius: var(--app-radius-base);
   }
 
   // 给左下角单元格增加左下角圆角
   tbody tr:last-child td:first-child {
-    border-bottom-left-radius: var(--app-radius-md);
+    border-bottom-left-radius: var(--app-radius-base);
   }
 
   // 给右下角单元格增加右下角圆角
   tbody tr:last-child td:last-child {
-    border-bottom-right-radius: var(--app-radius-md);
+    border-bottom-right-radius: var(--app-radius-base);
   }
 }
 
@@ -74,9 +74,20 @@ html.dark {
       word-break: break-word;
       background-color: $table-header-bg !important;
       color: $table-header-text-color;
-      height: 40px !important;
-      font-size: 13px;
+      height: var(--app-table-row-height) !important;
+      font-size: var(--app-font-size-base);
+      font-weight: 500;
     }
+  }
+
+  .el-table__row {
+    height: var(--app-table-row-height);
+  }
+
+  .el-table__cell {
+    padding: 7px 0;
+    font-size: var(--app-font-size-base);
+    line-height: var(--app-line-height-base);
   }
 
   .el-table__body-wrapper {

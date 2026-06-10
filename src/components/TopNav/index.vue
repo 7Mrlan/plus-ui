@@ -304,7 +304,7 @@ onMounted(() => {
   line-height: 38px;
   padding: 0 14px !important;
   margin: 0 0 4px !important;
-  border-radius: 12px;
+  border-radius: var(--app-radius-md);
   color: var(--app-text-title) !important;
   background: transparent !important;
   transition:
@@ -321,16 +321,16 @@ onMounted(() => {
 
 .mix-topnav-popper .el-menu--popup .el-menu-item:hover,
 .mix-topnav-popper .el-menu--popup .el-sub-menu__title:hover {
-  background: rgba(64, 158, 255, 0.08) !important;
+  background: var(--app-accent-subtle) !important;
   color: v-bind(theme) !important;
   transform: translateX(1px);
 }
 
 .mix-topnav-popper .el-menu--popup .el-menu-item.is-active,
 .mix-topnav-popper .el-menu--popup .el-sub-menu.is-active > .el-sub-menu__title {
-  background: linear-gradient(180deg, rgba(64, 158, 255, 0.16), rgba(64, 158, 255, 0.1)) !important;
+  background: var(--app-accent-soft) !important;
   color: v-bind(theme) !important;
-  box-shadow: inset 0 0 0 1px rgba(64, 158, 255, 0.12);
+  box-shadow: inset 0 0 0 1px var(--app-accent-border);
 }
 
 .mix-topnav-popper .el-menu--popup .svg-icon {

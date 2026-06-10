@@ -5,7 +5,7 @@
 </template>
 
 <script setup lang="ts">
-const url = ref('https://plus-doc.dromara.org/');
+const url = ref('https://gitlab.hynn.com.cn/WebServer/c-sso/CloudOAuthSSOClient');
 
 function goto() {
   window.open(url.value);

@@ -223,14 +223,26 @@ const listToString = (list: any[], separator?: string) => {
 
 <style lang="scss" scoped>
 .upload-file-uploader {
-  margin-bottom: 5px;
+  margin-bottom: 8px;
 }
 
 .upload-file-list .el-upload-list__item {
-  border: 1px solid #e4e7ed;
-  line-height: 2;
-  margin-bottom: 10px;
+  min-height: var(--app-control-height);
+  padding: 0 10px;
+  border: 1px solid var(--app-surface-border);
+  border-radius: var(--app-radius-md);
+  line-height: var(--app-control-height);
+  margin-bottom: 8px;
   position: relative;
+  background: var(--app-surface-bg);
+  transition:
+    border-color 0.18s ease,
+    background-color 0.18s ease;
+
+  &:hover {
+    border-color: var(--app-accent-border);
+    background: var(--app-accent-subtle);
+  }
 }
 
 .upload-file-list .ele-upload-list__item-content {
@@ -238,6 +250,7 @@ const listToString = (list: any[], separator?: string) => {
   justify-content: space-between;
   align-items: center;
   color: inherit;
+  gap: 12px;
 }
 
 .ele-upload-list__item-content-action .el-link {

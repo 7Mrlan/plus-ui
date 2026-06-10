@@ -5,8 +5,8 @@
   .collapse__title {
     font-weight: 600;
     padding: 0 8px;
-    font-size: 1.2em;
-    line-height: 1.1em;
+    font-size: var(--app-font-size-base);
+    line-height: var(--app-line-height-base);
   }
 
   .el-collapse-item__content {
@@ -35,6 +35,32 @@
 
 .el-upload__input {
   display: none;
+}
+
+.el-upload__tip {
+  margin-top: 8px;
+  color: var(--app-text-muted);
+  font-size: var(--app-font-size-caption);
+  line-height: var(--app-line-height-sm);
+}
+
+.el-upload--picture-card,
+.el-upload-list--picture-card .el-upload-list__item {
+  width: 96px;
+  height: 96px;
+  border-radius: var(--app-radius-base);
+  border-color: var(--app-surface-border);
+  background: var(--app-surface-muted);
+}
+
+.el-upload--picture-card:hover,
+.el-upload-list--picture-card .el-upload-list__item:hover {
+  border-color: var(--app-accent-strong);
+  color: var(--app-accent-strong);
+}
+
+.el-upload-list__item {
+  border-radius: var(--app-radius-md);
 }
 
 // --- 表格默认 .cell 内 tag 去右间距 ---
@@ -77,6 +103,9 @@
     .el-upload-dragger {
       width: 100%;
       height: 200px;
+      border-radius: var(--app-radius-base);
+      border-color: var(--app-surface-border);
+      background: var(--app-surface-muted);
     }
   }
 }

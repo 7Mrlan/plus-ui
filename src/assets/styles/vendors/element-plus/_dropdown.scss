@@ -2,16 +2,18 @@
 
 .el-dropdown-menu {
   padding: 8px;
-  border-radius: 14px;
+  border-radius: var(--app-radius-base);
   border: 1px solid var(--app-surface-border);
   background: var(--app-surface-bg);
   box-shadow: var(--app-shadow-md);
 
   .el-dropdown-menu__item {
-    min-height: 36px;
+    min-height: var(--app-control-height);
     margin: 2px 0;
-    border-radius: 10px;
-    color: var(--app-text-title);
+    padding: 5px 10px;
+    border-radius: var(--app-radius-md);
+    color: var(--app-text-body);
+    line-height: var(--app-line-height-base);
     transition:
       background-color 0.2s ease,
       color 0.2s ease;

@@ -16,7 +16,7 @@
 .el-pagination .btn-prev,
 .el-pagination .btn-next,
 .el-pagination .el-pager li {
-  border-radius: var(--app-radius-sm);
+  border-radius: var(--app-radius-md);
   transition:
     background-color 0.2s ease,
     color 0.2s ease,
@@ -45,6 +45,9 @@
 }
 
 .el-pagination .el-pager li.is-active {
+  background: var(--app-accent-strong);
+  border-color: var(--app-accent-strong);
+  color: #ffffff;
   box-shadow: var(--app-shadow-sm);
 }
 

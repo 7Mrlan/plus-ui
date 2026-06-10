@@ -45,7 +45,7 @@ import type { RoleVO } from '@/api/system/role/types';
 import type { UserVO } from '@/api/system/user/types';
 import api from '@/api/system/user';
 import { useDict } from '@/utils/dict';
-import { selectDictLabel } from '@/utils/ruoyi';
+import { selectDictLabel } from '@/utils/platform';
 
 const { sys_normal_disable, sys_user_sex } = toRefs(useDict('sys_normal_disable', 'sys_user_sex'));
 

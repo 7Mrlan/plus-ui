@@ -174,7 +174,7 @@ import api from '@/api/system/user';
 import { UserInfoVO, UserQuery, UserVO } from '@/api/system/user/types';
 import { useDialogState } from '@/hooks/dialog/useDialogState';
 import { useDateRangeQuery } from '@/hooks/form/useDateRangeQuery';
-import type { RuoYiAjaxResult } from '@/utils/api-types';
+import type { ApiResult } from '@/utils/api-types';
 import { useDict } from '@/utils/dict';
 
 interface PropType {
@@ -226,7 +226,7 @@ const queryParams = ref<UserQuery>({
 
 const defaultSelectUserIds = computed(() => computedIds(prop.data));
 
-interface UserDetailResponse extends RuoYiAjaxResult<UserInfoVO>, Partial<UserInfoVO> {}
+interface UserDetailResponse extends ApiResult<UserInfoVO>, Partial<UserInfoVO> {}
 
 /** 根据名称筛选部门树 */
 watchEffect(

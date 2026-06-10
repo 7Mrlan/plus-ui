@@ -180,7 +180,7 @@ const showSettings = ref(false);
 const theme = ref(settingsStore.theme);
 const sideTheme = ref(settingsStore.sideTheme);
 const storeSettings = computed(() => settingsStore);
-const predefineColors = ref(['#409EFF', '#ff4500', '#ff8c00', '#ffd700', '#90ee90', '#00ced1', '#1e90ff', '#c71585']);
+const predefineColors = ref(['#0E69E0', '#FAAD14', '#0FD423', '#F79628', '#0DAFE0', '#810DE0', '#303133']);
 const navType = ref(settingsStore.navType);
 const radiusBase = ref(settingsStore.radiusBase);
 // 是否暗黑模式
@@ -312,7 +312,7 @@ defineExpose({
   .setting-drawer-block-checbox-item {
     position: relative;
     margin-right: 16px;
-    border-radius: 12px;
+    border-radius: var(--app-radius-md);
     cursor: pointer;
     overflow: hidden;
     border: 1px solid var(--app-surface-border);
@@ -321,7 +321,7 @@ defineExpose({
       transform 0.2s ease;
 
     &:hover {
-      border-color: rgba(64, 158, 255, 0.28);
+      border-color: var(--app-accent-border);
       transform: translateY(-1px);
     }
 
@@ -381,7 +381,7 @@ defineExpose({
     cursor: pointer;
     width: 56px;
     height: 48px;
-    border-radius: 12px;
+    border-radius: var(--app-radius-md);
     background: var(--app-elevated-soft-bg);
     border: 2px solid transparent;
     transition:

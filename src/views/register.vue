@@ -2,12 +2,12 @@
   <div class="register">
     <div class="register-shell">
       <section class="register-brand">
-        <span class="brand-pill">Plus UI Workspace</span>
-        <h1 class="brand-title">企业级后台管理系统</h1>
+        <span class="brand-pill">YZL SSO Workspace</span>
+        <h1 class="brand-title">SSO统一认证平台</h1>
         <p class="brand-desc">
-          真正面向企业级的应用框架 组件化 模块化 轻耦合 高扩展 针对企业痛点 业界一流技术栈
+          面向企业内部应用的统一认证入口，集中承载账号登录、动态权限、组织用户与安全审计能力。
           <br />
-          重写 RuoYi-Vue 所有功能 集成 Sa-Token、Mybatis-Plus、WarmFlow、SpringDoc、Hutool、OSS 定期同步。
+          以 SSO 为核心连接业务系统，让用户一次认证后稳定进入授权工作台。
         </p>
         <div class="brand-highlights">
           <span v-for="item in highlights" :key="item" class="highlight-chip">{{ item }}</span>
@@ -86,7 +86,7 @@
     </div>
 
     <div class="el-register-footer">
-      <span>Copyright © 2018-{{ currentYear }} 疯狂的狮子Li All Rights Reserved.</span>
+      <span>Copyright © 2018-{{ currentYear }} YZL All Rights Reserved.</span>
     </div>
   </div>
 </template>

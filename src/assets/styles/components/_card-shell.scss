@@ -3,7 +3,8 @@
 
 // --- 历史「表单分区标题」样式 ---
 .form-header {
-  font-size: 15px;
+  font-size: var(--app-font-size-base);
+  line-height: var(--app-line-height-base);
   color: var(--el-color-primary);
   border-bottom: 1px solid var(--app-surface-border);
   margin: 8px 10px 25px 10px;
@@ -15,7 +16,7 @@
   margin-top: 8px;
   border: 1px solid var(--app-surface-border);
   background: var(--app-surface-bg);
-  border-radius: 22px;
+  border-radius: var(--app-radius-base);
   width: 100%;
   padding: 12px;
 }
@@ -36,14 +37,16 @@
 
 // --- el-card 本业务页外观（与 EP vendors 叠加） ---
 .el-card__header {
-  padding: 14px 16px 10px !important;
-  min-height: auto;
+  display: flex;
+  align-items: center;
+  min-height: var(--app-panel-header-height);
+  padding: 8px 16px !important;
   background: transparent;
   border-bottom: 1px solid var(--app-surface-border);
 }
 
 .el-card__body {
-  padding: 16px !important;
+  padding: 14px 16px !important;
 }
 
 .el-card {
@@ -58,8 +61,8 @@
 }
 
 .el-card:hover {
-  box-shadow: var(--app-shadow-md);
-  border-color: var(--app-accent-soft);
+  box-shadow: var(--app-shadow-sm);
+  border-color: var(--app-surface-border);
 }
 
 .card-box {

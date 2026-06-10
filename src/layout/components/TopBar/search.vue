@@ -91,7 +91,7 @@ import { Search } from '@element-plus/icons-vue';
 import { usePermissionStore } from '@/store/modules/permission';
 import { useSettingsStore } from '@/store/modules/settings';
 import { useAppI18n } from '@/utils/i18n';
-import { getNormalPath } from '@/utils/ruoyi';
+import { getNormalPath } from '@/utils/platform';
 import { isHttp } from '@/utils/validate';
 
 type SearchMenuItem = {

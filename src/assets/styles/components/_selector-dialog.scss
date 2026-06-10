@@ -52,12 +52,12 @@
 /* vxe 表格圆角与表头色，与全局表格 token 一致 */
 @mixin selector-table {
   .selector-table {
-    border-radius: 10px;
+    border-radius: var(--app-radius-base);
     overflow: hidden;
   }
 
   .selector-table :deep(.vxe-table--render-default) {
-    border-radius: 10px;
+    border-radius: var(--app-radius-base);
     color: var(--app-text-title);
   }
 
@@ -65,15 +65,20 @@
     background: var(--tableHeaderBg);
     color: var(--tableHeaderTextColor);
     font-weight: 600;
+    height: var(--app-table-row-height);
   }
 
   .selector-table :deep(.vxe-body--column),
   .selector-table :deep(.vxe-header--column) {
     border-color: var(--app-surface-border);
+    font-size: var(--app-font-size-base);
+    line-height: var(--app-line-height-base);
+    padding-top: 7px;
+    padding-bottom: 7px;
   }
 
   .selector-table :deep(.vxe-body--row.row--hover),
   .selector-table :deep(.vxe-body--row:hover) {
-    background-color: rgba(53, 109, 255, 0.05);
+    background-color: var(--app-surface-muted);
   }
 }

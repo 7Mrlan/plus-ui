@@ -179,7 +179,8 @@ $mobile-breakpoint: 900px;
 
 .tree-panel-shell :deep(.el-card__header) {
   display: block;
-  padding: 12px 16px !important;
+  min-height: var(--app-panel-header-height);
+  padding: 8px 16px !important;
 }
 
 .tree-panel-shell :deep(.el-card__body) {
@@ -216,7 +217,7 @@ $mobile-breakpoint: 900px;
 }
 
 .tree-panel-shell.is-collapsed :deep(.el-card__header) {
-  padding: 12px 0 !important;
+  padding: 8px 0 !important;
 }
 
 .tree-panel-shell.is-collapsed .tree-panel-header::after {

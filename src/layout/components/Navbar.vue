@@ -48,11 +48,11 @@
           </div>
         </el-tooltip>
         <el-tooltip content="Github" effect="dark" placement="bottom">
-          <ruo-yi-git id="ruoyi-git" class="right-menu-item hover-effect" />
+          <project-git id="project-git" class="right-menu-item hover-effect" />
         </el-tooltip>
 
         <el-tooltip :content="$t('navbar.document')" effect="dark" placement="bottom">
-          <ruo-yi-doc id="ruoyi-doc" class="right-menu-item hover-effect" />
+          <project-doc id="project-doc" class="right-menu-item hover-effect" />
         </el-tooltip>
 
         <el-tooltip :content="$t('navbar.full')" effect="dark" placement="bottom">
@@ -174,14 +174,14 @@ const handleCommand = (command: string) => {
   }
 
   .navtop-logo-shell {
-    width: 48px;
+    width: 40px;
     height: 40px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     margin-right: 12px;
     flex-shrink: 0;
-    border-radius: 14px;
+    border-radius: var(--app-radius-md);
     border: 1px solid var(--app-surface-border);
     background: var(--app-surface-bg);
     box-shadow: var(--app-shadow-sm);
@@ -191,11 +191,9 @@ const handleCommand = (command: string) => {
       box-shadow 0.2s ease;
 
     &:hover {
-      transform: translateY(-1px);
-      border-color: rgba(64, 158, 255, 0.22);
-      box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.76),
-        0 10px 22px rgba(15, 23, 42, 0.08);
+      transform: none;
+      border-color: var(--app-accent-border);
+      box-shadow: var(--app-shadow-sm);
     }
   }
 
@@ -203,7 +201,7 @@ const handleCommand = (command: string) => {
     width: 32px;
     height: 32px;
     display: block;
-    border-radius: 11px;
+    border-radius: var(--app-radius-md);
   }
 
   .topbar-container {
@@ -245,17 +243,18 @@ const handleCommand = (command: string) => {
 }
 
 .navbar {
-  min-height: 52px;
+  min-height: var(--app-header-height);
   overflow: hidden;
   position: relative;
   background: var(--app-navbar-bg);
-  border: 1px solid var(--app-navbar-border);
+  border: 0;
+  border-bottom: 1px solid var(--app-navbar-border);
   box-shadow: var(--app-navbar-shadow);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  border-radius: var(--app-radius-base);
-  padding: 6px 12px;
+  border-radius: 0;
+  padding: 0 20px;
   box-sizing: border-box;
 
   .navbar-left {
@@ -272,7 +271,7 @@ const handleCommand = (command: string) => {
     display: flex;
     align-items: center;
     justify-content: center;
-    border-radius: 12px;
+    border-radius: var(--app-radius-md);
     background: transparent;
     color: var(--app-accent-strong);
     flex-shrink: 0;
@@ -346,7 +345,7 @@ const handleCommand = (command: string) => {
       height: 32px;
       font-size: 16px;
       color: var(--app-text-muted);
-      border-radius: 12px;
+      border-radius: var(--app-radius-md);
       vertical-align: text-bottom;
       background: transparent;
       border: 1px solid transparent;
@@ -370,7 +369,7 @@ const handleCommand = (command: string) => {
         &:hover {
           background: var(--app-accent-soft);
           color: var(--app-accent-strong);
-          border-color: rgba(64, 158, 255, 0.16);
+          border-color: var(--app-accent-border);
         }
       }
     }
@@ -398,7 +397,7 @@ const handleCommand = (command: string) => {
         align-items: center;
         gap: 12px;
         padding: 4px 8px 4px 4px;
-        border-radius: var(--app-radius-base);
+        border-radius: var(--app-radius-md);
         background: var(--app-surface-bg);
         border: 1px solid var(--app-surface-border);
         min-width: 0;
@@ -409,14 +408,14 @@ const handleCommand = (command: string) => {
 
         &:hover {
           background: var(--app-accent-soft);
-          border-color: rgba(64, 158, 255, 0.16);
+          border-color: var(--app-accent-border);
         }
 
         .user-avatar {
           cursor: pointer;
           width: 28px;
           height: 28px;
-          border-radius: 12px;
+          border-radius: var(--app-radius-md);
           object-fit: cover;
           box-shadow: none;
         }

@@ -226,12 +226,10 @@ html.dark #app .topbar-menu.el-menu--horizontal > .el-sub-menu.is-active > .el-s
 .topbar-menu-popper .el-menu--popup {
   min-width: 188px;
   padding: 10px !important;
-  border: 1px solid rgba(148, 163, 184, 0.14);
+  border: 1px solid var(--app-surface-border);
   border-radius: var(--app-radius-base);
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.98), rgba(248, 250, 252, 0.94)) !important;
-  box-shadow:
-    0 18px 40px rgba(15, 23, 42, 0.12),
-    inset 0 1px 0 rgba(255, 255, 255, 0.72);
+  background: var(--app-surface-bg) !important;
+  box-shadow: var(--app-shadow-md);
 }
 
 .topbar-menu-popper .el-menu--popup .el-menu-item,
@@ -242,7 +240,7 @@ html.dark #app .topbar-menu.el-menu--horizontal > .el-sub-menu.is-active > .el-s
   line-height: 38px;
   padding: 0 14px !important;
   margin: 0 0 4px !important;
-  border-radius: 12px;
+  border-radius: var(--app-radius-md);
   color: var(--app-text-title) !important;
   background: transparent !important;
   transition:
@@ -259,16 +257,16 @@ html.dark #app .topbar-menu.el-menu--horizontal > .el-sub-menu.is-active > .el-s
 
 .topbar-menu-popper .el-menu--popup .el-menu-item:hover,
 .topbar-menu-popper .el-menu--popup .el-sub-menu__title:hover {
-  background: rgba(64, 158, 255, 0.08) !important;
+  background: var(--app-accent-subtle) !important;
   color: v-bind(theme) !important;
   transform: translateX(1px);
 }
 
 .topbar-menu-popper .el-menu--popup .el-menu-item.is-active,
 .topbar-menu-popper .el-menu--popup .el-sub-menu.is-active > .el-sub-menu__title {
-  background: linear-gradient(180deg, rgba(64, 158, 255, 0.16), rgba(64, 158, 255, 0.1)) !important;
+  background: var(--app-accent-soft) !important;
   color: v-bind(theme) !important;
-  box-shadow: inset 0 0 0 1px rgba(64, 158, 255, 0.12);
+  box-shadow: inset 0 0 0 1px var(--app-accent-border);
 }
 
 .topbar-menu-popper .el-menu--popup .svg-icon {

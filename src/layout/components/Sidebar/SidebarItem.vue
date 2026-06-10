@@ -9,7 +9,7 @@
     >
       <app-link v-if="onlyOneChild.meta" :to="resolvePath(onlyOneChild.path, onlyOneChild.query)">
         <el-menu-item :index="resolvePath(onlyOneChild.path)" :class="{ 'submenu-title-noDropdown': !isNest }">
-          <svg-icon :icon-class="onlyOneChild.meta.icon || (item.meta && item.meta.icon)" />
+          <svg-icon :icon-class="resolveMenuIcon(onlyOneChild, item)" />
           <template #title>
             <span class="menu-title" :title="hasTitle(onlyOneChild.meta.title)">
               {{ translateRouteTitle(onlyOneChild.meta.title) }}
@@ -28,7 +28,7 @@
       teleported
     >
       <template v-if="item.meta" #title>
-        <svg-icon :icon-class="item.meta ? item.meta.icon : ''" />
+        <svg-icon :icon-class="resolveMenuIcon(item)" />
         <span class="menu-title" :title="hasTitle(item.meta?.title)">{{ translateRouteTitle(item.meta?.title) }}</span>
       </template>
 
@@ -47,7 +47,7 @@
 
 <script setup lang="ts">
 import { RouteRecordRaw } from 'vue-router';
-import { getNormalPath } from '@/utils/ruoyi';
+import { getNormalPath } from '@/utils/platform';
 import { useAppI18n } from '@/utils/i18n';
 import { isExternal } from '@/utils/validate';
 import AppLink from './Link.vue';
@@ -73,6 +73,20 @@ const props = defineProps({
 
 const onlyOneChild = ref<any>({});
 const { translateRouteTitle } = useAppI18n();
+
+const iconAliases: Record<string, string> = {
+  logininfor: 'logininfo',
+  operlog: 'log'
+};
+
+const getConfiguredRouteIcon = (route: RouteRecordRaw | undefined): string => {
+  const icon = route?.meta?.icon;
+  if (typeof icon !== 'string') {
+    return '';
+  }
+  const normalizedIcon = icon.trim();
+  return normalizedIcon ? (iconAliases[normalizedIcon] ?? normalizedIcon) : '';
+};
 
 const hasOneShowingChild = (parent: RouteRecordRaw, children?: RouteRecordRaw[]) => {
   if (!children) {
@@ -115,6 +129,14 @@ const resolvePath = (routePath: string, routeQuery?: string): any => {
     };
   }
   return getNormalPath(props.basePath + '/' + routePath);
+};
+
+const getRouteIcon = (route: RouteRecordRaw | undefined): string => {
+  return getConfiguredRouteIcon(route) || 'form';
+};
+
+const resolveMenuIcon = (route: RouteRecordRaw | undefined, parent?: RouteRecordRaw): string => {
+  return getConfiguredRouteIcon(route) || getConfiguredRouteIcon(parent) || 'form';
 };
 
 const hasTitle = (title: string | undefined): string => {

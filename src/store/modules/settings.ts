@@ -5,6 +5,20 @@ import { NavTypeEnum } from '@/enums/NavTypeEnum';
 import defaultSettings from '@/settings';
 import { useDynamicTitle } from '@/utils/dynamicTitle';
 
+const normalizeStoredSettings = (value: LayoutSetting): LayoutSetting => {
+  const nextValue = { ...value };
+  if (!nextValue.theme || nextValue.theme.toUpperCase() === '#409EFF') {
+    nextValue.theme = defaultSettings.theme;
+  }
+  if (!nextValue.sideTheme || nextValue.sideTheme === 'theme-dark') {
+    nextValue.sideTheme = defaultSettings.sideTheme;
+  }
+  if (nextValue.radiusBase === 14 || nextValue.radiusBase === undefined) {
+    nextValue.radiusBase = defaultSettings.radiusBase;
+  }
+  return nextValue;
+};
+
 export const useSettingsStore = defineStore('setting', () => {
   const storageSetting = useStorage<LayoutSetting>('layout-setting', {
     tagsView: defaultSettings.tagsView,
@@ -18,6 +32,7 @@ export const useSettingsStore = defineStore('setting', () => {
     navType: defaultSettings.navType,
     radiusBase: defaultSettings.radiusBase
   });
+  storageSetting.value = normalizeStoredSettings(storageSetting.value);
   const title = ref<string>(defaultSettings.title);
   const theme = ref<string>(storageSetting.value.theme);
   const sideTheme = ref<string>(storageSetting.value.sideTheme);

@@ -108,7 +108,7 @@ import { usePermissionStore } from '@/store/modules/permission';
 import { useSettingsStore } from '@/store/modules/settings';
 import { useTagsViewStore } from '@/store/modules/tagsView';
 import { useAppI18n } from '@/utils/i18n';
-import { getNormalPath } from '@/utils/ruoyi';
+import { getNormalPath } from '@/utils/platform';
 import ScrollPane from './ScrollPane.vue';
 
 const visible = ref(false);

@@ -3,7 +3,6 @@
 .el-overlay {
   overflow: hidden;
   background: var(--app-overlay-mask);
-  backdrop-filter: blur(10px);
 
   .el-overlay-dialog {
     display: flex;
@@ -14,6 +13,7 @@
     padding: 20px;
 
     .el-dialog {
+      padding: 0;
       margin: 0 auto !important;
       border-radius: var(--app-radius-base);
       box-shadow: var(--app-shadow-md);
@@ -25,11 +25,11 @@
 
       .el-dialog__header {
         position: relative;
-        padding: 18px 20px 14px;
+        padding: 12px 20px;
         box-sizing: border-box;
         border-bottom: 1px solid var(--app-surface-border);
         margin-right: 0;
-        background: var(--app-elevated-soft-bg);
+        background: var(--app-surface-bg);
       }
 
       .el-dialog__title {
@@ -52,7 +52,7 @@
         padding: 0;
         margin: 0;
         border: 0;
-        border-radius: 10px;
+        border-radius: var(--app-radius-md);
         background: var(--app-elevated-close-bg);
         transform: translateY(-50%);
         transition:
@@ -76,7 +76,7 @@
       }
 
       .el-dialog__body {
-        padding: 18px 20px 12px !important;
+        padding: 16px 20px 12px !important;
       }
 
       .el-dialog__footer {
@@ -84,7 +84,7 @@
         align-items: center;
         justify-content: flex-end;
         gap: 8px;
-        padding: 14px 20px 20px;
+        padding: 12px 20px 14px;
         border-top: 1px solid var(--app-surface-border);
       }
     }

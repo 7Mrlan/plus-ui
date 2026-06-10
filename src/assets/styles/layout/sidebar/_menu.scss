@@ -7,7 +7,10 @@
     .theme-dark .submenu-title-noDropdown,
     .theme-dark .el-sub-menu__title {
       border-radius: var(--app-radius-md);
-      margin: 3px 8px;
+      width: var(--app-sidebar-menu-item-width);
+      height: var(--app-sidebar-menu-item-height);
+      margin: 0 10px 6px;
+      line-height: var(--app-sidebar-menu-item-height);
 
       &:hover {
         background-color: var(--side-menu-hover-bg) !important;
@@ -18,7 +21,10 @@
     .submenu-title-noDropdown,
     .el-sub-menu__title {
       border-radius: var(--app-radius-md);
-      margin: 3px 8px;
+      width: var(--app-sidebar-menu-item-width);
+      height: var(--app-sidebar-menu-item-height);
+      margin: 0 10px 6px;
+      line-height: var(--app-sidebar-menu-item-height);
       color: var(--side-menu-text) !important;
 
       &:hover {
@@ -33,10 +39,11 @@
 
     & .nest-menu .el-sub-menu > .el-sub-menu__title,
     & .el-sub-menu .el-menu-item {
-      min-width: calc($base-sidebar-width - 16px) !important;
+      min-width: var(--app-sidebar-menu-item-width) !important;
+      width: var(--app-sidebar-menu-item-width);
       border-radius: var(--app-radius-md);
-      height: 40px;
-      margin: 3px 8px;
+      height: var(--app-sidebar-menu-item-height);
+      margin: 0 10px 6px;
       background: transparent !important;
 
       &:not(.is-active):hover {
@@ -48,16 +55,15 @@
     & .theme-dark .nest-menu .el-sub-menu > .el-sub-menu__title,
     & .theme-dark .el-sub-menu .el-menu-item {
       border-radius: var(--app-radius-md);
-      height: 40px;
-      margin: 3px 8px;
+      width: var(--app-sidebar-menu-item-width);
+      height: var(--app-sidebar-menu-item-height);
+      margin: 0 10px 6px;
       background: transparent !important;
 
       &.is-active {
         background: var(--side-menu-active-bg) !important;
         color: var(--side-menu-active-text) !important;
-        box-shadow:
-          inset 3px 0 0 var(--side-menu-active-line),
-          inset 0 0 0 1px var(--side-menu-active-border);
+        box-shadow: inset 0 0 0 1px var(--side-menu-active-border);
       }
 
       &:not(.is-active):hover {
@@ -69,16 +75,15 @@
     & .theme-dark .nest-menu .el-sub-menu > .el-sub-menu__title,
     & .theme-dark .el-menu-item {
       border-radius: var(--app-radius-md);
-      height: 40px;
-      margin: 3px 8px;
+      width: var(--app-sidebar-menu-item-width);
+      height: var(--app-sidebar-menu-item-height);
+      margin: 0 10px 6px;
       background: transparent !important;
 
       &.is-active {
         background: var(--side-menu-active-bg) !important;
         color: var(--side-menu-active-text) !important;
-        box-shadow:
-          inset 3px 0 0 var(--side-menu-active-line),
-          inset 0 0 0 1px var(--side-menu-active-border);
+        box-shadow: inset 0 0 0 1px var(--side-menu-active-border);
       }
 
       &:not(.is-active):hover {
@@ -90,22 +95,40 @@
     & .nest-menu .el-sub-menu > .el-sub-menu__title,
     & .el-menu-item {
       border-radius: var(--app-radius-md);
-      height: 40px;
-      margin: 3px 8px;
+      width: var(--app-sidebar-menu-item-width);
+      height: var(--app-sidebar-menu-item-height);
+      margin: 0 10px 6px;
       background: transparent !important;
 
       &.is-active {
         background: var(--side-menu-active-bg) !important;
         color: var(--side-menu-active-text) !important;
-        box-shadow:
-          inset 3px 0 0 var(--side-menu-active-line),
-          inset 0 0 0 1px var(--side-menu-active-border);
+        box-shadow: inset 0 0 0 1px var(--side-menu-active-border);
       }
 
       &:not(.is-active):hover {
         background-color: var(--side-menu-hover-bg) !important;
         color: var(--side-menu-hover-text) !important;
       }
+    }
+
+    .el-menu-item.is-active .svg-icon,
+    .el-sub-menu.is-active > .el-sub-menu__title .svg-icon,
+    .el-menu-item.is-active .el-sub-menu__icon-arrow,
+    .el-sub-menu.is-active > .el-sub-menu__title .el-sub-menu__icon-arrow {
+      color: var(--side-menu-active-text) !important;
+    }
+
+    & .el-sub-menu.is-active > .el-sub-menu__title {
+      background: var(--side-menu-hover-bg) !important;
+      color: var(--side-menu-hover-text) !important;
+      box-shadow: none;
+    }
+
+    & .el-sub-menu.is-active > .el-sub-menu__title .svg-icon,
+    & .el-sub-menu.is-active > .el-sub-menu__title .menu-title,
+    & .el-sub-menu.is-active > .el-sub-menu__title .el-sub-menu__icon-arrow {
+      color: var(--side-menu-hover-text) !important;
     }
   }
 }
