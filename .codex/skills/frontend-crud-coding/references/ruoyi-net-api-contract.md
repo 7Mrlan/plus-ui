@@ -45,6 +45,7 @@ Implementation notes:
   - `true` or missing: show captcha and submit `code` and `uuid`.
   - `false`: hide captcha and submit username/password only.
 - RuoYi.Net relative avatars should be prefixed with `VITE_APP_BASE_API`; full URLs and data/blob URLs should be used as-is.
+- User profile `GET /system/user/profile` follows the local RuoYi.Net page contract: `response.data` is the user object, while `roleGroup` and `postGroup` are top-level fields. Do not require `response.data.user` for the profile page.
 
 ## Dynamic Menu Compatibility
 
@@ -84,6 +85,7 @@ Current RuoYi.Net first-scope differences:
 
 - Department has no `deptCategory`; `leader` is a text field. Do not call `/system/user/list/dept/{deptId}` for a department leader picker.
 - User has no `/system/user/optionselect`, `/system/user/unlock`, or `/system/user/list/dept/{deptId}`. User detail/profile responses may expose `user`, `roles`, `posts`, `roleIds`, `postIds`, `roleGroup`, and `postGroup` at the top level.
+- RuoYi.Net list endpoints may return `rows` and `total` at the top level. The Plus UI request adapter normalizes that shape to `data.rows` and `data.total`, so current pages and `gen/*.vm` templates can keep the `res.data?.rows` / `res.data?.total` pattern.
 - User password APIs use normal request parameters/body from RuoYi.Net. Do not add Plus UI `isEncrypt` requirements for this backend mode.
 - User avatar upload is `POST /system/user/profile/avatar` with form field `avatarfile`; the response image URL is `imgUrl`.
 - Post has only `/system/post/list`, `/system/post/{id}`, `POST /system/post`, `PUT /system/post`, and `DELETE /system/post/{id}`. Do not call `/system/post/optionselect` or post department tree APIs.

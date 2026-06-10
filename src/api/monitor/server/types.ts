@@ -1,16 +1,19 @@
+export type ServerMetricValue = number | string;
+
 export interface CpuInfo {
   cpuNum: number;
-  total: number;
-  sys: number;
-  used: number;
-  free: number;
+  total: ServerMetricValue;
+  sys: ServerMetricValue;
+  used: ServerMetricValue;
+  free: ServerMetricValue;
+  wait?: ServerMetricValue;
 }
 
 export interface MemoryInfo {
-  total: number;
-  used: number;
-  free: number;
-  usage: number;
+  total: ServerMetricValue;
+  used: ServerMetricValue;
+  free: ServerMetricValue;
+  usage: ServerMetricValue;
 }
 
 export interface ClrInfo extends MemoryInfo {
@@ -20,6 +23,7 @@ export interface ClrInfo extends MemoryInfo {
   runTime: string;
   home: string;
   inputArgs: string;
+  max?: ServerMetricValue;
 }
 
 export interface SysInfo {

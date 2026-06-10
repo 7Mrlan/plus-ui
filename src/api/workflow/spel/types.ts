@@ -101,5 +101,5 @@ export interface SpelQuery extends PageQuery {
   /**
    * 日期范围参数
    */
-  params?: any;
+  params?: Record<string, unknown>;
 }

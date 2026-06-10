@@ -44,9 +44,9 @@
                   @keyup.enter="handleQuery"
                 />
               </el-form-item>
-              <el-form-item label="手机号码" prop="phoneNumber">
+              <el-form-item label="手机号码" prop="phonenumber">
                 <el-input
-                  v-model="queryParams.phoneNumber"
+                  v-model="queryParams.phonenumber"
                   placeholder="请输入手机号码"
                   clearable
                   @keyup.enter="handleQuery"
@@ -183,10 +183,10 @@
             />
             <el-table-column
               v-if="columns[4].visible"
-              key="phoneNumber"
+              key="phonenumber"
               label="手机号码"
               align="center"
-              prop="phoneNumber"
+              prop="phonenumber"
               width="120"
             />
             <el-table-column v-if="columns[5].visible" key="status" label="状态" align="center">
@@ -292,8 +292,8 @@
         </el-row>
         <el-row>
           <el-col :span="12">
-            <el-form-item label="手机号码" prop="phoneNumber">
-              <el-input v-model="form.phoneNumber" placeholder="请输入手机号码" maxlength="11" />
+            <el-form-item label="手机号码" prop="phonenumber">
+              <el-input v-model="form.phonenumber" placeholder="请输入手机号码" maxlength="11" />
             </el-form-item>
           </el-col>
           <el-col :span="12">
@@ -323,9 +323,9 @@
         <el-row>
           <el-col :span="12">
             <el-form-item label="用户性别">
-              <el-select v-model="form.gender" placeholder="请选择">
+              <el-select v-model="form.sex" placeholder="请选择">
                 <el-option
-                  v-for="dict in sys_user_gender"
+                  v-for="dict in sys_user_sex"
                   :key="dict.value"
                   :label="dict.label"
                   :value="dict.value"
@@ -465,7 +465,7 @@ import { download as requestDownload } from '@/utils/request';
 import UserViewDrawer from './view.vue';
 
 const router = useRouter();
-const { sys_normal_disable, sys_user_gender } = toRefs<any>(useDict('sys_normal_disable', 'sys_user_gender'));
+const { sys_normal_disable, sys_user_sex } = toRefs(useDict('sys_normal_disable', 'sys_user_sex'));
 const userList = ref<UserVO[]>();
 const { loading, withLoading } = useLoading(true);
 const { showSearch } = useSearchToggle();
@@ -529,9 +529,9 @@ const initFormData: UserForm = {
   userName: '',
   nickName: undefined,
   password: '',
-  phoneNumber: undefined,
+  phonenumber: undefined,
   email: undefined,
-  gender: undefined,
+  sex: undefined,
   status: '0',
   remark: '',
   postIds: [],
@@ -544,7 +544,7 @@ const initData: PageData<UserForm, UserQuery> = {
     pageNum: 1,
     pageSize: 10,
     userName: '',
-    phoneNumber: '',
+    phonenumber: '',
     status: '',
     deptId: '',
     roleId: ''
@@ -581,7 +581,7 @@ const initData: PageData<UserForm, UserQuery> = {
         trigger: ['blur', 'change']
       }
     ],
-    phoneNumber: [
+    phonenumber: [
       {
         pattern: /^1[3456789][0-9]\d{8}$/,
         message: '请输入正确的手机号码',

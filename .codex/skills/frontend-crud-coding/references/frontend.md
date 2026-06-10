@@ -54,7 +54,7 @@
 - 接到 RuoYi.Net 后端适配、系统管理、监控、工具或代码生成相关任务时，先读 `ruoyi-net-api-contract.md`，再读本地 `D:\code\RuoYi.Net\ruoyi-ui\src\api\**` 对应文件。
 - 日常业务 CRUD 如果接口由公司后端明确提供，以用户给出的接口契约为准；RuoYi.Net 只作为若依后台管理范围的参考。
 - 不复制 RuoYi.Net Vue 2 页面进 Plus UI；保留本项目 Vue 3、TypeScript、Element Plus、hooks 和页面壳。
-- RuoYi.Net 没有的 Plus-only 接口不要为了维持旧组件而继续调用。优先改成 RuoYi.Net 已存在的详情/列表接口，或在不属于首批范围的 Plus-only 页面中保持隔离。
+- RuoYi.Net 没有的 Plus-only 接口不要为了维持旧组件而继续调用。优先改成 RuoYi.Net 已存在的详情/列表接口；不在当前后端契约内的 Plus-only 页面、API、路由或登录入口不要作为新功能参考。
 - 代码生成页面和 `gen/*.vm` 模板必须保持当前 Plus UI Vue 3/TS/hooks 风格；只把 RuoYi.Net generator 的 endpoint、参数名和响应字段作为后端契约参考。
 
 ## 类型文件规则
@@ -65,7 +65,7 @@
 - 树表 `Query` 通常不继承 `PageQuery`。
 - ID 字段通常使用 `string | number`，批量删除参数使用 `string | number | Array<string | number>`。
 - Java 数值类型映射为 `number`，Boolean 映射为 `boolean`，日期/文本默认 `string`。
-- 日期范围查询保留 `params?: any`，不要因为它看起来宽松就删掉。
+- 日期范围查询使用 `params?: Record<string, unknown>`。不要在新代码或新模板中新增 `any`；只有旧组件库、历史全局类型或第三方回调无法合理收窄时才保留既有 `any`。
 - 列表对象、表单对象、查询对象职责分开；字段不一致时不要强行复用一个接口。
 - 能明确写出类型时不要用 `any`；组件库、字典或历史接口确实无法收窄时再保留。
 
@@ -105,7 +105,7 @@
 ## 字典、权限与公共工具
 
 - 字典使用 `useDict`：
-  `const { sys_normal_disable } = toRefs<any>(useDict('sys_normal_disable'));`
+  `const { sys_normal_disable } = toRefs(useDict('sys_normal_disable'));`
 - 新增代码默认使用当前项目主流 `v-hasPermi`。
 - 如果正在修改的文件已经混用或使用 `v-has-permi`，保持同文件现状，不为统一写法而重排无关代码。
 - `el-dropdown-item` 延迟加载导致权限指令不可靠时，使用 `v-if="checkPermi([...])"`，参考 `system/user`。

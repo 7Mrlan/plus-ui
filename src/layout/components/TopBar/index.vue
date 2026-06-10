@@ -21,7 +21,7 @@
       v-if="moreRoutes.length > 0"
     >
       <template #title>
-        <span>更多菜单</span>
+        <span>{{ t('route.moreMenu') }}</span>
       </template>
       <sidebar-item
         :key="menuRoute.path + index"
@@ -38,11 +38,13 @@
 import type { RouteRecordRaw } from 'vue-router';
 import { usePermissionStore } from '@/store/modules/permission';
 import { useSettingsStore } from '@/store/modules/settings';
+import { useAppI18n } from '@/utils/i18n';
 import SidebarItem from '../Sidebar/SidebarItem.vue';
 
 const route = useRoute();
 const settingsStore = useSettingsStore();
 const permissionStore = usePermissionStore();
+const { t } = useAppI18n();
 
 const theme = computed(() => settingsStore.theme);
 const activeMenu = computed(() => {

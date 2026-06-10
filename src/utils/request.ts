@@ -36,6 +36,26 @@ function normalizeErrorMessage(message?: string) {
   return message;
 }
 
+function normalizeRuoYiNetResponseData(data: unknown): unknown {
+  if (!data || typeof data !== 'object') {
+    return data;
+  }
+
+  const payload = data as Record<string, unknown>;
+  if (payload.data === undefined && Array.isArray(payload.rows)) {
+    const { rows, total, ...rest } = payload;
+    return {
+      ...rest,
+      data: {
+        rows,
+        total: typeof total === 'number' ? total : 0
+      }
+    };
+  }
+
+  return data;
+}
+
 async function parseResponseErrorData(data: unknown): Promise<string | undefined> {
   if (!data) {
     return undefined;
@@ -184,6 +204,7 @@ service.interceptors.response.use(
         res.data = JSON.parse(decryptData);
       }
     }
+    res.data = normalizeRuoYiNetResponseData(res.data);
     // 未设置状态码则默认成功状态
     const code = res.data.code || HttpStatus.SUCCESS;
     // 获取错误信息

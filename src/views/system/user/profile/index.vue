@@ -25,7 +25,7 @@
                   <svg-icon icon-class="phone" />
                   <span>手机号码</span>
                 </div>
-                <span class="profile-item-value">{{ state.user.phoneNumber || '-' }}</span>
+                <span class="profile-item-value">{{ state.user.phonenumber || '-' }}</span>
               </li>
               <li class="list-group-item">
                 <div class="profile-item-label">
@@ -39,8 +39,8 @@
                   <svg-icon icon-class="tree" />
                   <span>所属部门</span>
                 </div>
-                <span v-if="state.user.deptName" class="profile-item-value">
-                  {{ state.user.deptName }} / {{ state.postGroup }}
+                <span v-if="deptDisplayName" class="profile-item-value">
+                  {{ deptDisplayName }} / {{ state.postGroup }}
                 </span>
                 <span v-else class="profile-item-value">-</span>
               </li>
@@ -74,7 +74,7 @@
           </template>
           <el-tabs v-model="activeTab" class="profile-tabs">
             <el-tab-pane label="基本资料" name="userinfo">
-              <userInfo :user="userForm" />
+              <userInfo :user="userForm" @saved="handleProfileSaved" />
             </el-tab-pane>
             <el-tab-pane label="修改密码" name="resetPwd">
               <resetPwd />
@@ -88,7 +88,7 @@
 
 <script setup name="Profile" lang="ts">
 import { getUserProfile } from '@/api/system/user';
-import { UserInfoVO, UserVO } from '@/api/system/user/types';
+import { UserInfoVO, UserProfileForm, UserVO } from '@/api/system/user/types';
 import type { RuoYiAjaxResult } from '@/utils/api-types';
 import ResetPwd from './resetPwd.vue';
 import UserAvatar from './userAvatar.vue';
@@ -106,17 +106,36 @@ const state = ref<State>({
   postGroup: ''
 });
 
-const userForm = ref({});
+const userForm = ref<Partial<UserProfileForm>>({});
 
-interface UserProfileResponse extends RuoYiAjaxResult<UserInfoVO>, Partial<UserInfoVO> {}
+type UserProfilePayload = UserInfoVO | UserVO;
+interface UserProfileResponse extends RuoYiAjaxResult<UserProfilePayload>, Partial<UserInfoVO> {}
+
+const deptDisplayName = computed(() => state.value.user.deptName ?? state.value.user.dept?.deptName ?? '');
+
+const isUserInfoPayload = (value: UserProfilePayload | undefined): value is UserInfoVO => {
+  return Boolean(value && 'user' in value && value.user);
+};
 
 const getUser = async () => {
   const res = (await getUserProfile()) as UserProfileResponse;
-  const user = res.data?.user ?? res.user ?? {};
+  const data = res.data;
+  const user = isUserInfoPayload(data) ? data.user : (res.user ?? data ?? {});
   state.value.user = user;
   userForm.value = { ...user };
-  state.value.roleGroup = res.roleGroup ?? res.data?.roleGroup ?? '';
-  state.value.postGroup = res.postGroup ?? res.data?.postGroup ?? '';
+  state.value.roleGroup = res.roleGroup ?? (isUserInfoPayload(data) ? data.roleGroup : '') ?? '';
+  state.value.postGroup = res.postGroup ?? (isUserInfoPayload(data) ? data.postGroup : '') ?? '';
+};
+
+const handleProfileSaved = (profile: UserProfileForm) => {
+  state.value.user = {
+    ...state.value.user,
+    ...profile
+  };
+  userForm.value = {
+    ...userForm.value,
+    ...profile
+  };
 };
 
 onMounted(() => {

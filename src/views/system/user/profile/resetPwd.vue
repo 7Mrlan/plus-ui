@@ -17,6 +17,7 @@
 </template>
 
 <script setup lang="ts">
+import type { FormItemRule } from 'element-plus';
 import type { ResetPwdForm } from '@/api/system/user/types';
 import { updateUserPwd } from '@/api/system/user';
 import modal from '@/plugins/modal';
@@ -29,7 +30,9 @@ const user = ref<ResetPwdForm>({
   confirmPassword: ''
 });
 
-const equalToPassword = (rule: any, value: string, callback: any) => {
+type ValidateCallback = (error?: Error) => void;
+
+const equalToPassword = (_rule: FormItemRule, value: string, callback: ValidateCallback): void => {
   if (user.value.newPassword !== value) {
     callback(new Error('两次输入的密码不一致'));
   } else {

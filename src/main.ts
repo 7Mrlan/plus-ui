@@ -11,6 +11,7 @@ import 'virtual:svg-icons-register';
 import 'vxe-table/lib/style.css';
 import i18n from '@/lang/index';
 import ElementIcons from '@/plugins/svgicon';
+import { t } from '@/utils/i18n';
 import App from './App.vue';
 import directive from './directive';
 import plugins from './plugins/index';
@@ -26,6 +27,7 @@ ElDialog.props.closeOnClickModal.default = false;
 
 const app = createApp(App);
 
+app.config.globalProperties.t = t;
 app.use(HighLight);
 app.use(ElementIcons);
 app.use(router);

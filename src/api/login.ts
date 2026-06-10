@@ -42,22 +42,6 @@ export function logout() {
   });
 }
 
-/**
- * 第三方登录
- */
-export function callback(data: LoginData): AxiosPromise<LoginResult> {
-  const loginData = {
-    ...data,
-    clientId: data.clientId ?? import.meta.env.VITE_APP_CLIENT_ID,
-    grantType: 'social'
-  };
-  return request({
-    url: '/auth/social/callback',
-    method: 'post',
-    data: loginData
-  });
-}
-
 // 获取用户详细信息
 export function getInfo(): AxiosPromise<UserInfo> {
   return request({

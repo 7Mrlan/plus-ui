@@ -17,6 +17,11 @@ declare module 'vue' {
      * @param key i18n key
      */
     $t(key: ObjKeysToUnion<LanguageType>): string;
+    /**
+     * i18n t方法支持模板内直接使用
+     * @param key i18n key
+     */
+    t(key: ObjKeysToUnion<LanguageType>): string;
   }
 }
 

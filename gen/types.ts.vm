@@ -57,5 +57,5 @@ export interface ${BusinessName}Query #if(!${treeCode})extends PageQuery #end{
   /**
    * 日期范围参数
    */
-  params?: any;
+  params?: Record<string, unknown>;
 }

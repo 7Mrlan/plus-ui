@@ -5,14 +5,14 @@
 ### 用户提问示例
 
 ```text
-使用 $frontend-crud-coding 为 system/client 补一套前端 CRUD 页面。
-后端接口已经有 /system/client/list、/system/client/{id}、POST /system/client、PUT /system/client、DELETE /system/client/{ids}。
-请参考项目内 gen 模板、src/views/demo/demo/index.vue 和现有 system/client 风格实现。
+使用 $frontend-crud-coding 为 system/notice 补一套前端 CRUD 页面。
+后端接口已经有 /system/notice/list、/system/notice/{id}、POST /system/notice、PUT /system/notice、DELETE /system/notice/{ids}。
+请参考项目内 gen 模板、src/views/demo/demo/index.vue 和现有 system/notice 风格实现。
 ```
 
 ### 期望执行方式
 
-- 先看 `src/api/system/client/*` 和 `src/views/system/client/index.vue` 是否已存在。
+- 先看 `src/api/system/notice/*` 和 `src/views/system/notice/index.vue` 是否已存在。
 - 再看 `src/views/demo/demo/index.vue` 的标准 hooks 版 CRUD 骨架。
 - 对照项目内 `gen/api.ts.vm`、`gen/types.ts.vm`、`gen/index.vue.vm`。
 - 生成或修改 `api/index.ts`、`types.ts`、`views/.../index.vue`。
@@ -88,16 +88,16 @@
 ### 用户提问示例
 
 ```text
-使用 $frontend-crud-coding 给 system/client 页面接入 PUT /system/client/changeStatus，状态字段 status，参考 gen 模板。
+使用 $frontend-crud-coding 给 system/user 页面接入 PUT /system/user/changeStatus，状态字段 status，参考现有页面和后端接口。
 ```
 
 ### 期望执行方式
 
-- API 增加 `changeClientStatus(id, status)`。
+- API 增加或确认 `changeUserStatus(userId, status)`。
 - types 确认 `status` 类型是 string、number 还是 boolean。
 - 表格列用 `el-switch`，active/inactive 值跟后端字段类型一致。
 - 切换失败时回滚原状态。
-- 权限使用 `system:client:edit` 或后端实际权限。
+- 权限使用 `system:user:edit` 或后端实际权限。
 
 ## 推荐的高质量任务描述
 

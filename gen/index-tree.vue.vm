@@ -294,7 +294,7 @@
           <el-tree-select
             v-model="form.${treeParentCode}"
             :data="${businessName}Options"
-            :props="{ value: '${treeCode}', label: '${treeName}', children: 'children' } as any"
+            :props="{ value: '${treeCode}', label: '${treeName}', children: 'children' }"
             value-key="${treeCode}"
             placeholder="请选择${comment}"
             check-strictly
@@ -461,7 +461,7 @@ import { download as requestDownload } from '@/utils/request';
 
 #if(${dicts} != '')
 #set($dictsNoSymbol=$dicts.replace("'", ""))
-const { ${dictsNoSymbol} } = toRefs<any>(useDict(${dicts}));
+const { ${dictsNoSymbol} } = toRefs(useDict(${dicts}));
 #end
 
 #if($enableStatus)

@@ -12,7 +12,7 @@
       <el-descriptions-item label="归属部门">
         {{ info.deptName || (info.dept && info.dept.deptName) || '-' }}
       </el-descriptions-item>
-      <el-descriptions-item label="手机号码">{{ info.phoneNumber || '-' }}</el-descriptions-item>
+      <el-descriptions-item label="手机号码">{{ info.phonenumber || '-' }}</el-descriptions-item>
       <el-descriptions-item label="邮箱">{{ info.email || '-' }}</el-descriptions-item>
       <el-descriptions-item label="登录账号">{{ info.userName }}</el-descriptions-item>
       <el-descriptions-item label="用户状态">
@@ -22,7 +22,7 @@
       </el-descriptions-item>
       <el-descriptions-item label="岗位">{{ postNames || '-' }}</el-descriptions-item>
       <el-descriptions-item label="用户性别">
-        {{ selectDictLabel(sys_user_gender, info.gender) || '-' }}
+        {{ selectDictLabel(sys_user_sex, info.sex) || '-' }}
       </el-descriptions-item>
       <el-descriptions-item label="角色" :span="2">{{ roleNames || '-' }}</el-descriptions-item>
     </el-descriptions>
@@ -47,7 +47,7 @@ import api from '@/api/system/user';
 import { useDict } from '@/utils/dict';
 import { selectDictLabel } from '@/utils/ruoyi';
 
-const { sys_normal_disable, sys_user_gender } = toRefs<any>(useDict('sys_normal_disable', 'sys_user_gender'));
+const { sys_normal_disable, sys_user_sex } = toRefs(useDict('sys_normal_disable', 'sys_user_sex'));
 
 const visible = ref(false);
 const loading = ref(false);

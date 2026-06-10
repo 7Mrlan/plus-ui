@@ -144,5 +144,5 @@ workflow 目录优先参考 `src/views/workflow/*`。流程定义、流程实例
 
 例如：
 
-- 使用 `$frontend-crud-coding` 为 `/system/client` 补一套标准 CRUD 页面，参考 `gen` 模板、`demo/demo` 和 `system/client`。
+- 使用 `$frontend-crud-coding` 为 `/system/notice` 补一套标准 CRUD 页面，参考 `gen` 模板、`demo/demo` 和 `system/notice`。
 - 使用 `$frontend-crud-coding` 修改 `workflow/category` 列表页，增加导出按钮和状态筛选，保持当前 workflow 风格。

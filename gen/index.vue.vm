@@ -417,7 +417,7 @@ import { download as requestDownload } from '@/utils/request';
 
 #if(${dicts} != '')
 #set($dictsNoSymbol=$dicts.replace("'", ""))
-const { ${dictsNoSymbol} } = toRefs<any>(useDict(${dicts}));
+const { ${dictsNoSymbol} } = toRefs(useDict(${dicts}));
 #end
 
 #if($enableStatus)

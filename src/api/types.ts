@@ -17,11 +17,6 @@ export interface LoginData {
   rememberMe?: boolean;
   code?: string;
   uuid?: string;
-  socialCode?: string;
-  socialState?: string;
-  source?: string;
-  clientId?: string;
-  grantType?: string;
 }
 
 /**
@@ -29,7 +24,6 @@ export interface LoginData {
  */
 export interface LoginResult {
   token?: string;
-  access_token?: string;
 }
 
 /**
@@ -44,7 +38,7 @@ export interface VerifyCodeResult {
 /**
  * 分页返回结果
  */
-export interface PageResult<T = any> {
+export interface PageResult<T = unknown> {
   total: number;
   rows: T[];
 }

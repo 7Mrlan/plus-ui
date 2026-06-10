@@ -12,6 +12,9 @@ Keep it short. Put long framework notes in `.codex/skills/frontend-crud-coding/r
 ## Project Facts
 
 - This repository is the 6.X RuoYi-Vue-Plus frontend workspace.
+- The confirmed backend contract for the current adaptation is RuoYi.Net. Use `D:\code\RuoYi.Net\ruoyi-ui\src\api\**` as the local backend reference and do not modify backend files from this frontend workspace.
+- RuoYi.Net contract notes live in `.codex/skills/frontend-crud-coding/references/ruoyi-net-api-contract.md`; for system, monitor, tool, and generator adaptation they override Plus backend examples and official Plus docs snippets.
+- Plus-only client management, social binding/login callback, message push, OSS, workflow, and AI modules are not current RuoYi.Net backend contracts. Do not preserve, reintroduce, or use their API calls as references unless the user confirms a new backend contract.
 - The current frontend stack is Vue 3, TypeScript, Element Plus, Vite, Pinia, Vue Router, axios, oxlint, and oxfmt.
 - Package management follows the repository 6.X requirement: use `pnpm`; keep `pnpm-lock.yaml` as the dependency lock file, and do not keep npm or yarn lock files for this project.
 - Source code lives mainly in `src/views`, `src/api`, `src/components`, `src/utils`, `src/plugins`, `src/router`, `src/store`, and `src/hooks`.
@@ -59,7 +62,7 @@ Keep it short. Put long framework notes in `.codex/skills/frontend-crud-coding/r
 ## Future Planning
 
 - OAuth2, DingTalk, company domain account binding, external-user binding, and API-permission mapping are future business features. Do not implement schemas or hard-code assumptions until the backend contract is confirmed.
-- 6.X already has social login and third-party binding references. Prefer reading `src/api/login.ts`, `src/layout/components/SocialCallback/index.vue`, `src/api/system/social/auth.ts`, `src/views/login.vue`, `src/views/system/user/profile/thirdParty.vue`, and `src/views/system/client/index.vue` before planning new authentication UI.
+- Current authentication is the RuoYi.Net username/password/captcha flow in `src/api/login.ts`, `src/views/login.vue`, and `src/store/modules/user.ts`. Future OAuth2, DingTalk, and domain binding work must use the confirmed company/backend contract; old Plus social/client modules are not API references for this project.
 - For configurable API mapping, prefer a dedicated adapter layer after the backend confirms the contract. A possible future call shape is:
 
 ```ts
@@ -76,7 +79,7 @@ requestByApiCode('sso:user:query', params)
 - Use:
 
 ```powershell
-ocr review --audience agent --background "RuoYi-Vue-Plus 6.X frontend change"
+ocr review --audience agent --background "Plus UI 6.X frontend adapted to RuoYi.Net backend"
 ```
 
 - If OCR cannot reach its configured LLM, report the exact `ocr llm test` result instead of falling back silently.
@@ -186,7 +189,7 @@ API 路径: src/api/[module]/[business]/index.ts
 后端接口: [method + URL + request/response shape]
 绑定关系: [local user field + external identity field]
 权限标识: [module:business:action]
-参考页面: [existing login/social/client/user page]
+参考页面: [existing login/user/profile/menu/role page]
 验证命令: [command]
 ```
 
@@ -199,7 +202,7 @@ API 路径: src/api/[module]/[business]/index.ts
 后端接口: [method + URL + request/response shape]
 绑定规则: [API 与菜单/按钮/权限 ID 的关系]
 是否支持刷新缓存: [yes/no]
-参考页面: [existing system/menu/system/role/system/client page]
+参考页面: [existing system/menu/system/role/system/user page]
 验证命令: [command]
 ```
 

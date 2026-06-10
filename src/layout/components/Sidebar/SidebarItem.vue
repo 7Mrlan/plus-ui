@@ -11,7 +11,9 @@
         <el-menu-item :index="resolvePath(onlyOneChild.path)" :class="{ 'submenu-title-noDropdown': !isNest }">
           <svg-icon :icon-class="onlyOneChild.meta.icon || (item.meta && item.meta.icon)" />
           <template #title>
-            <span class="menu-title" :title="hasTitle(onlyOneChild.meta.title)">{{ onlyOneChild.meta.title }}</span>
+            <span class="menu-title" :title="hasTitle(onlyOneChild.meta.title)">
+              {{ translateRouteTitle(onlyOneChild.meta.title) }}
+            </span>
           </template>
         </el-menu-item>
       </app-link>
@@ -27,7 +29,7 @@
     >
       <template v-if="item.meta" #title>
         <svg-icon :icon-class="item.meta ? item.meta.icon : ''" />
-        <span class="menu-title" :title="hasTitle(item.meta?.title)">{{ item.meta?.title }}</span>
+        <span class="menu-title" :title="hasTitle(item.meta?.title)">{{ translateRouteTitle(item.meta?.title) }}</span>
       </template>
 
       <sidebar-item
@@ -46,6 +48,7 @@
 <script setup lang="ts">
 import { RouteRecordRaw } from 'vue-router';
 import { getNormalPath } from '@/utils/ruoyi';
+import { useAppI18n } from '@/utils/i18n';
 import { isExternal } from '@/utils/validate';
 import AppLink from './Link.vue';
 
@@ -69,6 +72,7 @@ const props = defineProps({
 });
 
 const onlyOneChild = ref<any>({});
+const { translateRouteTitle } = useAppI18n();
 
 const hasOneShowingChild = (parent: RouteRecordRaw, children?: RouteRecordRaw[]) => {
   if (!children) {

@@ -3,6 +3,11 @@ import enUS from 'element-plus/es/locale/lang/en';
 import zhCN from 'element-plus/es/locale/lang/zh-cn';
 import { defineStore } from 'pinia';
 import { computed, reactive, ref } from 'vue';
+import { LanguageEnum } from '@/enums/LanguageEnum';
+
+type SidebarCloseOptions = {
+  withoutAnimation: boolean;
+};
 
 export const useAppStore = defineStore('app', () => {
   const sidebarStatus = useStorage('sidebarStatus', '1');
@@ -15,10 +20,10 @@ export const useAppStore = defineStore('app', () => {
   const size = useStorage<'large' | 'default' | 'small'>('size', 'default');
 
   // 语言
-  const language = useStorage('language', 'zh_CN');
-  const languageObj: any = {
-    en_US: enUS,
-    zh_CN: zhCN
+  const language = useStorage<LanguageEnum>('language', LanguageEnum.zh_CN);
+  const languageObj = {
+    [LanguageEnum.en_US]: enUS,
+    [LanguageEnum.zh_CN]: zhCN
   };
   const locale = computed(() => {
     return languageObj[language.value];
@@ -38,7 +43,7 @@ export const useAppStore = defineStore('app', () => {
     }
   };
 
-  const closeSideBar = ({ withoutAnimation }: any): void => {
+  const closeSideBar = ({ withoutAnimation }: SidebarCloseOptions): void => {
     sidebarStatus.value = '0';
     sidebar.opened = false;
     sidebar.withoutAnimation = withoutAnimation;
@@ -53,7 +58,7 @@ export const useAppStore = defineStore('app', () => {
     sidebar.hide = status;
   };
 
-  const changeLanguage = (val: string): void => {
+  const changeLanguage = (val: LanguageEnum): void => {
     language.value = val;
   };
 

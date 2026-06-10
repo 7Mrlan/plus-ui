@@ -13,7 +13,7 @@ interface LoginApiResponse extends RuoYiAjaxResult<LoginResult>, LoginResult {}
 interface UserInfoApiResponse extends RuoYiAjaxResult<UserInfo>, Partial<UserInfo> {}
 
 const resolveLoginToken = (res: LoginApiResponse): string | undefined => {
-  return res.token ?? res.data?.token ?? res.data?.access_token;
+  return res.token ?? res.data?.token;
 };
 
 const resolveUserInfo = (res: UserInfoApiResponse): UserInfo | undefined => {

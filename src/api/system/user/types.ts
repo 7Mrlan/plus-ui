@@ -16,7 +16,7 @@ export interface UserInfo {
 export interface UserQuery extends PageQuery {
   userName?: string;
   nickName?: string;
-  phoneNumber?: string;
+  phonenumber?: string;
   status?: string;
   deptId?: string | number;
   roleId?: string | number;
@@ -34,8 +34,8 @@ export interface UserVO extends BaseEntity {
   nickName: string;
   userType: string;
   email: string;
-  phoneNumber: string;
-  gender: string;
+  phonenumber: string;
+  sex: string;
   avatar: string;
   status: string;
   delFlag: string;
@@ -62,9 +62,9 @@ export interface UserForm {
   userName: string;
   nickName?: string;
   password: string;
-  phoneNumber?: string;
+  phonenumber?: string;
   email?: string;
-  gender?: string;
+  sex?: string;
   status: string;
   remark?: string;
   postIds: Array<string | number> | null;
@@ -76,10 +76,10 @@ export interface UserForm {
  */
 export interface UserProfileForm {
   nickName?: string;
-  phoneNumber?: string;
+  phonenumber?: string;
   email?: string;
-  gender?: string;
-  avatar?: string | number;
+  sex?: string;
+  avatar?: string;
 }
 
 export interface UserInfoVO {

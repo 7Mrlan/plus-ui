@@ -3,15 +3,15 @@
     <el-form-item label="用户昵称" prop="nickName">
       <el-input v-model="userForm.nickName" maxlength="30" />
     </el-form-item>
-    <el-form-item label="手机号码" prop="phoneNumber">
-      <el-input v-model="userForm.phoneNumber" maxlength="11" />
+    <el-form-item label="手机号码" prop="phonenumber">
+      <el-input v-model="userForm.phonenumber" maxlength="11" />
     </el-form-item>
     <el-form-item label="邮箱" prop="email">
       <el-input v-model="userForm.email" maxlength="50" />
     </el-form-item>
     <el-form-item label="性别">
-      <el-radio-group v-model="userForm.gender">
-        <el-radio v-for="dict in sys_user_gender" :key="dict.value" :value="dict.value">
+      <el-radio-group v-model="userForm.sex">
+        <el-radio v-for="dict in sys_user_sex" :key="dict.value" :value="dict.value">
           {{ dict.label }}
         </el-radio>
       </el-radio-group>
@@ -29,13 +29,15 @@ import type { UserProfileForm } from '@/api/system/user/types';
 import modal from '@/plugins/modal';
 import tab from '@/plugins/tab';
 import { useDict } from '@/utils/dict';
-import { propTypes } from '@/utils/propTypes';
 
-const { sys_user_gender } = toRefs<any>(useDict('sys_user_gender'));
-const props = defineProps({
-  user: propTypes.any.isRequired
-});
-const userForm = computed(() => props.user);
+const { sys_user_sex } = toRefs(useDict('sys_user_sex'));
+const props = defineProps<{
+  user: Partial<UserProfileForm>;
+}>();
+const emit = defineEmits<{
+  saved: [profile: UserProfileForm];
+}>();
+const userForm = ref<Partial<UserProfileForm>>({});
 const userRef = ref<ElFormInstance>();
 const rule: ElFormRules = {
   nickName: [{ required: true, message: '用户昵称不能为空', trigger: 'blur' }],
@@ -47,7 +49,7 @@ const rule: ElFormRules = {
       trigger: ['blur', 'change']
     }
   ],
-  phoneNumber: [
+  phonenumber: [
     {
       required: true,
       message: '手机号码不能为空',
@@ -62,17 +64,26 @@ const rule: ElFormRules = {
 };
 const rules = ref<ElFormRules>(rule);
 
+watch(
+  () => props.user,
+  value => {
+    userForm.value = { ...value };
+  },
+  { immediate: true, deep: true }
+);
+
 /** 提交按钮 */
 const submit = () => {
   userRef.value?.validate(async (valid: boolean) => {
     if (valid) {
       const profile: UserProfileForm = {
-        nickName: props.user.nickName,
-        phoneNumber: props.user.phoneNumber,
-        email: props.user.email,
-        gender: props.user.gender
+        nickName: userForm.value.nickName,
+        phonenumber: userForm.value.phonenumber,
+        email: userForm.value.email,
+        sex: userForm.value.sex
       };
       await updateUserProfile(profile);
+      emit('saved', profile);
       modal.msgSuccess('修改成功');
     }
   });

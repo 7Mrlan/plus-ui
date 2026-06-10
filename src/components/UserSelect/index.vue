@@ -77,9 +77,9 @@
                           @keyup.enter="handleQuery"
                         />
                       </el-form-item>
-                      <el-form-item label="手机号码" prop="phoneNumber">
+                      <el-form-item label="手机号码" prop="phonenumber">
                         <el-input
-                          v-model="queryParams.phoneNumber"
+                          v-model="queryParams.phonenumber"
                           placeholder="请输入手机号码"
                           clearable
                           @keyup.enter="handleQuery"
@@ -131,7 +131,7 @@
                   <vxe-column key="userName" title="用户名称" align="center" field="userName" />
                   <vxe-column key="nickName" title="用户昵称" align="center" field="nickName" />
                   <vxe-column key="deptName" title="部门" align="center" field="deptName" />
-                  <vxe-column key="phoneNumber" title="手机号码" align="center" field="phoneNumber" width="120" />
+                  <vxe-column key="phonenumber" title="手机号码" align="center" field="phonenumber" width="120" />
                   <vxe-column key="status" title="状态" align="center">
                     <template #default="scope">
                       <dict-tag :options="sys_normal_disable" :value="scope.row.status"></dict-tag>
@@ -217,7 +217,7 @@ const queryParams = ref<UserQuery>({
   pageNum: 1,
   pageSize: 10,
   userName: '',
-  phoneNumber: '',
+  phonenumber: '',
   status: '',
   deptId: '',
   roleId: '',

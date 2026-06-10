@@ -96,35 +96,48 @@
 
 <script setup name="Server" lang="ts">
 import { getServer } from '@/api/monitor/server';
-import type { ServerVO } from '@/api/monitor/server/types';
+import type { ServerMetricValue, ServerVO } from '@/api/monitor/server/types';
 
 const loading = ref(false);
 const server = ref<ServerVO>({});
 
-const formatPercent = (value?: number): string => {
-  return value == null ? '-' : `${value}%`;
+const formatMetric = (value: ServerMetricValue | undefined, unit = ''): string => {
+  if (value == null || value === '') {
+    return '-';
+  }
+  if (typeof value === 'number') {
+    return `${value}${unit}`;
+  }
+  if (value === '暂无' || value.endsWith(unit)) {
+    return value;
+  }
+  return `${value}${unit}`;
+};
+
+const formatPercent = (value?: ServerMetricValue): string => {
+  return formatMetric(value, '%');
 };
 
 const memoryRows = computed(() => [
   {
     label: '总内存',
-    mem: server.value.mem ? `${server.value.mem.total}G` : '-',
-    clr: server.value.clr ? `${server.value.clr.total}M` : '-'
+    mem: server.value.mem ? formatMetric(server.value.mem.total, 'G') : '-',
+    clr: server.value.clr ? formatMetric(server.value.clr.total, 'M') : '-'
   },
   {
     label: '已用内存',
-    mem: server.value.mem ? `${server.value.mem.used}G` : '-',
-    clr: server.value.clr ? `${server.value.clr.used}M` : '-'
+    mem: server.value.mem ? formatMetric(server.value.mem.used, 'G') : '-',
+    clr: server.value.clr ? formatMetric(server.value.clr.used, 'M') : '-'
   },
   {
     label: '剩余内存',
-    mem: server.value.mem ? `${server.value.mem.free}G` : '-',
-    clr: server.value.clr ? `${server.value.clr.free}M` : '-'
+    mem: server.value.mem ? formatMetric(server.value.mem.free, 'G') : '-',
+    clr: server.value.clr ? formatMetric(server.value.clr.free, 'M') : '-'
   },
   {
     label: '使用率',
-    mem: server.value.mem ? `${server.value.mem.usage}%` : '-',
-    clr: server.value.clr ? `${server.value.clr.usage}%` : '-'
+    mem: server.value.mem ? formatPercent(server.value.mem.usage) : '-',
+    clr: server.value.clr ? formatPercent(server.value.clr.usage) : '-'
   }
 ]);
 

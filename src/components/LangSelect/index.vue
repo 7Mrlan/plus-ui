@@ -13,21 +13,19 @@
 </template>
 
 <script setup lang="ts">
-import { useI18n } from 'vue-i18n';
 import SvgIcon from '@/components/SvgIcon/index.vue';
+import { LanguageEnum } from '@/enums/LanguageEnum';
 import { useAppStore } from '@/store/modules/app';
+import { useAppI18n } from '@/utils/i18n';
 
 const appStore = useAppStore();
-const { locale } = useI18n();
+const { locale, t } = useAppI18n();
 
-const message: any = {
-  zh_CN: '切换语言成功！',
-  en_US: 'Switch Language Successful!'
-};
-const handleLanguageChange = (lang: any) => {
-  locale.value = lang;
-  appStore.changeLanguage(lang);
-  ElMessage.success(message[lang] || '切换语言成功！');
+const handleLanguageChange = (lang: string) => {
+  const language = lang as LanguageEnum;
+  locale.value = language;
+  appStore.changeLanguage(language);
+  ElMessage.success(t('language.switchSuccess'));
 };
 </script>
 

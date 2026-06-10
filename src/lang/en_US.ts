@@ -2,7 +2,51 @@ export default {
   // 路由国际化
   route: {
     dashboard: 'Dashboard',
-    document: 'Document'
+    document: 'Document',
+    moreMenu: 'More',
+    '首页': 'Home',
+    '个人中心': 'Profile',
+    '系统管理': 'System',
+    '系统监控': 'Monitor',
+    '系统工具': 'Tools',
+    '用户管理': 'Users',
+    '角色管理': 'Roles',
+    '菜单管理': 'Menus',
+    '部门管理': 'Departments',
+    '岗位管理': 'Posts',
+    '字典管理': 'Dictionaries',
+    '参数设置': 'Config',
+    '通知公告': 'Notices',
+    '操作日志': 'Operation Logs',
+    '登录日志': 'Login Logs',
+    '在线用户': 'Online Users',
+    '定时任务': 'Jobs',
+    '数据监控': 'Druid',
+    '服务监控': 'Server',
+    '缓存监控': 'Cache',
+    '缓存列表': 'Cache List',
+    '代码生成': 'Code Generator',
+    '表单构建': 'Form Builder',
+    '系统接口': 'API Docs',
+    '若依官网': 'RuoYi Website'
+  },
+  common: {
+    confirm: 'Confirm',
+    cancel: 'Cancel',
+    close: 'Close',
+    refresh: 'Refresh',
+    select: 'Select',
+    switch: 'Switch'
+  },
+  tagsView: {
+    refresh: 'Refresh Page',
+    closeCurrent: 'Close Current',
+    closeOthers: 'Close Others',
+    closeLeft: 'Close Left',
+    closeRight: 'Close Right',
+    closeAll: 'Close All',
+    fullscreen: 'Fullscreen',
+    exitFullscreen: 'Exit Fullscreen'
   },
   // 登录页面国际化
   login: {
@@ -68,6 +112,19 @@ export default {
     layoutSize: 'Layout Size',
     layoutSetting: 'Layout Setting',
     personalCenter: 'Personal Center',
-    logout: 'Logout'
+    logout: 'Logout',
+    logoutConfirm: 'Are you sure you want to log out?',
+    systemTip: 'System Tip'
+  },
+  menuSearch: {
+    placeholder: 'Search menus by title or URL',
+    resultPrefix: 'Found',
+    resultSuffix: 'results',
+    emptyPrefix: 'No menus found for',
+    emptySuffix: 'keyword',
+    emptyTip: 'Try another keyword or path'
+  },
+  language: {
+    switchSuccess: 'Switch language successful!'
   }
 };
