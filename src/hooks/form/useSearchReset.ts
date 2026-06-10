@@ -11,6 +11,9 @@ interface UseSearchResetOptions<T extends Record<string, any>> {
   afterReset?: () => void;
 }
 
+/**
+ * 重置 Element Plus 搜索表单，并恢复分页相关查询字段。
+ */
 export function useSearchReset<T extends Record<string, any>>(options: UseSearchResetOptions<T>) {
   const {
     queryFormRef,

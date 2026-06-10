@@ -32,7 +32,7 @@ Keep it short. Put long framework notes in `.codex/skills/frontend-crud-coding/r
 - Match existing page, API, type, permission, dict, route, hook, and component style.
 - TypeScript runs with `strict: true`, but this project intentionally relaxes `noImplicitAny`, `strictNullChecks`, and `strictFunctionTypes` in `tsconfig.json`.
 - Do not introduce `any` in new code unless an existing framework utility, legacy type, dictionary helper, or date-range `params` shape genuinely requires it and no safer local type is practical. Prefer explicit interfaces, generics, `unknown`, or narrowed existing project types.
-- Comments must be in English only. Add comments only when the logic is not self-explanatory.
+- 注释必须使用中文。所有导出函数、组合式函数、store action、API 封装、工具函数，以及非平凡的本地辅助函数，都必须包含必要注释，说明用途以及不明显的参数、返回值、副作用、业务约束或失败行为；不要给简单回调或命名和类型已经足够清晰的代码添加重复注释，遇到只能复述代码的注释时优先改进命名和类型。
 - Do not add unit tests by default. Run existing validation commands after code changes when relevant.
 - Do not create commits unless explicitly asked.
 

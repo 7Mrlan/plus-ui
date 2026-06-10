@@ -1,4 +1,6 @@
-// 处理主题样式
+/**
+ * 应用主题主色和派生的 Element Plus 主题变量。
+ */
 export const handleThemeStyle = (theme: string) => {
   document.documentElement.style.setProperty('--el-color-primary', theme);
   document.documentElement.style.setProperty('--app-accent-strong', theme);
@@ -15,7 +17,9 @@ export const handleThemeStyle = (theme: string) => {
   }
 };
 
-// hex颜色转rgb颜色
+/**
+ * 将十六进制颜色转换为 RGB 通道字符串。
+ */
 export const hexToRgb = (str: string): string[] => {
   str = str.replace('#', '');
   const hexs = str.match(/../g);
@@ -27,7 +31,9 @@ export const hexToRgb = (str: string): string[] => {
   return hexs ? hexs : [];
 };
 
-// rgb颜色转Hex颜色
+/**
+ * 将 RGB 通道字符串转换为十六进制颜色。
+ */
 export const rgbToHex = (r: string, g: string, b: string) => {
   const hexs = [Number(r).toString(16), Number(g).toString(16), Number(b).toString(16)];
   for (let i = 0; i < 3; i++) {
@@ -38,12 +44,17 @@ export const rgbToHex = (r: string, g: string, b: string) => {
   return `#${hexs.join('')}`;
 };
 
+/**
+ * 将十六进制颜色按指定透明度转换为 rgba() 字符串。
+ */
 export const hexToRgba = (color: string, opacity: number) => {
   const rgb = hexToRgb(color);
   return `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, ${opacity})`;
 };
 
-// 变浅颜色值
+/**
+ * 通过将每个 RGB 通道向白色插值来调亮十六进制颜色。
+ */
 export const getLightColor = (color: string, level: number) => {
   const rgb = hexToRgb(color);
   for (let i = 0; i < 3; i++) {
@@ -53,7 +64,9 @@ export const getLightColor = (color: string, level: number) => {
   return rgbToHex(rgb[0], rgb[1], rgb[2]);
 };
 
-// 变深颜色值
+/**
+ * 通过将每个 RGB 通道向黑色缩放来调暗十六进制颜色。
+ */
 export const getDarkColor = (color: string, level: number) => {
   const rgb = hexToRgb(color);
   for (let i = 0; i < 3; i++) {

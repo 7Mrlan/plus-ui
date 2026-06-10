@@ -3,8 +3,7 @@ import * as CryptoJSModule from 'crypto-js';
 const CryptoJS = ('default' in CryptoJSModule ? CryptoJSModule.default : CryptoJSModule) as typeof CryptoJSModule;
 
 /**
- * 随机生成32位的字符串
- * @returns {string}
+ * 生成用于 AES 密钥的 32 位加密随机字符串。
  */
 const generateRandomString = (): string => {
   const array = new Uint8Array(32);
@@ -15,33 +14,28 @@ const generateRandomString = (): string => {
 };
 
 /**
- * 随机生成aes 密钥
- * @returns {string}
+ * 生成与后端加密请求头兼容的 AES 密钥。
  */
 export const generateAesKey = (): CryptoJSModule.lib.WordArray => {
   return CryptoJS.enc.Utf8.parse(generateRandomString());
 };
 
 /**
- * 加密base64
- * @returns {string}
+ * 将 CryptoJS WordArray 编码为 base64 字符串。
  */
 export const encryptBase64 = (str: CryptoJSModule.lib.WordArray): string => {
   return CryptoJS.enc.Base64.stringify(str);
 };
 
 /**
- * 解密base64
+ * 将 base64 字符串解码为 CryptoJS WordArray。
  */
 export const decryptBase64 = (str: string) => {
   return CryptoJS.enc.Base64.parse(str);
 };
 
 /**
- * 使用密钥对数据进行加密
- * @param message
- * @param aesKey
- * @returns {string}
+ * 使用 AES ECB/PKCS7 加密请求载荷以匹配后端契约。
  */
 export const encryptWithAes = (message: string, aesKey: CryptoJSModule.lib.WordArray): string => {
   const encrypted = CryptoJS.AES.encrypt(message, aesKey, {
@@ -52,10 +46,7 @@ export const encryptWithAes = (message: string, aesKey: CryptoJSModule.lib.WordA
 };
 
 /**
- * 使用密钥对数据进行解密
- * @param message
- * @param aesKey
- * @returns {string}
+ * 解密后端返回的 AES ECB/PKCS7 响应载荷。
  */
 export const decryptWithAes = (message: string, aesKey: CryptoJSModule.lib.WordArray): string => {
   const decrypted = CryptoJS.AES.decrypt(message, aesKey, {

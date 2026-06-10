@@ -1,9 +1,7 @@
 import { useUserStore } from '@/store/modules/user';
 
 /**
- * 字符权限校验
- * @param {Array} value 校验值
- * @returns {Boolean}
+ * 判断当前用户是否至少拥有一个必需权限编码。
  */
 export const checkPermi = (value: any) => {
   if (value && value instanceof Array && value.length > 0) {
@@ -26,9 +24,7 @@ export const checkPermi = (value: any) => {
 };
 
 /**
- * 角色权限校验
- * @param {Array} value 校验值
- * @returns {Boolean}
+ * 判断当前用户是否至少拥有一个必需角色编码。
  */
 export const checkRole = (value: any): boolean => {
   if (value && value instanceof Array && value.length > 0) {

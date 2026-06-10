@@ -10,7 +10,7 @@ import router, { constantRoutes, dynamicRoutes } from '@/router';
 import store from '@/store';
 import { createCustomNameComponent } from '@/utils/createCustomNameComponent';
 
-// 匹配views里面所有的.vue文件，预建查找表避免每次 O(n) 扫描
+// 预先构建视图查找表，避免动态路由解析时重复 O(n) 扫描。
 const modules = import.meta.glob('./../../views/**/*.vue');
 const viewModuleMap = new Map<string, () => Promise<any>>();
 for (const path in modules) {
@@ -25,6 +25,9 @@ const viewPathAliases: Record<string, string> = {
   'monitor/logininfor/index': 'monitor/logininfo/index'
 };
 
+/**
+ * 解析动态路由组件前应用后端到前端的视图路径别名。
+ */
 const resolveViewPath = (view: unknown): string | undefined => {
   if (typeof view !== 'string') {
     return undefined;
@@ -65,6 +68,9 @@ export const usePermissionStore = defineStore('permission', () => {
   const setSidebarRouters = (routes: RouteRecordRaw[]): void => {
     sidebarRouters.value = routes;
   };
+  /**
+   * 加载后端路由记录、解析组件并注册动态路由。
+   */
   const generateRoutes = async (): Promise<RouteRecordRaw[]> => {
     const res = await getRouters();
     const data = Array.isArray(res.data) ? res.data : [];
@@ -88,10 +94,7 @@ export const usePermissionStore = defineStore('permission', () => {
   };
 
   /**
-   * 遍历后台传来的路由字符串，转换为组件对象
-   * @param asyncRouterMap 后台传来的路由字符串
-   * @param lastRouter 上一级路由
-   * @param type 是否是重写路由
+   * 将后端路由组件字符串转换为实际 Vue 组件加载器。
    */
   const filterAsyncRouter = (
     asyncRouterMap: RouteRecordRaw[],
@@ -121,6 +124,9 @@ export const usePermissionStore = defineStore('permission', () => {
       return true;
     });
   };
+  /**
+   * 将 ParentView 子路由拉平为继承路径的可路由子节点。
+   */
   const filterChildren = (childrenMap: RouteRecordRaw[], lastRouter?: RouteRecordRaw): RouteRecordRaw[] => {
     let children: RouteRecordRaw[] = [];
     childrenMap.forEach(el => {
@@ -150,7 +156,9 @@ export const usePermissionStore = defineStore('permission', () => {
   };
 });
 
-// 动态路由遍历，验证是否具备权限
+/**
+ * 按当前用户角色或权限过滤本地动态路由。
+ */
 export const filterDynamicRoutes = (routes: RouteRecordRaw[]) => {
   const res: RouteRecordRaw[] = [];
   routes.forEach(route => {
@@ -167,6 +175,9 @@ export const filterDynamicRoutes = (routes: RouteRecordRaw[]) => {
   return res;
 };
 
+/**
+ * 将后端视图路径解析为具名异步组件，失败时回退到 404 视图。
+ */
 export const loadView = (view: unknown, name: string) => {
   const viewPath = resolveViewPath(view);
   const loader = viewPath ? viewModuleMap.get(viewPath) : undefined;
@@ -182,7 +193,9 @@ export const loadView = (view: unknown, name: string) => {
   return undefined;
 };
 
-// 非setup
+/**
+ * 在 setup 上下文外暴露 permission store。
+ */
 export const usePermissionStoreHook = () => {
   return usePermissionStore(store);
 };
@@ -194,12 +207,12 @@ interface Route {
 }
 
 /**
- * 检查路由name是否重复
- * @param localRoutes 本地路由
- * @param routes 动态路由
+ * 报告重复路由名称，因为它们可能导致动态 404 路由失败。
  */
 function duplicateRouteChecker(localRoutes: Route[], routes: Route[]) {
-  // 展平
+  /**
+   * 拉平嵌套路由记录以检查重复名称。
+   */
   function flatRoutes(routes: Route[]) {
     const res: Route[] = [];
     routes.forEach(route => {

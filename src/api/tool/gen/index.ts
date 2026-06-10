@@ -5,7 +5,9 @@ import type { DbTableForm, DbTableQuery, DbTableVO, GenTableDetailPayload, Table
 
 export type { GenTableDetailPayload } from './types';
 
-// 查询生成表数据
+/**
+ * 查询已导入的代码生成表定义。
+ */
 export const listTable = (query: TableQuery): AxiosPromise<PageResult<TableVO>> => {
   return request({
     url: '/tool/gen/list',
@@ -13,7 +15,9 @@ export const listTable = (query: TableQuery): AxiosPromise<PageResult<TableVO>> 
     params: query
   });
 };
-// 查询db数据库列表
+/**
+ * 查询可导入代码生成器的数据库表。
+ */
 export const listDbTable = (query: DbTableQuery): AxiosPromise<PageResult<DbTableVO>> => {
   return request({
     url: '/tool/gen/db/list',
@@ -22,7 +26,9 @@ export const listDbTable = (query: DbTableQuery): AxiosPromise<PageResult<DbTabl
   });
 };
 
-// 查询表详细信息
+/**
+ * 查询单表的代码生成元数据和字段配置。
+ */
 export const getGenTable = (tableId: string | number): AxiosPromise<GenTableDetailPayload> => {
   return request({
     url: '/tool/gen/' + tableId,
@@ -30,7 +36,9 @@ export const getGenTable = (tableId: string | number): AxiosPromise<GenTableDeta
   });
 };
 
-// 修改代码生成信息
+/**
+ * 在预览或生成代码前保存代码生成元数据。
+ */
 export const updateGenTable = (data: DbTableForm): AxiosPromise<unknown> => {
   return request({
     url: '/tool/gen',
@@ -39,7 +47,9 @@ export const updateGenTable = (data: DbTableForm): AxiosPromise<unknown> => {
   });
 };
 
-// 导入表
+/**
+ * 将选中的数据库表导入代码生成元数据表。
+ */
 export const importTable = (data: { tables: string }): AxiosPromise<unknown> => {
   return request({
     url: '/tool/gen/importTable',
@@ -48,7 +58,9 @@ export const importTable = (data: { tables: string }): AxiosPromise<unknown> => 
   });
 };
 
-// 预览生成代码
+/**
+ * 预览已导入表对应的生成文件。
+ */
 export const previewTable = (tableId: string | number) => {
   return request({
     url: '/tool/gen/preview/' + tableId,
@@ -56,7 +68,9 @@ export const previewTable = (tableId: string | number) => {
   });
 };
 
-// 生成代码（自定义路径）
+/**
+ * 触发带自定义输出路径配置的后端代码生成。
+ */
 export const genCode = (tableName: string): AxiosPromise<unknown> => {
   return request({
     url: '/tool/gen/genCode/' + tableName,
@@ -64,7 +78,9 @@ export const genCode = (tableName: string): AxiosPromise<unknown> => {
   });
 };
 
-// 删除表数据
+/**
+ * 删除已导入的代码生成表元数据。
+ */
 export const delTable = (tableId: string | number | Array<string | number>) => {
   return request({
     url: '/tool/gen/' + tableId,
@@ -72,7 +88,9 @@ export const delTable = (tableId: string | number | Array<string | number>) => {
   });
 };
 
-// 同步数据库
+/**
+ * 将已导入的代码生成元数据同步为当前数据库表结构。
+ */
 export const synchDb = (tableName: string) => {
   return request({
     url: '/tool/gen/synchDb/' + tableName,

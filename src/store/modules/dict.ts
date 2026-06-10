@@ -4,8 +4,7 @@ export const useDictStore = defineStore('dict', () => {
   const dict = ref<Map<string, DictDataOption[]>>(new Map());
 
   /**
-   * 获取字典
-   * @param _key 字典key
+   * 按字典类型读取缓存选项。
    */
   const getDict = (_key: string): DictDataOption[] | null => {
     if (!_key) {
@@ -15,9 +14,7 @@ export const useDictStore = defineStore('dict', () => {
   };
 
   /**
-   * 设置字典
-   * @param _key 字典key
-   * @param _value 字典value
+   * 按字典类型缓存字典选项。
    */
   const setDict = (_key: string, _value: DictDataOption[]) => {
     if (!_key) {
@@ -33,8 +30,7 @@ export const useDictStore = defineStore('dict', () => {
   };
 
   /**
-   * 删除字典
-   * @param _key
+   * 移除一个字典类型的缓存选项。
    */
   const removeDict = (_key: string): boolean => {
     if (!_key) {
@@ -49,7 +45,7 @@ export const useDictStore = defineStore('dict', () => {
   };
 
   /**
-   * 清空字典
+   * 清空所有字典类型缓存。
    */
   const cleanDict = (): void => {
     dict.value.clear();

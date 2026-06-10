@@ -12,10 +12,16 @@ import { closePush } from '@/utils/push';
 interface LoginApiResponse extends ApiResult<LoginResult>, LoginResult {}
 interface UserInfoApiResponse extends ApiResult<UserInfo>, Partial<UserInfo> {}
 
+/**
+ * 从两种受支持的登录响应结构中读取 token。
+ */
 const resolveLoginToken = (res: LoginApiResponse): string | undefined => {
   return res.token ?? res.data?.token;
 };
 
+/**
+ * 从直接载荷或嵌套 data 载荷中读取用户资料。
+ */
 const resolveUserInfo = (res: UserInfoApiResponse): UserInfo | undefined => {
   if (res.user) {
     return {
@@ -27,6 +33,9 @@ const resolveUserInfo = (res: UserInfoApiResponse): UserInfo | undefined => {
   return res.data;
 };
 
+/**
+ * 规范化头像路径，同时保留绝对 URL 和浏览器对象 URL。
+ */
 const resolveAvatar = (value: string | undefined): string => {
   if (!value) {
     return defAva;
@@ -49,6 +58,9 @@ export const useUserStore = defineStore('user', () => {
   const roles = ref<Array<string>>([]); // 用户角色编码集合 → 判断路由权限
   const permissions = ref<Array<string>>([]); // 用户权限编码集合 → 判断按钮权限
 
+  /**
+   * 清理本地认证状态并关闭推送连接。
+   */
   const clearSession = (): void => {
     closePush();
     token.value = '';
@@ -58,9 +70,7 @@ export const useUserStore = defineStore('user', () => {
   };
 
   /**
-   * 登录
-   * @param userInfo
-   * @returns
+   * 执行登录并持久化返回的 token 供后续请求使用。
    */
   const login = async (userInfo: LoginData): Promise<void> => {
     const [err, res] = await to(loginApi(userInfo));
@@ -76,7 +86,9 @@ export const useUserStore = defineStore('user', () => {
     return Promise.reject(err);
   };
 
-  // 获取用户信息
+  /**
+   * 加载当前用户资料、角色、权限和解析后的头像。
+   */
   const getInfo = async (): Promise<void> => {
     const [err, res] = await to(getUserInfo());
     if (res) {
@@ -103,7 +115,9 @@ export const useUserStore = defineStore('user', () => {
     return Promise.reject(err);
   };
 
-  // 注销
+  /**
+   * 尽可能执行远端登出，并始终清理本地过期会话。
+   */
   const logout = async (): Promise<void> => {
     const [err] = await to(logoutApi());
     if (err) {
@@ -115,6 +129,9 @@ export const useUserStore = defineStore('user', () => {
     clearSession();
   };
 
+  /**
+   * 在用户资料头像变更后更新可见头像。
+   */
   const setAvatar = (value: string) => {
     avatar.value = value;
   };

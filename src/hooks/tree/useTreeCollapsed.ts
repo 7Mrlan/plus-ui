@@ -1,3 +1,6 @@
+/**
+ * 跟踪树形侧栏折叠状态，并暴露显式状态设置方法。
+ */
 export function useTreeCollapsed(initialValue = false) {
   const treeCollapsed = ref(initialValue);
 

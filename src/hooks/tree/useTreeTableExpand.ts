@@ -7,6 +7,9 @@ interface UseTreeTableExpandOptions<T> {
   getChildren?: (row: T) => T[] | undefined;
 }
 
+/**
+ * 递归展开或折叠 Element Plus 树表行。
+ */
 export function useTreeTableExpand<T extends Record<string, any>>(options: UseTreeTableExpandOptions<T>) {
   const { tableRef, data, initialExpandAll = true, getChildren = row => row.children as T[] | undefined } = options;
 

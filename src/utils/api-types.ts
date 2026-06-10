@@ -8,4 +8,7 @@ export interface ApiResult<T = unknown> {
   data?: T;
 }
 
+/**
+ * 匹配 `src/utils/request` 返回的已解析后端 JSON 结构。
+ */
 export type AxiosPromise<T = unknown> = Promise<ApiResult<T>>;

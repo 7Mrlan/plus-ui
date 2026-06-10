@@ -1,7 +1,13 @@
+/**
+ * 判断行标识是否可以安全收集到批量操作列表中。
+ */
 const isSelectableId = (value: unknown): value is string | number => {
   return typeof value === 'string' || typeof value === 'number';
 };
 
+/**
+ * 跟踪表格选中行，并推导列表页按钮禁用状态。
+ */
 export function useTableSelection<T, ID extends string | number = string | number>(getRowId: (row: T) => ID) {
   const ids = ref<ID[]>([]);
   const selectedRows = ref<T[]>([]);

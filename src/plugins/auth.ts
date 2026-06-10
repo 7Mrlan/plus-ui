@@ -1,5 +1,8 @@
 import { useUserStore } from '@/store/modules/user';
 
+/**
+ * 判断当前用户是否拥有指定权限或通配权限。
+ */
 const authPermission = (permission: string): boolean => {
   const all_permission = '*:*:*';
   const permissions: string[] = useUserStore().permissions;
@@ -12,6 +15,9 @@ const authPermission = (permission: string): boolean => {
   }
 };
 
+/**
+ * 判断当前用户是否拥有指定角色或超级管理员角色。
+ */
 const authRole = (role: string): boolean => {
   const super_admin = 'admin';
   const roles = useUserStore().roles;
@@ -25,33 +31,33 @@ const authRole = (role: string): boolean => {
 };
 
 export default {
-  // 验证用户是否具备某权限
+  // 校验单个必需权限。
   hasPermi(permission: string): boolean {
     return authPermission(permission);
   },
-  // 验证用户是否含有指定权限，只需包含其中一个
+  // 校验是否拥有任一必需权限。
   hasPermiOr(permissions: string[]): boolean {
     return permissions.some(item => {
       return authPermission(item);
     });
   },
-  // 验证用户是否含有指定权限，必须全部拥有
+  // 校验是否拥有全部必需权限。
   hasPermiAnd(permissions: string[]): boolean {
     return permissions.every(item => {
       return authPermission(item);
     });
   },
-  // 验证用户是否具备某角色
+  // 校验单个必需角色。
   hasRole(role: string): boolean {
     return authRole(role);
   },
-  // 验证用户是否含有指定角色，只需包含其中一个
+  // 校验是否拥有任一必需角色。
   hasRoleOr(roles: string[]): boolean {
     return roles.some(item => {
       return authRole(item);
     });
   },
-  // 验证用户是否含有指定角色，必须全部拥有
+  // 校验是否拥有全部必需角色。
   hasRoleAnd(roles: string[]): boolean {
     return roles.every(item => {
       return authRole(item);

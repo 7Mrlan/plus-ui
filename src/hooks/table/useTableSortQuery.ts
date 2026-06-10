@@ -14,6 +14,9 @@ interface UseTableSortQueryOptions<T extends Record<string, any>> {
   onSortChange?: () => void;
 }
 
+/**
+ * 将 Element Plus 表格排序事件同步到后端查询参数。
+ */
 export function useTableSortQuery<T extends { orderByColumn?: string; isAsc?: string | null }>(
   options: UseTableSortQueryOptions<T>
 ) {

@@ -8,6 +8,9 @@ interface UseFormDialogOptions<T extends Record<string, any>> {
   initialTitle?: string;
 }
 
+/**
+ * 组合弹窗状态和表单重置逻辑，用于新增和编辑流程。
+ */
 export function useFormDialog<T extends Record<string, any>>(options: UseFormDialogOptions<T>) {
   const { form, formRef, initialFormData, initialTitle } = options;
   const { dialog, openDialog, closeDialog, setTitle } = useDialogState(initialTitle);

@@ -6,8 +6,7 @@ import modal from './modal';
 import tab from './tab';
 
 /**
- * 仅挂载无法在组合式中通过 import 替代的实例级能力（与业务模块解耦的壳层 API）。
- * 字典、时间、树、请求下载等请在 setup 中从 @/utils、@/api 显式导入。
+ * 注册仍无法完全由 setup 导入替代的实例级壳层 API。
  */
 export default function installPlugin(app: App) {
   app.config.globalProperties.$tab = tab;

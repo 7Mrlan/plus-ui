@@ -1,3 +1,6 @@
+/**
+ * 通过创建临时对象 URL 并触发浏览器下载来保存 Blob。
+ */
 export function saveBlob(blob: Blob, fileName: string) {
   const downloadLink = document.createElement('a');
   const objectUrl = URL.createObjectURL(blob);

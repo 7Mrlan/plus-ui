@@ -9,6 +9,9 @@ const axios = axiosModule as any;
 const baseURL = import.meta.env.VITE_APP_BASE_API;
 let downloadLoadingInstance: LoadingInstance | undefined;
 export default {
+  /**
+   * 按 id 下载 OSS 文件，并使用后端响应头中的文件名。
+   */
   async oss(ossId: string | number) {
     const url = baseURL + '/resource/oss/download/' + ossId;
     downloadLoadingInstance = ElLoading.service({
@@ -37,6 +40,9 @@ export default {
       downloadLoadingInstance?.close();
     }
   },
+  /**
+   * 从相对 API 根路径的后端地址下载生成的 zip 文件。
+   */
   async zip(url: string, name: string) {
     url = baseURL + url;
     downloadLoadingInstance = ElLoading.service({

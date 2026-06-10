@@ -4,7 +4,7 @@ import { useDictStore } from '@/store/modules/dict';
 const pendingRequests = new Map<string, Promise<DictDataOption[]>>();
 
 /**
- * 获取字典数据
+ * 从缓存或后端加载字典选项，并合并进行中的重复请求。
  */
 export const useDict = (...args: string[]): { [key: string]: DictDataOption[] } => {
   const res = reactive<{ [key: string]: DictDataOption[] }>({});

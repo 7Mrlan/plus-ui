@@ -1,4 +1,6 @@
-// 日期格式化
+/**
+ * 按表格页沿用的占位符模式格式化日期类值。
+ */
 export function parseTime(time: any, pattern?: string) {
   if (arguments.length === 0 || !time) {
     return null;
@@ -44,10 +46,7 @@ export function parseTime(time: any, pattern?: string) {
 }
 
 /**
- * 添加日期范围
- * @param params
- * @param dateRange
- * @param propName
+ * 向查询对象添加起止日期范围参数，同时不改变调用侧命名。
  */
 export const addDateRange = (params: any, dateRange: any[], propName?: string) => {
   const search = params;
@@ -64,7 +63,9 @@ export const addDateRange = (params: any, dateRange: any[], propName?: string) =
   return search;
 };
 
-// 回显数据字典
+/**
+ * 将字典值解析为显示标签。
+ */
 export const selectDictLabel = (datas: any, value: number | string) => {
   if (value === undefined) {
     return '';
@@ -82,7 +83,9 @@ export const selectDictLabel = (datas: any, value: number | string) => {
   return actions.join('');
 };
 
-// 回显数据字典（字符串数组）
+/**
+ * 将逗号分隔的字典值解析为显示标签。
+ */
 export const selectDictLabels = (datas: any, value: any, separator: any) => {
   if (value === undefined || value.length === 0) {
     return '';
@@ -108,7 +111,9 @@ export const selectDictLabels = (datas: any, value: any, separator: any) => {
   return actions.join('').substring(0, actions.join('').length - 1);
 };
 
-// 字符串格式化(%s )
+/**
+ * 按顺序用参数替换每个 %s 占位符。
+ */
 export function sprintf(str: string) {
   if (arguments.length !== 0) {
     let flag = true,
@@ -125,7 +130,9 @@ export function sprintf(str: string) {
   }
 }
 
-// 转换字符串，undefined,null等转化为""
+/**
+ * 将空值、类似 undefined 和类似 null 的值转换为空字符串。
+ */
 export const parseStrEmpty = (str: any) => {
   if (!str || str == 'undefined' || str == 'null') {
     return '';
@@ -133,7 +140,9 @@ export const parseStrEmpty = (str: any) => {
   return str;
 };
 
-// 数据合并
+/**
+ * 将目标属性递归合并到源对象。
+ */
 export const mergeRecursive = (source: any, target: any) => {
   for (const p in target) {
     try {
@@ -150,11 +159,7 @@ export const mergeRecursive = (source: any, target: any) => {
 };
 
 /**
- * 构造树型结构数据
- * @param {*} data 数据源
- * @param {*} id id字段 默认 'id'
- * @param {*} parentId 父节点字段 默认 'parentId'
- * @param {*} children 孩子节点字段 默认 'children'
+ * 使用可配置的 id、父 id 和 children 字段将扁平数据构建为树。
  */
 export const handleTree = <T>(data: any[], id?: string, parentId?: string, children?: string): T[] => {
   const config: {
@@ -190,8 +195,7 @@ export const handleTree = <T>(data: any[], id?: string, parentId?: string, child
 };
 
 /**
- * 参数处理
- * @param {*} params  参数
+ * 使用方括号表示法序列化包含嵌套对象值的查询参数。
  */
 export const tansParams = (params: any) => {
   let result = '';
@@ -215,7 +219,9 @@ export const tansParams = (params: any) => {
   return result;
 };
 
-// 返回项目路径
+/**
+ * 规范化路由路径，合并重复斜杠并移除末尾斜杠。
+ */
 export const getNormalPath = (p: string): string => {
   if (p.length === 0 || !p || p === 'undefined') {
     return p;
@@ -227,7 +233,9 @@ export const getNormalPath = (p: string): string => {
   return res;
 };
 
-// 验证是否为blob格式
+/**
+ * 判断下载响应是否为真实二进制载荷，而不是 JSON 错误体。
+ */
 export const blobValidate = (data: any) => {
   return data.type !== 'application/json';
 };

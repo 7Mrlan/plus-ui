@@ -1,3 +1,6 @@
+/**
+ * 管理可复用的 loading 标记，并保证异步任务结束后自动复位。
+ */
 export function useLoading(initialValue = false) {
   const loading = ref(initialValue);
 

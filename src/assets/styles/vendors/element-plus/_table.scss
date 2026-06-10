@@ -74,9 +74,23 @@ html.dark {
       word-break: break-word;
       background-color: $table-header-bg !important;
       color: $table-header-text-color;
-      height: var(--app-table-row-height) !important;
       font-size: var(--app-font-size-base);
       font-weight: 500;
+    }
+  }
+
+  .el-table__body-wrapper {
+    .el-button [class*='el-icon-'] + span {
+      margin-left: 1px;
+    }
+  }
+}
+
+.el-table.data-table {
+  .el-table__header-wrapper,
+  .el-table__fixed-header-wrapper {
+    th {
+      height: var(--app-table-row-height) !important;
     }
   }
 
@@ -85,14 +99,30 @@ html.dark {
   }
 
   .el-table__cell {
+    height: var(--app-table-row-height);
     padding: 7px 0;
     font-size: var(--app-font-size-base);
     line-height: var(--app-line-height-base);
+    vertical-align: middle;
   }
 
-  .el-table__body-wrapper {
-    .el-button [class*='el-icon-'] + span {
-      margin-left: 1px;
-    }
+  .el-table__cell > .cell {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    word-break: keep-all;
+    line-height: var(--app-line-height-base);
+  }
+
+  .el-table__cell.table-cell-multiline {
+    height: auto;
+  }
+
+  .el-table__cell.table-cell-multiline > .cell {
+    overflow: visible;
+    text-overflow: clip;
+    white-space: normal;
+    word-break: break-word;
   }
 }

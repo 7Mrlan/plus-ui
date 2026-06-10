@@ -69,11 +69,11 @@ const localCache = {
 
 export default {
   /**
-   * 会话级缓存
+   * 会话级缓存辅助方法。
    */
   session: sessionCache,
   /**
-   * 本地缓存
+   * 本地持久化缓存辅助方法。
    */
   local: localCache
 };

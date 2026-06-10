@@ -29,6 +29,9 @@ export const useAppStore = defineStore('app', () => {
     return languageObj[language.value];
   });
 
+  /**
+   * 切换侧边栏，并持久化展开状态供后续访问使用。
+   */
   const toggleSideBar = (withoutAnimation: boolean) => {
     if (sidebar.hide) {
       return false;
@@ -43,21 +46,36 @@ export const useAppStore = defineStore('app', () => {
     }
   };
 
+  /**
+   * 按显式动画偏好关闭侧边栏。
+   */
   const closeSideBar = ({ withoutAnimation }: SidebarCloseOptions): void => {
     sidebarStatus.value = '0';
     sidebar.opened = false;
     sidebar.withoutAnimation = withoutAnimation;
   };
+  /**
+   * 更新当前响应式设备类型。
+   */
   const toggleDevice = (d: string): void => {
     device.value = d;
   };
+  /**
+   * 持久化 Element Plus 组件尺寸偏好。
+   */
   const setSize = (s: 'large' | 'default' | 'small'): void => {
     size.value = s;
   };
+  /**
+   * 控制侧边栏是否因布局模式而隐藏。
+   */
   const toggleSideBarHide = (status: boolean): void => {
     sidebar.hide = status;
   };
 
+  /**
+   * 持久化当前应用语言。
+   */
   const changeLanguage = (val: LanguageEnum): void => {
     language.value = val;
   };

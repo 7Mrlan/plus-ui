@@ -9,9 +9,7 @@ export const t = (key: string, params?: TranslateParams): string => {
 };
 
 /**
- * 获取国际化路由，如果不存在则原生返回
- * @param title 路由名称
- * @returns {string}
+ * 翻译路由标题；没有语言 key 时回退到原始标题。
  */
 export const translateRouteTitle = (title?: unknown): string => {
   if (typeof title !== 'string' || title.length === 0) {

@@ -4,12 +4,11 @@ import { useTagsViewStore } from '@/store/modules/tagsView';
 
 export default {
   /**
-   * 刷新当前tab页签
-   * @param obj 标签对象
+   * 通过重定向页刷新当前标签视图。
    */
   async refreshPage(obj?: RouteLocationNormalized): Promise<void> {
     const { path, query, matched } = router.currentRoute.value;
-    // 防止在重定向过程中重复刷新
+    // 当前已经在重定向页时避免重复刷新。
     if (path.startsWith('/redirect/')) {
       return Promise.resolve();
     }
@@ -44,14 +43,18 @@ export default {
       query: query1
     });
   },
-  // 关闭当前tab页签，打开新页签
+  /**
+   * 关闭当前标签页并打开指定路由。
+   */
   closeOpenPage(obj: RouteLocationRaw): void {
     useTagsViewStore().delView(router.currentRoute.value);
     if (obj !== undefined) {
       router.push(obj);
     }
   },
-  // 关闭指定tab页签
+  /**
+   * 关闭指定标签或当前标签，并跳转到最后剩余的标签页。
+   */
   async closePage(
     obj?: RouteLocationNormalized
   ): Promise<{ visitedViews: RouteLocationNormalized[]; cachedViews: string[] } | any> {
@@ -68,35 +71,39 @@ export default {
     }
     return useTagsViewStore().delView(obj);
   },
-  // 关闭所有tab页签
+  /**
+   * 关闭所有已访问标签页。
+   */
   closeAllPage() {
     return useTagsViewStore().delAllViews();
   },
-  // 关闭左侧tab页签
+  /**
+   * 关闭指定路由或当前路由左侧的标签页。
+   */
   closeLeftPage(obj?: RouteLocationNormalized) {
     return useTagsViewStore().delLeftTags(obj || router.currentRoute.value);
   },
-  // 关闭右侧tab页签
+  /**
+   * 关闭指定路由或当前路由右侧的标签页。
+   */
   closeRightPage(obj?: RouteLocationNormalized) {
     return useTagsViewStore().delRightTags(obj || router.currentRoute.value);
   },
-  // 关闭其他tab页签
+  /**
+   * 关闭除指定路由或当前路由外的所有标签页。
+   */
   closeOtherPage(obj?: RouteLocationNormalized) {
     return useTagsViewStore().delOthersViews(obj || router.currentRoute.value);
   },
   /**
-   * 打开tab页签
-   * @param url 路由地址
-   * @param title 标题
-   * @param query 参数
+   * 将路由打开为标签页，并在查询参数中保留可选显示标题。
    */
   openPage(url: string, title?: string, query?: any) {
     const obj = { path: url, query: { ...query, title } };
     return router.push(obj);
   },
   /**
-   * 修改tab页签
-   * @param obj 标签对象
+   * 更新已访问标签页的元数据。
    */
   updatePage(obj: RouteLocationNormalized) {
     return useTagsViewStore().updateVisitedView(obj);

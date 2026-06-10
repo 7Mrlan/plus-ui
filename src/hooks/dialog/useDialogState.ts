@@ -1,3 +1,6 @@
+/**
+ * 创建表单和详情弹窗共用的显示状态与标题状态。
+ */
 export function useDialogState(initialTitle = '') {
   const dialog = reactive<DialogOption>({
     visible: false,

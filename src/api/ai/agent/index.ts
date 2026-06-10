@@ -11,6 +11,9 @@ import type {
   SnailOpenApiUser
 } from './types';
 
+/**
+ * 查询当前用户可用的智能体列表。
+ */
 export const fetchMyAgents = (): AxiosPromise<AgentItem[]> => {
   return request({
     url: '/snail-ai/agents',
@@ -18,6 +21,9 @@ export const fetchMyAgents = (): AxiosPromise<AgentItem[]> => {
   });
 };
 
+/**
+ * 根据后端 id 查询智能体详情。
+ */
 export const fetchAgentDetail = (id: number): AxiosPromise<AgentItem> => {
   return request({
     url: `/snail-ai/agent/${id}`,
@@ -25,6 +31,9 @@ export const fetchAgentDetail = (id: number): AxiosPromise<AgentItem> => {
   });
 };
 
+/**
+ * 按可选时间和分页条件查询智能体历史会话。
+ */
 export const fetchAgentConversations = (
   id: number,
   params: { page?: number; size?: number; start?: string; end?: string }
@@ -36,6 +45,9 @@ export const fetchAgentConversations = (
   });
 };
 
+/**
+ * 查询一个历史智能体会话的消息列表。
+ */
 export const fetchConversationMessages = (agentId: number, conversationId: string): AxiosPromise<ConversationMessage[]> => {
   return request({
     url: `/snail-ai/agent/${agentId}/conversation/${conversationId}/messages`,
@@ -43,6 +55,9 @@ export const fetchConversationMessages = (agentId: number, conversationId: strin
   });
 };
 
+/**
+ * 为选中的智能体创建新会话。
+ */
 export const createConversation = (agentId: number, data: { title?: string }): AxiosPromise<ConversationSummaryItem> => {
   return request({
     url: `/snail-ai/agent/${agentId}/conversation`,
@@ -51,6 +66,9 @@ export const createConversation = (agentId: number, data: { title?: string }): A
   });
 };
 
+/**
+ * 删除选中智能体的一条历史会话。
+ */
 export const deleteConversation = (agentId: number, conversationId: string): AxiosPromise<void> => {
   return request({
     url: `/snail-ai/agent/${agentId}/conversation/${conversationId}`,
@@ -58,6 +76,9 @@ export const deleteConversation = (agentId: number, conversationId: string): Axi
   });
 };
 
+/**
+ * 将当前平台用户注册到 Snail AI 开放接口。
+ */
 export const registerCurrentSnailUser = (): AxiosPromise<SnailOpenApiUser> => {
   return request({
     url: '/snail-ai/user/register',
@@ -65,6 +86,9 @@ export const registerCurrentSnailUser = (): AxiosPromise<SnailOpenApiUser> => {
   });
 };
 
+/**
+ * 读取后端配置的聊天响应模式。
+ */
 export const fetchChatMode = (): AxiosPromise<{ mode?: 'stream' | 'sync' }> => {
   return request({
     url: '/snail-ai/chat/mode',
@@ -72,6 +96,9 @@ export const fetchChatMode = (): AxiosPromise<{ mode?: 'stream' | 'sync' }> => {
   });
 };
 
+/**
+ * 发起流式智能体对话，并通过调用方回调分发 SSE 事件。
+ */
 export const fetchAgentChat = async (
   agentId: number,
   data: AgentChatRequest,
@@ -153,6 +180,9 @@ export const fetchAgentChat = async (
     });
 };
 
+/**
+ * 发送非流式智能体对话请求。
+ */
 export const fetchAgentChatSync = (agentId: number, data: AgentChatRequest): AxiosPromise<AgentChatSyncResponse> => {
   return request({
     url: `/snail-ai/agent/${agentId}/chat/sync`,

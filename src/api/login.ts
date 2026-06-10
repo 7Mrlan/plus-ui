@@ -4,8 +4,7 @@ import request from '@/utils/request';
 import type { LoginData, LoginResult, RegisterForm, VerifyCodeResult } from './types';
 
 /**
- * @param data {LoginData}
- * @returns
+ * 使用用户名、密码和验证码登录。
  */
 export function login(data: LoginData): AxiosPromise<LoginResult> {
   return request({
@@ -19,7 +18,9 @@ export function login(data: LoginData): AxiosPromise<LoginResult> {
   });
 }
 
-// 注册方法
+/**
+ * 通过公开注册接口注册新系统用户。
+ */
 export function register(data: RegisterForm) {
   return request({
     url: '/register',
@@ -33,7 +34,7 @@ export function register(data: RegisterForm) {
 }
 
 /**
- * 注销
+ * 结束当前后端会话。
  */
 export function logout() {
   return request({
@@ -42,7 +43,9 @@ export function logout() {
   });
 }
 
-// 获取用户详细信息
+/**
+ * 加载当前用户资料、角色和权限。
+ */
 export function getInfo(): AxiosPromise<UserInfo> {
   return request({
     url: '/getInfo',
@@ -50,7 +53,9 @@ export function getInfo(): AxiosPromise<UserInfo> {
   });
 }
 
-// 获取验证码
+/**
+ * 获取登录页使用的验证码元数据和 base64 图片。
+ */
 export function getCodeImg(): AxiosPromise<VerifyCodeResult> {
   return request({
     url: '/captchaImage',

@@ -2,7 +2,7 @@ import defaultSettings from '@/settings';
 import { useSettingsStore } from '@/store/modules/settings';
 
 /**
- * 动态修改标题
+ * 根据当前路由和应用标题配置更新浏览器标题。
  */
 export const useDynamicTitle = () => {
   const settingsStore = useSettingsStore();

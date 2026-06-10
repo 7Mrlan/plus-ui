@@ -5,6 +5,9 @@ import { NavTypeEnum } from '@/enums/NavTypeEnum';
 import defaultSettings from '@/settings';
 import { useDynamicTitle } from '@/utils/dynamicTitle';
 
+/**
+ * 迁移持久化布局设置，脱离旧版主题默认值。
+ */
 const normalizeStoredSettings = (value: LayoutSetting): LayoutSetting => {
   const nextValue = { ...value };
   if (!nextValue.theme || nextValue.theme.toUpperCase() === '#409EFF') {
@@ -48,6 +51,9 @@ export const useSettingsStore = defineStore('setting', () => {
   const navType = ref<NavTypeEnum>(storageSetting.value.navType || NavTypeEnum.LEFT);
   const radiusBase = ref<number>(storageSetting.value.radiusBase ?? defaultSettings.radiusBase);
 
+  /**
+   * 更新当前路由标题并刷新浏览器文档标题。
+   */
   const setTitle = (value: string) => {
     title.value = value;
     useDynamicTitle();

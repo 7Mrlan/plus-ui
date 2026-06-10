@@ -99,6 +99,9 @@ const ALLOWED_STYLE_PROPS = new Set([
 ]);
 const UNSAFE_STYLE_VALUE_PATTERN = /(?:expression\s*\(|url\s*\(|javascript:|vbscript:|data:|@import|behavior:)/i;
 
+/**
+ * 仅保留适合富文本渲染的安全 URL 值。
+ */
 const sanitizeUrl = (value: string) => {
   const normalized = value.trim();
   if (!normalized) {
@@ -107,6 +110,9 @@ const sanitizeUrl = (value: string) => {
   return SAFE_URL_PATTERN.test(normalized) ? normalized : '';
 };
 
+/**
+ * 将行内样式声明过滤到较小的安全白名单。
+ */
 const sanitizeStyle = (value: string) => {
   const declarations = value
     .split(';')
@@ -132,6 +138,9 @@ const sanitizeStyle = (value: string) => {
   return safeDeclarations.join('; ');
 };
 
+/**
+ * 判断当前标签是否允许指定属性。
+ */
 const shouldKeepAttr = (tagName: string, attrName: string) => {
   if (attrName.startsWith('on')) {
     return false;
@@ -142,6 +151,9 @@ const shouldKeepAttr = (tagName: string, attrName: string) => {
   return TAG_ALLOWED_ATTRS[tagName]?.has(attrName) ?? false;
 };
 
+/**
+ * 就地清理单个 DOM 元素，并展开未知但安全的内容标签。
+ */
 const sanitizeElement = (element: Element) => {
   const tagName = element.tagName.toLowerCase();
 

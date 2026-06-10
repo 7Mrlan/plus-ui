@@ -10,11 +10,17 @@ import { parsePushMessage, resolveNoticeGroup, resolveNoticeTitle, shouldAppendN
 let closePushConnection: (() => void) | undefined;
 let stopPushWatchers: Array<() => void> = [];
 
+/**
+ * 格式化通知下拉框中的推送时间。
+ */
 const formatNoticeTime = (timestamp?: number | string) => {
   const time = timestamp ? new Date(timestamp) : new Date();
   return time.toLocaleString();
 };
 
+/**
+ * 解析原始推送载荷，写入通知并显示提示。
+ */
 const appendNotice = (raw: string) => {
   const payload = parsePushMessage(raw);
   if (!shouldAppendNotice(payload)) {
@@ -44,6 +50,9 @@ const appendNotice = (raw: string) => {
   });
 };
 
+/**
+ * 将后端持久化消息转换为通知 store 的数据结构。
+ */
 const toNoticeItem = (item: MessageVO) => {
   const userId = useUserStore().userId;
   const timestamp = item.createTime ? new Date(item.createTime).getTime() : Date.now();
@@ -63,15 +72,24 @@ const toNoticeItem = (item: MessageVO) => {
   };
 };
 
+/**
+ * 构建 EventSource URL，并附加后端接口要求的 token 查询参数。
+ */
 const buildSseUrl = (path: string) => {
   return `${import.meta.env.VITE_APP_BASE_API}${path}?Authorization=Bearer ${getToken()}&clientid=${import.meta.env.VITE_APP_CLIENT_ID}`;
 };
 
+/**
+ * 根据当前页面 host 和后端消息路径构建 WebSocket URL。
+ */
 const buildWsUrl = (path: string) => {
   const protocol = window.location.protocol === 'https:' ? 'wss://' : 'ws://';
   return `${protocol}${window.location.host}${buildSseUrl(path)}`;
 };
 
+/**
+ * 打开 SSE 推送连接，并将数据和错误监听接入通知 store。
+ */
 const initSsePush = (url: string) => {
   const { data, error, close } = useEventSource(url, [], {
     autoReconnect: {
@@ -97,6 +115,9 @@ const initSsePush = (url: string) => {
   stopPushWatchers.push(stopErrorWatch, stopDataWatch);
 };
 
+/**
+ * 打开 WebSocket 推送连接，并忽略心跳 pong 帧。
+ */
 const initWsPush = (url: string) => {
   const { close } = useWebSocket(url, {
     autoReconnect: {
@@ -121,6 +142,9 @@ const initWsPush = (url: string) => {
   closePushConnection = close;
 };
 
+/**
+ * 关闭旧连接后启动已配置的推送通道。
+ */
 export const initPush = () => {
   closePush();
   if (import.meta.env.VITE_APP_MESSAGE_ENABLED === 'false') {
@@ -135,6 +159,9 @@ export const initPush = () => {
   initSsePush(buildSseUrl(path));
 };
 
+/**
+ * 应用启动时将后端已有消息加载到通知 store。
+ */
 export const initMessageBox = async () => {
   if (import.meta.env.VITE_APP_MESSAGE_ENABLED === 'false') {
     useNoticeStore().clearNotice();
@@ -147,6 +174,9 @@ export const initMessageBox = async () => {
   useNoticeStore().setNotices(notices);
 };
 
+/**
+ * 关闭当前推送连接并移除所有相关监听。
+ */
 export const closePush = () => {
   closePushConnection?.();
   closePushConnection = undefined;

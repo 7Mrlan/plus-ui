@@ -31,6 +31,9 @@ export interface PushMessagePayload {
 
 const MESSAGE_CENTER_TYPES = new Set<string>([PUSH_MESSAGE_TYPE.MESSAGE, PUSH_MESSAGE_TYPE.NOTICE]);
 
+/**
+ * 将原始推送内容解析为规范化消息载荷。
+ */
 export const parsePushMessage = (raw: string): PushMessagePayload => {
   try {
     const payload = JSON.parse(raw) as PushMessagePayload;
@@ -56,10 +59,16 @@ export const parsePushMessage = (raw: string): PushMessagePayload => {
   }
 };
 
+/**
+ * 判断解析后的推送载荷是否应进入通知中心。
+ */
 export const shouldAppendNotice = (payload: PushMessagePayload) => {
   return MESSAGE_CENTER_TYPES.has(payload.type ?? PUSH_MESSAGE_TYPE.MESSAGE);
 };
 
+/**
+ * 根据推送消息类型和来源解析通知中心分组。
+ */
 export const resolveNoticeGroup = (payload: PushMessagePayload) => {
   if (payload.type === PUSH_MESSAGE_TYPE.NOTICE || payload.source === PUSH_MESSAGE_SOURCE.NOTICE) {
     return NOTICE_GROUP.NOTICE;
@@ -70,6 +79,9 @@ export const resolveNoticeGroup = (payload: PushMessagePayload) => {
   return NOTICE_GROUP.SYSTEM;
 };
 
+/**
+ * 解析推送提示和通知标签使用的本地化通知标题。
+ */
 export const resolveNoticeTitle = (payload: PushMessagePayload) => {
   const group = resolveNoticeGroup(payload);
   if (group === NOTICE_GROUP.NOTICE) {

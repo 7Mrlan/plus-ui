@@ -23,6 +23,9 @@ export const useNoticeStore = defineStore('notice', () => {
 
   const unreadCount = computed(() => state.notices.filter(item => !item.read).length);
 
+  /**
+   * 构建稳定 key，让重复推送事件更新同一条通知。
+   */
   const buildNoticeKey = (notice: NoticeItem) => {
     if (notice.messageId !== undefined && notice.messageId !== null) {
       return String(notice.messageId);
@@ -30,15 +33,24 @@ export const useNoticeStore = defineStore('notice', () => {
     return [notice.type, notice.source, notice.timestamp, notice.message].join(':');
   };
 
+  /**
+   * 批量或单条更新后保持最新通知排在最前。
+   */
   const sortNotices = () => {
     state.notices.sort((a, b) => Number(b.timestamp || 0) - Number(a.timestamp || 0));
   };
 
+  /**
+   * 用已排序的服务端或推送列表替换全部通知。
+   */
   const setNotices = (notices: NoticeItem[]) => {
     state.notices = [...notices];
     sortNotices();
   };
 
+  /**
+   * 插入新通知，或按相同 key 合并到已有通知。
+   */
   const addNotice = (notice: NoticeItem) => {
     const key = buildNoticeKey(notice);
     const index = state.notices.findIndex(item => buildNoticeKey(item) === key);
@@ -53,6 +65,9 @@ export const useNoticeStore = defineStore('notice', () => {
     sortNotices();
   };
 
+  /**
+   * 后端提供消息 id 时将单条通知标记为已读。
+   */
   const markRead = (messageId?: string | number) => {
     if (messageId === undefined || messageId === null) {
       return;
@@ -63,6 +78,9 @@ export const useNoticeStore = defineStore('notice', () => {
     }
   };
 
+  /**
+   * 使用后端消息 id 批量标记通知已读。
+   */
   const markReadBatch = (messageIds: Array<string | number>) => {
     const idSet = new Set(messageIds.map(item => String(item)));
     state.notices.forEach(item => {
@@ -72,6 +90,9 @@ export const useNoticeStore = defineStore('notice', () => {
     });
   };
 
+  /**
+   * 将所有带后端 id 的通知标记为已读。
+   */
   const readAll = () => {
     markReadBatch(
       state.notices
@@ -80,6 +101,9 @@ export const useNoticeStore = defineStore('notice', () => {
     );
   };
 
+  /**
+   * 清除当前会话中的所有内存通知。
+   */
   const clearNotice = () => {
     state.notices = [];
   };

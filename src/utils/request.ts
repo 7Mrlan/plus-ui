@@ -17,9 +17,14 @@ const axios = axiosModule as any;
 
 const encryptHeader = 'encrypt-key';
 let downloadLoadingInstance: LoadingInstance | undefined;
-// 是否显示重新登录
+/**
+ * 防止同时打开多个会话过期弹窗。
+ */
 export const isRelogin = { show: false };
 
+/**
+ * 将传输层 axios 消息转换为面向用户的系统提示。
+ */
 function normalizeErrorMessage(message?: string) {
   if (!message) {
     return undefined;
@@ -36,6 +41,9 @@ function normalizeErrorMessage(message?: string) {
   return message;
 }
 
+/**
+ * 规范化 rows/total 位于顶层的列表响应。
+ */
 function normalizeApiResponseData(data: unknown): unknown {
   if (!data || typeof data !== 'object') {
     return data;
@@ -56,6 +64,9 @@ function normalizeApiResponseData(data: unknown): unknown {
   return data;
 }
 
+/**
+ * 从 JSON、文本、Blob 或 ArrayBuffer 响应中提取后端错误消息。
+ */
 async function parseResponseErrorData(data: unknown): Promise<string | undefined> {
   if (!data) {
     return undefined;
@@ -89,6 +100,9 @@ async function parseResponseErrorData(data: unknown): Promise<string | undefined
   return undefined;
 }
 
+/**
+ * 从 axios 错误对象中解析最可操作的错误消息。
+ */
 export async function extractErrorMessage(error: any): Promise<string | undefined> {
   const responseMessage = await parseResponseErrorData(error?.response?.data);
   if (responseMessage) {
@@ -97,6 +111,9 @@ export async function extractErrorMessage(error: any): Promise<string | undefine
   return normalizeErrorMessage(error?.message);
 }
 
+/**
+ * 为直接下载请求构建通用认证请求头。
+ */
 export const globalHeaders = () => {
   return {
     Authorization: 'Bearer ' + getToken(),
@@ -106,17 +123,17 @@ export const globalHeaders = () => {
 
 axios.defaults.headers['Content-Type'] = 'application/json;charset=utf-8';
 axios.defaults.headers['clientid'] = import.meta.env.VITE_APP_CLIENT_ID;
-// 创建 axios 实例
+// 创建 API 适配器共用的 axios 实例。
 const service = axios.create({
   baseURL: import.meta.env.VITE_APP_BASE_API,
   timeout: 50000,
   transitional: {
-    // 超时错误更明确
+    // 将超时错误显式化，便于面向用户处理。
     clarifyTimeoutError: true
   }
 });
 
-// 请求拦截器
+// 请求前添加认证、语言、重复提交保护和可选加密。
 service.interceptors.request.use(
   (config: any) => {
     // 对应国际化资源文件后缀
@@ -185,7 +202,7 @@ service.interceptors.request.use(
   }
 );
 
-// 响应拦截器
+// 规范化响应、处理会话过期，并统一抛出后端错误。
 service.interceptors.response.use(
   (res: any) => {
     if (import.meta.env.VITE_APP_ENCRYPT === 'true') {
@@ -262,7 +279,9 @@ service.interceptors.response.use(
     return Promise.reject(error);
   }
 );
-// 通用下载方法
+/**
+ * 通过共享请求实例下载文件，并展示后端 JSON 错误。
+ */
 export function download(url: string, params: any, fileName: string) {
   downloadLoadingInstance = ElLoading.service({
     text: '正在下载数据，请稍候',
@@ -299,5 +318,5 @@ export function download(url: string, params: any, fileName: string) {
 			downloadLoadingInstance?.close();
 		});
 }
-// 导出 axios 实例
+// 导出共享 axios 实例供 API 适配器文件使用。
 export default service;

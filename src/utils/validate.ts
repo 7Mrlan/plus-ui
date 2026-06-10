@@ -1,8 +1,5 @@
 /**
- * 路径匹配器
- * @param {string} pattern
- * @param {string} path
- * @returns {Boolean}
+ * 按路由和权限辅助方法使用的通配模式匹配路径。
  */
 export function isPathMatch(pattern: string, path: string) {
   const regexPattern = pattern
@@ -16,26 +13,21 @@ export function isPathMatch(pattern: string, path: string) {
 }
 
 /**
- * 判断url是否是http或https
- * @returns {Boolean}
- * @param url
+ * 判断 URL 是否使用 http 或 https。
  */
 export const isHttp = (url: string): boolean => {
   return url.indexOf('http://') !== -1 || url.indexOf('https://') !== -1;
 };
 
 /**
- * 判断path是否为外链
- * @param {string} path
- * @returns {Boolean}
+ * 判断路径是否为路由外部处理的外链 URL。
  */
 export const isExternal = (path: string) => {
   return /^(https?:|mailto:|tel:)/.test(path);
 };
 
 /**
- * @param {string} str
- * @returns {Boolean}
+ * 校验旧版演示用户名。
  */
 export const validUsername = (str: string) => {
   const valid_map = ['admin', 'editor'];
@@ -43,8 +35,7 @@ export const validUsername = (str: string) => {
 };
 
 /**
- * @param {string} url
- * @returns {Boolean}
+ * 校验完整 URL 字符串。
  */
 export const validURL = (url: string) => {
   const reg =
@@ -53,8 +44,7 @@ export const validURL = (url: string) => {
 };
 
 /**
- * @param {string} str
- * @returns {Boolean}
+ * 判断字符串是否只包含小写字母。
  */
 export const validLowerCase = (str: string) => {
   const reg = /^[a-z]+$/;
@@ -62,8 +52,7 @@ export const validLowerCase = (str: string) => {
 };
 
 /**
- * @param {string} str
- * @returns {Boolean}
+ * 判断字符串是否只包含大写字母。
  */
 export const validUpperCase = (str: string) => {
   const reg = /^[A-Z]+$/;
@@ -71,8 +60,7 @@ export const validUpperCase = (str: string) => {
 };
 
 /**
- * @param {string} str
- * @returns {Boolean}
+ * 判断字符串是否只包含英文字母。
  */
 export const validAlphabets = (str: string) => {
   const reg = /^[A-Za-z]+$/;
@@ -80,8 +68,7 @@ export const validAlphabets = (str: string) => {
 };
 
 /**
- * @param {string} email
- * @returns {Boolean}
+ * 校验邮箱地址字符串。
  */
 export const validEmail = (email: string) => {
   const reg =
@@ -90,16 +77,14 @@ export const validEmail = (email: string) => {
 };
 
 /**
- * @param {string} str
- * @returns {Boolean}
+ * 判断值是否为 string 原始值或 String 对象。
  */
 export const isString = (str: any) => {
   return typeof str === 'string' || str instanceof String;
 };
 
 /**
- * @param {Array} arg
- * @returns {Boolean}
+ * 判断值是否为数组，并兼容旧运行时。
  */
 export const isArray = (arg: string | string[]) => {
   if (typeof Array.isArray === 'undefined') {

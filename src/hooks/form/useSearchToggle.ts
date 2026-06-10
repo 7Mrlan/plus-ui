@@ -1,3 +1,6 @@
+/**
+ * 跟踪搜索面板显示状态，并暴露简单的切换辅助方法。
+ */
 export function useSearchToggle(initialValue = true) {
   const showSearch = ref(initialValue);
 

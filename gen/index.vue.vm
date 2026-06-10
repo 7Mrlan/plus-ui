@@ -120,7 +120,7 @@
 #set($comment=$column.columnComment)
 #end
 #if($column.pk)
-        <el-table-column label="${comment}" align="center" prop="${javaField}" v-if="${column.list}" />
+        <el-table-column label="${comment}" align="center" prop="${javaField}" v-if="${column.list}" :show-overflow-tooltip="true" />
 #elseif($enableStatus && $statusField == $javaField)
         <el-table-column label="${comment}" align="center" prop="${javaField}">
           <template #default="scope">
@@ -168,7 +168,7 @@
           </template>
         </el-table-column>
 #elseif($column.list && $column.htmlType == "datetime")
-        <el-table-column label="${comment}" align="center" prop="${javaField}" width="180">
+        <el-table-column label="${comment}" align="center" prop="${javaField}" width="180" :show-overflow-tooltip="true">
           <template #default="scope">
             <span>{{ parseTime(scope.row.${javaField}, '{y}-{m}-{d}') }}</span>
           </template>
@@ -190,7 +190,7 @@
           </template>
         </el-table-column>
 #elseif($column.list && "" != $javaField)
-        <el-table-column label="${comment}" align="center" prop="${javaField}" />
+        <el-table-column label="${comment}" align="center" prop="${javaField}" :show-overflow-tooltip="true" />
 #end
 #end
 #if($enableStatus && !$statusColumn.list)

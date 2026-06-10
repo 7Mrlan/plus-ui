@@ -4,17 +4,21 @@ import { JSEncrypt } from 'jsencrypt';
 
 const publicKey = import.meta.env.VITE_APP_RSA_PUBLIC_KEY;
 
-// 前端不建议存放私钥 不建议解密数据 因为都是透明的意义不大
+// 客户端私钥仅用于兼容现有加密响应流程。
 const privateKey = import.meta.env.VITE_APP_RSA_PRIVATE_KEY;
 
-// 加密
+/**
+ * 使用已配置的 RSA 公钥加密文本。
+ */
 export const encrypt = (txt: string) => {
   const encryptor = new JSEncrypt();
   encryptor.setPublicKey(publicKey); // 设置公钥
   return encryptor.encrypt(txt); // 对数据进行加密
 };
 
-// 解密
+/**
+ * 使用已配置的 RSA 私钥解密后端加密响应文本。
+ */
 export const decrypt = (txt: string) => {
   const encryptor = new JSEncrypt();
   encryptor.setPrivateKey(privateKey); // 设置私钥
