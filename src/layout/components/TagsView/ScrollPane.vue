@@ -29,15 +29,45 @@ onBeforeUnmount(() => {
   getScrollWrapper()?.removeEventListener('scroll', emitScroll, true);
 });
 
-const smoothScrollTo = (target: number) => {
+const clampScrollTarget = (scrollWrapper: HTMLElement, target: number): number => {
+  const maxScrollLeft = Math.max(0, scrollWrapper.scrollWidth - scrollWrapper.clientWidth);
+  return Math.min(Math.max(target, 0), maxScrollLeft);
+};
+
+const scrollToPosition = (target: number, behavior: ScrollBehavior) => {
   const scrollWrapper = getScrollWrapper();
   if (!scrollWrapper) {
     return;
   }
-  scrollWrapper.scrollTo({ left: target, behavior: 'smooth' });
-  setTimeout(() => {
+  scrollWrapper.scrollTo({ left: clampScrollTarget(scrollWrapper, target), behavior });
+  if (behavior === 'smooth') {
+    setTimeout(() => {
+      emits('updateArrows');
+    }, 350);
+    return;
+  }
+  requestAnimationFrame(() => {
     emits('updateArrows');
-  }, 350);
+  });
+};
+
+const smoothScrollTo = (target: number) => {
+  scrollToPosition(target, 'smooth');
+};
+
+const immediateScrollTo = (target: number) => {
+  scrollToPosition(target, 'auto');
+};
+
+/**
+ * 判断目标标签是否完整处于可视区域，避免路由快速切换时重复触发滚动。
+ */
+const isTagFullyVisible = (element: HTMLElement, scrollWrapper: HTMLElement): boolean => {
+  const left = element.offsetLeft - tagAndTagSpacing;
+  const right = element.offsetLeft + element.offsetWidth + tagAndTagSpacing;
+  const visibleLeft = scrollWrapper.scrollLeft;
+  const visibleRight = scrollWrapper.scrollLeft + scrollWrapper.clientWidth;
+  return left >= visibleLeft && right <= visibleRight;
 };
 
 const handleScroll = (e: WheelEvent) => {
@@ -52,13 +82,11 @@ const handleScroll = (e: WheelEvent) => {
 };
 
 const moveToTarget = (currentTag: RouteLocationNormalized) => {
-  const container = scrollContainerRef.value?.$el as HTMLElement | undefined;
   const scrollWrapper = getScrollWrapper();
-  if (!container || !scrollWrapper) {
+  if (!scrollWrapper) {
     return;
   }
 
-  const containerWidth = container.offsetWidth;
   const tagKey = currentTag.fullPath || currentTag.path;
   const tagListDom = Array.from(document.querySelectorAll('.tags-view-item')) as HTMLElement[];
   const currentIndex = tagListDom.findIndex(item => item.dataset.tagKey === tagKey);
@@ -69,14 +97,19 @@ const moveToTarget = (currentTag: RouteLocationNormalized) => {
   const currentElement = tagListDom[currentIndex];
   const firstTag = tagListDom[0];
   const lastTag = tagListDom[tagListDom.length - 1];
+  const containerWidth = scrollWrapper.clientWidth;
+
+  if (isTagFullyVisible(currentElement, scrollWrapper)) {
+    return;
+  }
 
   if (currentElement === firstTag) {
-    smoothScrollTo(0);
+    immediateScrollTo(0);
     return;
   }
 
   if (currentElement === lastTag) {
-    smoothScrollTo(scrollWrapper.scrollWidth - containerWidth);
+    immediateScrollTo(scrollWrapper.scrollWidth - containerWidth);
     return;
   }
 
@@ -90,9 +123,9 @@ const moveToTarget = (currentTag: RouteLocationNormalized) => {
   const beforePrevTagOffsetLeft = prevTag.offsetLeft - tagAndTagSpacing;
 
   if (afterNextTagOffsetLeft > scrollWrapper.scrollLeft + containerWidth) {
-    smoothScrollTo(afterNextTagOffsetLeft - containerWidth);
+    immediateScrollTo(afterNextTagOffsetLeft - containerWidth);
   } else if (beforePrevTagOffsetLeft < scrollWrapper.scrollLeft) {
-    smoothScrollTo(beforePrevTagOffsetLeft);
+    immediateScrollTo(beforePrevTagOffsetLeft);
   }
 };
 

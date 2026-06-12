@@ -580,21 +580,22 @@ onBeforeUnmount(() => {
       white-space: nowrap;
       transition:
         background-color 0.2s ease,
-        box-shadow 0.2s ease,
-        transform 0.2s ease,
         border-color 0.2s ease,
         color 0.2s ease;
 
-      &:hover,
-      &:focus,
-      &:focus-visible,
-      &:active {
-        outline: none;
+      &:hover {
         background-color: var(--app-accent-subtle);
         color: var(--app-accent-strong);
         border-color: var(--app-accent-border);
-        box-shadow: var(--app-shadow-sm);
-        transform: translateY(-1px);
+      }
+
+      &:focus {
+        outline: none;
+      }
+
+      &:focus-visible {
+        outline: 1px solid var(--app-accent-border);
+        outline-offset: 1px;
       }
 
       &:first-of-type {
@@ -610,10 +611,7 @@ onBeforeUnmount(() => {
         color: var(--el-color-white);
         border-color: var(--tags-view-active-border-color);
 
-        &:hover,
-        &:focus,
-        &:focus-visible,
-        &:active {
+        &:hover {
           background-color: var(--tags-view-active-bg);
           color: var(--el-color-white);
           border-color: var(--tags-view-active-border-color);
@@ -751,10 +749,8 @@ onBeforeUnmount(() => {
       }
 
       &:hover {
-        background-color: var(--app-surface-border);
-        color: var(--el-color-white);
-        width: 12px !important;
-        height: 12px !important;
+        background-color: var(--app-accent-subtle);
+        color: var(--app-accent-strong);
       }
     }
   }
