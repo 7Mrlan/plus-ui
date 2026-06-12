@@ -87,7 +87,50 @@ export const constantRoutes: RouteRecordRaw[] = [
 ];
 
 // 动态路由，基于用户权限动态去加载
-export const dynamicRoutes: RouteRecordRaw[] = [];
+export const dynamicRoutes: RouteRecordRaw[] = [
+  {
+    path: '/system/user-auth',
+    component: Layout,
+    hidden: true,
+    permissions: ['system:user:edit'],
+    children: [
+      {
+        path: 'role/:userId',
+        component: () => import('@/views/system/user/authRole.vue'),
+        name: 'AuthRole',
+        meta: { title: '分配角色', activeMenu: '/system/user' }
+      }
+    ]
+  },
+  {
+    path: '/system/role-auth',
+    component: Layout,
+    hidden: true,
+    permissions: ['system:role:edit'],
+    children: [
+      {
+        path: 'user/:roleId',
+        component: () => import('@/views/system/role/authUser.vue'),
+        name: 'AuthUser',
+        meta: { title: '分配用户', activeMenu: '/system/role' }
+      }
+    ]
+  },
+  {
+    path: '/tool/gen-edit',
+    component: Layout,
+    hidden: true,
+    permissions: ['tool:gen:edit'],
+    children: [
+      {
+        path: 'index/:tableId',
+        component: () => import('@/views/tool/gen/editTable.vue'),
+        name: 'GenEdit',
+        meta: { title: '修改生成配置', activeMenu: '/tool/gen' }
+      }
+    ]
+  }
+];
 
 /**
  * 创建路由
@@ -103,5 +146,29 @@ const router = createRouter({
     return { top: 0 };
   }
 });
+
+type RouteRemover = () => void;
+
+const dynamicRouteRemovers: RouteRemover[] = [];
+
+/**
+ * 清理通过权限流程注册的动态路由，避免登出或换账号后保留旧权限路由。
+ */
+export const resetDynamicRoutes = (): void => {
+  const removers = dynamicRouteRemovers.splice(0, dynamicRouteRemovers.length);
+  for (let index = removers.length - 1; index >= 0; index--) {
+    removers[index]();
+  }
+};
+
+/**
+ * 注册当前用户可访问的动态路由，注册前会先清掉上一轮权限路由。
+ */
+export const registerDynamicRoutes = (routes: RouteRecordRaw[]): void => {
+  resetDynamicRoutes();
+  routes.forEach(route => {
+    dynamicRouteRemovers.push(router.addRoute(route));
+  });
+};
 
 export default router;

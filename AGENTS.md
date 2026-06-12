@@ -52,6 +52,7 @@ Keep it short. Put long framework notes in `.codex/skills/frontend-crud-coding/r
 - API types usually live beside the API file as `types.ts`.
 - Prefer `<script setup name="[RouteName]" lang="ts">` when the page participates in tab cache.
 - Keep route `name`, page component `name`, and menu cache configuration consistent.
+- After adding a new page that is reached through backend-managed menus, the final handoff must include clear web menu configuration guidance: parent menu, menu name, route path, component path, route name/cache name when relevant, permission prefix or button permissions, icon suggestion, and whether the page should be cached. If the backend menu is not configured yet, explicitly state that the frontend file alone will not make the page appear in the sidebar.
 - Use current 6.X utilities and hooks such as `useLoading`, `useFormDialog`, `useSearchReset`, `useSearchToggle`, `useDateRangeQuery`, `useTableSelection`, `useTreeTableExpand`, `right-toolbar`, `pagination`, `dict-tag`, `image-upload`, `file-upload`, and `editor`.
 - Use `AxiosPromise` from `@/utils/api-types` and `PageResult` from `@/api/types`.
 - Keep permission strings in the RuoYi format: `[module]:[business]:[action]`.

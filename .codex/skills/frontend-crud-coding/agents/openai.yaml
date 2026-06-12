@@ -1,7 +1,0 @@
-interface:
-  display_name: "前端编码"
-  short_description: "按 plus-ui 6.X 真实代码、gen 模板和按需官方文档编写前端"
-  default_prompt: "使用 $frontend-crud-coding 先读 frontend.md、附近源码和必要 gen 模板；仅当框架细节无法由这些资料确定、用户要求官方依据，或涉及路由/缓存/权限/请求/组件等共享行为时，再读取本地官方 6.X 文档镜像。"
-
-policy:
-  allow_implicit_invocation: true

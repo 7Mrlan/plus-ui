@@ -88,8 +88,7 @@
 
 <script setup name="Profile" lang="ts">
 import { getUserProfile } from '@/api/system/user';
-import { UserInfoVO, UserProfileForm, UserVO } from '@/api/system/user/types';
-import type { ApiResult } from '@/utils/api-types';
+import type { UserProfileForm, UserVO } from '@/api/system/user/types';
 import ResetPwd from './resetPwd.vue';
 import UserAvatar from './userAvatar.vue';
 import UserInfo from './userInfo.vue';
@@ -108,23 +107,18 @@ const state = ref<State>({
 
 const userForm = ref<Partial<UserProfileForm>>({});
 
-type UserProfilePayload = UserInfoVO | UserVO;
-interface UserProfileResponse extends ApiResult<UserProfilePayload>, Partial<UserInfoVO> {}
-
 const deptDisplayName = computed(() => state.value.user.deptName ?? state.value.user.dept?.deptName ?? '');
 
-const isUserInfoPayload = (value: UserProfilePayload | undefined): value is UserInfoVO => {
-  return Boolean(value && 'user' in value && value.user);
-};
-
 const getUser = async () => {
-  const res = (await getUserProfile()) as UserProfileResponse;
-  const data = res.data;
-  const user = isUserInfoPayload(data) ? data.user : (res.user ?? data ?? {});
+  const res = await getUserProfile();
+  const user = res.data;
+  if (!user) {
+    throw new Error('/system/user/profile 响应缺少 data 用户对象');
+  }
   state.value.user = user;
   userForm.value = { ...user };
-  state.value.roleGroup = res.roleGroup ?? (isUserInfoPayload(data) ? data.roleGroup : '') ?? '';
-  state.value.postGroup = res.postGroup ?? (isUserInfoPayload(data) ? data.postGroup : '') ?? '';
+  state.value.roleGroup = res.roleGroup ?? '';
+  state.value.postGroup = res.postGroup ?? '';
 };
 
 const handleProfileSaved = (profile: UserProfileForm) => {

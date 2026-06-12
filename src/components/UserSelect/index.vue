@@ -171,10 +171,9 @@ import { VxeTableInstance } from 'vxe-table';
 import animateConfig from '@/animate';
 import { DeptTreeVO, DeptVO } from '@/api/system/dept/types';
 import api from '@/api/system/user';
-import { UserInfoVO, UserQuery, UserVO } from '@/api/system/user/types';
+import { UserQuery, UserVO } from '@/api/system/user/types';
 import { useDialogState } from '@/hooks/dialog/useDialogState';
 import { useDateRangeQuery } from '@/hooks/form/useDateRangeQuery';
-import type { ApiResult } from '@/utils/api-types';
 import { useDict } from '@/utils/dict';
 
 interface PropType {
@@ -225,8 +224,6 @@ const queryParams = ref<UserQuery>({
 });
 
 const defaultSelectUserIds = computed(() => computedIds(prop.data));
-
-interface UserDetailResponse extends ApiResult<UserInfoVO>, Partial<UserInfoVO> {}
 
 /** 根据名称筛选部门树 */
 watchEffect(
@@ -351,11 +348,9 @@ const handleCloseTag = (user: UserVO) => {
 
 const initSelectUser = async () => {
   if (defaultSelectUserIds.value.length > 0) {
-    const responses = await Promise.all(
-      defaultSelectUserIds.value.map(userId => api.getUser(userId) as Promise<UserDetailResponse>)
-    );
+    const responses = await Promise.all(defaultSelectUserIds.value.map(userId => api.getUser(userId)));
     selectUserList.value = responses
-      .map(response => response.data?.user ?? response.user)
+      .map(response => response.data ?? response.user)
       .filter((user): user is UserVO => Boolean(user));
     const users = userList.value.filter(item => {
       return defaultSelectUserIds.value.includes(String(item.userId));

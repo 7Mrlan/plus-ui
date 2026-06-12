@@ -6,9 +6,10 @@ import ParentView from '@/components/ParentView/index.vue';
 import InnerLink from '@/layout/components/InnerLink/index.vue';
 import Layout from '@/layout/index.vue';
 import auth from '@/plugins/auth';
-import router, { constantRoutes, dynamicRoutes } from '@/router';
+import { constantRoutes, dynamicRoutes, registerDynamicRoutes } from '@/router';
 import store from '@/store';
 import { createCustomNameComponent } from '@/utils/createCustomNameComponent';
+import { isHttp } from '@/utils/validate';
 
 // 预先构建视图查找表，避免动态路由解析时重复 O(n) 扫描。
 const modules = import.meta.glob('./../../views/**/*.vue');
@@ -33,6 +34,24 @@ const resolveViewPath = (view: unknown): string | undefined => {
     return undefined;
   }
   return viewPathAliases[view] ?? view;
+};
+
+/**
+ * RuoYi.Net 目录菜单有时会返回空组件，按层级归一为前端布局组件。
+ */
+const resolveRouteComponent = (route: RouteRecordRaw, lastRouter?: RouteRecordRaw) => {
+  const componentName = route.component?.toString();
+  const hasChildren = Array.isArray(route.children) && route.children.length > 0;
+  if (componentName === 'Layout' || (!lastRouter && !componentName && hasChildren)) {
+    return Layout;
+  }
+  if (componentName === 'ParentView' || (lastRouter && !componentName && hasChildren)) {
+    return ParentView;
+  }
+  if (componentName === 'InnerLink') {
+    return InnerLink;
+  }
+  return loadView(route.component, String(route.name ?? route.path));
 };
 
 export const usePermissionStore = defineStore('permission', () => {
@@ -81,9 +100,8 @@ export const usePermissionStore = defineStore('permission', () => {
     const rewriteRoutes = filterAsyncRouter(rdata, undefined, true);
     const defaultRoutes = filterAsyncRouter(defaultData);
     const asyncRoutes = filterDynamicRoutes(dynamicRoutes);
-    asyncRoutes.forEach(route => {
-      router.addRoute(route);
-    });
+    const registerableRoutes: RouteRecordRaw[] = [...asyncRoutes, ...rewriteRoutes].filter(route => !isHttp(route.path));
+    registerDynamicRoutes(registerableRoutes);
     setRoutes(rewriteRoutes);
     setSidebarRouters(constantRoutes.concat(sidebarRoutes));
     setDefaultRoutes(sidebarRoutes);
@@ -105,16 +123,7 @@ export const usePermissionStore = defineStore('permission', () => {
       if (type && route.children) {
         route.children = filterChildren(route.children, undefined);
       }
-      // Layout ParentView 组件特殊处理
-      if (route.component?.toString() === 'Layout') {
-        route.component = Layout;
-      } else if (route.component?.toString() === 'ParentView') {
-        route.component = ParentView;
-      } else if (route.component?.toString() === 'InnerLink') {
-        route.component = InnerLink;
-      } else {
-        route.component = loadView(route.component, String(route.name ?? route.path));
-      }
+      route.component = resolveRouteComponent(route, lastRouter);
       if (route.children != null && route.children && route.children.length) {
         route.children = filterAsyncRouter(route.children, route, type);
       } else {

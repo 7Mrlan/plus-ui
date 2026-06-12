@@ -172,9 +172,8 @@
                 </span>
               </template>
               <el-radio-group v-model="form.isFrame">
-                <el-radio v-for="dict in sys_yes_no" :key="dict.value" :value="dict.value">
-                  {{ dict.label }}
-                </el-radio>
+                <el-radio value="0">是</el-radio>
+                <el-radio value="1">否</el-radio>
               </el-radio-group>
             </el-form-item>
           </el-col>
@@ -230,8 +229,8 @@
             </el-form-item>
           </el-col>
           <el-col v-if="form.menuType === 'C'" :span="12">
-            <el-form-item>
-              <el-input v-model="form.queryParam" placeholder="请输入路由参数" maxlength="255" />
+            <el-form-item prop="query">
+              <el-input v-model="form.query" placeholder="请输入路由参数" maxlength="255" />
               <template #label>
                 <span>
                   <el-tooltip content='访问路由的默认传递参数，如：`{"id": 1, "name": "ry"}`' placement="top">
@@ -260,8 +259,8 @@
                 </span>
               </template>
               <el-radio-group v-model="form.isCache">
-                <el-radio value="Y">缓存</el-radio>
-                <el-radio value="N">不缓存</el-radio>
+                <el-radio value="0">缓存</el-radio>
+                <el-radio value="1">不缓存</el-radio>
               </el-radio-group>
             </el-form-item>
           </el-col>
@@ -353,9 +352,7 @@ interface MenuOptionsType {
   children: MenuOptionsType[] | undefined;
 }
 
-const { sys_show_hide, sys_normal_disable, sys_yes_no } = toRefs<any>(
-  useDict('sys_show_hide', 'sys_normal_disable', 'sys_yes_no')
-);
+const { sys_show_hide, sys_normal_disable } = toRefs<any>(useDict('sys_show_hide', 'sys_normal_disable'));
 
 const menuList = ref<MenuVO[]>([]);
 const menuChildrenListMap = ref({});
@@ -366,7 +363,7 @@ const menuOptions = ref<MenuOptionsType[]>([]);
 
 const queryFormRef = ref<ElFormInstance>();
 const menuFormRef = ref<ElFormInstance>();
-const initFormData = {
+const initFormData: MenuForm = {
   path: '',
   menuId: undefined,
   parentId: 0,
@@ -374,10 +371,11 @@ const initFormData = {
   icon: '',
   menuType: MenuTypeEnum.M,
   orderNum: 1,
-  isFrame: 'N',
-  isCache: 'Y',
+  isFrame: '1',
+  isCache: '0',
   visible: '0',
   status: '0',
+  query: '',
   activeMenu: '',
   remark: ''
 };
@@ -405,13 +403,27 @@ const getMenuTypeMeta = (menu: Partial<MenuVO>): { label: string; type: MenuTagT
   if (menu.menuType === MenuTypeEnum.F) {
     return { label: '按钮', type: 'warning' };
   }
-  if (menu.isFrame === 'Y') {
+  if (String(menu.isFrame) === '0') {
     return { label: '外链', type: 'danger' };
   }
   if (menu.menuType === MenuTypeEnum.M) {
     return { label: '目录', type: 'primary' };
   }
   return { label: '菜单', type: 'success' };
+};
+
+/** 将 RuoYi.Net 返回的数值字段转换为表单单选框使用的字符串值。 */
+const normalizeMenuForm = (menu: MenuVO): MenuForm => {
+  const isFrame = String(menu.isFrame ?? '1');
+  const isCache = String(menu.isCache ?? '0');
+  const { children: _children, ...baseMenu } = menu;
+
+  return {
+    ...baseMenu,
+    query: menu.query ?? '',
+    isFrame: isFrame === '0' ? '0' : '1',
+    isCache: isCache === '1' ? '1' : '0'
+  };
 };
 
 /** 获取子菜单列表 */
@@ -526,7 +538,7 @@ const handleUpdate = async (row: Partial<MenuVO>) => {
   await getTreeselect();
   if (row.menuId) {
     const { data } = await getMenu(row.menuId);
-    form.value = data;
+    form.value = normalizeMenuForm(data);
   }
   setTitle('修改菜单');
   openDialog();

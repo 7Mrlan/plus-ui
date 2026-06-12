@@ -17,12 +17,22 @@
 import '@wangeditor-next/editor/dist/css/style.css';
 import type { IDomEditor, IEditorConfig, IToolbarConfig } from '@wangeditor-next/editor';
 import { Editor as WangEditor, Toolbar as EditorToolbar } from '@wangeditor-next/editor-for-vue';
-import { listByIds } from '@/api/system/oss';
 import modal from '@/plugins/modal';
 import { propTypes } from '@/utils/propTypes';
 import { globalHeaders } from '@/utils/request';
 
-const OSS_MARKER_RE = /oss:\/\/([\w-]+)/g;
+interface CommonUploadResponse {
+  code: number;
+  msg?: string;
+  fileName?: string;
+  url?: string;
+}
+
+interface CommonUploadResult {
+  url: string;
+  fileName: string;
+}
+
 const props = defineProps({
   /* 编辑器的内容 */
   modelValue: propTypes.string,
@@ -36,7 +46,7 @@ const props = defineProps({
   fileSize: propTypes.number.def(5),
   /* 视频上传文件大小限制(MB) */
   videoSize: propTypes.number.def(100),
-  /* 类型（base64格式、url格式） url模式下存储 oss://ossId 标记，展示时通过后端动态解析为可用URL */
+  /* 类型（base64格式、url格式），url模式下直接保存后端返回的可访问文件地址 */
   type: propTypes.string.def('url')
 });
 
@@ -46,14 +56,7 @@ const editorRef = shallowRef<IDomEditor>();
 const content = ref('');
 
 const baseUrl = import.meta.env.VITE_APP_BASE_API;
-const uploadOssUrl = baseUrl + '/resource/oss/upload';
-
-// URL → ossId 映射，在上传和解析阶段填充
-const ossUrlToId = new Map<string, string>();
-// 防止 modelValue ↔ content 双向 watch 循环
-const isResolvingContent = ref(false);
-// 记录最后一次 encode 后 emit 的值，用于跳过自身触发的 modelValue 变更
-const lastEncodedValue = ref('');
+const uploadUrl = `${baseUrl}/common/upload`;
 
 const styles = computed(() => {
   const style: Record<string, string> = {};
@@ -80,61 +83,55 @@ const toolbarConfig = computed<Partial<IToolbarConfig>>(() => {
   };
 });
 
-/* ==================== OSS 上传 & 内容转换 ==================== */
+/* ==================== RuoYi.Net 上传 ==================== */
 
-const uploadToOss = async (file: File): Promise<{ url: string; fileName: string; ossId: string }> => {
+/**
+ * 将编辑器内的图片或视频上传到 RuoYi.Net 通用上传接口。
+ */
+const uploadToCommon = async (file: File): Promise<CommonUploadResult> => {
   const formData = new FormData();
   formData.append('file', file);
 
-  const res = await fetch(uploadOssUrl, {
+  const res = await fetch(uploadUrl, {
     method: 'POST',
     headers: globalHeaders(),
     body: formData
   });
-  const data = await res.json();
+  const data = (await res.json()) as CommonUploadResponse;
 
-  if (data.code === 200) {
-    ossUrlToId.set(data.data.url, String(data.data.ossId));
-    return data.data;
+  if (!res.ok || data.code !== 200) {
+    throw new Error(data.msg || `上传失败：${res.status}`);
   }
-  throw new Error(data.msg || '上传失败');
+
+  const fileName = data.fileName || data.url;
+  if (!fileName) {
+    throw new Error('上传响应缺少 fileName/url');
+  }
+
+  return {
+    fileName: stripBaseUrl(fileName),
+    url: toDisplayUrl(fileName)
+  };
 };
 
 /**
- * 编码：将编辑器内容中的 OSS 真实 URL 替换为 oss://ossId 标记（用于存储）
+ * 将后端返回的文件路径转换为编辑器可访问地址。
  */
-const encodeOssContent = (html: string): string => {
-  if (!html) return html;
-  let result = html;
-  for (const [url, ossId] of ossUrlToId) {
-    result = result.replaceAll(url, `oss://${ossId}`);
+const toDisplayUrl = (path: string): string => {
+  if (/^(https?:)?\/\//.test(path) || path.startsWith('data:') || path.startsWith('blob:')) {
+    return path;
   }
-  return result;
+  return `${baseUrl}${path.startsWith('/') ? path : `/${path}`}`;
 };
 
 /**
- * 解码：将存储的 oss://ossId 标记批量替换为真实可用 URL（用于编辑/展示）
+ * 去掉当前 API 前缀，保留与 RuoYi.Net 上传响应一致的文件路径。
  */
-const decodeOssContent = async (html: string): Promise<string> => {
-  if (!html) return html;
-
-  const matches = [...html.matchAll(OSS_MARKER_RE)];
-  if (matches.length === 0) return html;
-
-  const ossIds = [...new Set(matches.map(m => m[1]))];
-
-  try {
-    const res = await listByIds(ossIds.join(','));
-    let result = html;
-    for (const oss of res.data) {
-      const id = String(oss.ossId);
-      ossUrlToId.set(oss.url, id);
-      result = result.replaceAll(`oss://${id}`, oss.url);
-    }
-    return result;
-  } catch {
-    return html;
+const stripBaseUrl = (url: string): string => {
+  if (url.startsWith(baseUrl)) {
+    return url.slice(baseUrl.length);
   }
+  return url;
 };
 
 /* ==================== 文件校验 ==================== */
@@ -209,10 +206,11 @@ const getUploadImageMenuConfig = () => {
 
       modal.loading('正在上传图片，请稍候...');
       try {
-        const result = await uploadToOss(file);
+        const result = await uploadToCommon(file);
         insertFn(result.url, file.name, result.url);
-      } catch {
-        modal.msgError('图片上传失败');
+      } catch (error) {
+        console.warn('图片上传失败', error);
+        modal.msgError(error instanceof Error ? error.message : '图片上传失败');
       } finally {
         modal.closeLoading();
       }
@@ -227,10 +225,11 @@ const getUploadVideoMenuConfig = () => ({
 
     modal.loading('正在上传视频，请稍候...');
     try {
-      const result = await uploadToOss(file);
+      const result = await uploadToCommon(file);
       insertFn(result.url);
-    } catch {
-      modal.msgError('视频上传失败');
+    } catch (error) {
+      console.warn('视频上传失败', error);
+      modal.msgError(error instanceof Error ? error.message : '视频上传失败');
     } finally {
       modal.closeLoading();
     }
@@ -263,31 +262,19 @@ const syncReadOnly = () => {
 
 watch(
   () => props.modelValue,
-  async value => {
+  value => {
     const nextValue = value || '';
 
-    // 跳过由自身 emit 引起的回传
-    if (nextValue === lastEncodedValue.value) return;
-
-    isResolvingContent.value = true;
-    const resolved = await decodeOssContent(nextValue);
-    if (resolved !== content.value) {
-      content.value = resolved;
+    if (nextValue !== content.value) {
+      content.value = nextValue;
     }
-    nextTick(() => {
-      isResolvingContent.value = false;
-    });
   },
   { immediate: true }
 );
 
 watch(content, value => {
-  if (isResolvingContent.value) return;
-
-  const encoded = encodeOssContent(value);
-  lastEncodedValue.value = encoded;
-  if (encoded !== props.modelValue) {
-    emit('update:modelValue', encoded);
+  if (value !== props.modelValue) {
+    emit('update:modelValue', value);
   }
 });
 

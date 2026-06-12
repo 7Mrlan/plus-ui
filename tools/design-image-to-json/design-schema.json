@@ -1,0 +1,261 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://yzl.local/schemas/design-image-json.schema.json",
+  "title": "Design Image JSON",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "sourceFile", "canvas", "tokens", "nodes", "tables", "confidence"],
+  "properties": {
+    "schemaVersion": {
+      "type": "string",
+      "const": "1.0.0"
+    },
+    "sourceFile": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "type", "mimeType", "width", "height"],
+      "properties": {
+        "path": { "type": "string" },
+        "type": { "type": "string", "enum": ["svg", "pdf", "png", "jpg", "jpeg"] },
+        "mimeType": { "type": "string" },
+        "width": { "type": "number" },
+        "height": { "type": "number" }
+      }
+    },
+    "canvas": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["width", "height", "scale", "background"],
+      "properties": {
+        "width": { "type": "number" },
+        "height": { "type": "number" },
+        "scale": { "type": "number" },
+        "background": { "type": "string" }
+      }
+    },
+    "tokens": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["colors", "fonts", "fontSizes", "spacing", "radii", "shadows"],
+      "properties": {
+        "colors": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/colorToken" }
+        },
+        "fonts": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/fontToken" }
+        },
+        "fontSizes": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/numberToken" }
+        },
+        "spacing": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/numberToken" }
+        },
+        "radii": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/numberToken" }
+        },
+        "shadows": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/stringToken" }
+        }
+      }
+    },
+    "nodes": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/designNode" }
+    },
+    "tables": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/designTable" }
+    },
+    "confidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["overall", "extractionMethod", "notes"],
+      "properties": {
+        "overall": { "type": "number", "minimum": 0, "maximum": 1 },
+        "extractionMethod": { "type": "string" },
+        "notes": {
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "bbox": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["x", "y", "width", "height"],
+      "properties": {
+        "x": { "type": "number" },
+        "y": { "type": "number" },
+        "width": { "type": "number" },
+        "height": { "type": "number" }
+      }
+    },
+    "style": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "fontFamily",
+        "fontSize",
+        "fontWeight",
+        "lineHeight",
+        "color",
+        "background",
+        "border",
+        "radius",
+        "shadow",
+        "opacity"
+      ],
+      "properties": {
+        "fontFamily": { "type": ["string", "null"] },
+        "fontSize": { "type": ["number", "null"] },
+        "fontWeight": { "type": ["string", "null"] },
+        "lineHeight": { "type": ["number", "null"] },
+        "color": { "type": ["string", "null"] },
+        "background": { "type": ["string", "null"] },
+        "border": { "type": ["string", "null"] },
+        "radius": { "type": ["number", "null"] },
+        "shadow": { "type": ["string", "null"] },
+        "opacity": { "type": ["number", "null"] }
+      }
+    },
+    "layout": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["display", "direction", "gap", "padding", "align", "justify"],
+      "properties": {
+        "display": { "type": ["string", "null"] },
+        "direction": { "type": ["string", "null"] },
+        "gap": { "type": ["number", "null"] },
+        "padding": { "$ref": "#/$defs/padding" },
+        "align": { "type": ["string", "null"] },
+        "justify": { "type": ["string", "null"] }
+      }
+    },
+    "padding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["top", "right", "bottom", "left"],
+      "properties": {
+        "top": { "type": ["number", "null"] },
+        "right": { "type": ["number", "null"] },
+        "bottom": { "type": ["number", "null"] },
+        "left": { "type": ["number", "null"] }
+      }
+    },
+    "designNode": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "parentId", "name", "role", "bboxPx", "text", "style", "layout", "children", "componentHint", "confidence"],
+      "properties": {
+        "id": { "type": "string" },
+        "parentId": { "type": ["string", "null"] },
+        "name": { "type": "string" },
+        "role": {
+          "type": "string",
+          "enum": ["frame", "group", "text", "button", "input", "tag", "table", "table-header", "table-cell", "icon", "image", "shape", "vector", "unknown"]
+        },
+        "bboxPx": { "$ref": "#/$defs/bbox" },
+        "text": { "type": ["string", "null"] },
+        "style": { "$ref": "#/$defs/style" },
+        "layout": { "$ref": "#/$defs/layout" },
+        "children": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "componentHint": { "type": ["string", "null"] },
+        "confidence": { "type": "number", "minimum": 0, "maximum": 1 }
+      }
+    },
+    "designTable": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name", "bboxPx", "columns", "rows", "confidence"],
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "bboxPx": { "$ref": "#/$defs/bbox" },
+        "columns": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/tableColumn" }
+        },
+        "rows": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/tableRow" }
+        },
+        "confidence": { "type": "number", "minimum": 0, "maximum": 1 }
+      }
+    },
+    "tableColumn": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "x", "width", "componentHint"],
+      "properties": {
+        "name": { "type": "string" },
+        "x": { "type": "number" },
+        "width": { "type": "number" },
+        "componentHint": { "type": ["string", "null"] }
+      }
+    },
+    "tableRow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["y", "height", "cells"],
+      "properties": {
+        "y": { "type": "number" },
+        "height": { "type": "number" },
+        "cells": {
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      }
+    },
+    "colorToken": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["value", "usage", "confidence"],
+      "properties": {
+        "value": { "type": "string" },
+        "usage": { "type": "string" },
+        "confidence": { "type": "number", "minimum": 0, "maximum": 1 }
+      }
+    },
+    "fontToken": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["family", "usage", "confidence"],
+      "properties": {
+        "family": { "type": "string" },
+        "usage": { "type": "string" },
+        "confidence": { "type": "number", "minimum": 0, "maximum": 1 }
+      }
+    },
+    "numberToken": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["value", "usage", "confidence"],
+      "properties": {
+        "value": { "type": "number" },
+        "usage": { "type": "string" },
+        "confidence": { "type": "number", "minimum": 0, "maximum": 1 }
+      }
+    },
+    "stringToken": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["value", "usage", "confidence"],
+      "properties": {
+        "value": { "type": "string" },
+        "usage": { "type": "string" },
+        "confidence": { "type": "number", "minimum": 0, "maximum": 1 }
+      }
+    }
+  }
+}

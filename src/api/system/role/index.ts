@@ -136,7 +136,7 @@ export const authUserSelectAll = (data: AuthUserBatchPayload) => {
   });
 };
 // 根据角色ID查询部门树结构
-export const deptTreeSelect = (roleId: string | number): AxiosPromise<RoleDeptTree> => {
+export const deptTreeSelect = (roleId: string | number): Promise<RoleDeptTree> => {
   return request({
     url: '/system/role/deptTree/' + roleId,
     method: 'get'

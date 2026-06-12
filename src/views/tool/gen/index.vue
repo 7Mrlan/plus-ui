@@ -223,7 +223,7 @@ const preview = ref<{
   activeName: string;
 }>({
   data: {},
-  activeName: 'domain.java'
+  activeName: 'domain.cs'
 });
 const {
   ids,
@@ -269,7 +269,7 @@ const handleGenTable = async (row?: Partial<TableVO>) => {
     modal.msgSuccess('成功生成到自定义路径：' + (row.genPath || ''));
     return;
   }
-  download.zip('/tool/gen/batchGenCode?tables=' + tableNames, 'sso.zip');
+  download.zip('/tool/gen/batchGenCode?tables=' + tableNames, 'ruoyi-net.zip');
 };
 /** 同步数据库操作 */
 const handleSynchDb = async (row: Partial<TableVO>) => {
@@ -301,7 +301,7 @@ const handlePreview = async (row: Partial<TableVO>) => {
   const res = await previewTable(row.tableId);
   preview.value.data = res.data;
   openPreviewDialog();
-  preview.value.activeName = 'domain.java';
+  preview.value.activeName = 'domain.cs';
 };
 /** 复制代码成功 */
 const copyTextSuccess = () => {

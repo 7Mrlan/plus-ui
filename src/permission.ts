@@ -6,8 +6,8 @@ import { usePermissionStore } from '@/store/modules/permission';
 import { useSettingsStore } from '@/store/modules/settings';
 import { useUserStore } from '@/store/modules/user';
 import { getToken } from '@/utils/auth';
-import { isRelogin } from '@/utils/request';
-import { isHttp, isPathMatch } from '@/utils/validate';
+import { isHandledRequestError, resetReloginState } from '@/utils/request';
+import { isPathMatch } from '@/utils/validate';
 import router from './router';
 
 const NProgress = ('default' in NProgressModule ? NProgressModule.default : NProgressModule) as typeof NProgressModule;
@@ -31,22 +31,20 @@ router.beforeEach(async (to, from) => {
       return true;
     } else {
       if (useUserStore().roles.length === 0) {
-        isRelogin.show = true;
         // 判断当前用户是否已拉取完user_info信息
         const [err] = await tos(useUserStore().getInfo());
         if (err) {
+          const handledError = isHandledRequestError(err);
+          if (!handledError) {
+            resetReloginState();
+          }
           await useUserStore().logout();
-          ElMessage.error(err);
+          if (!handledError) {
+            ElMessage.error(err instanceof Error ? err.message : String(err));
+          }
           return { path: '/' };
         } else {
-          isRelogin.show = false;
-          const accessRoutes = await usePermissionStore().generateRoutes();
-          // 根据roles权限生成可访问的路由表
-          accessRoutes.forEach(route => {
-            if (!isHttp(route.path)) {
-              router.addRoute(route); // 动态添加可访问路由表
-            }
-          });
+          await usePermissionStore().generateRoutes();
           // hack方法 确保addRoutes已完成
           return {
             path: to.path,

@@ -30,23 +30,6 @@
             <svg-icon class-name="search-icon" icon-class="search" />
           </div>
         </el-tooltip>
-        <!-- 消息 -->
-        <el-tooltip :content="$t('navbar.message')" effect="dark" placement="bottom">
-          <div>
-            <el-popover placement="bottom" trigger="click" transition="el-zoom-in-top" :width="300" :persistent="false">
-              <template #reference>
-                <el-badge :value="noticeStore.unreadCount.value > 0 ? noticeStore.unreadCount.value : ''" :max="99">
-                  <div class="right-menu-item hover-effect message-trigger">
-                    <svg-icon icon-class="message" />
-                  </div>
-                </el-badge>
-              </template>
-              <template #default>
-                <notice></notice>
-              </template>
-            </el-popover>
-          </div>
-        </el-tooltip>
         <el-tooltip content="Github" effect="dark" placement="bottom">
           <project-git id="project-git" class="right-menu-item hover-effect" />
         </el-tooltip>
@@ -104,18 +87,15 @@ import { NavTypeEnum } from '@/enums/NavTypeEnum';
 import tab from '@/plugins/tab';
 import router from '@/router';
 import { useAppStore } from '@/store/modules/app';
-import { useNoticeStore } from '@/store/modules/notice';
 import { useSettingsStore } from '@/store/modules/settings';
 import { useUserStore } from '@/store/modules/user';
 import { useAppI18n } from '@/utils/i18n';
-import notice from './notice/index.vue';
 import TopBar from './TopBar/index.vue';
 import SearchMenu from './TopBar/search.vue';
 
 const appStore = useAppStore();
 const userStore = useUserStore();
 const settingsStore = useSettingsStore();
-const noticeStore = storeToRefs(useNoticeStore());
 const { t } = useAppI18n();
 
 const navType = computed(() => settingsStore.navType);
@@ -372,10 +352,6 @@ const handleCommand = (command: string) => {
           border-color: var(--app-accent-border);
         }
       }
-    }
-
-    .message-trigger {
-      display: inline-flex;
     }
 
     .avatar-container {

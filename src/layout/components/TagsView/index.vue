@@ -17,8 +17,8 @@
         @contextmenu.prevent="openMenu(tag, $event)"
       >
         <svg-icon v-if="tagsIcon && tag.meta && tag.meta.icon && tag.meta.icon !== '#'" :icon-class="tag.meta.icon" />
-        <span class="tags-view-item-title">{{ translateRouteTitle(tag.title || tag.meta?.title) }}</span>
-        <span v-if="!isAffix(tag)" @click.prevent.stop="closeSelectedTag(tag)">
+        <span class="tags-view-item-title">{{ resolveTagTitle(tag) }}</span>
+        <span v-if="!isAffix(tag)" class="tags-view-close" @click.prevent.stop="closeSelectedTag(tag)">
           <Close class="el-icon-close" style="width: 1em; height: 1em; vertical-align: middle" />
         </span>
       </router-link>
@@ -122,6 +122,10 @@ const isFullscreen = ref(false);
 const scrollPaneRef = ref<InstanceType<typeof ScrollPane>>();
 const fullscreenModeClass = 'tags-fullscreen-mode';
 
+type VisitedRouteTag = RouteLocationNormalized & {
+  title?: unknown;
+};
+
 const route = useRoute();
 const router = useRouter();
 const settingsStore = useSettingsStore();
@@ -161,6 +165,25 @@ watch(
 
 const isActive = (currentRoute: RouteLocationNormalized): boolean => {
   return currentRoute.path === route.path;
+};
+
+const stringifyTitle = (value: unknown): string => {
+  if (typeof value === 'string') {
+    return value.trim();
+  }
+  if (value === null || typeof value === 'undefined') {
+    return '';
+  }
+  return String(value).trim();
+};
+
+/**
+ * 解析标签标题，避免国际化空结果或后端缺少标题时渲染成空标签。
+ */
+const resolveTagTitle = (tag: VisitedRouteTag): string => {
+  const rawTitle = stringifyTitle(tag.title) || stringifyTitle(tag.meta?.title);
+  const translatedTitle = translateRouteTitle(rawTitle).trim();
+  return translatedTitle || rawTitle || stringifyTitle(tag.name) || tag.path || tag.fullPath || '';
 };
 
 const activeStyle = (tag: RouteLocationNormalized) => {
@@ -541,6 +564,7 @@ onBeforeUnmount(() => {
     .tags-view-item {
       display: inline-flex;
       align-items: center;
+      flex: 0 0 auto;
       position: relative;
       cursor: pointer;
       height: 26px;
@@ -553,15 +577,22 @@ onBeforeUnmount(() => {
       margin-left: 5px;
       margin-top: 4px;
       border-radius: var(--app-radius-md);
+      white-space: nowrap;
       transition:
+        background-color 0.2s ease,
         box-shadow 0.2s ease,
         transform 0.2s ease,
         border-color 0.2s ease,
         color 0.2s ease;
 
-      &:hover {
-        color: var(--el-color-primary);
-        border-color: var(--el-color-primary-light-5);
+      &:hover,
+      &:focus,
+      &:focus-visible,
+      &:active {
+        outline: none;
+        background-color: var(--app-accent-subtle);
+        color: var(--app-accent-strong);
+        border-color: var(--app-accent-border);
         box-shadow: var(--app-shadow-sm);
         transform: translateY(-1px);
       }
@@ -578,6 +609,15 @@ onBeforeUnmount(() => {
         background-color: var(--tags-view-active-bg);
         color: var(--el-color-white);
         border-color: var(--tags-view-active-border-color);
+
+        &:hover,
+        &:focus,
+        &:focus-visible,
+        &:active {
+          background-color: var(--tags-view-active-bg);
+          color: var(--el-color-white);
+          border-color: var(--tags-view-active-border-color);
+        }
 
         &::before {
           content: '';
@@ -597,9 +637,29 @@ onBeforeUnmount(() => {
     content: none !important;
   }
 
+  .tags-view-item .svg-icon,
+  .tags-view-item .el-icon-close {
+    flex: 0 0 auto;
+    color: currentColor;
+    fill: currentColor;
+  }
+
   .tags-view-item-title {
+    display: inline-flex;
+    align-items: center;
+    flex: 0 0 auto;
     margin-left: 4px;
     margin-right: 3px;
+    color: currentColor;
+    white-space: nowrap;
+  }
+
+  .tags-view-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+    color: currentColor;
   }
 
   .tags-action-dropdown {

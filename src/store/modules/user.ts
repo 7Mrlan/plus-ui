@@ -6,8 +6,8 @@ import type { LoginData, LoginResult } from '@/api/types';
 import type { ApiResult } from '@/utils/api-types';
 import { getInfo as getUserInfo, login as loginApi, logout as logoutApi } from '@/api/login';
 import defAva from '@/assets/images/profile.jpg';
+import { resetDynamicRoutes } from '@/router';
 import { getToken, removeToken, setToken } from '@/utils/auth';
-import { closePush } from '@/utils/push';
 
 interface LoginApiResponse extends ApiResult<LoginResult>, LoginResult {}
 interface UserInfoApiResponse extends ApiResult<UserInfo>, Partial<UserInfo> {}
@@ -59,13 +59,13 @@ export const useUserStore = defineStore('user', () => {
   const permissions = ref<Array<string>>([]); // 用户权限编码集合 → 判断按钮权限
 
   /**
-   * 清理本地认证状态并关闭推送连接。
+   * 清理本地认证状态。
    */
   const clearSession = (): void => {
-    closePush();
     token.value = '';
     roles.value = [];
     permissions.value = [];
+    resetDynamicRoutes();
     removeToken();
   };
 
@@ -79,6 +79,7 @@ export const useUserStore = defineStore('user', () => {
       if (!loginToken) {
         return Promise.reject(new Error('Login response did not contain token'));
       }
+      resetDynamicRoutes();
       setToken(loginToken);
       token.value = loginToken;
       return Promise.resolve();

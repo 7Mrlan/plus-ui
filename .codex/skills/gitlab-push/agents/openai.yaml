@@ -1,7 +1,0 @@
-interface:
-  display_name: "GitLab 推送"
-  short_description: "检查状态、验证后安全提交并推送到项目 GitLab"
-  default_prompt: "使用 $gitlab-push 检查当前分支、c-sso 远端、工作区状态和验证命令；有未提交改动时先生成提交信息草稿并让用户确认，再提交并推送到 GitLab。"
-
-policy:
-  allow_implicit_invocation: true

@@ -1,5 +1,6 @@
 import type { PostVO } from '@/api/system/post/types';
 import type { RoleVO } from '@/api/system/role/types';
+import type { ApiResult } from '@/utils/api-types';
 
 /**
  * 用户信息
@@ -28,7 +29,6 @@ export interface UserQuery extends PageQuery {
  */
 export interface UserVO extends BaseEntity {
   userId: string | number;
-  tenantId: string;
   deptId: number;
   userName: string;
   nickName: string;
@@ -49,15 +49,15 @@ export interface UserVO extends BaseEntity {
   roleIds: Array<string | number>;
   postIds: Array<string | number>;
   roleId?: string | number;
-  admin: boolean;
+  /** RuoYi.Net 列表不保证返回该字段，超级管理员判断以 userId 为准。 */
+  admin?: boolean;
 }
 
 /**
  * 用户表单类型
  */
 export interface UserForm {
-  id?: string;
-  userId?: string;
+  userId?: string | number;
   deptId?: number | string | null;
   userName: string;
   nickName?: string;
@@ -82,14 +82,28 @@ export interface UserProfileForm {
   avatar?: string;
 }
 
-export interface UserInfoVO {
-  user: UserVO;
-  roles: RoleVO[];
-  roleIds: Array<string | number>;
-  posts: PostVO[];
-  postIds: Array<string | number>;
-  roleGroup: string;
-  postGroup: string;
+/**
+ * 用户详情接口的顶层选项数据。
+ */
+export interface UserDetailOptions {
+  user?: UserVO;
+  roles?: RoleVO[];
+  roleIds?: Array<string | number>;
+  posts?: PostVO[];
+  postIds?: Array<string | number>;
+}
+
+/**
+ * RuoYi.Net 用户详情响应，data 为用户对象，岗位和角色选项在顶层返回。
+ */
+export interface UserDetailResponse extends ApiResult<UserVO>, UserDetailOptions {}
+
+/**
+ * RuoYi.Net 个人资料响应，data 为用户对象，角色/岗位分组在顶层返回。
+ */
+export interface UserProfileResponse extends ApiResult<UserVO> {
+  roleGroup?: string;
+  postGroup?: string;
 }
 
 export interface ResetPwdForm {

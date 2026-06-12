@@ -7,6 +7,7 @@
       list-type="picture-card"
       :on-success="handleUploadSuccess"
       :before-upload="handleBeforeUpload"
+      :data="uploadData"
       :limit="limit"
       :accept="fileAccept"
       :on-error="handleUploadError"
@@ -43,12 +44,26 @@
 </template>
 
 <script setup lang="ts">
+import type { UploadFile, UploadRawFile, UploadUserFile } from 'element-plus';
 import { compressAccurately } from 'image-conversion';
-import { listByIds, delOss } from '@/api/system/oss';
-import { OssVO } from '@/api/system/oss/types';
 import modal from '@/plugins/modal';
 import { propTypes } from '@/utils/propTypes';
 import { globalHeaders } from '@/utils/request';
+
+interface CommonUploadResponse {
+  code: number;
+  msg?: string;
+  fileName?: string;
+  url?: string;
+}
+
+interface ImageListItem extends UploadUserFile {
+  storedPath: string;
+}
+
+type UploadExtraPrimitive = string | number | boolean;
+type UploadExtraValue = UploadExtraPrimitive | null | undefined | UploadExtraValue[] | { [key: string]: UploadExtraValue };
+type UploadExtraData = Record<string, UploadExtraValue>;
 
 const props = defineProps({
   modelValue: {
@@ -72,51 +87,63 @@ const props = defineProps({
     default: false
   },
   // 压缩目标大小，单位KB。默认300KB以上文件才压缩，并压缩至300KB以内
-  compressTargetSize: propTypes.number.def(300)
+  compressTargetSize: propTypes.number.def(300),
+  // 上传附加表单数据，复杂值会序列化为 JSON 字符串。
+  uploadExtraData: {
+    type: Object as PropType<UploadExtraData>,
+    default: undefined
+  }
 });
 
 const emit = defineEmits(['update:modelValue']);
 const number = ref(0);
-const uploadList = ref<any[]>([]);
+const uploadList = ref<ImageListItem[]>([]);
 const dialogImageUrl = ref('');
 const dialogVisible = ref(false);
 
 const baseUrl = import.meta.env.VITE_APP_BASE_API;
-const uploadImgUrl = ref(baseUrl + '/resource/oss/upload'); // 上传的图片服务器地址
+const uploadImgUrl = ref(`${baseUrl}/common/upload`);
 const headers = computed(() => globalHeaders());
 
-const fileList = ref<any[]>([]);
+const fileList = ref<ImageListItem[]>([]);
 const showTip = computed(() => props.isShowTip && (props.fileType || props.fileSize));
 
 const imageUploadRef = ref<ElUploadInstance>();
+
+/** 将上传附加字段转换为 Element Plus 可提交的表单数据。 */
+const uploadData = computed<Record<string, UploadExtraPrimitive>>(() => {
+  const extraData = props.uploadExtraData;
+  if (!extraData) {
+    return {};
+  }
+  return Object.entries(extraData).reduce<Record<string, UploadExtraPrimitive>>((result, [key, value]) => {
+    const formattedValue = formatUploadExtraValue(value);
+    if (formattedValue !== undefined) {
+      result[key] = formattedValue;
+    }
+    return result;
+  }, {});
+});
+
+/** 序列化上传附加字段，避免对象值以 [object Object] 形式提交。 */
+const formatUploadExtraValue = (value: UploadExtraValue): UploadExtraPrimitive | undefined => {
+  if (value === undefined || value === null) {
+    return undefined;
+  }
+  if (Array.isArray(value) || typeof value === 'object') {
+    return JSON.stringify(value);
+  }
+  return value;
+};
 
 // 监听 fileType 变化，更新 fileAccept
 const fileAccept = computed(() => props.fileType.map(type => `.${type}`).join(','));
 
 watch(
   () => props.modelValue,
-  async (val: string) => {
+  val => {
     if (val) {
-      // 首先将值转为数组
-      let list: OssVO[] = [];
-      if (Array.isArray(val)) {
-        list = val as OssVO[];
-      } else {
-        const res = await listByIds(val);
-        list = res.data;
-      }
-      // 然后将数组转为对象数组
-      fileList.value = list.map(item => {
-        // 字符串回显处理 如果此处存的是url可直接回显 如果存的是id需要调用接口查出来
-        let itemData;
-        if (typeof item === 'string') {
-          itemData = { name: item, url: item };
-        } else {
-          // 此处name使用ossId 防止删除出现重名
-          itemData = { name: item.ossId, url: item.url, ossId: item.ossId };
-        }
-        return itemData;
-      });
+      fileList.value = normalizeModelValue(val);
     } else {
       fileList.value = [];
       return [];
@@ -126,7 +153,7 @@ watch(
 );
 
 /** 上传前loading加载 */
-const handleBeforeUpload = (file: any) => {
+const handleBeforeUpload = (file: UploadRawFile) => {
   let isImg = false;
   if (props.fileType.length) {
     let fileExtension = '';
@@ -174,29 +201,51 @@ const handleExceed = () => {
 };
 
 // 上传成功回调
-const handleUploadSuccess = (res: any, file: UploadFile) => {
+const handleUploadSuccess = (res: CommonUploadResponse, file: UploadFile) => {
   if (res.code === 200) {
-    uploadList.value.push({
-      name: res.data.fileName,
-      url: res.data.url,
-      ossId: res.data.ossId
-    });
-    uploadedSuccessfully();
+    try {
+      const storedPath = resolveUploadedPath(res);
+      uploadList.value.push({
+        name: getFileName(storedPath),
+        url: toDisplayUrl(storedPath),
+        storedPath
+      });
+      uploadedSuccessfully();
+    } catch (error) {
+      handleUploadFailure(file, `上传图片响应异常：${formatUploadErrorMessage(error)}`);
+    }
   } else {
-    number.value--;
-    modal.closeLoading();
-    modal.msgError(res.msg);
-    imageUploadRef.value?.handleRemove(file);
-    uploadedSuccessfully();
+    handleUploadFailure(file, res.msg || '上传图片失败');
   }
+};
+
+/** 回滚当前失败图片，并推动剩余上传队列继续完成收尾。 */
+const handleUploadFailure = (file: UploadFile, message: string) => {
+  imageUploadRef.value?.handleRemove(file);
+  number.value = Math.max(number.value - 1, 0);
+  if (number.value === 0) {
+    uploadList.value = [];
+  }
+  modal.closeLoading();
+  modal.msgError(message);
+  uploadedSuccessfully();
+};
+
+/** 提取上传响应解析错误，避免把非 Error 对象直接显示成空内容。 */
+const formatUploadErrorMessage = (error: unknown): string => {
+  if (error instanceof Error) {
+    return error.message;
+  }
+  if (typeof error === 'string' && error) {
+    return error;
+  }
+  return '未知响应解析错误';
 };
 
 // 删除图片
 const handleDelete = (file: UploadFile): boolean => {
   const findex = fileList.value.map(f => f.name).indexOf(file.name);
   if (findex > -1 && uploadList.value.length === number.value) {
-    const ossId = fileList.value[findex].ossId;
-    delOss(ossId);
     fileList.value.splice(findex, 1);
     emit('update:modelValue', listToString(fileList.value));
     return false;
@@ -216,9 +265,8 @@ const uploadedSuccessfully = () => {
 };
 
 // 上传失败
-const handleUploadError = () => {
-  modal.msgError('上传图片失败');
-  modal.closeLoading();
+const handleUploadError = (_error: unknown, file: UploadFile) => {
+  handleUploadFailure(file, '上传图片失败');
 };
 
 // 预览
@@ -227,13 +275,80 @@ const handlePictureCardPreview = (file: any) => {
   dialogVisible.value = true;
 };
 
+/**
+ * 将字符串、数组或对象值转换为图片上传组件可回显的文件列表。
+ */
+const normalizeModelValue = (value: unknown): ImageListItem[] => {
+  const rawList = Array.isArray(value) ? value : typeof value === 'object' ? [value] : String(value).split(',');
+  return rawList
+    .filter(item => Boolean(item))
+    .map(item => {
+      if (typeof item === 'string' || typeof item === 'number') {
+        const storedPath = stripBaseUrl(String(item));
+        return {
+          name: getFileName(storedPath),
+          url: toDisplayUrl(storedPath),
+          storedPath
+        };
+      }
+      const rawItem = item as Partial<ImageListItem>;
+      const storedPath = stripBaseUrl(rawItem.storedPath || rawItem.url || rawItem.name || '');
+      return {
+        name: rawItem.name || getFileName(storedPath),
+        url: toDisplayUrl(storedPath),
+        storedPath
+      };
+    });
+};
+
+/**
+ * 解析 RuoYi.Net 上传响应中的相对文件路径。
+ */
+const resolveUploadedPath = (res: CommonUploadResponse): string => {
+  const fileName = res.fileName || res.url;
+  if (!fileName) {
+    throw new Error('/common/upload 响应缺少 fileName/url');
+  }
+  return stripBaseUrl(fileName);
+};
+
+/**
+ * 将后端图片路径转换为浏览器可预览地址。
+ */
+const toDisplayUrl = (path: string): string => {
+  if (/^(https?:)?\/\//.test(path) || path.startsWith('data:') || path.startsWith('blob:')) {
+    return path;
+  }
+  return `${baseUrl}${path.startsWith('/') ? path : `/${path}`}`;
+};
+
+/**
+ * 取文件路径中的文件名用于 Element Plus 文件列表显示和删除匹配。
+ */
+const getFileName = (name: string): string => {
+  if (name.lastIndexOf('/') > -1) {
+    return name.slice(name.lastIndexOf('/') + 1);
+  }
+  return name;
+};
+
+/**
+ * 表单存储时去掉当前 API 前缀，避免保存环境相关完整地址。
+ */
+const stripBaseUrl = (url: string): string => {
+  if (url.startsWith(baseUrl)) {
+    return url.slice(baseUrl.length);
+  }
+  return url;
+};
+
 // 对象转成指定字符串分隔
-const listToString = (list: any[], separator?: string) => {
+const listToString = (list: ImageListItem[], separator?: string) => {
   let strs = '';
-  separator = separator || ',';
+  const normalizedSeparator = separator || ',';
   for (const i in list) {
-    if (undefined !== list[i].ossId && list[i].url.indexOf('blob:') !== 0) {
-      strs += list[i].ossId + separator;
+    if (list[i].storedPath && list[i].storedPath.indexOf('blob:') !== 0) {
+      strs += stripBaseUrl(list[i].storedPath) + normalizedSeparator;
     }
   }
   return strs != '' ? strs.substring(0, strs.length - 1) : '';

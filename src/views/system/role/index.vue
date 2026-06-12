@@ -63,7 +63,7 @@
               v-hasPermi="['system:role:edit']"
               type="success"
               plain
-              :disabled="single"
+              :disabled="single || hasSelectedProtectedAdminRole"
               icon="Edit"
               @click="handleUpdate()"
             >
@@ -73,7 +73,7 @@
               v-hasPermi="['system:role:remove']"
               type="danger"
               plain
-              :disabled="ids.length === 0"
+              :disabled="ids.length === 0 || hasSelectedProtectedAdminRole"
               icon="Delete"
               @click="handleDelete()"
             >
@@ -105,6 +105,7 @@
               v-model="scope.row.status"
               active-value="0"
               inactive-value="1"
+              :disabled="isProtectedAdminRole(scope.row)"
               @change="handleStatusChange(scope.row)"
             ></el-switch>
           </template>
@@ -117,7 +118,7 @@
 
         <el-table-column fixed="right" label="操作" width="180">
           <template #default="scope">
-            <el-tooltip v-if="scope.row.roleId !== 1761300000000000001" content="修改" placement="top">
+            <el-tooltip v-if="!isProtectedAdminRole(scope.row)" content="修改" placement="top">
               <el-button
                 v-hasPermi="['system:role:edit']"
                 link
@@ -126,7 +127,7 @@
                 @click="handleUpdate(scope.row)"
               ></el-button>
             </el-tooltip>
-            <el-tooltip v-if="scope.row.roleId !== 1761300000000000001" content="删除" placement="top">
+            <el-tooltip v-if="!isProtectedAdminRole(scope.row)" content="删除" placement="top">
               <el-button
                 v-hasPermi="['system:role:remove']"
                 link
@@ -135,7 +136,7 @@
                 @click="handleDelete(scope.row)"
               ></el-button>
             </el-tooltip>
-            <el-tooltip v-if="scope.row.roleId !== 1761300000000000001" content="分配权限" placement="top">
+            <el-tooltip v-if="!isProtectedAdminRole(scope.row)" content="分配权限" placement="top">
               <el-button
                 v-hasPermi="['system:role:edit']"
                 link
@@ -144,7 +145,7 @@
                 @click="handleDataScope(scope.row)"
               ></el-button>
             </el-tooltip>
-            <el-tooltip v-if="scope.row.roleId !== 1761300000000000001" content="分配用户" placement="top">
+            <el-tooltip v-if="!isProtectedAdminRole(scope.row)" content="分配用户" placement="top">
               <el-button
                 v-hasPermi="['system:role:edit']"
                 link
@@ -218,7 +219,13 @@
 
     <!-- 分配角色权限对话框 -->
     <el-dialog v-model="openDataScope" :title="dialog.title" width="760px" append-to-body>
-      <el-form ref="dataScopeRef" :model="form" label-width="90px" class="dialog-grid-form permission-dialog-form">
+      <el-form
+        ref="dataScopeRef"
+        v-loading="permissionLoading"
+        :model="form"
+        label-width="90px"
+        class="dialog-grid-form permission-dialog-form"
+      >
         <el-tabs v-model="permissionTab">
           <el-tab-pane label="菜单权限" name="menu">
             <el-checkbox v-model="menuExpand" @change="handleCheckedTreeExpand($event, 'menu')">展开/折叠</el-checkbox>
@@ -342,7 +349,7 @@ import {
   updateRole,
   deptTreeSelect
 } from '@/api/system/role';
-import { RoleVO, RoleForm, RoleQuery, DeptTreeOption } from '@/api/system/role/types';
+import { RoleVO, RoleForm, RoleQuery, DeptTreeOption, RoleDeptTree } from '@/api/system/role/types';
 import { MenuTypeEnum } from '@/enums/MenuTypeEnum';
 import { useLoading } from '@/hooks/async/useLoading';
 import { useDialogState } from '@/hooks/dialog/useDialogState';
@@ -392,6 +399,7 @@ const deptExpand = ref(true);
 const deptNodeAll = ref(false);
 const deptOptions = ref<DeptTreeOption[]>([]);
 const openDataScope = ref(false);
+const permissionLoading = ref(false);
 /**
  * 权限分配弹窗 Tab：
  * data=数据权限，menu=菜单权限
@@ -404,8 +412,7 @@ const dataScopeOptions = ref([
   { value: '2', label: '自定数据权限' },
   { value: '3', label: '本部门数据权限' },
   { value: '4', label: '本部门及以下数据权限' },
-  { value: '5', label: '仅本人数据权限' },
-  { value: '6', label: '部门及以下或本人数据权限' }
+  { value: '5', label: '仅本人数据权限' }
 ]);
 
 const queryFormRef = ref<ElFormInstance>();
@@ -419,6 +426,21 @@ const lastCheckedMenuKeys = ref<string[]>([]);
 const syncingMenuTree = ref(false);
 
 const menuOptions = computed(() => menuPermissionMeta.value.treeOptions);
+
+/** 判断当前角色行是否为后端保护的管理员角色。 */
+const isProtectedAdminRole = (row: Partial<RoleVO>): boolean => {
+  return String(row.roleId) === '1' || row.roleKey === 'admin';
+};
+
+/** 判断角色集合里是否包含后端保护的超级管理员角色。 */
+const includesProtectedAdminRole = (roles: Array<Partial<RoleVO>>): boolean => {
+  return roles.some(isProtectedAdminRole);
+};
+
+/** 判断角色编号集合里是否包含后端保护的超级管理员角色。 */
+const includesProtectedAdminRoleId = (roleIds: Array<string | number>): boolean => {
+  return roleIds.some(roleId => String(roleId) === '1');
+};
 
 const isButtonPermission = (permissionId: string | number) => {
   return menuPermissionMeta.value.buttonIds.has(String(permissionId));
@@ -802,8 +824,27 @@ const data = reactive<PageData<RoleForm, RoleQuery>>({
   }
 });
 const { form, queryParams, rules } = toRefs(data);
-const { ids, single, handleSelectionChange } = useTableSelection<RoleVO>(item => item.roleId);
+const { ids, selectedRows, single, handleSelectionChange } = useTableSelection<RoleVO>(item => item.roleId);
 const { dialog, openDialog, closeDialog, setTitle } = useDialogState();
+
+/** 获取当前行或表格选中的目标角色。 */
+const getTargetRoleRows = (row: Partial<RoleVO> | undefined): Array<Partial<RoleVO>> => {
+  if (row) {
+    return [row];
+  }
+  const targetRoleIds = new Set(ids.value.map(roleId => String(roleId)));
+  return selectedRows.value.filter(item => targetRoleIds.has(String(item.roleId)));
+};
+
+/** 获取当前行或单选工具栏操作对应的目标角色。 */
+const getTargetRoleRow = (row: Partial<RoleVO> | undefined): Partial<RoleVO> | undefined => {
+  return getTargetRoleRows(row)[0];
+};
+
+/** 判断当前表格选中项是否包含受保护的超级管理员角色。 */
+const hasSelectedProtectedAdminRole = computed((): boolean => {
+  return includesProtectedAdminRole(selectedRows.value) || includesProtectedAdminRoleId(ids.value);
+});
 
 /**
  * 查询角色列表
@@ -837,7 +878,13 @@ const { resetQuery } = useSearchReset({
 });
 /**删除按钮操作 */
 const handleDelete = async (row?: Partial<RoleVO>) => {
-  const roleids = row?.roleId || ids.value;
+  const roleids = row?.roleId ?? ids.value;
+  const targetRoleIds = row?.roleId === undefined ? ids.value : [row.roleId];
+  const targetRoleRows = getTargetRoleRows(row);
+  if (includesProtectedAdminRole(targetRoleRows) || includesProtectedAdminRoleId(targetRoleIds)) {
+    modal.msgWarning('超级管理员角色不允许删除');
+    return;
+  }
   await modal.confirm('是否确认删除角色编号为' + roleids + '数据项目');
   await delRole(roleids);
   getList();
@@ -856,6 +903,10 @@ const handleExport = () => {
 };
 /** 角色状态修改 */
 const handleStatusChange = async (row: Partial<RoleVO>) => {
+  if (isProtectedAdminRole(row)) {
+    modal.msgWarning('超级管理员角色不允许停用');
+    return;
+  }
   const text = row.status === '0' ? '启用' : '停用';
   try {
     await modal.confirm('确认要"' + text + '""' + row.roleName + '"角色吗?');
@@ -868,6 +919,10 @@ const handleStatusChange = async (row: Partial<RoleVO>) => {
 
 /** 分配用户 */
 const handleAuthUser = (row: Partial<RoleVO>) => {
+  if (isProtectedAdminRole(row)) {
+    modal.msgWarning('超级管理员角色不允许分配用户');
+    return;
+  }
   router.push('/system/role-auth/user/' + row.roleId);
 };
 
@@ -894,6 +949,7 @@ const reset = () => {
   menuNodeAll.value = false;
   deptExpand.value = true;
   deptNodeAll.value = false;
+  permissionLoading.value = false;
   form.value = { ...initForm };
   roleFormRef.value?.resetFields();
 };
@@ -906,8 +962,17 @@ const handleAdd = () => {
 };
 /** 修改角色 */
 const handleUpdate = async (row?: Partial<RoleVO>) => {
+  const targetRoleRow = getTargetRoleRow(row);
+  const roleId = targetRoleRow?.roleId || ids.value[0];
+  if (targetRoleRow && isProtectedAdminRole(targetRoleRow)) {
+    modal.msgWarning('超级管理员角色不允许修改');
+    return;
+  }
+  if (String(roleId) === '1') {
+    modal.msgWarning('超级管理员角色不允许修改');
+    return;
+  }
   reset();
-  const roleId = row?.roleId || ids.value[0];
   const { data } = await getRole(roleId);
   Object.assign(form.value, data);
   form.value.roleSort = Number(form.value.roleSort);
@@ -919,16 +984,16 @@ const handleUpdate = async (row?: Partial<RoleVO>) => {
 };
 /** 根据角色ID查询菜单树结构 */
 const getRoleMenuTreeselect = (roleId: string | number) => {
-  return roleMenuTreeselect(roleId).then((res): RoleMenuTree => {
-    updateMenuPermissionOptions(res.data.menus);
-    return res.data;
+  return roleMenuTreeselect(roleId).then((data): RoleMenuTree => {
+    updateMenuPermissionOptions(data.menus);
+    return data;
   });
 };
 /** 根据角色ID查询部门树结构 */
 const getRoleDeptTreeSelect = async (roleId: string | number) => {
-  const res = await deptTreeSelect(roleId);
-  deptOptions.value = res.data.depts;
-  return res.data;
+  const data = await deptTreeSelect(roleId);
+  deptOptions.value = data.depts;
+  return data;
 };
 /** 树权限（展开/折叠）*/
 const handleCheckedTreeExpand = (value: unknown, type: string) => {
@@ -977,7 +1042,6 @@ const getMenuAllCheckedKeys = (): any => {
 const submitForm = () => {
   roleFormRef.value?.validate(async (valid: boolean) => {
     if (valid) {
-      syncFormMenuPermissionIds();
       form.value.roleId ? await updateRole(form.value) : await addRole(form.value);
       modal.msgSuccess('操作成功');
       closeDialog();
@@ -998,26 +1062,38 @@ const dataScopeSelectChange = (value: string) => {
 };
 /** 分配数据权限操作 */
 const handleDataScope = async (row: Partial<RoleVO>) => {
+  if (isProtectedAdminRole(row)) {
+    modal.msgWarning('超级管理员角色不允许分配权限');
+    return;
+  }
+  if (!row.roleId) {
+    return;
+  }
+  reset();
   permissionTab.value = 'menu';
-  const response = await getRole(row.roleId);
-  Object.assign(form.value, response.data);
-  const menuRes = await getRoleMenuTreeselect(row.roleId);
-  const res = await getRoleDeptTreeSelect(row.roleId);
   openDataScope.value = true;
   setTitle('分配权限');
-  await nextTick(() => {
-    initPermissionState(menuRes.checkedKeys);
-    syncFormMenuPermissionIds();
-    refreshMenuTreeCheckedState(getPermissionStateIds());
-    deptRef.value?.setCheckedKeys(res.checkedKeys);
-    handleCheckedTreeExpand(menuExpand.value, 'menu');
-    handleCheckedTreeExpand(deptExpand.value, 'dept');
-  });
+  permissionLoading.value = true;
+  try {
+    const response = await getRole(row.roleId);
+    Object.assign(form.value, response.data);
+    const [menuRes, res] = await Promise.all([getRoleMenuTreeselect(row.roleId), getRoleDeptTreeSelect(row.roleId)]);
+    await nextTick(() => {
+      initPermissionState(menuRes.checkedKeys ?? []);
+      syncFormMenuPermissionIds();
+      refreshMenuTreeCheckedState(getPermissionStateIds());
+      deptRef.value?.setCheckedKeys(res.checkedKeys ?? []);
+      handleCheckedTreeExpand(menuExpand.value, 'menu');
+      handleCheckedTreeExpand(deptExpand.value, 'dept');
+    });
+  } finally {
+    permissionLoading.value = false;
+  }
 };
 /** 提交按钮（数据权限） */
 const submitDataScope = async () => {
   if (form.value.roleId) {
-    // The backend keeps role menu permission and data scope as separate endpoints.
+    // 后端将菜单权限和数据范围拆成两个接口，提交时保持两个契约都更新。
     syncFormMenuPermissionIds();
     form.value.deptIds = getDeptAllCheckedKeys();
     await updateRole(form.value);
@@ -1031,6 +1107,7 @@ const submitDataScope = async () => {
 const cancelDataScope = () => {
   dataScopeRef.value?.resetFields();
   form.value = { ...initForm };
+  permissionLoading.value = false;
   permissionTab.value = 'menu';
   menuRef.value?.setCheckedKeys([]);
   menuPermissionMeta.value = createEmptyMenuPermissionMeta();

@@ -28,7 +28,8 @@ export interface RoleVO extends BaseEntity {
   flag: boolean;
   menuIds?: Array<string | number>;
   deptIds?: Array<string | number>;
-  admin: boolean;
+  /** RuoYi.Net 列表不保证返回该字段，超级管理员角色判断以 roleId/roleKey 为准。 */
+  admin?: boolean;
 }
 
 export interface RoleQuery extends PageQuery {

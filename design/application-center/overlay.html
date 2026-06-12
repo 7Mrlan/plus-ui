@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Application Center Design Overlay</title>
+  <style>
+    body { margin: 0; background: #f5f6f8; font-family: Arial, "Microsoft YaHei", sans-serif; color: #202124; }
+    .toolbar { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 16px; padding: 10px 14px; background: rgba(255, 255, 255, .94); border-bottom: 1px solid #d9e2ef; }
+    .stage { position: relative; width: 1920px; height: 1080px; margin: 24px; background: #f5f6f8; box-shadow: 0 8px 28px rgba(15, 23, 42, .12); }
+    .source-media { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+    .box { position: absolute; border: 1px solid #1664e8; background: rgba(22, 100, 232, .08); color: #1664e8; font-size: 11px; border-radius: 2px; }
+    .box span { position: absolute; left: 2px; top: 2px; padding: 1px 3px; background: rgba(255,255,255,.9); border-radius: 2px; }
+  </style>
+</head>
+<body>
+  <div class="toolbar">
+    <strong>应用中心设计图覆盖层</strong>
+    <label><input id="toggleSource" type="checkbox" checked /> 源图</label>
+    <label><input id="toggleBoxes" type="checkbox" checked /> 识别框</label>
+  </div>
+  <main class="stage">
+    <img class="source-media" src="./source.png" alt="应用中心设计图" />
+    <div id="boxes">
+      <div class="box" style="left:260px;top:105px;width:110px;height:24px"><span>title</span></div>
+      <div class="box" style="left:260px;top:149px;width:1640px;height:136px"><span>toolbar</span></div>
+      <div class="box" style="left:280px;top:221px;width:1158px;height:43px"><span>search</span></div>
+      <div class="box" style="left:1458px;top:226px;width:421px;height:34px"><span>filters</span></div>
+      <div class="box" style="left:260px;top:299px;width:1642px;height:755px"><span>table panel</span></div>
+      <div class="box" style="left:280px;top:324px;width:1600px;height:421px"><span>table</span></div>
+    </div>
+  </main>
+  <script>
+    const source = document.querySelector('.source-media');
+    const boxes = document.querySelector('#boxes');
+    document.querySelector('#toggleSource').addEventListener('change', (event) => {
+      source.style.display = event.target.checked ? 'block' : 'none';
+    });
+    document.querySelector('#toggleBoxes').addEventListener('change', (event) => {
+      boxes.style.display = event.target.checked ? 'block' : 'none';
+    });
+  </script>
+</body>
+</html>

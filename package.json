@@ -13,11 +13,14 @@
   "scripts": {
     "build:dev": "vite build --mode development",
     "build:prod": "vite build --mode production",
+    "design:extract": "node tools/design-image-to-json/index.mjs",
+    "design:mcp": "node tools/design-context-mcp/server.mjs",
     "dev": "vite serve --mode development",
     "fmt": "oxfmt .",
     "lint": "oxlint src",
     "lint:fix": "oxlint --fix src",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "upstream:scan": "node tools/upstream-sync-check/index.mjs"
   },
   "dependencies": {
     "@element-plus/icons-vue": "2.3.2",

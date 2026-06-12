@@ -98,7 +98,7 @@
                   v-has-permi="['system:user:edit']"
                   type="success"
                   plain
-                  :disabled="single"
+                  :disabled="single || selectedProtectedAdminUser"
                   icon="Edit"
                   @click="handleUpdate()"
                 >
@@ -108,7 +108,7 @@
                   v-has-permi="['system:user:remove']"
                   type="danger"
                   plain
-                  :disabled="multiple"
+                  :disabled="multiple || selectedProtectedAdminUser"
                   icon="Delete"
                   @click="handleDelete()"
                 >
@@ -195,6 +195,7 @@
                   v-model="scope.row.status"
                   active-value="0"
                   inactive-value="1"
+                  :disabled="isProtectedAdminUser(scope.row)"
                   @change="handleStatusChange(scope.row)"
                 ></el-switch>
               </template>
@@ -208,7 +209,7 @@
 
             <el-table-column label="操作" fixed="right" width="180" class-name="small-padding fixed-width">
               <template #default="scope">
-                <el-tooltip v-if="scope.row.userId !== '1761100000000000001'" content="修改" placement="top">
+                <el-tooltip v-if="!isProtectedAdminUser(scope.row)" content="修改" placement="top">
                   <el-button
                     v-hasPermi="['system:user:edit']"
                     link
@@ -217,7 +218,7 @@
                     @click="handleUpdate(scope.row)"
                   ></el-button>
                 </el-tooltip>
-                <el-tooltip v-if="scope.row.userId !== '1761100000000000001'" content="删除" placement="top">
+                <el-tooltip v-if="!isProtectedAdminUser(scope.row)" content="删除" placement="top">
                   <el-button
                     v-hasPermi="['system:user:remove']"
                     link
@@ -227,7 +228,7 @@
                   ></el-button>
                 </el-tooltip>
 
-                <el-tooltip v-if="scope.row.userId !== '1761100000000000001'" content="重置密码" placement="top">
+                <el-tooltip v-if="!isProtectedAdminUser(scope.row)" content="重置密码" placement="top">
                   <el-button
                     v-hasPermi="['system:user:resetPwd']"
                     link
@@ -237,7 +238,7 @@
                   ></el-button>
                 </el-tooltip>
 
-                <el-tooltip v-if="scope.row.userId !== '1761100000000000001'" content="分配角色" placement="top">
+                <el-tooltip v-if="!isProtectedAdminUser(scope.row)" content="分配角色" placement="top">
                   <el-button
                     v-hasPermi="['system:user:edit']"
                     link
@@ -447,7 +448,7 @@ import { DeptTreeVO, DeptVO } from '@/api/system/dept/types';
 import { PostVO } from '@/api/system/post/types';
 import { RoleVO } from '@/api/system/role/types';
 import api from '@/api/system/user';
-import { UserForm, UserInfoVO, UserQuery, UserVO } from '@/api/system/user/types';
+import { UserDetailResponse, UserForm, UserQuery, UserVO } from '@/api/system/user/types';
 import TreePanel from '@/components/TreePanel/index.vue';
 import { useLoading } from '@/hooks/async/useLoading';
 import { useDialogState } from '@/hooks/dialog/useDialogState';
@@ -510,13 +511,61 @@ const uploadRef = ref<ElUploadInstance>();
 const formDialogRef = ref<ElDialogInstance>();
 const userViewRef = ref<InstanceType<typeof UserViewDrawer>>();
 
-type UserInfoResponse = Partial<UserInfoVO> & {
-  data?: UserInfoVO;
-  msg?: string;
+interface ResolvedUserInfo {
+  user?: UserVO;
+  posts: PostVO[];
+  postIds: Array<string | number>;
+  roles: RoleVO[];
+  roleIds: Array<string | number>;
+}
+
+const resolveUserInfoPayload = (response: UserDetailResponse): ResolvedUserInfo => {
+  const user = response.data ?? response.user;
+  return {
+    user,
+    posts: response.posts ?? [],
+    postIds: response.postIds ?? user?.postIds ?? [],
+    roles: response.roles ?? [],
+    roleIds: response.roleIds ?? user?.roleIds ?? []
+  };
 };
 
-const resolveUserInfoPayload = (response: UserInfoResponse): UserInfoVO => {
-  return (response.data ?? response) as UserInfoVO;
+const pickUserFormFields = (user?: Partial<UserVO | UserForm>): Partial<UserForm> => {
+  if (!user) {
+    return {};
+  }
+  return {
+    userId: user.userId,
+    deptId: user.deptId,
+    userName: user.userName ?? '',
+    nickName: user.nickName,
+    phonenumber: user.phonenumber,
+    email: user.email,
+    sex: user.sex,
+    status: user.status ?? '0',
+    remark: user.remark,
+    postIds: 'postIds' in user && user.postIds ? user.postIds : [],
+    roleIds: 'roleIds' in user && user.roleIds ? user.roleIds : []
+  };
+};
+
+const findSelectedUserRow = (row?: Partial<UserVO>): Partial<UserVO> | undefined => {
+  if (row?.userId !== undefined && row.userId !== null) {
+    return row;
+  }
+  const selectedUserId = ids.value[0];
+  return userList.value?.find(user => String(user.userId) === String(selectedUserId));
+};
+
+/** 判断当前用户行是否为后端保护的管理员账号。 */
+const isProtectedAdminUser = (row: Partial<UserVO>): boolean => {
+  return String(row.userId) === '1';
+};
+
+/** 判断批量操作目标里是否包含后端保护的超级管理员账号。 */
+const includesProtectedAdminUser = (userIds: string | number | Array<string | number> | undefined): boolean => {
+  const targetUserIds = Array.isArray(userIds) ? userIds : [userIds];
+  return targetUserIds.some(userId => String(userId) === '1');
 };
 
 const resolveConfigValue = (response: { data?: string; msg?: string }): string => {
@@ -596,6 +645,7 @@ const data = reactive<PageData<UserForm, UserQuery>>(initData);
 const { queryParams, form, rules } = toRefs<PageData<UserForm, UserQuery>>(data);
 const { ids, single, multiple, handleSelectionChange } = useTableSelection<UserVO>(item => item.userId);
 const { dialog, openDialog: openUserDialog, closeDialog: closeUserDialog, setTitle: setDialogTitle } = useDialogState();
+const selectedProtectedAdminUser = computed(() => includesProtectedAdminUser(ids.value));
 
 /** 查询用户列表 */
 const getList = async () => {
@@ -654,7 +704,11 @@ const { resetQuery } = useSearchReset({
 
 /** 删除按钮操作 */
 const handleDelete = async (row?: Partial<UserVO>) => {
-  const userIds = row?.userId || ids.value;
+  const userIds = row?.userId ?? ids.value;
+  if (includesProtectedAdminUser(userIds)) {
+    modal.msgWarning('超级管理员账号不允许删除');
+    return;
+  }
   const [err] = await to(modal.confirm('是否确认删除用户编号为"' + userIds + '"的数据项？') as any);
   if (!err) {
     await api.delUser(userIds);
@@ -665,6 +719,10 @@ const handleDelete = async (row?: Partial<UserVO>) => {
 
 /** 用户状态修改  */
 const handleStatusChange = async (row: Partial<UserVO>) => {
+  if (isProtectedAdminUser(row)) {
+    modal.msgWarning('超级管理员账号不允许停用');
+    return;
+  }
   const text = row.status === '0' ? '启用' : '停用';
   try {
     await modal.confirm('确认要"' + text + '""' + row.userName + '"用户吗?');
@@ -677,11 +735,23 @@ const handleStatusChange = async (row: Partial<UserVO>) => {
 /** 跳转角色分配 */
 const handleAuthRole = (row: Partial<UserVO>) => {
   const userId = row.userId;
+  if (isProtectedAdminUser(row)) {
+    modal.msgWarning('超级管理员账号不允许分配角色');
+    return;
+  }
+  if (userId === undefined || userId === null) {
+    modal.msgWarning('请选择要分配角色的用户');
+    return;
+  }
   router.push('/system/user-auth/role/' + userId);
 };
 
 /** 重置密码按钮操作 */
 const handleResetPwd = async (row: Partial<UserVO>) => {
+  if (isProtectedAdminUser(row)) {
+    modal.msgWarning('超级管理员账号不允许重置密码');
+    return;
+  }
   const [err, res] = await to(
     ElMessageBox.prompt('请输入"' + row.userName + '"的新密码', '提示', {
       confirmButtonText: '确定',
@@ -770,7 +840,7 @@ const cancel = () => {
 const handleAdd = async () => {
   reset();
   const response = await api.getUser();
-  const data = resolveUserInfoPayload(response as UserInfoResponse);
+  const data = resolveUserInfoPayload(response);
   setDialogTitle('新增用户');
   openUserDialog();
   postOptions.value = data.posts ?? [];
@@ -779,20 +849,30 @@ const handleAdd = async () => {
 };
 
 /** 修改按钮操作 */
-const handleUpdate = async (row?: Partial<UserForm>) => {
+const handleUpdate = async (row?: Partial<UserVO>) => {
+  const selectedRow = findSelectedUserRow(row);
+  const userId = selectedRow?.userId ?? ids.value[0];
+  if (includesProtectedAdminUser(userId)) {
+    modal.msgWarning('超级管理员账号不允许修改');
+    return;
+  }
+  if (userId === undefined || userId === null) {
+    modal.msgWarning('请选择要修改的用户');
+    return;
+  }
   reset();
-  const userId = row?.userId || ids.value[0];
+  Object.assign(form.value, pickUserFormFields(selectedRow));
   const response = await api.getUser(userId);
-  const data = resolveUserInfoPayload(response as UserInfoResponse);
+  const data = resolveUserInfoPayload(response);
   setDialogTitle('修改用户');
   openUserDialog();
-  Object.assign(form.value, data.user);
+  Object.assign(form.value, pickUserFormFields(data.user));
   postOptions.value = data.posts ?? [];
   roleOptions.value = Array.from(
     new Map([...(data.roles ?? []), ...(data.user?.roles ?? [])].map(role => [role.roleId, role])).values()
   );
-  form.value.postIds = data.postIds ?? [];
-  form.value.roleIds = data.roleIds ?? [];
+  form.value.postIds = data.postIds ?? selectedRow?.postIds ?? [];
+  form.value.roleIds = data.roleIds ?? selectedRow?.roleIds ?? [];
   form.value.password = '';
 };
 
@@ -822,19 +902,7 @@ const submitForm = () => {
  * 关闭用户弹窗
  */
 const closeDialog = () => {
-  closeUserDialog();
-  resetForm();
-};
-
-/**
- * 重置表单
- */
-const resetForm = () => {
-  userFormRef.value?.resetFields();
-  userFormRef.value?.clearValidate();
-
-  form.value.id = undefined;
-  form.value.status = '1';
+  reset();
 };
 onMounted(() => {
   getDeptTree(); // 初始化部门数据

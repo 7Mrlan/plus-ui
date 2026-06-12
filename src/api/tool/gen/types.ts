@@ -1,40 +1,27 @@
+export type GenTemplateCategory = 'crud' | 'tree' | 'sub';
+export type GenType = '0' | '1';
+export type GenColumnFlag = '0' | '1';
+export type GenQueryType = 'EQ' | 'NE' | 'GT' | 'GTE' | 'LT' | 'LTE' | 'LIKE' | 'BETWEEN';
+export type GenHtmlType = 'input' | 'textarea' | 'select' | 'radio' | 'checkbox' | 'datetime' | 'imageUpload' | 'fileUpload' | 'editor';
+export type GenNetType = 'long' | 'string' | 'int' | 'double' | 'decimal' | 'DateTime' | 'bool';
+
 export interface TableVO extends BaseEntity {
-  createDept: number | string;
   tableId: string | number;
   tableName: string;
   tableComment: string;
+  subTableName?: string;
+  subTableFkName?: string;
   className: string;
-  genType?: string;
-  genPath?: string;
-  tplCategory: string;
-  frontendType: string;
+  tplCategory: GenTemplateCategory;
   packageName: string;
   moduleName: string;
   businessName: string;
   functionName: string;
   functionAuthor: string;
-  pkColumn?: any;
-  columns?: any;
-  options?: any;
-  remark?: any;
-  treeCode?: any;
-  treeParentCode?: any;
-  treeName?: any;
-  menuIds?: any;
-  parentMenuId?: any;
-  parentMenuName?: any;
-  enableExport?: boolean;
-  enableStatus?: boolean;
-  statusField?: string;
-  enableUnique?: boolean;
-  uniqueFields?: string[];
-  enableSort?: boolean;
-  sortField?: string;
-  treeRootValue?: string;
-  treeAncestorsField?: string;
-  treeOrderField?: string;
-  tree: boolean;
-  crud: boolean;
+  genType: GenType;
+  genPath: string;
+  options?: string;
+  remark?: string;
 }
 
 export interface TableQuery extends PageQuery {
@@ -43,72 +30,35 @@ export interface TableQuery extends PageQuery {
 }
 
 export interface DbColumnVO extends BaseEntity {
-  createDept?: any;
-  columnId?: any;
-  tableId?: any;
-  columnName?: any;
-  columnComment?: any;
-  columnType?: any;
-  javaType?: any;
-  javaField?: any;
-  isPk?: any;
-  isIncrement?: any;
-  isRequired?: any;
-  isInsert?: any;
-  isEdit?: any;
-  isList?: any;
-  isQuery?: any;
-  queryType?: any;
-  htmlType?: any;
-  dictType?: any;
-  sort?: any;
-  increment: boolean;
-  capJavaField?: any;
-  usableColumn: boolean;
-  superColumn: boolean;
-  list: boolean;
-  pk: boolean;
-  insert: boolean;
-  edit: boolean;
-  query: boolean;
-  required: boolean;
+  columnId: string | number;
+  tableId: string | number;
+  columnName: string;
+  columnComment: string;
+  columnType: string;
+  netType: GenNetType;
+  netField: string;
+  isPk: GenColumnFlag;
+  isIncrement: GenColumnFlag;
+  isRequired: GenColumnFlag;
+  isInsert: GenColumnFlag;
+  isEdit: GenColumnFlag;
+  isList: GenColumnFlag;
+  isQuery: GenColumnFlag;
+  queryType: GenQueryType;
+  htmlType: GenHtmlType;
+  dictType: string;
+  sort: number;
 }
 
-export interface DbTableVO {
-  createDept?: any;
-  tableId?: any;
-  tableName: string;
-  tableComment: string;
-  className?: any;
-  tplCategory?: any;
-  frontendType?: string;
-  packageName?: any;
-  moduleName?: any;
-  businessName?: any;
-  functionName?: any;
-  functionAuthor?: any;
-  pkColumn?: any;
+export interface DbTableVO extends TableVO {
+  pkColumn?: DbColumnVO;
   columns: DbColumnVO[];
-  options?: any;
-  remark?: any;
-  treeCode?: any;
-  treeParentCode?: any;
-  treeName?: any;
-  menuIds?: any;
-  parentMenuId?: any;
-  parentMenuName?: any;
-  enableExport?: boolean;
-  enableStatus?: boolean;
-  statusField?: string;
-  enableUnique?: boolean;
-  uniqueFields?: string[];
-  enableSort?: boolean;
-  sortField?: string;
-  treeRootValue?: string;
-  treeAncestorsField?: string;
-  treeOrderField?: string;
-  tree: boolean;
-  crud: boolean;
+  params?: DbParamForm;
+  parentMenuId?: string | number;
+  parentMenuName?: string;
+  treeCode?: string;
+  treeParentCode?: string;
+  treeName?: string;
 }
 
 export interface DbTableQuery extends PageQuery {
@@ -117,98 +67,63 @@ export interface DbTableQuery extends PageQuery {
 }
 
 /**
- * 代码生成表详情接口 data 结构
- * - info：当前表 GenTable
- * - rows：字段列表 GenTableColumn[]
+ * 代码生成表详情接口 data 结构。
  */
 export interface GenTableDetailPayload {
   info: DbTableVO;
   rows: DbColumnVO[];
+  tables?: DbTableVO[];
 }
 
 export interface DbColumnForm extends BaseEntity {
-  createDept: number;
-  columnId: string;
-  tableId: string;
+  columnId: string | number;
+  tableId: string | number;
   columnName: string;
   columnComment: string;
   columnType: string;
-  javaType: string;
-  javaField: string;
-  isPk: string;
-  isIncrement: string;
-  isRequired: string;
-  isInsert?: any;
-  isEdit: string;
-  isList: string;
-  isQuery?: any;
-  queryType: string;
-  htmlType: string;
+  netType: GenNetType;
+  netField: string;
+  isPk: GenColumnFlag;
+  isIncrement: GenColumnFlag;
+  isRequired: GenColumnFlag;
+  isInsert: GenColumnFlag;
+  isEdit: GenColumnFlag;
+  isList: GenColumnFlag;
+  isQuery: GenColumnFlag;
+  queryType: GenQueryType;
+  htmlType: GenHtmlType;
   dictType: string;
   sort: number;
-  increment: boolean;
-  capJavaField: string;
-  usableColumn: boolean;
-  superColumn: boolean;
-  list: boolean;
-  pk: boolean;
-  insert: boolean;
-  edit: boolean;
-  query: boolean;
-  required: boolean;
 }
 
 export interface DbParamForm {
-  treeCode?: any;
-  treeName?: any;
-  treeParentCode?: any;
-  parentMenuId: string;
-  enableExport?: boolean;
-  enableStatus?: boolean;
-  statusField?: string;
-  enableUnique?: boolean;
-  uniqueFields?: string[];
-  enableSort?: boolean;
-  sortField?: string;
-  treeRootValue?: string;
-  treeAncestorsField?: string;
-  treeOrderField?: string;
+  treeCode?: string;
+  treeName?: string;
+  treeParentCode?: string;
+  parentMenuId?: string | number;
 }
 
 export interface DbTableForm extends BaseEntity {
-  createDept?: any;
-  tableId: string | string;
+  tableId: string | number;
   tableName: string;
   tableComment: string;
+  subTableName?: string;
+  subTableFkName?: string;
   className: string;
-  tplCategory: string;
-  frontendType: string;
+  tplCategory: GenTemplateCategory;
   packageName: string;
   moduleName: string;
   businessName: string;
   functionName: string;
   functionAuthor: string;
-  pkColumn?: any;
+  genType: GenType;
+  genPath: string;
   columns: DbColumnForm[];
-  options: string;
-  remark?: any;
-  treeCode?: any;
-  treeParentCode?: any;
-  treeName?: any;
-  menuIds?: any;
-  parentMenuId: string;
-  parentMenuName?: any;
-  enableExport?: boolean;
-  enableStatus?: boolean;
-  statusField?: string;
-  enableUnique?: boolean;
-  uniqueFields?: string[];
-  enableSort?: boolean;
-  sortField?: string;
-  treeRootValue?: string;
-  treeAncestorsField?: string;
-  treeOrderField?: string;
-  tree: boolean;
-  crud: boolean;
+  options?: string;
+  remark?: string;
+  treeCode?: string;
+  treeParentCode?: string;
+  treeName?: string;
+  parentMenuId?: string | number;
   params: DbParamForm;
 }

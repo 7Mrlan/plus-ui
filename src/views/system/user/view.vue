@@ -57,21 +57,6 @@ const roleOptions = ref<RoleVO[]>([]);
 const postIds = ref<string[]>([]);
 const roleIds = ref<string[]>([]);
 
-type UserInfoResponse = {
-  data?: {
-    user?: UserVO;
-    posts?: PostVO[];
-    roles?: RoleVO[];
-    postIds?: Array<string | number>;
-    roleIds?: Array<string | number>;
-  };
-  user?: UserVO;
-  posts?: PostVO[];
-  roles?: RoleVO[];
-  postIds?: Array<string | number>;
-  roleIds?: Array<string | number>;
-};
-
 const postNames = computed(() => {
   if (!postOptions.value.length || !postIds.value.length) return '';
   return postOptions.value
@@ -92,13 +77,13 @@ async function openDrawer(userId: string | number) {
   visible.value = true;
   loading.value = true;
   try {
-    const response = (await api.getUser(userId)) as UserInfoResponse;
-    const data = response.data ?? response;
-    info.value = data.user ?? null;
-    postOptions.value = data.posts || [];
-    roleOptions.value = data.roles || [];
-    postIds.value = (data.postIds || []).map(String);
-    roleIds.value = (data.roleIds || []).map(String);
+    const response = await api.getUser(userId);
+    const user = response.data ?? response.user;
+    info.value = user ?? null;
+    postOptions.value = response.posts || [];
+    roleOptions.value = response.roles || [];
+    postIds.value = (response.postIds || user?.postIds || []).map(String);
+    roleIds.value = (response.roleIds || user?.roleIds || []).map(String);
   } catch (error) {
     console.error('获取用户信息失败:', error);
   } finally {

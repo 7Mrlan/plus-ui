@@ -28,7 +28,7 @@ export const treeselect = (): AxiosPromise<MenuTreeOption[]> => {
 };
 
 // 根据角色ID查询菜单下拉树结构
-export const roleMenuTreeselect = (roleId: string | number): AxiosPromise<RoleMenuTree> => {
+export const roleMenuTreeselect = (roleId: string | number): Promise<RoleMenuTree> => {
   return request({
     url: '/system/menu/roleMenuTreeselect/' + roleId,
     method: 'get'
@@ -40,7 +40,7 @@ export const addMenu = (data: MenuForm) => {
   return request({
     url: '/system/menu',
     method: 'post',
-    data: data
+    data
   });
 };
 
@@ -49,7 +49,7 @@ export const updateMenu = (data: MenuForm) => {
   return request({
     url: '/system/menu',
     method: 'put',
-    data: data
+    data
   });
 };
 

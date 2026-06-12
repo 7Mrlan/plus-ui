@@ -92,11 +92,11 @@ const products = [
 const capabilityGroups = [
   {
     title: '后端基建',
-    items: ['Spring Boot / Spring Cloud', 'Sa-Token 认证与权限', 'MySQL / Redis', '代码生成器']
+    items: ['.NET 8', 'JWT 认证与权限', 'MySQL / SqlServer / Redis', '代码生成器']
   },
   {
     title: '平台能力',
-    items: ['动态菜单与按钮权限', '监控、日志、在线用户', '任务调度与工作流', '文件存储与多云适配']
+    items: ['动态菜单与按钮权限', '监控、日志、在线用户', '定时任务调度', '系统通知公告']
   },
   {
     title: '前端方向',

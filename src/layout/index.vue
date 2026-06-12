@@ -17,7 +17,6 @@
 import { NavTypeEnum } from '@/enums/NavTypeEnum';
 import { useAppStore } from '@/store/modules/app';
 import { useSettingsStore } from '@/store/modules/settings';
-import { initMessageBox, initPush } from '@/utils/push';
 import { AppMain, Navbar, Settings, TagsView } from './components';
 import SideBar from './components/Sidebar/index.vue';
 
@@ -59,14 +58,6 @@ watch(
 );
 
 const settingRef = ref<InstanceType<typeof Settings>>();
-
-onMounted(async () => {
-  try {
-    await initMessageBox();
-  } finally {
-    initPush();
-  }
-});
 
 const handleClickOutside = () => {
   useAppStore().closeSideBar({ withoutAnimation: false });

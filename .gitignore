@@ -21,6 +21,11 @@ selenium-debug.log
 *.sln
 *.local
 
+# Local AI coding artifacts
+.claude/agents/
+.codex/skills/
+.codex/upstream-sync/
+
 package-lock.json
 yarn.lock
 

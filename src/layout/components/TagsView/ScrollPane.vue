@@ -141,8 +141,13 @@ defineExpose({
 
   :deep(.el-scrollbar__wrap) {
     height: 34px;
+  }
+
+  :deep(.el-scrollbar__view) {
     display: flex;
     align-items: center;
+    min-width: 100%;
+    width: max-content;
   }
 }
 </style>

@@ -4,7 +4,7 @@ import type { AxiosPromise } from '@/utils/api-types';
 import request from '@/utils/request';
 import { parseStrEmpty } from '@/utils/platform';
 import type { DeptTreeVO } from './../dept/types';
-import type { UserForm, UserInfoVO, UserProfileForm, UserQuery, UserVO } from './types';
+import type { UserDetailResponse, UserForm, UserProfileForm, UserProfileResponse, UserQuery, UserVO } from './types';
 
 /**
  * 查询用户列表
@@ -22,7 +22,7 @@ export const listUser = (query: UserQuery): AxiosPromise<PageResult<UserVO>> => 
  * 获取用户详情
  * @param userId
  */
-export const getUser = (userId?: string | number): AxiosPromise<UserInfoVO> => {
+export const getUser = (userId?: string | number): Promise<UserDetailResponse> => {
   return request({
     url: '/system/user/' + parseStrEmpty(userId),
     method: 'get'
@@ -99,7 +99,7 @@ export const changeUserStatus = (userId: number | string, status: string) => {
 /**
  * 查询用户个人信息
  */
-export const getUserProfile = (): AxiosPromise<UserInfoVO> => {
+export const getUserProfile = (): Promise<UserProfileResponse> => {
   return request({
     url: '/system/user/profile',
     method: 'get'

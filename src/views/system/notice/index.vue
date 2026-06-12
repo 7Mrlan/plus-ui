@@ -238,7 +238,6 @@ import { useSearchToggle } from '@/hooks/form/useSearchToggle';
 import { useTableSelection } from '@/hooks/table/useTableSelection';
 import modal from '@/plugins/modal';
 import { useDict } from '@/utils/dict';
-import { resolveOssContent } from '@/utils/ossContent';
 import { parseTime } from '@/utils/platform';
 import { sanitizeHtml } from '@/utils/sanitize';
 
@@ -350,7 +349,6 @@ const handleDetail = async (row: Partial<NoticeVO>) => {
 /** 打开详情 */
 const openDetail = async (noticeId: string | number) => {
   const { data } = await getNotice(noticeId);
-  data.noticeContent = await resolveOssContent(data.noticeContent);
   detailForm.value = data;
   openDetailDialog();
 };

@@ -33,6 +33,12 @@ export interface RoleMenuButtonOption {
 }
 
 /**
+ * 菜单外链和缓存字段在 RuoYi.Net 后端中使用 0/1 存储。
+ */
+export type MenuBinaryFlag = '0' | '1' | 0 | 1;
+export type MenuFormBinaryFlag = '0' | '1';
+
+/**
  * 菜单查询参数类型
  */
 export interface MenuQuery {
@@ -53,9 +59,9 @@ export interface MenuVO extends BaseEntity {
   orderNum: number;
   path: string;
   component: string;
-  queryParam: string;
-  isFrame: string;
-  isCache: string;
+  query?: string;
+  isFrame: MenuBinaryFlag;
+  isCache: MenuBinaryFlag;
   menuType: MenuTypeEnum;
   visible: string;
   status: string;
@@ -74,9 +80,9 @@ export interface MenuForm {
   orderNum: number;
   path: string;
   component?: string;
-  queryParam?: string;
-  isFrame?: string;
-  isCache?: string;
+  query?: string;
+  isFrame?: MenuFormBinaryFlag;
+  isCache?: MenuFormBinaryFlag;
   menuType?: MenuTypeEnum;
   visible?: string;
   status?: string;
@@ -84,6 +90,5 @@ export interface MenuForm {
   activeMenu?: string;
   ext?: string;
   remark?: string;
-  query?: string;
   perms?: string;
 }
