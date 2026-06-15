@@ -2,6 +2,7 @@
   <div class="login-page account-login-page">
     <div class="account-shell">
       <section class="account-hero" aria-label="统一身份认证介绍">
+        <img class="hero-background" :src="loginHeroArtwork" alt="" />
         <div class="hero-copy">
           <h1>恒翼能全域统一身份认证中心</h1>
           <p class="hero-slogan">安全 · 高效 · 便捷</p>
@@ -12,12 +13,11 @@
             <span>安全认证</span>
           </div>
         </div>
-        <img class="hero-illustration" :src="securityIllustration" alt="" />
       </section>
 
       <section class="account-card" aria-label="域账户登录">
         <div class="language-corner">
-          <lang-select />
+          <LoginLanguageSelect />
         </div>
 
         <el-form ref="formRef" :model="modelValue" :rules="rules" class="account-form">
@@ -28,7 +28,8 @@
               v-model="username"
               type="text"
               size="large"
-              auto-complete="off"
+              autocomplete="off"
+              name="domainLoginUsername"
               placeholder="请输入工号/邮箱/手机号"
               @keyup.enter="submit"
             >
@@ -41,7 +42,8 @@
               v-model="password"
               type="password"
               size="large"
-              auto-complete="off"
+              autocomplete="new-password"
+              name="domainLoginPassword"
               placeholder="请输入密码"
               show-password
               @keyup.enter="submit"
@@ -56,7 +58,8 @@
                 v-model="code"
                 type="text"
                 size="large"
-                auto-complete="off"
+                autocomplete="off"
+                name="domainLoginCaptcha"
                 :placeholder="$t('login.code')"
                 @keyup.enter="submit"
               >
@@ -106,7 +109,8 @@
 <script setup lang="ts">
 import type { LoginData } from '@/api/types';
 import dingtalkIcon from '@/assets/login/dingtalk.svg';
-import securityIllustration from '@/assets/login/login-security-illustration.png';
+import loginHeroArtwork from '@/assets/login/image.png@3x.png';
+import LoginLanguageSelect from './LoginLanguageSelect.vue';
 
 const props = defineProps<{
   modelValue: LoginData;
@@ -158,35 +162,45 @@ const submit = (): void => {
 
 <style lang="scss" scoped>
 .login-page {
-  min-height: 100%;
+  --hero-background-offset-y: clamp(46px, 3.65vw, 78px);
+
+  width: 100%;
+  min-height: 100vh;
+  height: 100vh;
   display: flex;
-  align-items: center;
+  align-items: stretch;
   justify-content: center;
-  padding: 40px 24px 88px;
-  background: #f7fbff;
+  overflow: hidden;
+  background: #fff;
 }
 
 .account-shell {
-  width: min(1720px, 100%);
-  min-height: min(860px, calc(100vh - 128px));
+  width: 100%;
+  height: 100vh;
+  min-height: 0;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(520px, 720px);
+  grid-template-columns: minmax(0, 52.083333%) minmax(0, 47.916667%);
   align-items: stretch;
   overflow: hidden;
-  border-radius: 22px;
   background: #fff;
-  box-shadow: 0 24px 70px rgba(34, 83, 148, 0.12);
 }
 
 .account-hero {
   position: relative;
-  min-height: 720px;
-  padding: 82px 72px;
+  min-height: 0;
+  padding: clamp(80px, 5.94vw, 134px) clamp(70px, 5.21vw, 116px);
   overflow: hidden;
   color: #fff;
-  background:
-    radial-gradient(circle at 72% 44%, rgba(79, 190, 255, 0.32), transparent 28%),
-    linear-gradient(135deg, #0066e8 0%, #0785ff 48%, #0064da 100%);
+  background: #006ce8;
+}
+
+.hero-background {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center calc(100% + var(--hero-background-offset-y));
 }
 
 .hero-copy {
@@ -195,48 +209,43 @@ const submit = (): void => {
 }
 
 .hero-copy h1 {
-  margin: 0 0 44px;
-  font-size: clamp(38px, 4vw, 56px);
+  margin: 0 0 clamp(36px, 2.6vw, 58px);
+  font-size: clamp(34px, 2.4vw, 54px);
   line-height: 1.18;
   font-weight: 700;
-  letter-spacing: 0.02em;
+  letter-spacing: 0;
 }
 
-.hero-slogan,
+.hero-slogan {
+  margin: 0;
+  font-size: clamp(20px, 1.46vw, 32px);
+  line-height: 1.45;
+}
+
 .hero-subtitle {
   margin: 0;
-  font-size: clamp(24px, 2.2vw, 34px);
-  line-height: 1.55;
+  font-size: clamp(19px, 1.35vw, 30px);
+  line-height: 1.45;
 }
 
 .hero-tags {
-  margin-top: 58px;
+  margin-top: clamp(34px, 2.92vw, 65px);
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 20px;
+  gap: clamp(12px, 2vh, 20px);
 }
 
 .hero-tags span {
-  min-width: 120px;
+  min-width: clamp(92px, 7vw, 120px);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 12px 24px;
+  padding: clamp(8px, 1.2vh, 12px) clamp(16px, 1.8vw, 24px);
   border-radius: 999px;
-  font-size: 24px;
+  font-size: clamp(16px, 1.4vw, 24px);
   background: rgba(255, 255, 255, 0.18);
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12);
-}
-
-.hero-illustration {
-  position: absolute;
-  right: -8%;
-  bottom: -10%;
-  width: min(78%, 780px);
-  max-height: 76%;
-  object-fit: contain;
-  filter: drop-shadow(0 28px 42px rgba(0, 61, 158, 0.28));
 }
 
 .account-card {
@@ -244,19 +253,16 @@ const submit = (): void => {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 78px 72px;
+  min-height: 0;
+  padding: clamp(34px, 6.5vh, 78px) clamp(38px, 4vw, 72px);
+  border-radius: 22px 0 0 22px;
   background: #fff;
 }
 
 .language-corner {
   position: absolute;
-  top: 22px;
-  right: 28px;
-  width: 104px;
-  height: 34px;
-  color: #303133;
-  border: 1px solid #dcdfe6;
-  border-radius: 4px;
+  top: clamp(18px, 2.2vh, 28px);
+  right: clamp(20px, 2.4vw, 34px);
 }
 
 .account-form {
@@ -265,43 +271,51 @@ const submit = (): void => {
 
 .account-title {
   width: fit-content;
-  margin: 0 auto 58px;
-  padding-bottom: 16px;
+  margin: 0 auto clamp(26px, 5vh, 58px);
+  padding-bottom: clamp(10px, 1.5vh, 16px);
   color: #176de6;
-  font-size: 40px;
+  font-size: clamp(30px, 2.3vw, 40px);
   line-height: 1.2;
   font-weight: 700;
   border-bottom: 4px solid #176de6;
 }
 
 .account-form :deep(.el-form-item) {
-  margin-bottom: 38px;
+  margin-bottom: clamp(18px, 3vh, 38px);
 }
 
 .account-form :deep(.el-input__wrapper) {
-  min-height: 60px;
+  min-height: clamp(50px, 5.6vh, 60px);
   border-radius: 8px;
   box-shadow: 0 0 0 1px #d8dce4 inset;
 }
 
 .account-form :deep(.el-input__inner) {
-  font-size: 22px;
+  font-size: clamp(16px, 1.2vw, 22px);
+}
+
+.account-form :deep(.el-input__inner:-webkit-autofill),
+.account-form :deep(.el-input__inner:-webkit-autofill:hover),
+.account-form :deep(.el-input__inner:-webkit-autofill:focus) {
+  box-shadow: 0 0 0 1000px #fff inset;
+  -webkit-text-fill-color: #303133;
+  transition: background-color 9999s ease-out;
 }
 
 .input-icon {
-  width: 24px;
-  height: 24px;
+  width: clamp(18px, 1.4vw, 24px);
+  height: clamp(18px, 1.4vw, 24px);
   color: #7b7f86;
 }
 
 .captcha-item {
-  margin-top: -14px;
+  margin-top: clamp(-14px, -1.2vh, -6px);
 }
 
 .captcha-row {
   width: 100%;
   display: flex;
-  gap: 14px;
+  gap: clamp(10px, 1vw, 14px);
 }
 
 .captcha-row .el-input {
@@ -309,8 +323,8 @@ const submit = (): void => {
 }
 
 .captcha-image-button {
-  flex: 0 0 132px;
-  height: 60px;
+  flex: 0 0 clamp(122px, 9vw, 148px);
+  height: clamp(50px, 5.6vh, 60px);
   padding: 0;
   overflow: hidden;
   cursor: pointer;
@@ -322,34 +336,39 @@ const submit = (): void => {
 .captcha-image {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  display: block;
+  object-fit: contain;
 }
 
 .form-meta {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin: -10px 0 34px;
+  margin: clamp(-10px, -1vh, -4px) 0 clamp(20px, 3.2vh, 34px);
   color: #2d2f33;
-  font-size: 22px;
+  font-size: clamp(16px, 1.2vw, 22px);
 }
 
 .forgot-link {
   color: #176de6;
 }
 
+.account-form :deep(.el-checkbox__label) {
+  font-size: clamp(16px, 1.2vw, 22px);
+}
+
 .submit-button {
   width: 100%;
-  height: 88px;
+  height: clamp(54px, 7vh, 88px);
   border-radius: 8px;
-  font-size: 32px;
+  font-size: clamp(22px, 1.9vw, 32px);
   font-weight: 700;
   background: #176de6;
   border-color: #176de6;
 }
 
 .other-login {
-  margin-top: 42px;
+  margin-top: clamp(22px, 4vh, 42px);
   text-align: center;
 }
 
@@ -357,34 +376,34 @@ const submit = (): void => {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 28px;
+  gap: clamp(16px, 2vw, 28px);
   color: #333840;
-  font-size: 24px;
+  font-size: clamp(16px, 1.3vw, 24px);
   font-weight: 400;
 }
 
 .divider span {
-  width: 96px;
+  width: clamp(70px, 7vw, 96px);
   height: 1px;
   background: #d9dde6;
 }
 
 .dingtalk-entry {
-  margin-top: 32px;
+  margin-top: clamp(18px, 3vh, 32px);
   display: inline-flex;
   flex-direction: column;
   align-items: center;
-  gap: 12px;
+  gap: clamp(8px, 1.4vh, 12px);
   color: #333840;
-  font-size: 22px;
+  font-size: clamp(16px, 1.2vw, 22px);
   border: 0;
   background: transparent;
   cursor: pointer;
 }
 
 .entry-icon {
-  width: 82px;
-  height: 82px;
+  width: clamp(58px, 6.5vh, 82px);
+  height: clamp(58px, 6.5vh, 82px);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -394,52 +413,133 @@ const submit = (): void => {
 }
 
 .entry-icon img {
-  width: 42px;
-  height: 42px;
+  width: clamp(30px, 3.6vh, 42px);
+  height: clamp(30px, 3.6vh, 42px);
 }
 
 .agreement {
-  margin: 70px 0 0;
+  margin: clamp(24px, 5vh, 70px) 0 0;
   color: #2d2f33;
-  font-size: 22px;
+  font-size: clamp(15px, 1.15vw, 22px);
   text-align: center;
 }
 
 @media (max-width: 960px) {
   .login-page {
-    padding: 24px 14px 80px;
+    height: 100vh;
+    overflow: hidden;
+    background: #fff;
+  }
+
+  .login-page {
+    padding: 0;
   }
 
   .account-shell {
+    height: 100vh;
     grid-template-columns: 1fr;
+    grid-template-rows: clamp(280px, 42vh, 360px) minmax(0, 1fr);
+    overflow: hidden;
+    background: #fff;
   }
 
   .account-hero {
-    min-height: 360px;
-    padding: 42px 36px;
+    --hero-background-offset-y: clamp(300px, 52vw, 380px);
+
+    min-height: 0;
+    padding: 34px 36px;
+  }
+
+  .hero-copy h1 {
+    max-width: 100%;
+    font-size: clamp(28px, 5.4vw, 36px);
+    white-space: nowrap;
+  }
+
+  .hero-slogan {
+    font-size: clamp(18px, 4vw, 24px);
+  }
+
+  .hero-subtitle {
+    font-size: clamp(17px, 3.8vw, 22px);
   }
 
   .hero-tags {
+    margin-top: clamp(26px, 5vw, 36px);
     flex-direction: row;
     flex-wrap: wrap;
+    gap: 12px;
   }
 
-  .hero-illustration {
-    width: 50%;
+  .hero-tags span {
+    min-width: auto;
+    padding: 7px 14px;
+    font-size: 15px;
   }
 
   .account-card {
-    padding: 72px 28px 44px;
+    align-items: flex-start;
+    width: 100%;
+    min-width: 0;
+    min-height: 0;
+    padding: 28px 28px 32px;
+    overflow-x: hidden;
+    overflow-y: auto;
+    border-radius: 0;
+    background: #fff;
+  }
+
+  .account-form {
+    width: min(680px, 100%);
+    margin: 0 auto;
+  }
+
+  .account-title {
+    margin-bottom: 28px;
+    font-size: 30px;
+  }
+
+  .account-form :deep(.el-form-item) {
+    margin-bottom: 20px;
+  }
+
+  .captcha-row {
+    min-width: 0;
+  }
+
+  .captcha-image-button {
+    flex-basis: clamp(120px, 19vw, 132px);
+  }
+
+  .other-login {
+    margin-top: 24px;
+  }
+
+  .agreement {
+    margin-top: 28px;
   }
 }
 
 @media (max-width: 640px) {
+  .login-page,
+  .account-shell {
+    height: auto;
+    min-height: 100vh;
+    overflow-y: auto;
+    background: #fff;
+  }
+
   .account-hero {
     display: none;
   }
 
   .account-card {
-    padding: 72px 18px 30px;
+    align-items: flex-start;
+    min-height: 100vh;
+    padding: 68px 18px 24px;
+    overflow-y: auto;
+    border-radius: 0;
+    background: #fff;
   }
 
   .account-title {
@@ -456,6 +556,14 @@ const submit = (): void => {
   .submit-button {
     height: 58px;
     font-size: 22px;
+  }
+
+  .captcha-row {
+    gap: 8px;
+  }
+
+  .captcha-image-button {
+    flex-basis: 112px;
   }
 }
 </style>

@@ -35,10 +35,6 @@
   />
 
   <BindingSuccessPanel v-else :has-system-token="successHasSystemToken" @back-account="showAccountStage" />
-
-  <div class="el-login-footer">
-    <span>Copyright © 2018-{{ currentYear }} YZL All Rights Reserved.</span>
-  </div>
 </template>
 
 <script setup name="Login" lang="ts">
@@ -53,7 +49,6 @@ import { useDingTalkBinding } from './login/composables/useDingTalkBinding';
 import { useDingTalkScan } from './login/composables/useDingTalkScan';
 import type { BindingMode, DomainBindingForm, LoginStage } from './login/types';
 
-const currentYear = new Date().getFullYear();
 const scanContainerId = 'dingtalk-qr-container';
 const account = useAccountLogin();
 const scan = useDingTalkScan(scanContainerId, 300);
@@ -178,17 +173,3 @@ onMounted(() => {
   void account.initialize();
 });
 </script>
-
-<style lang="scss" scoped>
-.el-login-footer {
-  height: 40px;
-  line-height: 40px;
-  position: fixed;
-  bottom: 0;
-  width: 100%;
-  text-align: center;
-  color: rgba(48, 49, 51, 0.58);
-  font-size: 12px;
-  letter-spacing: 0.08em;
-}
-</style>
