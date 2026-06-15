@@ -88,6 +88,18 @@ export const useUserStore = defineStore('user', () => {
   };
 
   /**
+   * 接收外部认证流程返回的 RuoYi 兼容 token，并复用现有路由和请求认证状态。
+   */
+  const applyLoginToken = (loginToken: string): void => {
+    if (!loginToken.trim()) {
+      throw new Error('External login token cannot be empty');
+    }
+    resetDynamicRoutes();
+    setToken(loginToken);
+    token.value = loginToken;
+  };
+
+  /**
    * 加载当前用户资料、角色、权限和解析后的头像。
    */
   const getInfo = async (): Promise<void> => {
@@ -145,6 +157,7 @@ export const useUserStore = defineStore('user', () => {
     roles,
     permissions,
     login,
+    applyLoginToken,
     getInfo,
     logout,
     clearSession,

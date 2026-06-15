@@ -1,500 +1,185 @@
 <template>
-  <div class="login">
-    <div class="login-shell">
-      <section class="login-brand">
-        <span class="brand-pill">YZL SSO Workspace</span>
-        <h1 class="brand-title">SSO统一认证平台</h1>
-        <p class="brand-desc">
-          面向企业内部应用的统一认证入口，集中承载账号登录、动态权限、组织用户与安全审计能力。
-          <br />
-          以 SSO 为核心连接业务系统，让用户一次认证后稳定进入授权工作台。
-        </p>
-        <div class="brand-highlights">
-          <span v-for="item in highlights" :key="item" class="highlight-chip">{{ item }}</span>
-        </div>
-        <div class="brand-metrics">
-          <article v-for="item in quickStats" :key="item.label" class="metric-card">
-            <strong>{{ item.value }}</strong>
-            <span>{{ item.label }}</span>
-          </article>
-        </div>
-      </section>
+  <AccountLoginPanel
+    v-if="stage === 'account'"
+    :model-value="loginForm"
+    :rules="loginRules"
+    :loading="accountLoading"
+    :code-url="codeUrl"
+    :captcha-enabled="captchaEnabled"
+    @update:model-value="updateLoginForm"
+    @submit="handleAccountLogin"
+    @refresh-code="getCode"
+    @dingtalk-click="showScanStage"
+  />
 
-      <el-form ref="loginRef" :model="loginForm" :rules="loginRules" class="login-form">
-        <div class="title-box">
-          <div>
-            <p class="eyebrow">Workspace Sign In</p>
-            <h3 class="title">{{ title }}</h3>
-            <p class="subtitle">使用当前账号体系登录到业务工作台。</p>
-          </div>
-          <lang-select />
-        </div>
+  <DingTalkScanPanel
+    v-else-if="stage === 'scan'"
+    :container-id="scanContainerId"
+    :status="scanStatus"
+    :error-message="scanErrorMessage"
+    :show-fixture-button="showFixtureButton"
+    @account-click="showAccountStage"
+    @start-real-scan="handleRealScan"
+    @simulate-scan="handleFixtureScan"
+  />
 
-        <el-form-item prop="username">
-          <el-input
-            v-model="loginForm.username"
-            type="text"
-            size="large"
-            auto-complete="off"
-            :placeholder="$t('login.username')"
-          >
-            <template #prefix><svg-icon icon-class="user" class="el-input__icon input-icon" /></template>
-          </el-input>
-        </el-form-item>
+  <DingTalkBindingPanel
+    v-else-if="stage === 'binding' && scannedIdentity"
+    v-model="bindingForm"
+    :identity="scannedIdentity"
+    :rules="bindingRules"
+    :loading="bindingLoading"
+    :error-message="bindingErrorMessage"
+    :fixture-mode="bindingMode === 'fixture'"
+    @submit="handleBindingSubmit"
+  />
 
-        <el-form-item prop="password">
-          <el-input
-            v-model="loginForm.password"
-            type="password"
-            size="large"
-            auto-complete="off"
-            :placeholder="$t('login.password')"
-            @keyup.enter="handleLogin"
-          >
-            <template #prefix><svg-icon icon-class="password" class="el-input__icon input-icon" /></template>
-          </el-input>
-        </el-form-item>
+  <BindingSuccessPanel v-else :has-system-token="successHasSystemToken" @back-account="showAccountStage" />
 
-        <el-form-item v-if="captchaEnabled" prop="code" class="captcha-item">
-          <div class="captcha-row">
-            <el-input
-              v-model="loginForm.code"
-              type="text"
-              size="large"
-              auto-complete="off"
-              :placeholder="$t('login.code')"
-              @keyup.enter="handleLogin"
-            >
-              <template #prefix><svg-icon icon-class="validCode" class="el-input__icon input-icon" /></template>
-            </el-input>
-            <button
-              type="button"
-              class="captcha-image-button"
-              :title="$t('login.refreshCode')"
-              :aria-label="$t('login.refreshCode')"
-              @click="getCode"
-            >
-              <img v-if="codeUrl" :src="codeUrl" class="captcha-image" alt="" />
-            </button>
-          </div>
-        </el-form-item>
-
-        <div class="form-meta">
-          <el-checkbox v-model="loginForm.rememberMe">{{ $t('login.rememberPassword') }}</el-checkbox>
-          <router-link v-if="register" class="link-type" :to="'/register'">
-            {{ $t('login.switchRegisterPage') }}
-          </router-link>
-        </div>
-
-        <el-form-item class="submit-row">
-          <el-button :loading="loading" size="large" type="primary" class="submit-button" @click.prevent="handleLogin">
-            <span v-if="!loading">{{ $t('login.login') }}</span>
-            <span v-else>{{ $t('login.logging') }}</span>
-          </el-button>
-        </el-form-item>
-      </el-form>
-    </div>
-
-    <div class="el-login-footer">
-      <span>Copyright © 2018-{{ currentYear }} YZL All Rights Reserved.</span>
-    </div>
+  <div class="el-login-footer">
+    <span>Copyright © 2018-{{ currentYear }} YZL All Rights Reserved.</span>
   </div>
 </template>
 
-<script setup lang="ts">
-import { to } from 'await-to-js';
-import type { RouteLocationNormalizedLoaded } from 'vue-router';
-import { useI18n } from 'vue-i18n';
-import { getCodeImg } from '@/api/login';
-import type { LoginData, VerifyCodeResult } from '@/api/types';
+<script setup name="Login" lang="ts">
+import type { DingTalkBindOutcome, DingTalkIdentity, DingTalkLoginOutcome } from '@/api/oauth/types';
 import { useUserStore } from '@/store/modules/user';
-import type { ApiResult } from '@/utils/api-types';
+import AccountLoginPanel from './login/components/AccountLoginPanel.vue';
+import BindingSuccessPanel from './login/components/BindingSuccessPanel.vue';
+import DingTalkBindingPanel from './login/components/DingTalkBindingPanel.vue';
+import DingTalkScanPanel from './login/components/DingTalkScanPanel.vue';
+import { useAccountLogin } from './login/composables/useAccountLogin';
+import { useDingTalkBinding } from './login/composables/useDingTalkBinding';
+import { useDingTalkScan } from './login/composables/useDingTalkScan';
+import type { BindingMode, DomainBindingForm, LoginStage } from './login/types';
 
-interface CaptchaResponse extends ApiResult<VerifyCodeResult>, VerifyCodeResult {}
-
-const title = import.meta.env.VITE_APP_TITLE;
 const currentYear = new Date().getFullYear();
-const quickStats = [
-  { label: '细粒度权限管理', value: '动态权限控制' },
-  { label: '主流技术栈', value: '全栈技术集成' },
-  { label: 'UI样式', value: '卡片式' }
-];
-const highlights = ['技术栈全面升级', '动态菜单', '多主题布局', '深浅色主题'];
+const scanContainerId = 'dingtalk-qr-container';
+const account = useAccountLogin();
+const scan = useDingTalkScan(scanContainerId, 300);
+const binding = useDingTalkBinding();
 const userStore = useUserStore();
-const router = useRouter();
-const { t } = useI18n();
-const codeUrl = ref('');
-const captchaEnabled = ref(true);
-
-const loginForm = ref<LoginData>({
-  username: 'admin',
-  password: 'admin123',
-  rememberMe: false,
-  code: '',
-  uuid: ''
+const {
+  loginForm,
+  loginRules,
+  codeUrl,
+  captchaEnabled,
+  loading: accountLoading,
+  getCode,
+  updateLoginForm
+} = account;
+const { status: scanStatus, errorMessage: scanErrorMessage } = scan;
+const { loading: bindingLoading, errorMessage: bindingErrorMessage } = binding;
+const stage = ref<LoginStage>('account');
+const scannedIdentity = ref<DingTalkIdentity>();
+const bindingMode = ref<BindingMode>('real');
+const successHasSystemToken = ref(false);
+const bindingForm = ref<DomainBindingForm>({
+  username: '',
+  password: '',
+  rememberMe: false
 });
 
-const loginRules = computed<ElFormRules>(() => ({
+const bindingRules = computed<ElFormRules>(() => ({
   username: [
     {
       required: true,
       trigger: 'blur',
-      message: t('login.rule.username.required')
+      message: '请输入工号/邮箱/手机号'
     }
   ],
   password: [
     {
       required: true,
       trigger: 'blur',
-      message: t('login.rule.password.required')
+      message: '请输入密码'
     }
-  ],
-  code: captchaEnabled.value
-    ? [
-        {
-          required: true,
-          trigger: 'blur',
-          message: t('login.rule.code.required')
-        }
-      ]
-    : []
+  ]
 }));
 
-const loading = ref(false);
-const register = ref(false);
-const redirect = ref('/');
-const loginRef = ref<ElFormInstance>();
+const showFixtureButton = computed<boolean>(() => import.meta.env.MODE === 'development');
 
-watch(
-  () => router.currentRoute.value,
-  (newRoute: RouteLocationNormalizedLoaded) => {
-    const routeRedirect = newRoute.query.redirect;
-    redirect.value = typeof routeRedirect === 'string' ? decodeURIComponent(routeRedirect) : '/';
-  },
-  { immediate: true }
-);
-
-const resolveCaptchaData = (res: CaptchaResponse): VerifyCodeResult => {
-  return res.data ?? res;
+const showAccountStage = (): void => {
+  scan.resetScan();
+  stage.value = 'account';
 };
 
-const getCode = async (): Promise<void> => {
-  const [err, res] = await to(getCodeImg());
-  if (err || !res) {
+const showScanStage = (): void => {
+  scan.resetScan();
+  stage.value = 'scan';
+};
+
+const applySystemToken = async (systemToken: string): Promise<void> => {
+  userStore.applyLoginToken(systemToken);
+  await account.redirectToTarget();
+};
+
+const continueAfterScan = async (outcome: DingTalkLoginOutcome, mode: BindingMode): Promise<void> => {
+  if (outcome.systemToken) {
+    await applySystemToken(outcome.systemToken);
     return;
   }
-  const data = resolveCaptchaData(res as CaptchaResponse);
-  captchaEnabled.value = data.captchaEnabled ?? true;
-  if (captchaEnabled.value) {
-    codeUrl.value = data.img ? `data:image/gif;base64,${data.img}` : '';
-    loginForm.value.uuid = data.uuid ?? '';
+  scannedIdentity.value = outcome.identity;
+  bindingMode.value = mode;
+  bindingForm.value = {
+    username: '',
+    password: '',
+    rememberMe: false
+  };
+  stage.value = 'binding';
+};
+
+const handleAccountLogin = async (): Promise<void> => {
+  await account.handleLogin();
+};
+
+const handleRealScan = async (): Promise<void> => {
+  try {
+    const outcome = await scan.startRealScan();
+    await continueAfterScan(outcome, 'real');
+  } catch (error) {
+    ElMessage.error(error instanceof Error ? error.message : String(error));
+  }
+};
+
+const handleFixtureScan = async (): Promise<void> => {
+  const outcome = await scan.simulateScan();
+  await continueAfterScan(outcome, 'fixture');
+};
+
+const continueAfterBinding = async (outcome: DingTalkBindOutcome): Promise<void> => {
+  if (outcome.systemToken) {
+    successHasSystemToken.value = true;
+    await applySystemToken(outcome.systemToken);
     return;
   }
-  codeUrl.value = '';
-  loginForm.value.code = '';
-  loginForm.value.uuid = '';
+  successHasSystemToken.value = false;
+  stage.value = 'success';
 };
 
-const buildLoginPayload = (): LoginData => {
-  const payload: LoginData = {
-    username: loginForm.value.username?.trim(),
-    password: loginForm.value.password,
-    rememberMe: loginForm.value.rememberMe
-  };
-  if (captchaEnabled.value) {
-    payload.code = loginForm.value.code;
-    payload.uuid = loginForm.value.uuid;
+const handleBindingSubmit = async (): Promise<void> => {
+  if (!scannedIdentity.value) {
+    ElMessage.error('缺少钉钉扫码身份，请重新扫码');
+    stage.value = 'scan';
+    return;
   }
-  return payload;
-};
-
-const handleLogin = () => {
-  loginRef.value?.validate(async (valid: boolean) => {
-    if (valid) {
-      loading.value = true;
-      if (loginForm.value.rememberMe) {
-        localStorage.setItem('username', String(loginForm.value.username));
-        localStorage.setItem('rememberMe', String(loginForm.value.rememberMe));
-      } else {
-        localStorage.removeItem('username');
-        localStorage.removeItem('rememberMe');
-      }
-      localStorage.removeItem('password');
-      const [err] = await to(userStore.login(buildLoginPayload()));
-      if (!err) {
-        const redirectUrl = redirect.value || '/';
-        await router.push(redirectUrl);
-        loading.value = false;
-      } else {
-        loading.value = false;
-        if (captchaEnabled.value) {
-          await getCode();
-        }
-      }
-    } else {
-      console.log('error submit!');
-    }
-  });
-};
-
-const getLoginData = () => {
-  const username = localStorage.getItem('username');
-  const rememberMe = localStorage.getItem('rememberMe');
-  localStorage.removeItem('password');
-  const { code, uuid } = loginForm.value;
-  loginForm.value = {
-    username: username === null ? String(loginForm.value.username ?? '') : username,
-    password: username === null ? String(loginForm.value.password ?? '') : '',
-    rememberMe: rememberMe === 'true',
-    code,
-    uuid
-  };
+  try {
+    const outcome =
+      bindingMode.value === 'fixture'
+        ? await binding.bindWithFixture(scannedIdentity.value, bindingForm.value)
+        : await binding.bindWithRealService(scannedIdentity.value, bindingForm.value);
+    await continueAfterBinding(outcome);
+  } catch (error) {
+    ElMessage.error(error instanceof Error ? error.message : String(error));
+  }
 };
 
 onMounted(() => {
-  void getCode();
-  getLoginData();
+  void account.initialize();
 });
 </script>
 
 <style lang="scss" scoped>
-.login {
-  min-height: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 40px 24px 88px;
-  background:
-    radial-gradient(circle at 12% 12%, rgba(53, 109, 255, 0.22), transparent 24%),
-    radial-gradient(circle at 88% 18%, rgba(14, 165, 233, 0.18), transparent 24%),
-    linear-gradient(135deg, #071120 0%, #0f1b33 42%, #15345f 100%);
-}
-
-.login-shell {
-  width: min(1180px, 100%);
-  display: grid;
-  grid-template-columns: minmax(0, 1.05fr) minmax(360px, 440px);
-  gap: 26px;
-  align-items: stretch;
-}
-
-.login-brand,
-.login-form {
-  border-radius: 28px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  box-shadow: 0 30px 80px rgba(2, 8, 23, 0.32);
-  backdrop-filter: blur(18px);
-}
-
-.login-brand {
-  padding: 42px;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  color: #eef4ff;
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.02)),
-    linear-gradient(135deg, rgba(53, 109, 255, 0.32), rgba(15, 23, 42, 0.24));
-}
-
-.brand-pill {
-  display: inline-flex;
-  align-items: center;
-  width: fit-content;
-  padding: 8px 14px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.12);
-  color: rgba(255, 255, 255, 0.9);
-  font-size: 12px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.brand-title {
-  margin: 22px 0 14px;
-  font-size: clamp(34px, 4vw, 52px);
-  line-height: 1.08;
-  letter-spacing: -0.03em;
-}
-
-.brand-desc {
-  margin: 0;
-  max-width: 580px;
-  color: rgba(226, 232, 240, 0.88);
-  font-size: 15px;
-  line-height: 1.8;
-}
-
-.brand-highlights {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin: 28px 0 34px;
-}
-
-.highlight-chip {
-  padding: 9px 14px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  color: #f8fbff;
-  font-size: 13px;
-}
-
-.brand-metrics {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
-}
-
-.metric-card {
-  padding: 18px 16px;
-  border-radius: 20px;
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-
-  strong {
-    font-size: 24px;
-    color: #fff;
-  }
-
-  span {
-    color: rgba(226, 232, 240, 0.72);
-    font-size: 13px;
-  }
-}
-
-.login-form {
-  width: 100%;
-  padding: 34px 30px 26px;
-  z-index: 1;
-  background: var(--app-surface-bg);
-}
-
-.title-box {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 28px;
-
-  .eyebrow {
-    margin: 0 0 8px;
-    color: var(--app-accent-strong);
-    font-size: 12px;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-  }
-
-  .title {
-    margin: 0;
-    color: var(--app-text-title);
-    font-weight: 700;
-    font-size: 30px;
-    letter-spacing: -0.03em;
-  }
-
-  .subtitle {
-    margin: 8px 0 0;
-    color: var(--app-text-muted);
-    font-size: 14px;
-    line-height: 1.7;
-  }
-
-  :deep(.lang-select--style) {
-    line-height: 0;
-    color: var(--app-text-muted);
-    padding: 10px;
-    border-radius: 14px;
-    background: var(--app-elevated-soft-bg);
-    border: 1px solid var(--app-surface-border);
-  }
-}
-
-.login-form .el-input {
-  height: 48px;
-}
-
-.login-form .input-icon {
-  height: 46px;
-  width: 14px;
-  margin-left: 0;
-}
-
-.form-meta {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin: -2px 0 18px;
-}
-
-.captcha-item {
-  margin-bottom: 18px;
-}
-
-.captcha-row {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.captcha-row .el-input {
-  flex: 1 1 auto;
-  min-width: 0;
-}
-
-.captcha-image-button {
-  flex: 0 0 122px;
-  height: 48px;
-  padding: 0;
-  overflow: hidden;
-  cursor: pointer;
-  border-radius: 16px;
-  border: 1px solid var(--app-surface-border);
-  background: var(--app-elevated-soft-bg);
-}
-
-.captcha-image {
-  width: 100%;
-  height: 100%;
-  display: block;
-  object-fit: cover;
-}
-
-.submit-row {
-  margin-bottom: 0;
-}
-
-.submit-button {
-  width: 100%;
-  height: 50px;
-  border-radius: 16px;
-  box-shadow: 0 18px 34px rgba(53, 109, 255, 0.22);
-}
-
-.login-form :deep(.el-input__wrapper) {
-  min-height: 48px;
-  background-color: var(--el-bg-color);
-  border-radius: 16px;
-  box-shadow: 0 0 0 1px var(--app-surface-border) inset;
-}
-
-.login-form :deep(.el-input__wrapper.is-focus) {
-  box-shadow:
-    0 0 0 1px rgba(53, 109, 255, 0.24) inset,
-    0 0 0 4px rgba(53, 109, 255, 0.12);
-}
-
-.login-form :deep(.el-checkbox__label) {
-  color: var(--app-text-muted);
-}
-
 .el-login-footer {
   height: 40px;
   line-height: 40px;
@@ -502,41 +187,8 @@ onMounted(() => {
   bottom: 0;
   width: 100%;
   text-align: center;
-  color: rgba(226, 232, 240, 0.68);
+  color: rgba(48, 49, 51, 0.58);
   font-size: 12px;
   letter-spacing: 0.08em;
-}
-
-@media (max-width: 960px) {
-  .login {
-    padding: 24px 14px 80px;
-  }
-
-  .login-shell {
-    grid-template-columns: 1fr;
-  }
-
-  .login-brand {
-    padding: 28px 24px;
-  }
-
-  .brand-metrics {
-    grid-template-columns: 1fr;
-  }
-}
-
-@media (max-width: 640px) {
-  .login-brand {
-    display: none;
-  }
-
-  .login-form {
-    padding: 26px 18px 20px;
-  }
-
-  .title-box {
-    flex-direction: column;
-  }
-
 }
 </style>
