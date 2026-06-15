@@ -6,12 +6,17 @@ import { loadScript } from '@/utils/load-script';
 
 type DingTalkScanStatus = 'idle' | 'loading' | 'waiting' | 'success' | 'error';
 
+interface DingTalkFrameSize {
+  width: number;
+  height: number;
+}
+
 const defaultDingTalkScriptUrl = 'https://g.alicdn.com/dingding/h5-dingtalk-login/0.21.0/ddlogin.js';
 
 const readRequiredClientId = (): string => {
   const clientId = import.meta.env.VITE_APP_DINGTALK_CLIENT_ID?.trim();
   if (!clientId) {
-    throw new Error('缺少钉钉 ClientId，请配置 VITE_APP_DINGTALK_CLIENT_ID 后再加载真实二维码');
+    throw new Error('二维码配置缺失');
   }
   return clientId;
 };
@@ -46,7 +51,7 @@ const extractAuthCode = (loginResult: DingTalkFrameLoginResult): string | undefi
 /**
  * 管理钉钉 iframe 初始化、authCode 提取和开发联调扫码模拟。
  */
-export function useDingTalkScan(containerId: string, containerSize: number) {
+export function useDingTalkScan(containerId: string, frameSize: DingTalkFrameSize) {
   const status = ref<DingTalkScanStatus>('idle');
   const errorMessage = ref('');
 
@@ -61,8 +66,8 @@ export function useDingTalkScan(containerId: string, containerSize: number) {
       window.DTFrameLogin(
         {
           id: containerId,
-          width: containerSize,
-          height: containerSize
+          width: frameSize.width,
+          height: frameSize.height
         },
         {
           redirect_uri: encodeURIComponent(resolveRedirectUri()),
@@ -77,6 +82,7 @@ export function useDingTalkScan(containerId: string, containerSize: number) {
           reject(new Error(`钉钉扫码失败: ${message}`));
         }
       );
+      status.value = 'waiting';
     });
   };
 

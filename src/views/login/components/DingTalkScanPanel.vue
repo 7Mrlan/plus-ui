@@ -16,48 +16,24 @@
         <h2>使用钉钉扫码或点击头像授权登录</h2>
         <p>继续使用钉钉文档</p>
 
-        <div class="qr-shell">
-          <div :id="containerId" class="qr-container">
-            <div v-if="status === 'idle'" class="qr-placeholder">
-              <div class="qr-preview-row">
-                <div class="qr-dev-code" aria-hidden="true">
-                  <span></span>
-                </div>
-                <div class="qr-dev-profile" aria-hidden="true">
-                  <strong>钉钉</strong>
-                  <small>开发联调占位</small>
-                </div>
-              </div>
-              <strong>等待加载钉钉二维码</strong>
-              <small>点击按钮后由钉钉 iframe 生成真实二维码</small>
-            </div>
-            <div v-else-if="status === 'loading'" class="qr-placeholder">
-              <span>正在准备钉钉登录...</span>
-            </div>
-            <div v-else-if="status === 'waiting'" class="qr-placeholder">
-              <span>已获取扫码结果，正在验证身份...</span>
-            </div>
-            <div v-else-if="status === 'error'" class="qr-placeholder">
-              <strong>二维码加载失败</strong>
-              <small>请检查钉钉 ClientId、SDK 地址和控制台错误信息</small>
-            </div>
+        <div class="qr-shell" :class="`is-${status}`">
+          <div :id="containerId" class="qr-container"></div>
+          <div v-if="status === 'idle' || status === 'loading'" class="qr-status">
+            <span>正在加载钉钉二维码</span>
+          </div>
+          <div v-else-if="status === 'error'" class="qr-status qr-status-error">
+            <strong>二维码加载失败</strong>
+            <small>请检查钉钉 ClientId、SDK 地址和控制台错误信息</small>
           </div>
         </div>
 
-        <el-alert v-if="errorMessage" :title="errorMessage" type="error" show-icon :closable="false" class="scan-alert" />
-
-        <div class="scan-actions">
-          <el-button type="primary" plain :loading="status === 'loading'" @click="$emit('start-real-scan')">
-            加载真实钉钉二维码
+        <div v-if="status === 'error'" class="scan-actions">
+          <el-button type="primary" plain @click="$emit('start-real-scan')">
+            重新加载二维码
           </el-button>
-          <el-button v-if="showFixtureButton" type="warning" plain :loading="status === 'loading'" @click="$emit('simulate-scan')">
+          <el-button v-if="showFixtureButton" type="warning" plain @click="$emit('simulate-scan')">
             开发联调：模拟扫码成功
           </el-button>
-        </div>
-
-        <div class="scan-options">
-          <span>自动登录</span>
-          <span>免密登录</span>
         </div>
 
         <div class="scan-links">
@@ -76,7 +52,6 @@ import LoginLanguageSelect from './LoginLanguageSelect.vue';
 defineProps<{
   containerId: string;
   status: 'idle' | 'loading' | 'waiting' | 'success' | 'error';
-  errorMessage: string;
   showFixtureButton: boolean;
 }>();
 
@@ -100,13 +75,16 @@ defineEmits<{
 }
 
 .scan-card {
+  box-sizing: border-box;
   width: min(620px, 100%);
   height: min(775px, calc(100vh - 32px));
   min-height: 0;
-  padding: clamp(12px, 1.4vh, 14px) clamp(22px, 2vw, 32px) clamp(26px, 3.4vh, 38px);
+  padding: 14px clamp(22px, 2vw, 32px) clamp(26px, 3.4vh, 38px);
+  display: flex;
+  flex-direction: column;
   overflow: hidden;
   border: 1px solid #e4e7ed;
-  border-radius: 10px;
+  border-radius: 8px;
   background: #fff;
 }
 
@@ -156,13 +134,18 @@ defineEmits<{
 }
 
 .scan-main {
-  padding-top: clamp(36px, 6vh, 78px);
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-top: clamp(50px, 7.5vh, 76px);
   text-align: center;
 }
 
 .scan-logo {
-  width: clamp(54px, 5.8vh, 64px);
-  height: clamp(54px, 5.8vh, 64px);
+  width: clamp(54px, 5.8vh, 62px);
+  height: clamp(54px, 5.8vh, 62px);
   border-radius: 14px;
 }
 
@@ -180,25 +163,35 @@ defineEmits<{
 }
 
 .qr-shell {
-  margin: clamp(28px, 7vh, 76px) auto 0;
+  position: relative;
+  margin: clamp(48px, 7vh, 76px) auto 0;
   width: min(454px, 100%);
-  min-height: clamp(222px, 29vh, 300px);
+  flex: 0 0 clamp(204px, 20vh, 220px);
   display: flex;
   align-items: center;
   justify-content: center;
+  overflow: hidden;
+  border-radius: 12px;
+  background: #fff;
 }
 
 .qr-container {
-  width: min(454px, 100%);
-  min-height: clamp(222px, 29vh, 300px);
+  width: 100%;
+  height: 100%;
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
-.qr-placeholder {
-  width: min(454px, 100%);
-  min-height: clamp(222px, 29vh, 300px);
+.qr-container :deep(iframe) {
+  width: 100% !important;
+  height: 100% !important;
+  border: 0;
+}
+
+.qr-status {
+  position: absolute;
+  inset: 0;
   padding: clamp(14px, 2vh, 22px);
   display: flex;
   flex-direction: column;
@@ -211,116 +204,34 @@ defineEmits<{
   background: #fafcff;
 }
 
-.qr-placeholder strong {
+.qr-status strong {
   color: #303133;
   font-size: clamp(15px, 1vw, 17px);
 }
 
-.qr-placeholder small {
+.qr-status small {
   color: #8c939d;
   font-size: clamp(12px, 0.8vw, 13px);
 }
 
-.qr-preview-row {
-  display: flex;
-  align-items: stretch;
-  justify-content: center;
-  gap: clamp(10px, 1vw, 14px);
-}
-
-.qr-dev-code {
-  width: clamp(132px, 13vw, 178px);
-  height: clamp(132px, 13vw, 178px);
-  position: relative;
-  border: 8px solid #fff;
-  border-radius: 8px;
-  background:
-    linear-gradient(90deg, #111 10px, transparent 10px) 0 0 / 24px 24px,
-    linear-gradient(#111 10px, transparent 10px) 0 0 / 24px 24px,
-    linear-gradient(90deg, transparent 12px, #111 12px 16px, transparent 16px) 0 0 / 28px 28px,
-    #f7f9fc;
-  box-shadow: 0 0 0 1px #e4e7ed;
-}
-
-.qr-dev-code::before,
-.qr-dev-code::after,
-.qr-dev-code span {
-  content: '';
-  position: absolute;
-  width: 34px;
-  height: 34px;
-  border: 7px solid #111;
-  border-radius: 6px;
-  background: #fff;
-}
-
-.qr-dev-code::before {
-  top: 8px;
-  left: 8px;
-}
-
-.qr-dev-code::after {
-  right: 8px;
-  top: 8px;
-}
-
-.qr-dev-code span {
-  left: 8px;
-  bottom: 8px;
-}
-
-.qr-dev-profile {
-  width: clamp(132px, 13vw, 178px);
-  height: clamp(132px, 13vw, 178px);
-  padding: clamp(18px, 2vh, 24px) 10px clamp(12px, 1.4vh, 16px);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  color: #fff;
-  border-radius: 20px;
-  background: linear-gradient(180deg, #2d8cff 0%, #176de6 100%);
-  overflow: hidden;
-}
-
-.qr-dev-profile strong {
-  color: #fff;
-  font-size: clamp(28px, 3vw, 42px);
-  font-weight: 700;
-}
-
-.qr-dev-profile small {
-  margin-top: auto;
-  color: rgba(255, 255, 255, 0.86);
-  font-size: clamp(12px, 0.9vw, 14px);
-}
-
-.scan-alert {
-  margin: clamp(12px, 2vh, 22px) auto 0;
-  width: min(454px, 100%);
-  text-align: left;
+.qr-shell.is-waiting,
+.qr-shell.is-success {
+  border: 0;
 }
 
 .scan-actions {
-  margin-top: clamp(16px, 2.6vh, 26px);
+  margin-top: 12px;
   display: flex;
   justify-content: center;
   gap: 12px;
   flex-wrap: wrap;
 }
 
-.scan-options {
-  margin-top: clamp(20px, 3.4vh, 36px);
-  display: flex;
-  justify-content: center;
-  gap: clamp(42px, 5.2vw, 86px);
-  color: #8c939d;
-  font-size: clamp(13px, 0.9vw, 16px);
-}
-
 .scan-links {
-  margin-top: clamp(32px, 6vh, 76px);
+  margin-top: auto;
+  padding-top: clamp(28px, 5vh, 64px);
   display: flex;
+  align-items: center;
   justify-content: center;
   gap: 34px;
   color: #8c939d;
@@ -330,44 +241,107 @@ defineEmits<{
 .scan-links button {
   padding: 0;
   color: #8c939d;
+  font: inherit;
+  line-height: inherit;
   border: 0;
   background: transparent;
   cursor: pointer;
 }
 
+.scan-links span {
+  color: #8c939d;
+  font: inherit;
+  line-height: inherit;
+}
+
 @media (max-width: 640px) {
   .scan-page {
     padding: 0;
+    align-items: stretch;
+    overflow: hidden;
   }
 
   .scan-card {
     width: 100%;
     height: 100vh;
     padding: 14px 16px 28px;
+    overflow-x: hidden;
+    overflow-y: auto;
     border: 0;
     border-radius: 0;
   }
 
   .scan-card-top {
-    padding-top: 42px;
+    min-height: 82px;
+  }
+
+  .scan-tabs {
+    top: 0;
   }
 
   .scan-language {
+    top: 44px;
     left: 50%;
     right: auto;
     transform: translateX(-50%);
   }
 
   .scan-main {
-    padding-top: 42px;
+    padding-top: 18px;
   }
 
   .qr-shell {
-    margin-top: 42px;
+    margin-top: 36px;
+    flex-basis: 220px;
   }
 
-  .qr-preview-row {
-    flex-direction: column;
+  .scan-links {
+    padding-top: 48px;
+  }
+}
+
+@media (max-height: 760px) and (min-width: 641px) {
+  .scan-card {
+    height: calc(100vh - 28px);
+    padding-top: 12px;
+    padding-bottom: 22px;
+  }
+
+  .scan-main {
+    padding-top: 28px;
+  }
+
+  .scan-logo {
+    width: 52px;
+    height: 52px;
+  }
+
+  .scan-main h2 {
+    margin-top: 12px;
+    margin-bottom: 6px;
+    font-size: 21px;
+  }
+
+  .scan-main p {
+    font-size: 15px;
+  }
+
+  .qr-shell {
+    margin-top: 30px;
+    flex-basis: 188px;
+  }
+
+  .scan-actions {
+    margin-top: 8px;
+  }
+
+  .scan-actions :deep(.el-button) {
+    height: 32px;
+    padding: 0 12px;
+  }
+
+  .scan-links {
+    padding-top: 18px;
   }
 }
 </style>

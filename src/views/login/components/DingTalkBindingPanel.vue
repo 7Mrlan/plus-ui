@@ -2,7 +2,7 @@
   <div class="binding-page">
     <div class="binding-shell">
       <section class="binding-art" aria-label="绑定安全插画">
-        <img :src="lockArtwork" alt="" />
+        <img :src="bindingArtwork" alt="" />
       </section>
 
       <section class="binding-content" aria-label="用户绑定">
@@ -24,13 +24,16 @@
             <small>上次登录：{{ identity.lastLoginTime || '等待后端返回' }}</small>
           </article>
 
+          <div class="binding-divider" aria-hidden="true"></div>
+
           <el-form ref="formRef" :model="modelValue" :rules="rules" class="binding-form">
             <el-form-item prop="username">
               <el-input
                 v-model="username"
                 size="large"
                 type="text"
-                auto-complete="off"
+                autocomplete="username"
+                name="domainBindingUsername"
                 placeholder="请输入工号/邮箱/手机号"
                 @keyup.enter="submit"
               >
@@ -43,7 +46,8 @@
                 v-model="password"
                 size="large"
                 type="password"
-                auto-complete="off"
+                autocomplete="current-password"
+                name="domainBindingPassword"
                 placeholder="请输入密码"
                 show-password
                 @keyup.enter="submit"
@@ -68,14 +72,6 @@
               :closable="false"
               title="绑定成功后，系统将使用该域账户为您自动登录"
             />
-            <el-alert
-              v-if="fixtureMode"
-              class="bind-tip"
-              type="warning"
-              show-icon
-              :closable="false"
-              title="当前使用前端开发联调数据，真实接口给到后只替换 OAuth adapter"
-            />
             <el-alert v-if="errorMessage" class="bind-tip" type="error" show-icon :closable="false" :title="errorMessage" />
           </el-form>
         </div>
@@ -87,7 +83,7 @@
 <script setup lang="ts">
 import type { DingTalkIdentity } from '@/api/oauth/types';
 import dingtalkIcon from '@/assets/login/dingtalk.svg';
-import lockArtwork from '@/assets/login/5cae1c179cf64098b0ace9e7f661a0cf.png@2x.png';
+import bindingArtwork from '@/assets/login/design-bind.png';
 import type { DomainBindingForm } from '../types';
 import LoginLanguageSelect from './LoginLanguageSelect.vue';
 
@@ -97,7 +93,6 @@ const props = defineProps<{
   rules: ElFormRules;
   loading: boolean;
   errorMessage: string;
-  fixtureMode: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -137,41 +132,52 @@ const submit = (): void => {
 .binding-page {
   width: 100%;
   min-height: 100vh;
+  min-height: 100dvh;
   height: 100vh;
+  height: 100dvh;
   display: flex;
-  align-items: stretch;
-  justify-content: center;
+  align-items: flex-start;
+  justify-content: flex-start;
   overflow: hidden;
   background: #fff;
 }
 
 .binding-shell {
-  width: 100%;
-  height: 100vh;
+  width: min(100vw, 163.126593vh);
+  width: min(100vw, 163.126593dvh);
+  height: min(61.302083vw, 100vh);
+  height: min(61.302083vw, 100dvh);
   min-height: 0;
   display: grid;
-  grid-template-columns: minmax(360px, 0.82fr) minmax(720px, 1.18fr);
+  grid-template-columns: minmax(0, 41.666667%) minmax(0, 58.333333%);
+  container-type: inline-size;
   overflow: hidden;
   background: #fff;
 }
 
 .binding-art {
+  position: relative;
   min-height: 0;
+  height: 91.758709%;
+  align-self: start;
   overflow: hidden;
-  background: #eaf3ff;
+  background: #fff;
 }
 
 .binding-art img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center center;
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 240%;
+  max-width: none;
+  height: auto;
+  transform: none;
 }
 
 .binding-content {
   position: relative;
   min-height: 0;
-  padding: clamp(44px, 7vh, 90px) clamp(34px, 3.4vw, 54px) clamp(34px, 5vh, 70px);
+  padding: 11.041667cqw 2.083333cqw 3.645833cqw 0.833333cqw;
   overflow: hidden;
   border-radius: 22px 0 0 22px;
   background: #fff;
@@ -179,42 +185,82 @@ const submit = (): void => {
 
 .language-corner {
   position: absolute;
-  top: clamp(18px, 2.2vh, 28px);
-  right: clamp(20px, 2.4vw, 34px);
+  top: 1.25cqw;
+  right: 1.875cqw;
 }
 
 .binding-content h2 {
-  margin: 0 0 clamp(30px, 6vh, 76px);
+  margin: 0 0 3.958333cqw;
   color: #303133;
-  font-size: clamp(32px, 2.4vw, 42px);
+  font-size: 2.1875cqw;
   line-height: 1.2;
+  font-weight: 500;
   text-align: center;
 }
 
 .binding-grid {
   display: grid;
-  grid-template-columns: minmax(300px, 384px) minmax(420px, 1fr);
-  gap: clamp(36px, 4.5vw, 80px);
-  align-items: center;
+  grid-template-columns: 20cqw 1px 31.25cqw;
+  gap: 2.057292cqw;
+  align-items: start;
+  justify-content: start;
 }
 
 .identity-card {
-  min-height: clamp(360px, 48vh, 532px);
-  padding: clamp(28px, 4vh, 40px) clamp(20px, 2vw, 28px);
+  width: 100%;
+  min-height: 27.708333cqw;
+  padding: 2.083333cqw 1.25cqw;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
   border: 1px solid #d8dce4;
   border-radius: 8px;
   text-align: center;
 }
 
+.binding-divider {
+  position: relative;
+  width: 1px;
+  height: 100%;
+  min-height: 27.708333cqw;
+}
+
+.binding-divider::before,
+.binding-divider::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.binding-divider::before {
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: #dbe1ea;
+  opacity: 0.72;
+  mask-image: linear-gradient(180deg, transparent 0%, #000 18%, #000 82%, transparent 100%);
+  -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 18%, #000 82%, transparent 100%);
+}
+
+.binding-divider::after {
+  top: 31%;
+  bottom: 31%;
+  width: 4px;
+  background: #dbe1ea;
+  border-radius: 999px;
+  opacity: 0.38;
+  filter: blur(0.35px);
+  mask-image: linear-gradient(180deg, transparent 0%, #000 24%, #000 76%, transparent 100%);
+  -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 24%, #000 76%, transparent 100%);
+}
+
 .avatar-wrap {
   position: relative;
-  width: clamp(88px, 10vh, 120px);
-  height: clamp(88px, 10vh, 120px);
-  margin-bottom: clamp(28px, 5vh, 56px);
+  width: 6.25cqw;
+  height: 6.25cqw;
+  margin-bottom: 3.75cqw;
   border-radius: 50%;
   background: linear-gradient(135deg, #eef6ff, #d9e9ff);
   overflow: visible;
@@ -222,14 +268,14 @@ const submit = (): void => {
 
 .avatar-wrap > img,
 .avatar-wrap > span {
-  width: clamp(88px, 10vh, 120px);
-  height: clamp(88px, 10vh, 120px);
+  width: 6.25cqw;
+  height: 6.25cqw;
   display: flex;
   align-items: center;
   justify-content: center;
   border-radius: 50%;
   color: #176de6;
-  font-size: clamp(36px, 4.6vh, 52px);
+  font-size: 2.708333cqw;
   font-weight: 700;
   object-fit: cover;
 }
@@ -238,8 +284,8 @@ const submit = (): void => {
   position: absolute;
   right: -4px;
   bottom: 0;
-  width: clamp(34px, 3.8vh, 42px);
-  height: clamp(34px, 3.8vh, 42px);
+  width: 2.1875cqw;
+  height: 2.1875cqw;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -248,45 +294,50 @@ const submit = (): void => {
 }
 
 .avatar-wrap i img {
-  width: clamp(20px, 2.3vh, 26px);
-  height: clamp(20px, 2.3vh, 26px);
+  width: 1.354167cqw;
+  height: 1.354167cqw;
 }
 
 .identity-card strong {
   color: #303133;
-  font-size: clamp(28px, 2.2vw, 36px);
+  font-size: 1.875cqw;
   line-height: 1.2;
+  font-weight: 700;
 }
 
 .identity-card p {
-  margin: clamp(12px, 2vh, 24px) 0 0;
+  margin: 1.25cqw 0 0;
   color: #303133;
-  font-size: clamp(17px, 1.35vw, 24px);
+  font-size: 1.25cqw;
+  line-height: 1.4;
 }
 
 .identity-card small {
-  margin-top: clamp(30px, 6vh, 68px);
+  margin-top: auto;
   color: #606266;
-  font-size: clamp(13px, 0.9vw, 16px);
+  font-size: 0.833333cqw;
+  line-height: 1.4;
 }
 
 .binding-form :deep(.el-form-item) {
-  margin-bottom: clamp(20px, 3.2vh, 40px);
+  margin-bottom: 2.083333cqw;
 }
 
 .binding-form :deep(.el-input__wrapper) {
-  min-height: clamp(54px, 7vh, 88px);
+  min-height: 4.583333cqw;
   border-radius: 8px;
   box-shadow: 0 0 0 1px #d8dce4 inset;
+  background: #fff;
 }
 
 .binding-form :deep(.el-input__inner) {
-  font-size: clamp(16px, 1.35vw, 24px);
+  font-size: 1.25cqw;
+  background: transparent;
 }
 
 .input-icon {
-  width: clamp(18px, 1.4vw, 24px);
-  height: clamp(18px, 1.4vw, 24px);
+  width: 1.25cqw;
+  height: 1.25cqw;
   color: #7b7f86;
 }
 
@@ -294,52 +345,64 @@ const submit = (): void => {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin: clamp(-16px, -1.3vh, -6px) 0 clamp(20px, 3.4vh, 36px);
+  margin: -0.625cqw 0 1.875cqw;
   color: #176de6;
-  font-size: clamp(16px, 1.35vw, 24px);
+  font-size: 1.25cqw;
+  line-height: 1.35;
 }
 
 .binding-form :deep(.el-checkbox__label) {
-  font-size: clamp(16px, 1.35vw, 24px);
+  color: #303133;
+  font-size: 1.25cqw;
 }
 
 .bind-button {
   width: 100%;
-  height: clamp(54px, 7vh, 88px);
+  height: 4.583333cqw;
   border-radius: 8px;
-  font-size: clamp(22px, 1.9vw, 32px);
+  font-size: 1.666667cqw;
   font-weight: 700;
   background: #176de6;
   border-color: #176de6;
 }
 
 .bind-tip {
-  margin-top: clamp(10px, 1.7vh, 18px);
+  margin-top: 0.9375cqw;
+  height: 2.291667cqw;
+  align-items: center;
+  border: 0;
+  border-radius: 4px;
+}
+
+.bind-tip.el-alert--info {
+  color: #176de6;
+  background: #eaf3ff;
+}
+
+.bind-tip.el-alert--info :deep(.el-alert__title),
+.bind-tip.el-alert--info :deep(.el-alert__icon) {
+  color: #176de6;
+  font-size: 0.833333cqw;
 }
 
 @media (max-width: 960px) {
   .binding-page {
     padding: 0;
+    height: 100vh;
+    height: 100dvh;
+    overflow: hidden;
+    background: #fff;
   }
 
   .binding-shell {
-    grid-template-columns: 1fr;
-    grid-template-rows: minmax(220px, 32vh) minmax(0, 1fr);
-  }
-
-  .binding-art {
+    width: 100%;
+    aspect-ratio: auto;
+    height: 100vh;
+    height: 100dvh;
     min-height: 0;
-  }
-
-  .binding-grid {
-    grid-template-columns: 1fr;
-    gap: 34px;
-  }
-}
-
-@media (max-width: 640px) {
-  .binding-shell {
-    grid-template-rows: 1fr;
+    display: block;
+    overflow: hidden;
+    background: #fff;
   }
 
   .binding-art {
@@ -347,18 +410,152 @@ const submit = (): void => {
   }
 
   .binding-content {
-    padding: 68px 18px 28px;
+    height: 100vh;
+    height: 100dvh;
+    min-height: 0;
+    padding: 28px 28px 32px;
+    overflow-x: hidden;
     overflow-y: auto;
     border-radius: 0;
+    background: #fff;
+  }
+
+  .language-corner {
+    top: 18px;
+    right: clamp(16px, 4vw, 32px);
   }
 
   .binding-content h2 {
-    margin-bottom: 38px;
-    font-size: 32px;
+    margin: 0 0 28px;
+    font-size: 30px;
+  }
+
+  .binding-grid {
+    grid-template-columns: 1fr;
+    width: 100%;
+    max-width: 680px;
+    margin: 0 auto;
+    gap: 20px;
+    justify-content: stretch;
+  }
+
+  .binding-divider {
+    display: none;
   }
 
   .identity-card {
-    min-height: 360px;
+    width: auto;
+    min-height: 220px;
+    padding: 24px 18px;
+  }
+
+  .binding-form {
+    min-width: 0;
+  }
+
+  .avatar-wrap {
+    width: 72px;
+    height: 72px;
+    margin-bottom: 18px;
+  }
+
+  .avatar-wrap > img,
+  .avatar-wrap > span {
+    width: 72px;
+    height: 72px;
+    font-size: 32px;
+  }
+
+  .avatar-wrap i {
+    width: 28px;
+    height: 28px;
+  }
+
+  .avatar-wrap i img {
+    width: 18px;
+    height: 18px;
+  }
+
+  .identity-card strong {
+    font-size: 24px;
+  }
+
+  .identity-card p {
+    margin-top: 10px;
+    font-size: 16px;
+  }
+
+  .identity-card small {
+    font-size: 12px;
+  }
+
+  .binding-form :deep(.el-form-item) {
+    margin-bottom: 18px;
+  }
+
+  .binding-form :deep(.el-input__wrapper) {
+    min-height: 58px;
+  }
+
+  .binding-form :deep(.el-input__inner),
+  .form-meta,
+  .binding-form :deep(.el-checkbox__label) {
+    font-size: 16px;
+  }
+
+  .input-icon {
+    width: 18px;
+    height: 18px;
+  }
+
+  .form-meta {
+    margin: -4px 0 20px;
+  }
+
+  .bind-button {
+    height: 58px;
+    font-size: 22px;
+  }
+
+  .bind-tip {
+    height: 36px;
+    margin-top: 10px;
+  }
+
+  .bind-tip.el-alert--info :deep(.el-alert__title),
+  .bind-tip.el-alert--info :deep(.el-alert__icon) {
+    font-size: 12px;
+  }
+}
+
+@media (max-width: 640px) {
+  .binding-page,
+  .binding-shell {
+    height: auto;
+    min-height: 100vh;
+    min-height: 100dvh;
+    overflow: hidden;
+    background: #fff;
+  }
+
+  .binding-content {
+    height: 100vh;
+    height: 100dvh;
+    min-height: 0;
+    padding: 68px 18px 24px;
+    overflow-x: hidden;
+    overflow-y: auto;
+    border-radius: 0;
+    background: #fff;
+  }
+
+  .binding-content h2 {
+    margin-bottom: 24px;
+    font-size: 30px;
+  }
+
+  .identity-card {
+    min-height: 210px;
   }
 
   .binding-form :deep(.el-input__wrapper),

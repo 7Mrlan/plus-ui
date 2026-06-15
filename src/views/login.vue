@@ -16,7 +16,6 @@
     v-else-if="stage === 'scan'"
     :container-id="scanContainerId"
     :status="scanStatus"
-    :error-message="scanErrorMessage"
     :show-fixture-button="showFixtureButton"
     @account-click="showAccountStage"
     @start-real-scan="handleRealScan"
@@ -30,7 +29,6 @@
     :rules="bindingRules"
     :loading="bindingLoading"
     :error-message="bindingErrorMessage"
-    :fixture-mode="bindingMode === 'fixture'"
     @submit="handleBindingSubmit"
   />
 
@@ -51,7 +49,7 @@ import type { BindingMode, DomainBindingForm, LoginStage } from './login/types';
 
 const scanContainerId = 'dingtalk-qr-container';
 const account = useAccountLogin();
-const scan = useDingTalkScan(scanContainerId, 300);
+const scan = useDingTalkScan(scanContainerId, { width: 454, height: 220 });
 const binding = useDingTalkBinding();
 const userStore = useUserStore();
 const {
@@ -63,7 +61,7 @@ const {
   getCode,
   updateLoginForm
 } = account;
-const { status: scanStatus, errorMessage: scanErrorMessage } = scan;
+const { status: scanStatus } = scan;
 const { loading: bindingLoading, errorMessage: bindingErrorMessage } = binding;
 const stage = ref<LoginStage>('account');
 const scannedIdentity = ref<DingTalkIdentity>();
@@ -102,6 +100,11 @@ const showAccountStage = (): void => {
 const showScanStage = (): void => {
   scan.resetScan();
   stage.value = 'scan';
+  void nextTick().then(() => {
+    if (stage.value === 'scan') {
+      void handleRealScan();
+    }
+  });
 };
 
 const applySystemToken = async (systemToken: string): Promise<void> => {
@@ -133,7 +136,9 @@ const handleRealScan = async (): Promise<void> => {
     const outcome = await scan.startRealScan();
     await continueAfterScan(outcome, 'real');
   } catch (error) {
-    ElMessage.error(error instanceof Error ? error.message : String(error));
+    if (stage.value !== 'scan') {
+      ElMessage.error(error instanceof Error ? error.message : String(error));
+    }
   }
 };
 
