@@ -99,7 +99,12 @@
             </button>
           </div>
 
-          <p class="agreement">登录即代表同意《用户协议》和《隐私政策》</p>
+          <p class="agreement">
+            登录即代表同意
+            <a href="#" class="agreement-link" @click.prevent>《用户协议》</a>
+            和
+            <a href="#" class="agreement-link" @click.prevent>《隐私政策》</a>
+          </p>
         </el-form>
       </section>
     </div>
@@ -267,6 +272,7 @@ const submit = (): void => {
 
 .account-form {
   width: min(680px, 100%);
+  margin-top: clamp(0px, 1.4vh, 16px);
 }
 
 .account-title {
@@ -281,11 +287,11 @@ const submit = (): void => {
 }
 
 .account-form :deep(.el-form-item) {
-  margin-bottom: clamp(18px, 3vh, 38px);
+  margin-bottom: clamp(18px, 2.25vh, 24px);
 }
 
 .account-form :deep(.el-input__wrapper) {
-  min-height: clamp(50px, 5.6vh, 60px);
+  min-height: clamp(50px, 8.15vh, 88px);
   border-radius: 8px;
   box-shadow: 0 0 0 1px #d8dce4 inset;
 }
@@ -324,7 +330,7 @@ const submit = (): void => {
 
 .captcha-image-button {
   flex: 0 0 clamp(122px, 9vw, 148px);
-  height: clamp(50px, 5.6vh, 60px);
+  height: clamp(50px, 8.15vh, 88px);
   padding: 0;
   overflow: hidden;
   cursor: pointer;
@@ -344,7 +350,7 @@ const submit = (): void => {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin: clamp(-10px, -1vh, -4px) 0 clamp(20px, 3.2vh, 34px);
+  margin: clamp(-8px, -0.7vh, -4px) 0 clamp(22px, 3.6vh, 40px);
   color: #2d2f33;
   font-size: clamp(16px, 1.2vw, 22px);
 }
@@ -359,7 +365,7 @@ const submit = (): void => {
 
 .submit-button {
   width: 100%;
-  height: clamp(54px, 7vh, 88px);
+  height: clamp(58px, 8.15vh, 88px);
   border-radius: 8px;
   font-size: clamp(22px, 1.9vw, 32px);
   font-weight: 700;
@@ -379,7 +385,6 @@ const submit = (): void => {
   gap: clamp(16px, 2vw, 28px);
   color: #333840;
   font-size: clamp(16px, 1.3vw, 24px);
-  font-weight: 400;
 }
 
 .divider span {
@@ -424,6 +429,16 @@ const submit = (): void => {
   text-align: center;
 }
 
+.agreement-link {
+  color: #176de6;
+  text-decoration: none;
+}
+
+.agreement-link:hover {
+  color: #0f5fd2;
+  text-decoration: underline;
+}
+
 @media (max-width: 960px) {
   .login-page {
     height: 100vh;
@@ -438,7 +453,7 @@ const submit = (): void => {
   .account-shell {
     height: 100vh;
     grid-template-columns: 1fr;
-    grid-template-rows: clamp(280px, 42vh, 360px) minmax(0, 1fr);
+    grid-template-rows: clamp(220px, 36vh, 320px) minmax(0, 1fr);
     overflow: hidden;
     background: #fff;
   }

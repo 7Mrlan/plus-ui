@@ -7,7 +7,7 @@
 
       <section class="binding-content" aria-label="用户绑定">
         <div class="language-corner">
-          <lang-select />
+          <LoginLanguageSelect />
         </div>
         <h2>用户绑定</h2>
 
@@ -87,8 +87,9 @@
 <script setup lang="ts">
 import type { DingTalkIdentity } from '@/api/oauth/types';
 import dingtalkIcon from '@/assets/login/dingtalk.svg';
-import lockArtwork from '@/assets/login/lock.png';
+import lockArtwork from '@/assets/login/5cae1c179cf64098b0ace9e7f661a0cf.png@2x.png';
 import type { DomainBindingForm } from '../types';
+import LoginLanguageSelect from './LoginLanguageSelect.vue';
 
 const props = defineProps<{
   identity: DingTalkIdentity;
@@ -134,26 +135,28 @@ const submit = (): void => {
 
 <style lang="scss" scoped>
 .binding-page {
-  min-height: 100%;
+  width: 100%;
+  min-height: 100vh;
+  height: 100vh;
   display: flex;
-  align-items: center;
+  align-items: stretch;
   justify-content: center;
-  padding: 40px 24px 88px;
+  overflow: hidden;
   background: #fff;
 }
 
 .binding-shell {
-  width: min(1780px, 100%);
-  min-height: min(860px, calc(100vh - 128px));
+  width: 100%;
+  height: 100vh;
+  min-height: 0;
   display: grid;
   grid-template-columns: minmax(360px, 0.82fr) minmax(720px, 1.18fr);
   overflow: hidden;
-  border-radius: 22px;
   background: #fff;
 }
 
 .binding-art {
-  min-height: 760px;
+  min-height: 0;
   overflow: hidden;
   background: #eaf3ff;
 }
@@ -162,29 +165,28 @@ const submit = (): void => {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  opacity: 0.78;
+  object-position: center center;
 }
 
 .binding-content {
   position: relative;
-  padding: 90px 40px 70px;
+  min-height: 0;
+  padding: clamp(44px, 7vh, 90px) clamp(34px, 3.4vw, 54px) clamp(34px, 5vh, 70px);
+  overflow: hidden;
+  border-radius: 22px 0 0 22px;
+  background: #fff;
 }
 
 .language-corner {
   position: absolute;
-  top: 22px;
-  right: 28px;
-  width: 104px;
-  height: 34px;
-  color: #303133;
-  border: 1px solid #dcdfe6;
-  border-radius: 4px;
+  top: clamp(18px, 2.2vh, 28px);
+  right: clamp(20px, 2.4vw, 34px);
 }
 
 .binding-content h2 {
-  margin: 0 0 76px;
+  margin: 0 0 clamp(30px, 6vh, 76px);
   color: #303133;
-  font-size: 42px;
+  font-size: clamp(32px, 2.4vw, 42px);
   line-height: 1.2;
   text-align: center;
 }
@@ -192,13 +194,13 @@ const submit = (): void => {
 .binding-grid {
   display: grid;
   grid-template-columns: minmax(300px, 384px) minmax(420px, 1fr);
-  gap: 80px;
+  gap: clamp(36px, 4.5vw, 80px);
   align-items: center;
 }
 
 .identity-card {
-  min-height: 532px;
-  padding: 40px 28px;
+  min-height: clamp(360px, 48vh, 532px);
+  padding: clamp(28px, 4vh, 40px) clamp(20px, 2vw, 28px);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -210,9 +212,9 @@ const submit = (): void => {
 
 .avatar-wrap {
   position: relative;
-  width: 120px;
-  height: 120px;
-  margin-bottom: 56px;
+  width: clamp(88px, 10vh, 120px);
+  height: clamp(88px, 10vh, 120px);
+  margin-bottom: clamp(28px, 5vh, 56px);
   border-radius: 50%;
   background: linear-gradient(135deg, #eef6ff, #d9e9ff);
   overflow: visible;
@@ -220,14 +222,14 @@ const submit = (): void => {
 
 .avatar-wrap > img,
 .avatar-wrap > span {
-  width: 120px;
-  height: 120px;
+  width: clamp(88px, 10vh, 120px);
+  height: clamp(88px, 10vh, 120px);
   display: flex;
   align-items: center;
   justify-content: center;
   border-radius: 50%;
   color: #176de6;
-  font-size: 52px;
+  font-size: clamp(36px, 4.6vh, 52px);
   font-weight: 700;
   object-fit: cover;
 }
@@ -236,8 +238,8 @@ const submit = (): void => {
   position: absolute;
   right: -4px;
   bottom: 0;
-  width: 42px;
-  height: 42px;
+  width: clamp(34px, 3.8vh, 42px);
+  height: clamp(34px, 3.8vh, 42px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -246,45 +248,45 @@ const submit = (): void => {
 }
 
 .avatar-wrap i img {
-  width: 26px;
-  height: 26px;
+  width: clamp(20px, 2.3vh, 26px);
+  height: clamp(20px, 2.3vh, 26px);
 }
 
 .identity-card strong {
   color: #303133;
-  font-size: 36px;
+  font-size: clamp(28px, 2.2vw, 36px);
   line-height: 1.2;
 }
 
 .identity-card p {
-  margin: 24px 0 0;
+  margin: clamp(12px, 2vh, 24px) 0 0;
   color: #303133;
-  font-size: 24px;
+  font-size: clamp(17px, 1.35vw, 24px);
 }
 
 .identity-card small {
-  margin-top: 68px;
+  margin-top: clamp(30px, 6vh, 68px);
   color: #606266;
-  font-size: 16px;
+  font-size: clamp(13px, 0.9vw, 16px);
 }
 
 .binding-form :deep(.el-form-item) {
-  margin-bottom: 40px;
+  margin-bottom: clamp(20px, 3.2vh, 40px);
 }
 
 .binding-form :deep(.el-input__wrapper) {
-  min-height: 88px;
+  min-height: clamp(54px, 7vh, 88px);
   border-radius: 8px;
   box-shadow: 0 0 0 1px #d8dce4 inset;
 }
 
 .binding-form :deep(.el-input__inner) {
-  font-size: 24px;
+  font-size: clamp(16px, 1.35vw, 24px);
 }
 
 .input-icon {
-  width: 24px;
-  height: 24px;
+  width: clamp(18px, 1.4vw, 24px);
+  height: clamp(18px, 1.4vw, 24px);
   color: #7b7f86;
 }
 
@@ -292,36 +294,41 @@ const submit = (): void => {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin: -16px 0 36px;
+  margin: clamp(-16px, -1.3vh, -6px) 0 clamp(20px, 3.4vh, 36px);
   color: #176de6;
-  font-size: 24px;
+  font-size: clamp(16px, 1.35vw, 24px);
+}
+
+.binding-form :deep(.el-checkbox__label) {
+  font-size: clamp(16px, 1.35vw, 24px);
 }
 
 .bind-button {
   width: 100%;
-  height: 88px;
+  height: clamp(54px, 7vh, 88px);
   border-radius: 8px;
-  font-size: 32px;
+  font-size: clamp(22px, 1.9vw, 32px);
   font-weight: 700;
   background: #176de6;
   border-color: #176de6;
 }
 
 .bind-tip {
-  margin-top: 18px;
+  margin-top: clamp(10px, 1.7vh, 18px);
 }
 
 @media (max-width: 960px) {
   .binding-page {
-    padding: 24px 14px 80px;
+    padding: 0;
   }
 
   .binding-shell {
     grid-template-columns: 1fr;
+    grid-template-rows: minmax(220px, 32vh) minmax(0, 1fr);
   }
 
   .binding-art {
-    min-height: 320px;
+    min-height: 0;
   }
 
   .binding-grid {
@@ -331,12 +338,18 @@ const submit = (): void => {
 }
 
 @media (max-width: 640px) {
+  .binding-shell {
+    grid-template-rows: 1fr;
+  }
+
   .binding-art {
     display: none;
   }
 
   .binding-content {
-    padding: 72px 18px 36px;
+    padding: 68px 18px 28px;
+    overflow-y: auto;
+    border-radius: 0;
   }
 
   .binding-content h2 {

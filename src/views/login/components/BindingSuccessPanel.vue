@@ -20,7 +20,7 @@
 </template>
 
 <script setup lang="ts">
-import lockArtwork from '@/assets/login/lock.png';
+import lockArtwork from '@/assets/login/5cae1c179cf64098b0ace9e7f661a0cf.png@2x.png';
 
 defineProps<{
   hasSystemToken: boolean;
@@ -33,26 +33,28 @@ defineEmits<{
 
 <style lang="scss" scoped>
 .success-page {
-  min-height: 100%;
+  width: 100%;
+  min-height: 100vh;
+  height: 100vh;
   display: flex;
-  align-items: center;
+  align-items: stretch;
   justify-content: center;
-  padding: 40px 24px 88px;
+  overflow: hidden;
   background: #fff;
 }
 
 .success-shell {
-  width: min(1780px, 100%);
-  min-height: min(860px, calc(100vh - 128px));
+  width: 100%;
+  height: 100vh;
+  min-height: 0;
   display: grid;
   grid-template-columns: minmax(360px, 0.82fr) minmax(520px, 1.18fr);
   overflow: hidden;
-  border-radius: 22px;
   background: #fff;
 }
 
 .success-art {
-  min-height: 760px;
+  min-height: 0;
   overflow: hidden;
   background: #eaf3ff;
 }
@@ -61,7 +63,7 @@ defineEmits<{
   width: 100%;
   height: 100%;
   object-fit: cover;
-  opacity: 0.78;
+  object-position: center center;
 }
 
 .success-content {
@@ -69,13 +71,17 @@ defineEmits<{
   flex-direction: column;
   align-items: center;
   justify-content: center;
+  min-height: 0;
+  padding: clamp(32px, 5vh, 64px);
+  border-radius: 22px 0 0 22px;
+  background: #fff;
   color: #303133;
   text-align: center;
 }
 
 .success-check {
-  width: 110px;
-  height: 110px;
+  width: clamp(82px, 10vh, 110px);
+  height: clamp(82px, 10vh, 110px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -84,45 +90,50 @@ defineEmits<{
 }
 
 .success-check span {
-  width: 46px;
-  height: 24px;
-  border-left: 8px solid #fff;
-  border-bottom: 8px solid #fff;
+  width: clamp(34px, 4.2vh, 46px);
+  height: clamp(18px, 2.3vh, 24px);
+  border-left: clamp(6px, 0.8vh, 8px) solid #fff;
+  border-bottom: clamp(6px, 0.8vh, 8px) solid #fff;
   transform: rotate(-45deg) translate(4px, -4px);
 }
 
 .success-content h2 {
-  margin: 78px 0 24px;
-  font-size: 38px;
+  margin: clamp(38px, 7vh, 78px) 0 clamp(14px, 2.4vh, 24px);
+  font-size: clamp(30px, 2.2vw, 38px);
   line-height: 1.2;
 }
 
 .success-content p {
   margin: 0;
   max-width: 420px;
-  font-size: 24px;
+  font-size: clamp(17px, 1.35vw, 24px);
   line-height: 1.6;
 }
 
 .back-button {
-  margin-top: 34px;
+  margin-top: clamp(22px, 3.2vh, 34px);
 }
 
 @media (max-width: 960px) {
   .success-page {
-    padding: 24px 14px 80px;
+    padding: 0;
   }
 
   .success-shell {
     grid-template-columns: 1fr;
+    grid-template-rows: minmax(220px, 32vh) minmax(0, 1fr);
   }
 
   .success-art {
-    min-height: 320px;
+    min-height: 0;
   }
 }
 
 @media (max-width: 640px) {
+  .success-shell {
+    grid-template-rows: 1fr;
+  }
+
   .success-art {
     display: none;
   }
@@ -130,6 +141,7 @@ defineEmits<{
   .success-content {
     min-height: 520px;
     padding: 42px 18px;
+    border-radius: 0;
   }
 }
 </style>

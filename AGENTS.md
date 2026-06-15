@@ -13,6 +13,7 @@ Keep it short. Put long framework notes in `.codex/skills/frontend-crud-coding/r
 
 - This repository is the 6.X RuoYi-Vue-Plus frontend workspace.
 - The confirmed backend contract for the current adaptation is RuoYi.Net. Use `D:\code\RuoYi.Net\ruoyi-ui\src\api\**` as the local backend reference and do not modify backend files from this frontend workspace.
+- Login-specific working notes live in `D:\code\plus-ui\important.md`. Any task touching `src/views/login.vue`, login scaling, domain-account login, DingTalk QR scan, or login-related assets must read that file before planning or editing.
 - RuoYi.Net contract notes live in `.codex/skills/frontend-crud-coding/references/ruoyi-net-api-contract.md`; for system, monitor, tool, and generator adaptation they override Plus backend examples and official Plus docs snippets.
 - Plus-only client management, social binding/login callback, message push, OSS, workflow, and AI modules are not current RuoYi.Net backend contracts. Do not preserve, reintroduce, or use their API calls as references unless the user confirms a new backend contract.
 - The current frontend stack is Vue 3, TypeScript, Element Plus, Vite, Pinia, Vue Router, axios, oxlint, and oxfmt.
@@ -20,6 +21,7 @@ Keep it short. Put long framework notes in `.codex/skills/frontend-crud-coding/r
 - Source code lives mainly in `src/views`, `src/api`, `src/components`, `src/utils`, `src/plugins`, `src/router`, `src/store`, and `src/hooks`.
 - The project-local frontend skill is `.codex/skills/frontend-crud-coding`.
 - Prefer `$frontend-crud-coding` for frontend work in this repo. Its main references are `.codex/skills/frontend-crud-coding/references/frontend.md` and `.codex/skills/frontend-crud-coding/references/examples.md`.
+- For backend API contract discovery, prefer `$swagger-skill` when a Swagger/OpenAPI URL or exported JSON is available. If the skill is missing locally, install it with `skillhub install swagger-skill --dir .codex/skills`.
 - Local official 6.X docs mirror entry: `.codex/skills/frontend-crud-coding/references/official-plus-ui-docs.md`.
 - Do not restore the old 5.X `.agents/skills/frontend-crud-coding` or 5.X local docs mirror into this branch.
 - If a task spans backend and frontend in a RuoYi Plus backend repository, prefer `$ruoyi-plus-ai-coding` in that backend repo. Frontend implementation still depends on the confirmed API contract, not on the backend technology stack.
@@ -39,6 +41,8 @@ Keep it short. Put long framework notes in `.codex/skills/frontend-crud-coding/r
 ## Reference Reading Policy
 
 - Default frontend reference order: read `.codex/skills/frontend-crud-coding/references/frontend.md`, then nearby real source code, then relevant `gen/*.vm` templates when creating a standard generated-style page.
+- For login-related work, read `D:\code\plus-ui\important.md` before any other feature-specific assumptions. Treat it as the mandatory feature brief for login, scaling, DingTalk scan, and binding changes.
+- For interface-driven work, first load the confirmed Swagger/OpenAPI URL or JSON with `$swagger-skill`, then implement API/types/pages with `$frontend-crud-coding`. If Swagger is unreachable or incomplete, report the exact failure and ask for an exported JSON file or missing request/response details.
 - Use the local official 6.X docs mirror only when `frontend.md` and current source code do not settle the framework detail, when the user asks for official/factual basis, or when the task changes or debugs shared framework behavior.
 - Routine business CRUD fields, API adapters, types, page layout adjustments, and hook usage should not load the official docs mirror when `frontend.md` and nearby source code are enough.
 - Typical official-doc triggers: route/menu/cache behavior, permission or role rendering, request/download/encryption/repeat-submit behavior, component props or events, dictionary/parameter/icon/exception/content-copy edge cases, and changes to shared framework utilities.
@@ -118,8 +122,25 @@ powershell -ExecutionPolicy Bypass -File D:\code\stop-ruoyi-dev.ps1
 
 ## Prompt Templates
 
-Use one of these headers when asking AI to work in this repo. Replace bracketed fields.
+Use one of these templates when asking AI to work in this repo. Most page work should use the Swagger/OpenAPI template when a contract URL or JSON exists; you do not need to manually list every field unless Swagger is incomplete.
 More complete examples live in `.codex/skills/frontend-crud-coding/references/examples.md`.
+
+### Swagger/OpenAPI Driven Page
+
+```text
+使用 $swagger-skill 和 $frontend-crud-coding 根据 Swagger/OpenAPI 实现前端页面。
+Swagger/OpenAPI: [swagger.json URL or local JSON path]
+模块: [module]
+业务: [business]
+页面路径: src/views/[module]/[business]/index.vue
+API 路径: src/api/[module]/[business]/index.ts
+类型路径: src/api/[module]/[business]/types.ts
+目标功能: [列表/搜索/新增/修改/删除/详情/导出/导入/上传/状态切换]
+权限前缀: [module]:[business]
+参考页面: [existing view path]
+不应改变: [behavior, UI, route, permission, or data contract to preserve]
+验证命令: [command]
+```
 
 ### New Standard CRUD Page
 
@@ -130,9 +151,9 @@ More complete examples live in `.codex/skills/frontend-crud-coding/references/ex
 页面路径: src/views/[module]/[business]/index.vue
 API 路径: src/api/[module]/[business]/index.ts
 类型路径: src/api/[module]/[business]/types.ts
-后端接口前缀: /[module]/[business]
+接口契约: [Swagger/OpenAPI URL, local JSON path, or confirmed endpoint list]
 权限前缀: [module]:[business]
-字段: [field list with type and UI behavior]
+字段: [only list fields not clear from the interface contract]
 需要功能: [分页/新增/修改/删除/详情/导出/导入/字典/日期范围/树表/上传]
 参考页面: [existing view path]
 参考 API: [existing api path]
@@ -155,10 +176,11 @@ API 路径: src/api/[module]/[business]/index.ts
 ### Sync Backend Endpoint To Frontend
 
 ```text
-使用 $frontend-crud-coding 根据后端接口补前端调用。
-后端接口: [method + URL]
-请求参数: [params/body]
-响应数据: [response shape]
+使用 $swagger-skill 和 $frontend-crud-coding 根据后端接口补前端调用。
+Swagger/OpenAPI: [swagger.json URL or local JSON path, if available]
+后端接口: [method + URL, or operation summary/tag]
+请求参数: [params/body, only if Swagger is incomplete]
+响应数据: [response shape, only if Swagger is incomplete]
 前端 API 函数名: [functionName]
 前端类型名: [VO/Form/Query or custom type names]
 调用页面: [view path]

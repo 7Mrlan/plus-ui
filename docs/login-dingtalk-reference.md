@@ -37,6 +37,8 @@
 只允许参考以下功能信息：
 
 - `wwwroot/lib/js/ddlogin.js` 暴露 `window.DTFrameLogin(container, options, success, error)`。
+- `collectiveoauth` 没有可复用的静态钉钉二维码图片；真实二维码由 `DTFrameLogin` 向 `login.dingtalk.com/oauth2/auth?iframe=true` 创建 iframe 后生成。
+- `Content/oauth-logo/dingtalk.png` 只是钉钉平台 logo，不能当作扫码二维码资源。
 - 钉钉 iframe 参数包括 `client_id`、`redirect_uri`、`response_type=code`、`scope=openid`、`state`、`prompt`。
 - 扫码成功后前端从回调结果里读取 `authCode`，再提交到登录接口。
 - 已观察到的接口名称包括 `POST /OAuth2/DingTalkOAuth2Login`、`POST /OAuth2/ADLogin`、`POST /OAuth2/BindDingTalkAD`、`GET /OAuth2/GetDingTalkBinding`、`POST /OAuth2/UnbindDingTalkAD`。
