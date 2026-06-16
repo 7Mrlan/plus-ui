@@ -5,7 +5,7 @@
   </div>
 
   <AccountLoginPanel
-    v-if="stage === 'account' && preloadReady"
+    v-else-if="stage === 'account'"
     :model-value="loginForm"
     :rules="loginRules"
     :loading="accountLoading"
@@ -37,12 +37,17 @@
     @submit="handleBindingSubmit"
   />
 
-  <BindingSuccessPanel v-else :has-system-token="successHasSystemToken" @back-account="showAccountStage" />
+  <BindingSuccessPanel
+    v-else-if="stage === 'success'"
+    :has-system-token="successHasSystemToken"
+    @back-account="showAccountStage"
+  />
 </template>
 
 <script setup name="Login" lang="ts">
 import type { DingTalkBindOutcome, DingTalkIdentity, DingTalkLoginOutcome } from '@/api/oauth/types';
 import { useUserStore } from '@/store/modules/user';
+import type { BindingMode, DomainBindingForm, LoginStage } from './login/types';
 import AccountLoginPanel from './login/components/AccountLoginPanel.vue';
 import BindingSuccessPanel from './login/components/BindingSuccessPanel.vue';
 import DingTalkBindingPanel from './login/components/DingTalkBindingPanel.vue';
@@ -51,24 +56,15 @@ import { useAccountLogin } from './login/composables/useAccountLogin';
 import { useDingTalkBinding } from './login/composables/useDingTalkBinding';
 import { useDingTalkScan } from './login/composables/useDingTalkScan';
 import { useLoginImagePreload } from './login/composables/useLoginImagePreload';
-import type { BindingMode, DomainBindingForm, LoginStage } from './login/types';
 
 const scanContainerId = 'dingtalk-qr-container';
 const account = useAccountLogin();
-const scan = useDingTalkScan(scanContainerId, { width: 454, height: 220 });
+const scan = useDingTalkScan(scanContainerId, { width: 300, height: 300 });
 const binding = useDingTalkBinding();
 const preload = useLoginImagePreload();
 const { ready: preloadReady } = preload;
 const userStore = useUserStore();
-const {
-  loginForm,
-  loginRules,
-  codeUrl,
-  captchaEnabled,
-  loading: accountLoading,
-  getCode,
-  updateLoginForm
-} = account;
+const { loginForm, loginRules, codeUrl, captchaEnabled, loading: accountLoading, getCode, updateLoginForm } = account;
 const { status: scanStatus } = scan;
 const { loading: bindingLoading, errorMessage: bindingErrorMessage } = binding;
 const stage = ref<LoginStage>('account');
@@ -99,6 +95,14 @@ const bindingRules = computed<ElFormRules>(() => ({
 }));
 
 const showFixtureButton = computed<boolean>(() => import.meta.env.MODE === 'development');
+
+const runWhenBrowserIdle = (task: () => void): void => {
+  if (typeof window.requestIdleCallback === 'function') {
+    window.requestIdleCallback(task, { timeout: 1600 });
+    return;
+  }
+  window.setTimeout(task, 600);
+};
 
 const showAccountStage = async (): Promise<void> => {
   scan.resetScan();
@@ -188,6 +192,9 @@ const handleBindingSubmit = async (): Promise<void> => {
 onMounted(() => {
   void account.initialize();
   void preload.preloadAll();
+  runWhenBrowserIdle(() => {
+    void scan.prewarmScan().catch(() => undefined);
+  });
 });
 </script>
 
@@ -218,7 +225,8 @@ onMounted(() => {
 }
 
 @keyframes login-spin {
-  to { transform: rotate(360deg); }
+  to {
+    transform: rotate(360deg);
+  }
 }
 </style>
-

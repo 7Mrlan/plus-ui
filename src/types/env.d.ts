@@ -16,8 +16,6 @@ interface ImportMetaEnv {
   VITE_APP_PORT: number;
   VITE_APP_BASE_API: string;
   VITE_APP_OAUTH_BASE_API?: string;
-  VITE_APP_DINGTALK_CLIENT_ID?: string;
-  VITE_APP_DINGTALK_REDIRECT_URI?: string;
   VITE_APP_DINGTALK_SDK_URL?: string;
   VITE_APP_BASE_URL: string;
   VITE_APP_CONTEXT_PATH: string;

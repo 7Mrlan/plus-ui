@@ -8,14 +8,40 @@ import type {
   DingTalkLoginOutcome,
   DingTalkOAuthToken,
   DingTalkOAuthUser,
+  DingTalkQrConfig,
   OAuthCodeResult,
   OAuthRetResult
 } from './types';
 
 const oauthEndpoints = {
+  dingTalkQrConfig: '/oauth2/clientId',
   dingTalkQrLogin: '/OAuth2/DingTalkOAuth2Login',
   dingTalkBind: '/OAuth2/BindDingTalkAD'
 };
+
+const dingtalkOAuth2AuthSource = 'DINGTALK_OAUTH2';
+
+const stringifyPayload = (payload: unknown): string => {
+  try {
+    return JSON.stringify(payload ?? null);
+  } catch {
+    return '[unserializable payload]';
+  }
+};
+
+const normalizeDingTalkQrConfig = (payload: DingTalkQrConfig): DingTalkQrConfig => {
+  const clientId = payload.clientId?.trim();
+  const redirectUri = payload.redirectUri?.trim();
+  if (!clientId || !redirectUri) {
+    throw new Error(`钉钉扫码配置接口响应缺少 clientId 或 redirectUri: response=${stringifyPayload(payload)}`);
+  }
+  return {
+    clientId,
+    redirectUri
+  };
+};
+
+let dingTalkQrConfigPromise: Promise<DingTalkQrConfig> | undefined;
 
 const readTokenObject = (user: DingTalkOAuthUser): DingTalkOAuthToken | undefined => {
   if (typeof user.token === 'object' && user.token !== null) {
@@ -86,6 +112,27 @@ const assertRetSuccess = <T>(response: OAuthRetResult<T>, action: string): T => 
   }
   return response.data;
 };
+
+/**
+ * 获取钉钉内嵌二维码需要的 ClientId 与回调地址。
+ */
+export async function getDingTalkQrConfig(): Promise<DingTalkQrConfig> {
+  if (!dingTalkQrConfigPromise) {
+    dingTalkQrConfigPromise = oauthRequest<DingTalkQrConfig>({
+      url: oauthEndpoints.dingTalkQrConfig,
+      method: 'get',
+      params: {
+        authSource: dingtalkOAuth2AuthSource
+      }
+    })
+      .then(normalizeDingTalkQrConfig)
+      .catch((error: unknown) => {
+        dingTalkQrConfigPromise = undefined;
+        throw error;
+      });
+  }
+  return dingTalkQrConfigPromise;
+}
 
 /**
  * 使用钉钉 iframe 回调 authCode 换取钉钉身份或系统 token。

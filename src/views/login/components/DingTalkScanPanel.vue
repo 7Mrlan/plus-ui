@@ -18,12 +18,16 @@
 
         <div class="qr-shell" :class="`is-${status}`">
           <div :id="containerId" class="qr-container"></div>
-          <div v-if="status === 'idle' || status === 'loading'" class="qr-status">
-            <span>正在加载钉钉二维码</span>
+          <div v-if="status === 'idle' || status === 'loading' || status === 'rendering'" class="qr-status qr-status-loading">
+            <span class="qr-loading-mark">
+              <img :src="dingtalkIcon" alt="" />
+            </span>
+            <strong>正在生成安全二维码</strong>
+            <small>请稍候，完成后使用钉钉扫码</small>
           </div>
           <div v-else-if="status === 'error'" class="qr-status qr-status-error">
             <strong>二维码加载失败</strong>
-            <small>请检查钉钉 ClientId、SDK 地址和控制台错误信息</small>
+            <small>请检查扫码配置接口、SDK 地址和控制台错误信息</small>
           </div>
         </div>
 
@@ -51,7 +55,7 @@ import LoginLanguageSelect from './LoginLanguageSelect.vue';
 
 defineProps<{
   containerId: string;
-  status: 'idle' | 'loading' | 'waiting' | 'success' | 'error';
+  status: 'idle' | 'loading' | 'rendering' | 'waiting' | 'success' | 'error';
   showFixtureButton: boolean;
 }>();
 
@@ -164,15 +168,18 @@ defineEmits<{
 
 .qr-shell {
   position: relative;
-  margin: clamp(48px, 7vh, 76px) auto 0;
-  width: min(454px, 100%);
-  flex: 0 0 clamp(204px, 20vh, 220px);
+  margin: clamp(42px, 6vh, 64px) auto 0;
+  width: min(300px, calc(100vw - 48px));
+  height: min(300px, calc(100vw - 48px));
+  flex: 0 0 min(300px, calc(100vw - 48px));
   display: flex;
   align-items: center;
   justify-content: center;
   overflow: hidden;
-  border-radius: 12px;
+  border: 1px solid #e4eaf2;
+  border-radius: 16px;
   background: #fff;
+  box-shadow: 0 10px 28px rgba(29, 78, 138, 0.08);
 }
 
 .qr-container {
@@ -181,42 +188,92 @@ defineEmits<{
   display: flex;
   align-items: center;
   justify-content: center;
+  opacity: 0;
+  transition: opacity 0.28s ease;
 }
 
 .qr-container :deep(iframe) {
   width: 100% !important;
   height: 100% !important;
+  display: block;
   border: 0;
 }
 
 .qr-status {
   position: absolute;
   inset: 0;
-  padding: clamp(14px, 2vh, 22px);
+  padding: 22px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: clamp(10px, 1.4vh, 14px);
+  gap: 12px;
   color: #7d838d;
-  border: 1px dashed #d5d9e2;
-  border-radius: 12px;
-  background: #fafcff;
+  border-radius: 16px;
+  background: linear-gradient(180deg, #fbfdff 0%, #f7fbff 100%);
+}
+
+.qr-loading-mark {
+  position: relative;
+  width: 64px;
+  height: 64px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #dfeaff;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 8px 22px rgba(23, 109, 230, 0.12);
+}
+
+.qr-loading-mark::before {
+  position: absolute;
+  inset: -5px;
+  content: '';
+  border: 2px solid transparent;
+  border-top-color: #176de6;
+  border-right-color: rgba(23, 109, 230, 0.24);
+  border-radius: 50%;
+  animation: qr-spin 0.82s linear infinite;
+}
+
+.qr-loading-mark img {
+  width: 32px;
+  height: 32px;
 }
 
 .qr-status strong {
-  color: #303133;
-  font-size: clamp(15px, 1vw, 17px);
+  color: #1f2329;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.4;
 }
 
 .qr-status small {
   color: #8c939d;
-  font-size: clamp(12px, 0.8vw, 13px);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.qr-status-error {
+  border: 1px solid #ffe0e0;
+  background: #fffafa;
 }
 
 .qr-shell.is-waiting,
 .qr-shell.is-success {
-  border: 0;
+  border-color: #e4eaf2;
+}
+
+.qr-shell.is-waiting .qr-container,
+.qr-shell.is-success .qr-container {
+  opacity: 1;
+}
+
+@keyframes qr-spin {
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 .scan-actions {
@@ -292,7 +349,6 @@ defineEmits<{
 
   .qr-shell {
     margin-top: 36px;
-    flex-basis: 220px;
   }
 
   .scan-links {
@@ -328,7 +384,6 @@ defineEmits<{
 
   .qr-shell {
     margin-top: 30px;
-    flex-basis: 188px;
   }
 
   .scan-actions {

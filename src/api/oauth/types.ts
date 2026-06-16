@@ -10,6 +10,11 @@ export interface OAuthRetResult<T> {
   data?: T;
 }
 
+export interface DingTalkQrConfig {
+  clientId: string;
+  redirectUri: string;
+}
+
 export interface DingTalkAuthCodeRequest {
   authCode: string;
 }
