@@ -1,6 +1,5 @@
 import { ref } from 'vue';
 import { bindDingTalkAccount, loginByADAccount } from '@/api/oauth';
-import { simulateDingTalkBinding } from '@/api/oauth/dev-fixture';
 import type {
   ADLoginRequest,
   DingTalkBindOutcome,
@@ -26,7 +25,7 @@ const buildBindRequest = (identity: DingTalkIdentity, adLoginRequest: ADLoginReq
 };
 
 /**
- * 管理钉钉身份与域账号绑定，真实接口和开发联调 fixture 显式分流。
+ * 管理钉钉身份与域账号绑定，并在绑定成功后继续完成域账号登录。
  */
 export function useDingTalkBinding() {
   const loading = ref(false);
@@ -51,21 +50,9 @@ export function useDingTalkBinding() {
     }
   };
 
-  const bindWithFixture = async (identity: DingTalkIdentity, form: DomainBindingForm): Promise<DingTalkBindOutcome> => {
-    loading.value = true;
-    errorMessage.value = '';
-    try {
-      const adLoginRequest = buildADLoginRequest(form);
-      return await simulateDingTalkBinding(buildBindRequest(identity, adLoginRequest));
-    } finally {
-      loading.value = false;
-    }
-  };
-
   return {
     loading,
     errorMessage,
-    bindWithRealService,
-    bindWithFixture
+    bindWithRealService
   };
 }

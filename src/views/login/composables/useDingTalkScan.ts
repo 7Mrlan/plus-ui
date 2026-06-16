@@ -1,6 +1,5 @@
 import { ref } from 'vue';
 import { getDingTalkQrConfig, loginByDingTalkAuthCode } from '@/api/oauth';
-import { simulateDingTalkQrLogin } from '@/api/oauth/dev-fixture';
 import type { DingTalkLoginOutcome } from '@/api/oauth/types';
 import { loadScript } from '@/utils/load-script';
 
@@ -28,28 +27,6 @@ const iframeRevealTimeoutMs = 4500;
 const resolveScriptUrl = (): string => {
   const scriptUrl = import.meta.env.VITE_APP_DINGTALK_SDK_URL?.trim();
   return scriptUrl || defaultDingTalkScriptUrl;
-};
-
-const resolveConfiguredCallbackOrigin = (): string | undefined => {
-  const callbackOrigin = import.meta.env.VITE_APP_DINGTALK_CALLBACK_ORIGIN?.trim();
-  if (!callbackOrigin) {
-    return undefined;
-  }
-  try {
-    return new URL(callbackOrigin).origin;
-  } catch {
-    throw new Error(`钉钉扫码回调域名配置无效: VITE_APP_DINGTALK_CALLBACK_ORIGIN=${callbackOrigin}`);
-  }
-};
-
-const resolveDingTalkRedirectUri = (redirectUri: string): string => {
-  const parsedRedirectUri = new URL(redirectUri, window.location.origin);
-  const callbackOrigin = resolveConfiguredCallbackOrigin() || window.location.origin;
-  const callbackUrl = new URL(callbackOrigin);
-  callbackUrl.pathname = parsedRedirectUri.pathname;
-  callbackUrl.search = parsedRedirectUri.search;
-  callbackUrl.hash = parsedRedirectUri.hash;
-  return callbackUrl.toString();
 };
 
 const readQueryValue = (url: string, key: string): string | undefined => {
@@ -159,7 +136,7 @@ const preconnectDingTalkOrigins = (): void => {
 };
 
 /**
- * 管理钉钉 iframe 初始化、authCode 提取和开发联调扫码模拟。
+ * 管理钉钉 iframe 初始化、authCode 提取和授权登录状态。
  */
 export function useDingTalkScan(containerId: string, frameSize: DingTalkFrameSize) {
   const status = ref<DingTalkScanStatus>('idle');
@@ -216,7 +193,6 @@ export function useDingTalkScan(containerId: string, frameSize: DingTalkFrameSiz
 
     frameRenderVersion += 1;
     const renderVersion = frameRenderVersion;
-    const redirectUri = resolveDingTalkRedirectUri(config.redirectUri);
     clearContainer(containerId);
     return new Promise<DingTalkFrameLoginResult>((resolve, reject) => {
       let settled = false;
@@ -282,7 +258,7 @@ export function useDingTalkScan(containerId: string, frameSize: DingTalkFrameSiz
             height: frameSize.height
           },
           {
-            redirect_uri: encodeURIComponent(redirectUri),
+            redirect_uri: encodeURIComponent(config.redirectUri),
             client_id: config.clientId,
             scope: 'openid',
             response_type: 'code',
@@ -341,14 +317,6 @@ export function useDingTalkScan(containerId: string, frameSize: DingTalkFrameSiz
     }
   };
 
-  const simulateScan = async (): Promise<DingTalkLoginOutcome> => {
-    status.value = 'loading';
-    errorMessage.value = '';
-    const outcome = await simulateDingTalkQrLogin();
-    status.value = 'success';
-    return outcome;
-  };
-
   const resetScan = (): void => {
     frameRenderVersion += 1;
     status.value = 'idle';
@@ -362,7 +330,6 @@ export function useDingTalkScan(containerId: string, frameSize: DingTalkFrameSiz
     prewarmScan,
     authorizeAuthCode,
     startRealScan,
-    simulateScan,
     resetScan
   };
 }

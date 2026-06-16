@@ -26,10 +26,8 @@
         <DingTalkScanPanel
           :container-id="scanContainerId"
           :status="scanStatus"
-          :show-fixture-button="showFixtureButton"
           @account-click="showAccountStage"
           @start-real-scan="handleRealScan"
-          @simulate-scan="handleFixtureScan"
         />
       </template>
     </AccountLoginPanel>
@@ -58,7 +56,7 @@
 import { useRoute, useRouter, type LocationQuery, type LocationQueryValue } from 'vue-router';
 import type { DingTalkBindOutcome, DingTalkIdentity, DingTalkLoginOutcome } from '@/api/oauth/types';
 import { useUserStore } from '@/store/modules/user';
-import type { BindingMode, DomainBindingForm, LoginStage } from './login/types';
+import type { DomainBindingForm, LoginStage } from './login/types';
 import AccountLoginPanel from './login/components/AccountLoginPanel.vue';
 import BindingSuccessPanel from './login/components/BindingSuccessPanel.vue';
 import DingTalkBindingPanel from './login/components/DingTalkBindingPanel.vue';
@@ -96,7 +94,6 @@ const { status: scanStatus } = scan;
 const { loading: bindingLoading, errorMessage: bindingErrorMessage } = binding;
 const stage = ref<LoginStage>('account');
 const scannedIdentity = ref<DingTalkIdentity>();
-const bindingMode = ref<BindingMode>('real');
 const successHasSystemToken = ref(false);
 const bindingForm = ref<DomainBindingForm>({
   username: '',
@@ -125,8 +122,6 @@ const bindingRules = computed<ElFormRules>(() => ({
     }
   ]
 }));
-
-const showFixtureButton = computed<boolean>(() => import.meta.env.MODE === 'development');
 
 const readFirstQueryValue = (value: LocationQueryValue | LocationQueryValue[] | undefined): string | undefined => {
   const firstValue = Array.isArray(value) ? value[0] : value;
@@ -205,13 +200,12 @@ const applySystemToken = async (systemToken: string): Promise<void> => {
   await account.redirectToTarget();
 };
 
-const continueAfterScan = async (outcome: DingTalkLoginOutcome, mode: BindingMode): Promise<void> => {
+const continueAfterScan = async (outcome: DingTalkLoginOutcome): Promise<void> => {
   if (outcome.systemToken) {
     await applySystemToken(outcome.systemToken);
     return;
   }
   scannedIdentity.value = outcome.identity;
-  bindingMode.value = mode;
   bindingForm.value = {
     username: '',
     password: '',
@@ -228,17 +222,12 @@ const handleAccountLogin = async (): Promise<void> => {
 const handleRealScan = async (): Promise<void> => {
   try {
     const outcome = await scan.startRealScan();
-    await continueAfterScan(outcome, 'real');
+    await continueAfterScan(outcome);
   } catch (error) {
     if (stage.value !== 'scan') {
       ElMessage.error(error instanceof Error ? error.message : String(error));
     }
   }
-};
-
-const handleFixtureScan = async (): Promise<void> => {
-  const outcome = await scan.simulateScan();
-  await continueAfterScan(outcome, 'fixture');
 };
 
 const handleDingTalkCallback = async (request: DingTalkCallbackRequest): Promise<void> => {
@@ -248,7 +237,7 @@ const handleDingTalkCallback = async (request: DingTalkCallbackRequest): Promise
   try {
     await clearDingTalkCallbackQuery();
     const outcome = await scan.authorizeAuthCode(request.authCode, request.appId);
-    await continueAfterScan(outcome, 'real');
+    await continueAfterScan(outcome);
   } catch (error) {
     ElMessage.error(error instanceof Error ? error.message : String(error));
   }
@@ -272,10 +261,7 @@ const handleBindingSubmit = async (): Promise<void> => {
     return;
   }
   try {
-    const outcome =
-      bindingMode.value === 'fixture'
-        ? await binding.bindWithFixture(scannedIdentity.value, bindingForm.value)
-        : await binding.bindWithRealService(scannedIdentity.value, bindingForm.value);
+    const outcome = await binding.bindWithRealService(scannedIdentity.value, bindingForm.value);
     await continueAfterBinding(outcome);
   } catch (error) {
     ElMessage.error(error instanceof Error ? error.message : String(error));

@@ -39,9 +39,6 @@
           <el-button type="primary" plain @click="$emit('start-real-scan')">
             重新加载二维码
           </el-button>
-          <el-button v-if="showFixtureButton" type="warning" plain @click="$emit('simulate-scan')">
-            开发联调：模拟扫码成功
-          </el-button>
         </div>
 
         <div class="scan-links">
@@ -59,13 +56,11 @@ import dingtalkIcon from '@/assets/login/dingtalk.svg';
 defineProps<{
   containerId: string;
   status: 'idle' | 'loading' | 'rendering' | 'waiting' | 'authorizing' | 'success' | 'error';
-  showFixtureButton: boolean;
 }>();
 
 defineEmits<{
   (e: 'account-click'): void;
   (e: 'start-real-scan'): void;
-  (e: 'simulate-scan'): void;
 }>();
 </script>
 
