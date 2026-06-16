@@ -1,0 +1,280 @@
+{
+  "schemaVersion": "1.0.0",
+  "sourceFile": {
+    "path": "src/assets/login/design-login.png",
+    "type": "png",
+    "width": 1920,
+    "height": 1080
+  },
+  "canvas": {
+    "width": 1920,
+    "height": 1080,
+    "background": "#ffffff"
+  },
+  "extraction": {
+    "method": "codex-manual-image-inspection",
+    "createdFor": "login account visual checkpoint",
+    "notes": [
+      "Avoided OpenAI-compatible image extraction API because the configured gateway is unreliable.",
+      "The first full-height white region starts near x=1000, so the desktop split is left 1000px and right 920px on a 1920px canvas.",
+      "The account panel should preserve the existing responsive shrinking behavior while using the design split as the desktop baseline.",
+      "The hero image uses a high-resolution 3180x4080 source matching the original 1060x1360 artwork, so the implementation applies a positive bottom crop offset instead of plain bottom alignment.",
+      "Captcha content is dynamic and is not part of the pixel-perfect baseline."
+    ]
+  },
+  "layout": {
+    "desktopCanvas": {
+      "width": 1920,
+      "height": 1080
+    },
+    "leftRegion": {
+      "x": 0,
+      "y": 0,
+      "width": 1000,
+      "height": 1080,
+      "role": "hero"
+    },
+    "rightRegion": {
+      "x": 1000,
+      "y": 0,
+      "width": 920,
+      "height": 1080,
+      "role": "account-form-panel",
+      "borderRadius": {
+        "topLeft": 22,
+        "bottomLeft": 22
+      }
+    }
+  },
+  "nodes": [
+    {
+      "id": "hero-title",
+      "role": "text",
+      "text": "恒翼能全域统一身份认证中心",
+      "bboxPx": {
+        "x": 100,
+        "y": 114,
+        "width": 765,
+        "height": 60
+      },
+      "style": {
+        "fontSize": 46,
+        "fontWeight": 700,
+        "lineHeight": 60,
+        "color": "#ffffff"
+      }
+    },
+    {
+      "id": "hero-slogan",
+      "role": "text",
+      "text": "安全 · 高效 · 便捷",
+      "bboxPx": {
+        "x": 100,
+        "y": 224,
+        "width": 250,
+        "height": 36
+      },
+      "style": {
+        "fontSize": 24,
+        "fontWeight": 400,
+        "lineHeight": 36,
+        "color": "#ffffff"
+      }
+    },
+    {
+      "id": "hero-subtitle",
+      "role": "text",
+      "text": "一站式身份认证与访问平台",
+      "bboxPx": {
+        "x": 100,
+        "y": 276,
+        "width": 380,
+        "height": 36
+      },
+      "style": {
+        "fontSize": 24,
+        "fontWeight": 400,
+        "lineHeight": 36,
+        "color": "#ffffff"
+      }
+    },
+    {
+      "id": "hero-tags",
+      "role": "group",
+      "bboxPx": {
+        "x": 100,
+        "y": 368,
+        "width": 177,
+        "height": 190
+      },
+      "children": [
+        "hero-tag-oauth",
+        "hero-tag-sso",
+        "hero-tag-security"
+      ]
+    },
+    {
+      "id": "hero-artwork",
+      "role": "image",
+      "source": "src/assets/login/image.png@3x.png",
+      "bboxPx": {
+        "x": 0,
+        "y": 0,
+        "width": 1000,
+        "height": 1080
+      },
+      "style": {
+        "objectFit": "cover",
+        "objectPosition": "center calc(100% + responsive-y-offset)"
+      }
+    },
+    {
+      "id": "language-select",
+      "role": "button",
+      "text": "简体中文",
+      "bboxPx": {
+        "x": 1795,
+        "y": 20,
+        "width": 105,
+        "height": 34
+      },
+      "style": {
+        "fontSize": 14,
+        "border": "#dcdfe6",
+        "radius": 4
+      }
+    },
+    {
+      "id": "account-title",
+      "role": "text",
+      "text": "域账户登录",
+      "bboxPx": {
+        "x": 1338,
+        "y": 121,
+        "width": 205,
+        "height": 44
+      },
+      "style": {
+        "fontSize": 36,
+        "fontWeight": 700,
+        "lineHeight": 44,
+        "color": "#176de6"
+      }
+    },
+    {
+      "id": "account-title-underline",
+      "role": "shape",
+      "bboxPx": {
+        "x": 1338,
+        "y": 180,
+        "width": 202,
+        "height": 4
+      },
+      "style": {
+        "background": "#176de6"
+      }
+    },
+    {
+      "id": "username-input",
+      "role": "input",
+      "bboxPx": {
+        "x": 1120,
+        "y": 244,
+        "width": 680,
+        "height": 88
+      },
+      "style": {
+        "fontSize": 24,
+        "border": "#d8dce4",
+        "radius": 6
+      }
+    },
+    {
+      "id": "password-input",
+      "role": "input",
+      "bboxPx": {
+        "x": 1120,
+        "y": 373,
+        "width": 680,
+        "height": 88
+      },
+      "style": {
+        "fontSize": 24,
+        "border": "#d8dce4",
+        "radius": 6
+      }
+    },
+    {
+      "id": "remember-forgot-row",
+      "role": "group",
+      "bboxPx": {
+        "x": 1120,
+        "y": 501,
+        "width": 680,
+        "height": 28
+      },
+      "style": {
+        "fontSize": 20
+      }
+    },
+    {
+      "id": "submit-button",
+      "role": "button",
+      "text": "登录",
+      "bboxPx": {
+        "x": 1120,
+        "y": 584,
+        "width": 680,
+        "height": 88
+      },
+      "style": {
+        "fontSize": 30,
+        "fontWeight": 700,
+        "background": "#176de6",
+        "radius": 6
+      }
+    },
+    {
+      "id": "other-login-title",
+      "role": "text",
+      "text": "其他登录方式",
+      "bboxPx": {
+        "x": 1390,
+        "y": 713,
+        "width": 142,
+        "height": 28
+      },
+      "style": {
+        "fontSize": 22,
+        "fontWeight": 400,
+        "color": "#333840"
+      }
+    },
+    {
+      "id": "dingtalk-entry",
+      "role": "button",
+      "text": "钉钉",
+      "bboxPx": {
+        "x": 1522,
+        "y": 776,
+        "width": 88,
+        "height": 130
+      }
+    },
+    {
+      "id": "agreement",
+      "role": "text",
+      "text": "登录即代表同意《用户协议》和《隐私政策》",
+      "bboxPx": {
+        "x": 1220,
+        "y": 978,
+        "width": 480,
+        "height": 28
+      },
+      "style": {
+        "fontSize": 20,
+        "color": "#2d2f33"
+      }
+    }
+  ]
+}

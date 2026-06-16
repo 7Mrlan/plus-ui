@@ -79,6 +79,31 @@
   line-height: calc(var(--app-control-height) - 2px);
 }
 
+.el-input__inner:-webkit-autofill,
+.el-input__inner:-webkit-autofill:hover,
+.el-input__inner:-webkit-autofill:focus,
+.el-textarea__inner:-webkit-autofill,
+.el-textarea__inner:-webkit-autofill:hover,
+.el-textarea__inner:-webkit-autofill:focus,
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus,
+textarea:-webkit-autofill,
+textarea:-webkit-autofill:hover,
+textarea:-webkit-autofill:focus {
+  box-shadow: 0 0 0 1000px var(--app-surface-bg) inset !important;
+  caret-color: var(--app-text-title);
+  -webkit-text-fill-color: var(--app-text-title) !important;
+  transition:
+    background-color 9999s ease-out,
+    color 9999s ease-out;
+}
+
+.el-input__wrapper:has(.el-input__inner:-webkit-autofill),
+.el-textarea__inner:-webkit-autofill {
+  background: var(--app-surface-bg) !important;
+}
+
 .el-input__prefix,
 .el-input__suffix,
 .el-select__suffix {

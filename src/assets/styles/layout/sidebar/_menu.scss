@@ -123,17 +123,8 @@
     }
 
     .submenu-title-noDropdown:not(.is-active):hover,
-    .submenu-title-noDropdown:not(.is-active):focus,
-    .submenu-title-noDropdown:not(.is-active):focus-visible,
-    .submenu-title-noDropdown:not(.is-active):active,
     .el-menu-item:not(.is-active):hover,
-    .el-menu-item:not(.is-active):focus,
-    .el-menu-item:not(.is-active):focus-visible,
-    .el-menu-item:not(.is-active):active,
-    .el-sub-menu:not(.is-active) > .el-sub-menu__title:hover,
-    .el-sub-menu:not(.is-active) > .el-sub-menu__title:focus,
-    .el-sub-menu:not(.is-active) > .el-sub-menu__title:focus-visible,
-    .el-sub-menu:not(.is-active) > .el-sub-menu__title:active {
+    .el-sub-menu:not(.is-active) > .el-sub-menu__title:hover {
       .svg-icon,
       .menu-title,
       .el-sub-menu__icon-arrow,

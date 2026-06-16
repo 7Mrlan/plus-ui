@@ -9,9 +9,14 @@ declare module 'virtual:*' {}
 
 // 环境变量
 interface ImportMetaEnv {
+  MODE: string;
   VITE_APP_TITLE: string;
+  VITE_APP_HOST: string;
+  VITE_APP_LAN_HOST_PREFIX: string;
   VITE_APP_PORT: number;
   VITE_APP_BASE_API: string;
+  VITE_APP_OAUTH_BASE_API?: string;
+  VITE_APP_DINGTALK_SDK_URL?: string;
   VITE_APP_BASE_URL: string;
   VITE_APP_CONTEXT_PATH: string;
   VITE_APP_ENV: string;
