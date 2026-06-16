@@ -55,6 +55,7 @@
 </template>
 
 <script setup name="Login" lang="ts">
+import { useRoute, useRouter, type LocationQuery, type LocationQueryValue } from 'vue-router';
 import type { DingTalkBindOutcome, DingTalkIdentity, DingTalkLoginOutcome } from '@/api/oauth/types';
 import { useUserStore } from '@/store/modules/user';
 import type { BindingMode, DomainBindingForm, LoginStage } from './login/types';
@@ -68,6 +69,22 @@ import { useDingTalkScan } from './login/composables/useDingTalkScan';
 import { useLoginImagePreload } from './login/composables/useLoginImagePreload';
 
 const scanContainerId = 'dingtalk-qr-container';
+const dingTalkOAuth2AuthSource = 'DINGTALK_OAUTH2';
+const dingTalkCallbackQueryKeys = [
+  'authSource',
+  'AuthSource',
+  'code',
+  'Code',
+  'authCode',
+  'Auth_code',
+  'Authorization_code',
+  'state',
+  'State',
+  'appId',
+  'AppId'
+] as const;
+const route = useRoute();
+const router = useRouter();
 const account = useAccountLogin();
 const scan = useDingTalkScan(scanContainerId, { width: 300, height: 300 });
 const binding = useDingTalkBinding();
@@ -87,6 +104,11 @@ const bindingForm = ref<DomainBindingForm>({
   rememberMe: false
 });
 
+interface DingTalkCallbackRequest {
+  authCode: string;
+  appId: string;
+}
+
 const bindingRules = computed<ElFormRules>(() => ({
   username: [
     {
@@ -105,6 +127,54 @@ const bindingRules = computed<ElFormRules>(() => ({
 }));
 
 const showFixtureButton = computed<boolean>(() => import.meta.env.MODE === 'development');
+
+const readFirstQueryValue = (value: LocationQueryValue | LocationQueryValue[] | undefined): string | undefined => {
+  const firstValue = Array.isArray(value) ? value[0] : value;
+  const normalizedValue = firstValue?.trim();
+  return normalizedValue || undefined;
+};
+
+const readFirstQueryValueByKeys = (query: LocationQuery, keys: readonly string[]): string | undefined => {
+  for (const key of keys) {
+    const value = readFirstQueryValue(query[key]);
+    if (value) {
+      return value;
+    }
+  }
+  return undefined;
+};
+
+/**
+ * 从钉钉 OAuth2 回调地址中提取授权码；非钉钉回调不进入扫码登录流程。
+ */
+const resolveDingTalkCallbackRequest = (query: LocationQuery): DingTalkCallbackRequest | undefined => {
+  const authSource = readFirstQueryValueByKeys(query, ['authSource', 'AuthSource']);
+  if (authSource !== dingTalkOAuth2AuthSource) {
+    return undefined;
+  }
+  const authCode = readFirstQueryValueByKeys(query, ['authCode', 'code', 'Code', 'Auth_code', 'Authorization_code']);
+  if (!authCode) {
+    return undefined;
+  }
+  return {
+    authCode,
+    appId: readFirstQueryValueByKeys(query, ['appId', 'AppId']) || ''
+  };
+};
+
+/**
+ * 清理一次性 OAuth2 回调参数，避免刷新页面重复消费已使用的 authCode。
+ */
+const clearDingTalkCallbackQuery = async (): Promise<void> => {
+  const nextQuery: LocationQuery = { ...route.query };
+  dingTalkCallbackQueryKeys.forEach(key => {
+    delete nextQuery[key];
+  });
+  await router.replace({
+    path: '/login',
+    query: nextQuery
+  });
+};
 
 const runWhenBrowserIdle = (task: () => void): void => {
   if (typeof window.requestIdleCallback === 'function') {
@@ -171,6 +241,19 @@ const handleFixtureScan = async (): Promise<void> => {
   await continueAfterScan(outcome, 'fixture');
 };
 
+const handleDingTalkCallback = async (request: DingTalkCallbackRequest): Promise<void> => {
+  scan.resetScan();
+  stage.value = 'scan';
+  await preload.preloadAll();
+  try {
+    await clearDingTalkCallbackQuery();
+    const outcome = await scan.authorizeAuthCode(request.authCode, request.appId);
+    await continueAfterScan(outcome, 'real');
+  } catch (error) {
+    ElMessage.error(error instanceof Error ? error.message : String(error));
+  }
+};
+
 const continueAfterBinding = async (outcome: DingTalkBindOutcome): Promise<void> => {
   if (outcome.systemToken) {
     successHasSystemToken.value = true;
@@ -200,7 +283,12 @@ const handleBindingSubmit = async (): Promise<void> => {
 };
 
 onMounted(() => {
+  const callbackRequest = resolveDingTalkCallbackRequest(route.query);
   void account.initialize();
+  if (callbackRequest) {
+    void handleDingTalkCallback(callbackRequest);
+    return;
+  }
   void preload.preloadAll();
   runWhenBrowserIdle(() => {
     void scan.prewarmScan().catch(() => undefined);

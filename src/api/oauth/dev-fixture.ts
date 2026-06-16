@@ -16,7 +16,7 @@ const fixtureIdentity: DingTalkIdentity = {
   email: 'zhangxiaoxiao@company.com',
   department: '研发中心',
   title: '高级开发工程师',
-  source: 'DINGTALK_SCAN',
+  source: 'DINGTALK_OAUTH2',
   lastLoginTime: '2026-06-15 10:00:00'
 };
 

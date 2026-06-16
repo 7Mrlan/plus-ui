@@ -17,7 +17,7 @@ export interface DingTalkQrConfig {
 
 export interface DingTalkAuthCodeRequest {
   authCode: string;
-  appId?: string;
+  appId: string;
 }
 
 export interface DingTalkOAuthToken {
@@ -43,12 +43,23 @@ export interface DingTalkOAuthUser {
   username?: string;
   nickname?: string;
   avatar?: string | null;
+  blog?: string | null;
+  company?: string | null;
+  location?: string | null;
   email?: string;
+  remark?: string | null;
+  gender?: number | string | null;
   department?: string;
   title?: string;
   source?: string;
+  systemToken?: string | null;
+  loginToken?: string | null;
+  adminToken?: string | null;
+  ruoyiToken?: string | null;
+  accessToken?: string | null;
   token?: DingTalkOAuthToken | string | null;
-  originalUser?: DingTalkOriginalUser;
+  originalUser?: DingTalkOriginalUser | null;
+  originalUserStr?: string | null;
 }
 
 export interface DingTalkIdentity {
@@ -61,7 +72,7 @@ export interface DingTalkIdentity {
   email?: string;
   department?: string;
   title?: string;
-  source: 'DINGTALK_SCAN';
+  source: 'DINGTALK_OAUTH2';
   lastLoginTime?: string;
 }
 

@@ -23,7 +23,7 @@ const oauthEndpoints = {
   adLogin: '/oauth2/ad/login'
 };
 
-const dingtalkScanAuthSource = 'DINGTALK_SCAN';
+const dingTalkOAuth2AuthSource = 'DINGTALK_OAUTH2';
 
 const stringifyPayload = (payload: unknown): string => {
   try {
@@ -54,11 +54,22 @@ const readTokenObject = (user: DingTalkOAuthUser): DingTalkOAuthToken | undefine
   return undefined;
 };
 
+const resolveTokenText = (token: string | null | undefined): string | undefined => {
+  const trimmedToken = token?.trim();
+  return trimmedToken || undefined;
+};
+
 const resolveSystemToken = (user: DingTalkOAuthUser): string | undefined => {
   if (typeof user.token === 'string') {
-    return user.token || undefined;
+    return resolveTokenText(user.token);
   }
-  return readTokenObject(user)?.accessToken || undefined;
+  return (
+    resolveTokenText(user.systemToken) ||
+    resolveTokenText(user.loginToken) ||
+    resolveTokenText(user.adminToken) ||
+    resolveTokenText(user.ruoyiToken) ||
+    resolveTokenText(user.accessToken)
+  );
 };
 
 const resolvePayloadToken = (payload: ADLoginTokenPayload | null | undefined): string | undefined => {
@@ -118,7 +129,7 @@ const normalizeDingTalkIdentity = (user: DingTalkOAuthUser): DingTalkIdentity =>
     email: user.email,
     department: user.department,
     title: user.title,
-    source: 'DINGTALK_SCAN'
+    source: 'DINGTALK_OAUTH2'
   };
 };
 
@@ -160,7 +171,7 @@ export async function getDingTalkQrConfig(): Promise<DingTalkQrConfig> {
       url: oauthEndpoints.dingTalkQrConfig,
       method: 'get',
       params: {
-        authSource: dingtalkScanAuthSource
+        authSource: dingTalkOAuth2AuthSource
       }
     })
       .then(normalizeDingTalkQrConfig)

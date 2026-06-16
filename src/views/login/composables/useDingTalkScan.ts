@@ -4,11 +4,19 @@ import { simulateDingTalkQrLogin } from '@/api/oauth/dev-fixture';
 import type { DingTalkLoginOutcome } from '@/api/oauth/types';
 import { loadScript } from '@/utils/load-script';
 
-type DingTalkScanStatus = 'idle' | 'loading' | 'rendering' | 'waiting' | 'success' | 'error';
+type DingTalkScanStatus = 'idle' | 'loading' | 'rendering' | 'waiting' | 'authorizing' | 'success' | 'error';
 
 interface DingTalkFrameSize {
   width: number;
   height: number;
+}
+
+interface DingTalkFrameMessagePayload extends DingTalkFrameLoginResult {
+  success?: boolean;
+  errorMsg?: string;
+  error?: string;
+  msg?: string;
+  message?: string;
 }
 
 const defaultDingTalkScriptUrl = 'https://g.alicdn.com/dingding/h5-dingtalk-login/0.21.0/ddlogin.js';
@@ -22,9 +30,32 @@ const resolveScriptUrl = (): string => {
   return scriptUrl || defaultDingTalkScriptUrl;
 };
 
+const resolveConfiguredCallbackOrigin = (): string | undefined => {
+  const callbackOrigin = import.meta.env.VITE_APP_DINGTALK_CALLBACK_ORIGIN?.trim();
+  if (!callbackOrigin) {
+    return undefined;
+  }
+  try {
+    return new URL(callbackOrigin).origin;
+  } catch {
+    throw new Error(`钉钉扫码回调域名配置无效: VITE_APP_DINGTALK_CALLBACK_ORIGIN=${callbackOrigin}`);
+  }
+};
+
+const resolveDingTalkRedirectUri = (redirectUri: string): string => {
+  const parsedRedirectUri = new URL(redirectUri, window.location.origin);
+  const callbackOrigin = resolveConfiguredCallbackOrigin() || window.location.origin;
+  const callbackUrl = new URL(callbackOrigin);
+  callbackUrl.pathname = parsedRedirectUri.pathname;
+  callbackUrl.search = parsedRedirectUri.search;
+  callbackUrl.hash = parsedRedirectUri.hash;
+  return callbackUrl.toString();
+};
+
 const readQueryValue = (url: string, key: string): string | undefined => {
-  const matched = url.match(new RegExp(`[?&]${key}=([^&]+)`));
-  return matched?.[1] ? decodeURIComponent(matched[1]) : undefined;
+  const parsedUrl = new URL(url, window.location.origin);
+  const value = parsedUrl.searchParams.get(key)?.trim();
+  return value || undefined;
 };
 
 const extractAuthCode = (loginResult: DingTalkFrameLoginResult): string | undefined => {
@@ -34,6 +65,74 @@ const extractAuthCode = (loginResult: DingTalkFrameLoginResult): string | undefi
     (loginResult.result?.url ? readQueryValue(loginResult.result.url, 'authCode') || readQueryValue(loginResult.result.url, 'code') : undefined) ||
     (loginResult.redirectUrl ? readQueryValue(loginResult.redirectUrl, 'authCode') || readQueryValue(loginResult.redirectUrl, 'code') : undefined)
   );
+};
+
+const extractAppId = (loginResult: DingTalkFrameLoginResult): string => {
+  return (
+    (loginResult.result?.url ? readQueryValue(loginResult.result.url, 'appId') : undefined) ||
+    (loginResult.redirectUrl ? readQueryValue(loginResult.redirectUrl, 'appId') : undefined) ||
+    readQueryValue(window.location.href, 'appId') ||
+    ''
+  );
+};
+
+const isRecord = (value: unknown): value is Record<string, unknown> => {
+  return typeof value === 'object' && value !== null;
+};
+
+const readStringValue = (source: Record<string, unknown>, key: string): string | undefined => {
+  const value = source[key];
+  return typeof value === 'string' ? value : undefined;
+};
+
+const readBooleanValue = (source: Record<string, unknown>, key: string): boolean | undefined => {
+  const value = source[key];
+  return typeof value === 'boolean' ? value : undefined;
+};
+
+const normalizeFrameMessagePayload = (data: unknown): DingTalkFrameMessagePayload | undefined => {
+  if (!isRecord(data)) {
+    return undefined;
+  }
+  const resultValue = data.result;
+  const result = isRecord(resultValue)
+    ? {
+        authCode: readStringValue(resultValue, 'authCode'),
+        url: readStringValue(resultValue, 'url')
+      }
+    : undefined;
+  return {
+    success: readBooleanValue(data, 'success'),
+    authCode: readStringValue(data, 'authCode'),
+    state: readStringValue(data, 'state'),
+    redirectUrl: readStringValue(data, 'redirectUrl'),
+    result,
+    errorMsg: readStringValue(data, 'errorMsg'),
+    error: readStringValue(data, 'error'),
+    msg: readStringValue(data, 'msg'),
+    message: readStringValue(data, 'message')
+  };
+};
+
+const isDingTalkLoginOrigin = (origin: string): boolean => {
+  try {
+    const hostname = new URL(origin).hostname;
+    return hostname === 'login.dingtalk.com' || hostname === 'pre-login.dingtalk.com' || hostname.endsWith('.login.dingtalk.com');
+  } catch {
+    return false;
+  }
+};
+
+const resolveFrameMessageError = (payload: DingTalkFrameMessagePayload): string => {
+  return payload.errorMsg || payload.error || payload.msg || payload.message || '钉钉未返回错误原因';
+};
+
+const stringifyFrameMessage = (data: unknown): string => {
+  try {
+    return JSON.stringify(data ?? null);
+  } catch {
+    return '[unserializable frame message]';
+  }
 };
 
 const clearContainer = (containerId: string): void => {
@@ -117,30 +216,112 @@ export function useDingTalkScan(containerId: string, frameSize: DingTalkFrameSiz
 
     frameRenderVersion += 1;
     const renderVersion = frameRenderVersion;
+    const redirectUri = resolveDingTalkRedirectUri(config.redirectUri);
     clearContainer(containerId);
     return new Promise<DingTalkFrameLoginResult>((resolve, reject) => {
-      window.DTFrameLogin(
-        {
-          id: containerId,
-          width: frameSize.width,
-          height: frameSize.height
-        },
-        {
-          redirect_uri: encodeURIComponent(config.redirectUri),
-          client_id: config.clientId,
-          scope: 'openid',
-          response_type: 'code',
-          state: `qr_login_${Date.now()}`,
-          prompt: 'consent'
-        },
-        resolve,
-        (message: string) => {
-          reject(new Error(`钉钉扫码失败: ${message}`));
+      let settled = false;
+
+      const cleanupMessageListener = (): void => {
+        window.removeEventListener('message', handleMessage);
+      };
+
+      const resolveOnce = (loginResult: DingTalkFrameLoginResult): void => {
+        if (settled) {
+          return;
         }
-      );
+        settled = true;
+        cleanupMessageListener();
+        resolve(loginResult);
+      };
+
+      const rejectOnce = (error: Error): void => {
+        if (settled) {
+          return;
+        }
+        settled = true;
+        cleanupMessageListener();
+        reject(error);
+      };
+
+      const rejectWithMessage = (message: string | undefined): void => {
+        const normalizedMessage = message?.trim() || '钉钉未返回错误原因';
+        rejectOnce(new Error(`钉钉扫码失败: ${normalizedMessage}`));
+      };
+
+      const handleMessage = (event: MessageEvent<unknown>): void => {
+        if (frameRenderVersion !== renderVersion || !isDingTalkLoginOrigin(event.origin)) {
+          return;
+        }
+        const payload = normalizeFrameMessagePayload(event.data);
+        if (!payload) {
+          return;
+        }
+        if (payload.success === true) {
+          try {
+            if (!extractAuthCode(payload)) {
+              rejectOnce(new Error(`钉钉扫码结果缺少 authCode: message=${stringifyFrameMessage(event.data)}`));
+              return;
+            }
+            resolveOnce(payload);
+          } catch (error) {
+            rejectOnce(error instanceof Error ? error : new Error(String(error)));
+          }
+          return;
+        }
+        if (payload.success === false) {
+          rejectWithMessage(resolveFrameMessageError(payload));
+        }
+      };
+
+      window.addEventListener('message', handleMessage);
+      try {
+        window.DTFrameLogin(
+          {
+            id: containerId,
+            width: frameSize.width,
+            height: frameSize.height
+          },
+          {
+            redirect_uri: encodeURIComponent(redirectUri),
+            client_id: config.clientId,
+            scope: 'openid',
+            response_type: 'code',
+            state: `qr_login_${Date.now()}`,
+            prompt: 'consent'
+          },
+          resolveOnce,
+          (message: string) => {
+            rejectWithMessage(message);
+          }
+        );
+      } catch (error) {
+        rejectOnce(error instanceof Error ? error : new Error(String(error)));
+        return;
+      }
       status.value = 'rendering';
       setWaitingAfterFrameReady(renderVersion);
     });
+  };
+
+  const authorizeAuthCode = async (authCode: string, appId: string): Promise<DingTalkLoginOutcome> => {
+    const normalizedAuthCode = authCode.trim();
+    if (!normalizedAuthCode) {
+      const error = new Error('钉钉扫码回调缺少 authCode');
+      status.value = 'error';
+      errorMessage.value = error.message;
+      throw error;
+    }
+    status.value = 'authorizing';
+    errorMessage.value = '';
+    try {
+      const outcome = await loginByDingTalkAuthCode({ authCode: normalizedAuthCode, appId });
+      status.value = 'success';
+      return outcome;
+    } catch (error) {
+      status.value = 'error';
+      errorMessage.value = error instanceof Error ? error.message : String(error);
+      throw error;
+    }
   };
 
   const startRealScan = async (): Promise<DingTalkLoginOutcome> => {
@@ -152,10 +333,7 @@ export function useDingTalkScan(containerId: string, frameSize: DingTalkFrameSiz
       if (!authCode) {
         throw new Error(`钉钉扫码结果缺少 authCode: ${JSON.stringify(loginResult)}`);
       }
-      status.value = 'waiting';
-      const outcome = await loginByDingTalkAuthCode({ authCode });
-      status.value = 'success';
-      return outcome;
+      return await authorizeAuthCode(authCode, extractAppId(loginResult));
     } catch (error) {
       status.value = 'error';
       errorMessage.value = error instanceof Error ? error.message : String(error);
@@ -182,6 +360,7 @@ export function useDingTalkScan(containerId: string, frameSize: DingTalkFrameSiz
     status,
     errorMessage,
     prewarmScan,
+    authorizeAuthCode,
     startRealScan,
     simulateScan,
     resetScan

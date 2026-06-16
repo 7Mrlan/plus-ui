@@ -22,6 +22,13 @@
             <strong>正在生成安全二维码</strong>
             <small>请稍候，完成后使用钉钉扫码</small>
           </div>
+          <div v-else-if="status === 'authorizing'" class="qr-status qr-status-authorizing">
+            <span class="qr-loading-mark">
+              <img :src="dingtalkIcon" alt="" />
+            </span>
+            <strong>正在授权登录</strong>
+            <small>已获取授权码，正在校验账号绑定</small>
+          </div>
           <div v-else-if="status === 'error'" class="qr-status qr-status-error">
             <strong>二维码加载失败</strong>
             <small>请检查扫码配置接口、SDK 地址和控制台错误信息</small>
@@ -51,7 +58,7 @@ import dingtalkIcon from '@/assets/login/dingtalk.svg';
 
 defineProps<{
   containerId: string;
-  status: 'idle' | 'loading' | 'rendering' | 'waiting' | 'success' | 'error';
+  status: 'idle' | 'loading' | 'rendering' | 'waiting' | 'authorizing' | 'success' | 'error';
   showFixtureButton: boolean;
 }>();
 
@@ -247,6 +254,11 @@ defineEmits<{
 .qr-status-error {
   border: 1px solid #ffe0e0;
   background: #fffafa;
+}
+
+.qr-status-authorizing {
+  border: 1px solid #d8e8ff;
+  background: linear-gradient(180deg, #f8fbff 0%, #eef6ff 100%);
 }
 
 .qr-shell.is-waiting,
