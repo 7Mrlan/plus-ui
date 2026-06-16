@@ -2,7 +2,7 @@
   <div class="success-page">
     <div class="success-shell">
       <section class="success-art" aria-label="绑定成功插画">
-        <img :src="lockArtwork" alt="" />
+        <img :src="successArtwork" alt="" />
       </section>
       <section class="success-content" aria-label="绑定成功">
         <div class="success-check">
@@ -20,7 +20,7 @@
 </template>
 
 <script setup lang="ts">
-import lockArtwork from '@/assets/login/5cae1c179cf64098b0ace9e7f661a0cf.png@2x.png';
+import successArtwork from '@/assets/login/design-bind-sucess.png';
 
 defineProps<{
   hasSystemToken: boolean;
@@ -35,17 +35,23 @@ defineEmits<{
 .success-page {
   width: 100%;
   min-height: 100vh;
+  min-height: 100dvh;
   height: 100vh;
+  height: 100dvh;
   display: flex;
-  align-items: stretch;
-  justify-content: center;
+  align-items: flex-start;
+  justify-content: flex-start;
   overflow: hidden;
   background: #fff;
 }
 
 .success-shell {
+  --success-y: min(calc(100vw / 1920), calc(100vh / 1177));
+  --success-y: min(calc(100vw / 1920), calc(100dvh / 1177));
+
   width: 100%;
   height: 100vh;
+  height: 100dvh;
   min-height: 0;
   display: grid;
   grid-template-columns: minmax(0, 41.666667%) minmax(0, 58.333333%);
@@ -56,18 +62,20 @@ defineEmits<{
 .success-art {
   position: relative;
   min-height: 0;
+  height: calc(var(--success-y) * 1080);
+  align-self: start;
   overflow: hidden;
   background: #fff;
 }
 
 .success-art img {
   position: absolute;
-  top: -24.907407%;
-  left: 50%;
-  width: auto;
+  top: 0;
+  left: 0;
+  width: 240%;
   max-width: none;
-  height: 132.592593%;
-  transform: translateX(-50%);
+  height: calc(var(--success-y) * 1177);
+  transform: none;
 }
 
 .success-content {
@@ -121,20 +129,20 @@ defineEmits<{
 @media (max-width: 960px) {
   .success-page {
     padding: 0;
-    height: auto;
-    min-height: 100vh;
-    min-height: 100dvh;
-    display: block;
-    overflow-x: hidden;
-    overflow-y: auto;
+    height: 100vh;
+    height: 100dvh;
+    overflow: hidden;
+    background: #fff;
   }
 
   .success-shell {
+    width: 100%;
     height: auto;
     min-height: 100vh;
     min-height: 100dvh;
     display: block;
     overflow: visible;
+    background: #fff;
   }
 
   .success-art {
@@ -149,19 +157,19 @@ defineEmits<{
   }
 }
 
-@media (min-width: 961px) and (min-aspect-ratio: 16/9) {
-  .success-art img {
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: auto;
-    transform: translateY(-18.784916%);
-  }
-}
-
 @media (max-width: 640px) {
+  .success-page,
+  .success-shell {
+    height: auto;
+    min-height: 100vh;
+    min-height: 100dvh;
+    overflow: hidden;
+    background: #fff;
+  }
+
   .success-content {
-    min-height: 520px;
+    min-height: 100vh;
+    min-height: 100dvh;
     padding: 42px 18px;
     border-radius: 0;
   }

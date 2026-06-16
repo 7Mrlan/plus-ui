@@ -1,6 +1,11 @@
-<template>
+﻿<template>
+  <div v-if="stage === 'account' && !preloadReady" class="login-loading">
+    <div class="loading-dot"></div>
+    <p>正在加载...</p>
+  </div>
+
   <AccountLoginPanel
-    v-if="stage === 'account'"
+    v-if="stage === 'account' && preloadReady"
     :model-value="loginForm"
     :rules="loginRules"
     :loading="accountLoading"
@@ -45,12 +50,15 @@ import DingTalkScanPanel from './login/components/DingTalkScanPanel.vue';
 import { useAccountLogin } from './login/composables/useAccountLogin';
 import { useDingTalkBinding } from './login/composables/useDingTalkBinding';
 import { useDingTalkScan } from './login/composables/useDingTalkScan';
+import { useLoginImagePreload } from './login/composables/useLoginImagePreload';
 import type { BindingMode, DomainBindingForm, LoginStage } from './login/types';
 
 const scanContainerId = 'dingtalk-qr-container';
 const account = useAccountLogin();
 const scan = useDingTalkScan(scanContainerId, { width: 454, height: 220 });
 const binding = useDingTalkBinding();
+const preload = useLoginImagePreload();
+const { ready: preloadReady } = preload;
 const userStore = useUserStore();
 const {
   loginForm,
@@ -92,8 +100,9 @@ const bindingRules = computed<ElFormRules>(() => ({
 
 const showFixtureButton = computed<boolean>(() => import.meta.env.MODE === 'development');
 
-const showAccountStage = (): void => {
+const showAccountStage = async (): Promise<void> => {
   scan.resetScan();
+  await preload.ensure('account');
   stage.value = 'account';
 };
 
@@ -124,6 +133,7 @@ const continueAfterScan = async (outcome: DingTalkLoginOutcome, mode: BindingMod
     password: '',
     rememberMe: false
   };
+  await preload.ensure('binding');
   stage.value = 'binding';
 };
 
@@ -154,6 +164,7 @@ const continueAfterBinding = async (outcome: DingTalkBindOutcome): Promise<void>
     return;
   }
   successHasSystemToken.value = false;
+  await preload.ensure('success');
   stage.value = 'success';
 };
 
@@ -176,5 +187,38 @@ const handleBindingSubmit = async (): Promise<void> => {
 
 onMounted(() => {
   void account.initialize();
+  void preload.preloadAll();
 });
 </script>
+
+<style scoped>
+.login-loading {
+  width: 100%;
+  min-height: 100vh;
+  min-height: 100dvh;
+  height: 100vh;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  background: #fff;
+  color: #909399;
+  font-size: 16px;
+}
+
+.loading-dot {
+  width: 36px;
+  height: 36px;
+  border: 3px solid #e4e7ed;
+  border-top-color: #176de6;
+  border-radius: 50%;
+  animation: login-spin 0.8s linear infinite;
+}
+
+@keyframes login-spin {
+  to { transform: rotate(360deg); }
+}
+</style>
+

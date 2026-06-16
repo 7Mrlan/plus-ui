@@ -143,10 +143,12 @@ const submit = (): void => {
 }
 
 .binding-shell {
-  width: min(100vw, 163.126593vh);
-  width: min(100vw, 163.126593dvh);
-  height: min(61.302083vw, 100vh);
-  height: min(61.302083vw, 100dvh);
+  --binding-y: min(calc(100vw / 1920), calc(100vh / 1177));
+  --binding-y: min(calc(100vw / 1920), calc(100dvh / 1177));
+
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
   min-height: 0;
   display: grid;
   grid-template-columns: minmax(0, 41.666667%) minmax(0, 58.333333%);
@@ -158,7 +160,7 @@ const submit = (): void => {
 .binding-art {
   position: relative;
   min-height: 0;
-  height: 91.758709%;
+  height: calc(var(--binding-y) * 1080);
   align-self: start;
   overflow: hidden;
   background: #fff;
@@ -170,14 +172,14 @@ const submit = (): void => {
   left: 0;
   width: 240%;
   max-width: none;
-  height: auto;
+  height: calc(var(--binding-y) * 1177);
   transform: none;
 }
 
 .binding-content {
   position: relative;
   min-height: 0;
-  padding: 11.041667cqw 2.083333cqw 3.645833cqw 0.833333cqw;
+  padding: calc(var(--binding-y) * 212) 2.083333cqw calc(var(--binding-y) * 70) 0.833333cqw;
   overflow: hidden;
   border-radius: 22px 0 0 22px;
   background: #fff;
@@ -190,9 +192,9 @@ const submit = (): void => {
 }
 
 .binding-content h2 {
-  margin: 0 0 3.958333cqw;
+  margin: 0 0 calc(var(--binding-y) * 76);
   color: #303133;
-  font-size: 2.1875cqw;
+  font-size: calc(var(--binding-y) * 42);
   line-height: 1.2;
   font-weight: 500;
   text-align: center;
@@ -208,8 +210,8 @@ const submit = (): void => {
 
 .identity-card {
   width: 100%;
-  min-height: 27.708333cqw;
-  padding: 2.083333cqw 1.25cqw;
+  min-height: calc(var(--binding-y) * 532);
+  padding: calc(var(--binding-y) * 40) 1.25cqw;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -223,7 +225,7 @@ const submit = (): void => {
   position: relative;
   width: 1px;
   height: 100%;
-  min-height: 27.708333cqw;
+  min-height: calc(var(--binding-y) * 532);
 }
 
 .binding-divider::before,
@@ -258,9 +260,9 @@ const submit = (): void => {
 
 .avatar-wrap {
   position: relative;
-  width: 6.25cqw;
-  height: 6.25cqw;
-  margin-bottom: 3.75cqw;
+  width: calc(var(--binding-y) * 120);
+  height: calc(var(--binding-y) * 120);
+  margin-bottom: calc(var(--binding-y) * 72);
   border-radius: 50%;
   background: linear-gradient(135deg, #eef6ff, #d9e9ff);
   overflow: visible;
@@ -268,14 +270,14 @@ const submit = (): void => {
 
 .avatar-wrap > img,
 .avatar-wrap > span {
-  width: 6.25cqw;
-  height: 6.25cqw;
+  width: calc(var(--binding-y) * 120);
+  height: calc(var(--binding-y) * 120);
   display: flex;
   align-items: center;
   justify-content: center;
   border-radius: 50%;
   color: #176de6;
-  font-size: 2.708333cqw;
+  font-size: calc(var(--binding-y) * 52);
   font-weight: 700;
   object-fit: cover;
 }
@@ -284,8 +286,8 @@ const submit = (): void => {
   position: absolute;
   right: -4px;
   bottom: 0;
-  width: 2.1875cqw;
-  height: 2.1875cqw;
+  width: calc(var(--binding-y) * 42);
+  height: calc(var(--binding-y) * 42);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -294,50 +296,50 @@ const submit = (): void => {
 }
 
 .avatar-wrap i img {
-  width: 1.354167cqw;
-  height: 1.354167cqw;
+  width: calc(var(--binding-y) * 26);
+  height: calc(var(--binding-y) * 26);
 }
 
 .identity-card strong {
   color: #303133;
-  font-size: 1.875cqw;
+  font-size: calc(var(--binding-y) * 36);
   line-height: 1.2;
   font-weight: 700;
 }
 
 .identity-card p {
-  margin: 1.25cqw 0 0;
+  margin: calc(var(--binding-y) * 24) 0 0;
   color: #303133;
-  font-size: 1.25cqw;
+  font-size: calc(var(--binding-y) * 24);
   line-height: 1.4;
 }
 
 .identity-card small {
   margin-top: auto;
   color: #606266;
-  font-size: 0.833333cqw;
+  font-size: calc(var(--binding-y) * 16);
   line-height: 1.4;
 }
 
 .binding-form :deep(.el-form-item) {
-  margin-bottom: 2.083333cqw;
+  margin-bottom: calc(var(--binding-y) * 40);
 }
 
 .binding-form :deep(.el-input__wrapper) {
-  min-height: 4.583333cqw;
+  min-height: calc(var(--binding-y) * 88);
   border-radius: 8px;
   box-shadow: 0 0 0 1px #d8dce4 inset;
   background: #fff;
 }
 
 .binding-form :deep(.el-input__inner) {
-  font-size: 1.25cqw;
+  font-size: calc(var(--binding-y) * 24);
   background: transparent;
 }
 
 .input-icon {
-  width: 1.25cqw;
-  height: 1.25cqw;
+  width: calc(var(--binding-y) * 24);
+  height: calc(var(--binding-y) * 24);
   color: #7b7f86;
 }
 
@@ -345,30 +347,30 @@ const submit = (): void => {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin: -0.625cqw 0 1.875cqw;
+  margin: calc(var(--binding-y) * -12) 0 calc(var(--binding-y) * 36);
   color: #176de6;
-  font-size: 1.25cqw;
+  font-size: calc(var(--binding-y) * 24);
   line-height: 1.35;
 }
 
 .binding-form :deep(.el-checkbox__label) {
   color: #303133;
-  font-size: 1.25cqw;
+  font-size: calc(var(--binding-y) * 24);
 }
 
 .bind-button {
   width: 100%;
-  height: 4.583333cqw;
+  height: calc(var(--binding-y) * 88);
   border-radius: 8px;
-  font-size: 1.666667cqw;
+  font-size: calc(var(--binding-y) * 32);
   font-weight: 700;
   background: #176de6;
   border-color: #176de6;
 }
 
 .bind-tip {
-  margin-top: 0.9375cqw;
-  height: 2.291667cqw;
+  margin-top: calc(var(--binding-y) * 18);
+  height: calc(var(--binding-y) * 44);
   align-items: center;
   border: 0;
   border-radius: 4px;
@@ -382,7 +384,7 @@ const submit = (): void => {
 .bind-tip.el-alert--info :deep(.el-alert__title),
 .bind-tip.el-alert--info :deep(.el-alert__icon) {
   color: #176de6;
-  font-size: 0.833333cqw;
+  font-size: calc(var(--binding-y) * 16);
 }
 
 @media (max-width: 960px) {
