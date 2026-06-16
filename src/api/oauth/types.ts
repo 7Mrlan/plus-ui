@@ -10,6 +10,15 @@ export interface OAuthRetResult<T> {
   data?: T;
 }
 
+export interface OAuthTokenPayload {
+  token?: DingTalkOAuthToken | string | null;
+  systemToken?: string | null;
+  loginToken?: string | null;
+  adminToken?: string | null;
+  ruoyiToken?: string | null;
+  accessToken?: string | null;
+}
+
 export interface DingTalkQrConfig {
   clientId: string;
   redirectUri: string;
@@ -38,7 +47,7 @@ export interface DingTalkOriginalUser {
   userInfo?: DingTalkOriginalUserInfo;
 }
 
-export interface DingTalkOAuthUser {
+export interface DingTalkOAuthUser extends OAuthTokenPayload {
   uuid?: string;
   username?: string;
   nickname?: string;
@@ -52,12 +61,6 @@ export interface DingTalkOAuthUser {
   department?: string;
   title?: string;
   source?: string;
-  systemToken?: string | null;
-  loginToken?: string | null;
-  adminToken?: string | null;
-  ruoyiToken?: string | null;
-  accessToken?: string | null;
-  token?: DingTalkOAuthToken | string | null;
   originalUser?: DingTalkOriginalUser | null;
   originalUserStr?: string | null;
 }
@@ -89,7 +92,7 @@ export interface DingTalkBindRequest {
   adPassword: string;
 }
 
-export interface DingTalkBindingInfo {
+export interface DingTalkBindingInfo extends OAuthTokenPayload {
   adUsername: string;
   displayName?: string;
   department?: string;
@@ -102,24 +105,8 @@ export interface DingTalkBindOutcome {
   systemToken?: string;
 }
 
-export interface ADLoginRequest {
-  username: string;
-  password: string;
-}
-
-export interface ADLoginTokenPayload {
-  token?: string | null;
-  accessToken?: string | null;
-}
-
-export interface ADLoginDataPayload extends ADLoginTokenPayload {
-  user?: ADLoginTokenPayload | null;
-}
-
-export interface ADLoginResponse extends ADLoginDataPayload {
-  ret?: number;
-  code?: number;
-  msg?: string | null;
-  message?: string | null;
-  data?: ADLoginDataPayload | null;
+export interface DingTalkBindingStatus {
+  bound: boolean;
+  binding?: DingTalkBindingInfo;
+  systemToken?: string;
 }

@@ -54,7 +54,7 @@
 
 <script setup name="Login" lang="ts">
 import { useRoute, useRouter, type LocationQuery, type LocationQueryValue } from 'vue-router';
-import type { DingTalkBindOutcome, DingTalkIdentity, DingTalkLoginOutcome } from '@/api/oauth/types';
+import type { DingTalkBindingStatus, DingTalkBindOutcome, DingTalkIdentity, DingTalkLoginOutcome } from '@/api/oauth/types';
 import { useUserStore } from '@/store/modules/user';
 import type { DomainBindingForm, LoginStage } from './login/types';
 import AccountLoginPanel from './login/components/AccountLoginPanel.vue';
@@ -200,9 +200,21 @@ const applySystemToken = async (systemToken: string): Promise<void> => {
   await account.redirectToTarget();
 };
 
+/**
+ * 已绑定状态由 /oauth2/dingtalk/binding 确认后，才允许使用后端明确返回的系统登录态。
+ */
+const resolveBoundLoginToken = (outcome: DingTalkLoginOutcome, bindingStatus: DingTalkBindingStatus): string | undefined => {
+  return bindingStatus.systemToken || outcome.systemToken;
+};
+
 const continueAfterScan = async (outcome: DingTalkLoginOutcome): Promise<void> => {
-  if (outcome.systemToken) {
-    await applySystemToken(outcome.systemToken);
+  const bindingStatus = await binding.queryBinding(outcome.identity);
+  if (bindingStatus.bound) {
+    const boundLoginToken = resolveBoundLoginToken(outcome, bindingStatus);
+    if (!boundLoginToken) {
+      throw new Error(`钉钉账号已绑定，但后端未返回系统登录 token: dingTalkUserId=${outcome.identity.dingTalkUserId}`);
+    }
+    await applySystemToken(boundLoginToken);
     return;
   }
   scannedIdentity.value = outcome.identity;
@@ -224,9 +236,8 @@ const handleRealScan = async (): Promise<void> => {
     const outcome = await scan.startRealScan();
     await continueAfterScan(outcome);
   } catch (error) {
-    if (stage.value !== 'scan') {
-      ElMessage.error(error instanceof Error ? error.message : String(error));
-    }
+    scan.markScanError(error);
+    ElMessage.error(error instanceof Error ? error.message : String(error));
   }
 };
 
@@ -239,6 +250,7 @@ const handleDingTalkCallback = async (request: DingTalkCallbackRequest): Promise
     const outcome = await scan.authorizeAuthCode(request.authCode, request.appId);
     await continueAfterScan(outcome);
   } catch (error) {
+    scan.markScanError(error);
     ElMessage.error(error instanceof Error ? error.message : String(error));
   }
 };

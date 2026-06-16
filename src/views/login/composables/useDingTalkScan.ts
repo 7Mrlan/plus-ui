@@ -291,13 +291,17 @@ export function useDingTalkScan(containerId: string, frameSize: DingTalkFrameSiz
     errorMessage.value = '';
     try {
       const outcome = await loginByDingTalkAuthCode({ authCode: normalizedAuthCode, appId });
-      status.value = 'success';
       return outcome;
     } catch (error) {
       status.value = 'error';
       errorMessage.value = error instanceof Error ? error.message : String(error);
       throw error;
     }
+  };
+
+  const markScanError = (error: unknown): void => {
+    status.value = 'error';
+    errorMessage.value = error instanceof Error ? error.message : String(error);
   };
 
   const startRealScan = async (): Promise<DingTalkLoginOutcome> => {
@@ -330,6 +334,7 @@ export function useDingTalkScan(containerId: string, frameSize: DingTalkFrameSiz
     prewarmScan,
     authorizeAuthCode,
     startRealScan,
+    markScanError,
     resetScan
   };
 }

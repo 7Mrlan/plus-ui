@@ -1,17 +1,16 @@
 import { oauthRequest } from '@/utils/oauth-request';
 import type {
-  ADLoginRequest,
-  ADLoginResponse,
-  ADLoginTokenPayload,
   DingTalkAuthCodeRequest,
   DingTalkBindOutcome,
   DingTalkBindRequest,
   DingTalkBindingInfo,
+  DingTalkBindingStatus,
   DingTalkIdentity,
   DingTalkLoginOutcome,
   DingTalkOAuthToken,
   DingTalkOAuthUser,
   DingTalkQrConfig,
+  OAuthTokenPayload,
   OAuthCodeResult,
   OAuthRetResult
 } from './types';
@@ -19,8 +18,8 @@ import type {
 const oauthEndpoints = {
   dingTalkQrConfig: '/oauth2/clientId',
   dingTalkQrLogin: '/oauth2/dingtalk/oauth2/login',
+  dingTalkBinding: '/oauth2/dingtalk/binding',
   dingTalkBind: '/oauth2/dingtalk/bind',
-  adLogin: '/oauth2/ad/login'
 };
 
 const dingTalkOAuth2AuthSource = 'DINGTALK_OAUTH2';
@@ -59,51 +58,24 @@ const resolveTokenText = (token: string | null | undefined): string | undefined 
   return trimmedToken || undefined;
 };
 
-const resolveSystemToken = (user: DingTalkOAuthUser): string | undefined => {
-  if (typeof user.token === 'string') {
-    return resolveTokenText(user.token);
+const resolvePayloadSystemToken = (payload: OAuthTokenPayload | null | undefined): string | undefined => {
+  if (!payload) {
+    return undefined;
+  }
+  if (typeof payload.token === 'string') {
+    return resolveTokenText(payload.token);
   }
   return (
-    resolveTokenText(user.systemToken) ||
-    resolveTokenText(user.loginToken) ||
-    resolveTokenText(user.adminToken) ||
-    resolveTokenText(user.ruoyiToken) ||
-    resolveTokenText(user.accessToken)
+    resolveTokenText(payload.systemToken) ||
+    resolveTokenText(payload.loginToken) ||
+    resolveTokenText(payload.adminToken) ||
+    resolveTokenText(payload.ruoyiToken) ||
+    resolveTokenText(payload.accessToken)
   );
 };
 
-const resolvePayloadToken = (payload: ADLoginTokenPayload | null | undefined): string | undefined => {
-  const token = payload?.token?.trim();
-  if (token) {
-    return token;
-  }
-  const accessToken = payload?.accessToken?.trim();
-  return accessToken || undefined;
-};
-
-/**
- * 从 AD 登录响应的明确 token 字段中读取系统 token。
- */
-const normalizeADLoginToken = (response: ADLoginResponse, username: string): string => {
-  const retFailed = typeof response.ret === 'number' && response.ret !== 0;
-  const codeFailed = typeof response.code === 'number' && response.code !== 200 && response.code !== 2000;
-  if (retFailed || codeFailed) {
-    throw new Error(
-      `AD域账号登录失败: username=${username}, ret=${response.ret ?? '无'}, code=${response.code ?? '无'}, msg=${
-        response.msg ?? response.message ?? '无错误消息'
-      }, response=${stringifyPayload(response)}`
-    );
-  }
-
-  const systemToken =
-    resolvePayloadToken(response) ||
-    resolvePayloadToken(response.data) ||
-    resolvePayloadToken(response.user) ||
-    resolvePayloadToken(response.data?.user);
-  if (!systemToken) {
-    throw new Error(`AD域账号登录响应缺少系统 token: username=${username}, response=${stringifyPayload(response)}`);
-  }
-  return systemToken;
+const resolveSystemToken = (user: DingTalkOAuthUser): string | undefined => {
+  return resolvePayloadSystemToken(user);
 };
 
 /**
@@ -162,6 +134,38 @@ const assertRetSuccess = <T>(response: OAuthRetResult<T>, action: string): T => 
   return response.data;
 };
 
+const isBindingNotFound = (response: OAuthRetResult<DingTalkBindingInfo>): boolean => {
+  return response.ret !== 0 && Boolean(response.msg?.includes('未找到绑定信息'));
+};
+
+const resolveRetResponseToken = <T extends OAuthTokenPayload>(response: OAuthRetResult<T> & OAuthTokenPayload): string | undefined => {
+  return resolvePayloadSystemToken(response) || resolvePayloadSystemToken(response.data);
+};
+
+const assertBindingQuerySuccess = (
+  response: OAuthRetResult<DingTalkBindingInfo> & OAuthTokenPayload,
+  dingtalkUserId: string
+): DingTalkBindingStatus => {
+  if (isBindingNotFound(response)) {
+    return {
+      bound: false
+    };
+  }
+  if (response.ret !== 0) {
+    throw new Error(
+      `查询钉钉绑定信息失败: dingtalkUserId=${dingtalkUserId}, ret=${response.ret}, msg=${response.msg ?? '无错误消息'}, response=${stringifyPayload(response)}`
+    );
+  }
+  if (!response.data) {
+    throw new Error(`查询钉钉绑定信息失败: 响应 data 为空, dingtalkUserId=${dingtalkUserId}, response=${stringifyPayload(response)}`);
+  }
+  return {
+    bound: true,
+    binding: response.data,
+    systemToken: resolveRetResponseToken(response)
+  };
+};
+
 /**
  * 获取钉钉内嵌二维码需要的 ClientId 与回调地址。
  */
@@ -196,27 +200,34 @@ export async function loginByDingTalkAuthCode(data: DingTalkAuthCodeRequest): Pr
 }
 
 /**
- * 绑定钉钉身份与域账号；后端未返回系统 token 时只返回绑定结果，不伪造登录。
+ * 查询钉钉用户是否已绑定域账号；未绑定是正常业务分支，其他 ret 失败直接抛错。
+ */
+export async function getDingTalkBinding(dingtalkUserId: string): Promise<DingTalkBindingStatus> {
+  const normalizedUserId = dingtalkUserId.trim();
+  if (!normalizedUserId) {
+    throw new Error('查询钉钉绑定信息失败: dingtalkUserId 为空');
+  }
+  const response = await oauthRequest<OAuthRetResult<DingTalkBindingInfo> & OAuthTokenPayload>({
+    url: oauthEndpoints.dingTalkBinding,
+    method: 'get',
+    params: {
+      dingtalkUserId: normalizedUserId
+    }
+  });
+  return assertBindingQuerySuccess(response, normalizedUserId);
+}
+
+/**
+ * 绑定钉钉身份与域账号；仅使用绑定接口返回的登录态，不再调用后端测试用 AD 登录接口。
  */
 export async function bindDingTalkAccount(data: DingTalkBindRequest): Promise<DingTalkBindOutcome> {
-  const response = await oauthRequest<OAuthRetResult<DingTalkBindingInfo>>({
+  const response = await oauthRequest<OAuthRetResult<DingTalkBindingInfo> & OAuthTokenPayload>({
     url: oauthEndpoints.dingTalkBind,
     method: 'post',
     data
   });
   return {
-    binding: assertRetSuccess(response, '钉钉绑定域账号')
+    binding: assertRetSuccess(response, '钉钉绑定域账号'),
+    systemToken: resolveRetResponseToken(response)
   };
-}
-
-/**
- * 使用 AD 域账号登录并提取 RuoYi 前端可复用的系统 token。
- */
-export async function loginByADAccount(data: ADLoginRequest): Promise<string> {
-  const response = await oauthRequest<ADLoginResponse>({
-    url: oauthEndpoints.adLogin,
-    method: 'post',
-    data
-  });
-  return normalizeADLoginToken(response, data.username);
 }
