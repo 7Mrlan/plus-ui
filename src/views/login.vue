@@ -1,47 +1,57 @@
-﻿<template>
-  <div v-if="stage === 'account' && !preloadReady" class="login-loading">
-    <div class="loading-dot"></div>
-    <p>正在加载...</p>
+<template>
+  <div class="login-stage-root">
+    <div v-if="!preloadReady" class="login-loading">
+      <div class="loading-dot"></div>
+      <p>正在加载...</p>
+    </div>
+
+    <AccountLoginPanel
+      v-if="preloadReady && (stage === 'account' || stage === 'scan')"
+      class="login-account-layer"
+      :class="{ 'is-active': stage === 'account' || stage === 'scan' }"
+      :aria-hidden="stage !== 'account' && stage !== 'scan'"
+      :inert="stage !== 'account' && stage !== 'scan'"
+      :model-value="loginForm"
+      :rules="loginRules"
+      :loading="accountLoading"
+      :code-url="codeUrl"
+      :captcha-enabled="captchaEnabled"
+      :right-panel-mode="stage === 'scan' ? 'custom' : 'account'"
+      @update:model-value="updateLoginForm"
+      @submit="handleAccountLogin"
+      @refresh-code="getCode"
+      @dingtalk-click="showScanStage"
+    >
+      <template v-if="stage === 'scan'" #right-panel>
+        <DingTalkScanPanel
+          :container-id="scanContainerId"
+          :status="scanStatus"
+          :show-fixture-button="showFixtureButton"
+          @account-click="showAccountStage"
+          @start-real-scan="handleRealScan"
+          @simulate-scan="handleFixtureScan"
+        />
+      </template>
+    </AccountLoginPanel>
+
+    <DingTalkBindingPanel
+      v-if="preloadReady && stage === 'binding' && scannedIdentity"
+      class="login-stage-layer"
+      v-model="bindingForm"
+      :identity="scannedIdentity"
+      :rules="bindingRules"
+      :loading="bindingLoading"
+      :error-message="bindingErrorMessage"
+      @submit="handleBindingSubmit"
+    />
+
+    <BindingSuccessPanel
+      v-if="preloadReady && stage === 'success'"
+      class="login-stage-layer"
+      :has-system-token="successHasSystemToken"
+      @back-account="showAccountStage"
+    />
   </div>
-
-  <AccountLoginPanel
-    v-else-if="stage === 'account'"
-    :model-value="loginForm"
-    :rules="loginRules"
-    :loading="accountLoading"
-    :code-url="codeUrl"
-    :captcha-enabled="captchaEnabled"
-    @update:model-value="updateLoginForm"
-    @submit="handleAccountLogin"
-    @refresh-code="getCode"
-    @dingtalk-click="showScanStage"
-  />
-
-  <DingTalkScanPanel
-    v-else-if="stage === 'scan'"
-    :container-id="scanContainerId"
-    :status="scanStatus"
-    :show-fixture-button="showFixtureButton"
-    @account-click="showAccountStage"
-    @start-real-scan="handleRealScan"
-    @simulate-scan="handleFixtureScan"
-  />
-
-  <DingTalkBindingPanel
-    v-else-if="stage === 'binding' && scannedIdentity"
-    v-model="bindingForm"
-    :identity="scannedIdentity"
-    :rules="bindingRules"
-    :loading="bindingLoading"
-    :error-message="bindingErrorMessage"
-    @submit="handleBindingSubmit"
-  />
-
-  <BindingSuccessPanel
-    v-else-if="stage === 'success'"
-    :has-system-token="successHasSystemToken"
-    @back-account="showAccountStage"
-  />
 </template>
 
 <script setup name="Login" lang="ts">
@@ -199,7 +209,40 @@ onMounted(() => {
 </script>
 
 <style scoped>
+.login-stage-root {
+  position: relative;
+  width: 100%;
+  min-height: 100vh;
+  min-height: 100dvh;
+  overflow: hidden;
+  background: #fff;
+}
+
+.login-account-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateZ(0);
+  will-change: opacity;
+  contain: paint;
+}
+
+.login-account-layer.is-active {
+  z-index: 1;
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.login-stage-layer {
+  position: relative;
+  z-index: 2;
+}
+
 .login-loading {
+  position: relative;
+  z-index: 3;
   width: 100%;
   min-height: 100vh;
   min-height: 100dvh;

@@ -6,9 +6,6 @@
           <button type="button" @click="$emit('account-click')">账号登录</button>
           <strong>扫码登录</strong>
         </div>
-        <div class="scan-language">
-          <LoginLanguageSelect />
-        </div>
       </div>
 
       <div class="scan-main">
@@ -51,7 +48,6 @@
 
 <script setup lang="ts">
 import dingtalkIcon from '@/assets/login/dingtalk.svg';
-import LoginLanguageSelect from './LoginLanguageSelect.vue';
 
 defineProps<{
   containerId: string;
@@ -69,8 +65,8 @@ defineEmits<{
 <style lang="scss" scoped>
 .scan-page {
   width: 100%;
-  min-height: 100vh;
-  height: 100vh;
+  min-height: 0;
+  height: 100%;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -81,7 +77,7 @@ defineEmits<{
 .scan-card {
   box-sizing: border-box;
   width: min(620px, 100%);
-  height: min(775px, calc(100vh - 32px));
+  height: min(775px, 100%);
   min-height: 0;
   padding: 14px clamp(22px, 2vw, 32px) clamp(26px, 3.4vh, 38px);
   display: flex;
@@ -128,13 +124,6 @@ defineEmits<{
   color: #1f2329;
   background: #fff;
   box-shadow: 0 2px 8px rgba(31, 35, 41, 0.12);
-}
-
-.scan-language {
-  position: absolute;
-  right: 0;
-  top: 2px;
-  color: #8c939d;
 }
 
 .scan-main {
@@ -315,12 +304,15 @@ defineEmits<{
   .scan-page {
     padding: 0;
     align-items: stretch;
-    overflow: hidden;
+    min-height: 100%;
+    height: auto;
+    overflow: visible;
   }
 
   .scan-card {
     width: 100%;
-    height: 100vh;
+    min-height: calc(100vh - 92px);
+    height: auto;
     padding: 14px 16px 28px;
     overflow-x: hidden;
     overflow-y: auto;
@@ -334,13 +326,6 @@ defineEmits<{
 
   .scan-tabs {
     top: 0;
-  }
-
-  .scan-language {
-    top: 44px;
-    left: 50%;
-    right: auto;
-    transform: translateX(-50%);
   }
 
   .scan-main {

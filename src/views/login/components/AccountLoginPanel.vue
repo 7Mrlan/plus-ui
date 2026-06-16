@@ -15,12 +15,14 @@
         </div>
       </section>
 
-      <section class="account-card" aria-label="域账户登录">
+      <section class="account-card" :class="{ 'is-custom-panel': rightPanelMode === 'custom' }" aria-label="域账户登录">
         <div class="language-corner">
           <LoginLanguageSelect />
         </div>
 
-        <el-form ref="formRef" :model="modelValue" :rules="rules" class="account-form">
+        <slot v-if="rightPanelMode === 'custom'" name="right-panel"></slot>
+
+        <el-form v-else ref="formRef" :model="modelValue" :rules="rules" class="account-form">
           <h2 class="account-title">域账户登录</h2>
 
           <el-form-item prop="username">
@@ -123,6 +125,7 @@ const props = defineProps<{
   loading: boolean;
   codeUrl: string;
   captchaEnabled: boolean;
+  rightPanelMode?: 'account' | 'custom';
 }>();
 
 const emit = defineEmits<{
@@ -262,6 +265,14 @@ const submit = (): void => {
   padding: clamp(34px, 6.5vh, 78px) clamp(38px, 4vw, 72px);
   border-radius: 22px 0 0 22px;
   background: #fff;
+}
+
+.account-card.is-custom-panel {
+  align-items: flex-start;
+}
+
+.account-card.is-custom-panel :deep(.scan-page) {
+  align-items: flex-start;
 }
 
 .language-corner {

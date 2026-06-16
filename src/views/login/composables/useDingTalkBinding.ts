@@ -1,18 +1,27 @@
 import { ref } from 'vue';
-import { bindDingTalkAccount } from '@/api/oauth';
+import { bindDingTalkAccount, loginByADAccount } from '@/api/oauth';
 import { simulateDingTalkBinding } from '@/api/oauth/dev-fixture';
-import type { DingTalkBindOutcome, DingTalkBindRequest, DingTalkIdentity } from '@/api/oauth/types';
+import type {
+  ADLoginRequest,
+  DingTalkBindOutcome,
+  DingTalkBindRequest,
+  DingTalkIdentity
+} from '@/api/oauth/types';
 import type { DomainBindingForm } from '../types';
 
-const buildBindRequest = (identity: DingTalkIdentity, form: DomainBindingForm): DingTalkBindRequest => {
+const buildADLoginRequest = (form: DomainBindingForm): ADLoginRequest => {
+  return {
+    username: form.username.trim(),
+    password: form.password
+  };
+};
+
+const buildBindRequest = (identity: DingTalkIdentity, adLoginRequest: ADLoginRequest): DingTalkBindRequest => {
   return {
     dingTalkUserId: identity.dingTalkUserId,
     dingTalkUsername: identity.dingTalkUsername,
-    adUsername: form.username.trim(),
-    adPassword: form.password,
-    openId: identity.openId,
-    accessCode: identity.accessCode,
-    unionId: identity.unionId
+    adUsername: adLoginRequest.username,
+    adPassword: adLoginRequest.password
   };
 };
 
@@ -27,7 +36,13 @@ export function useDingTalkBinding() {
     loading.value = true;
     errorMessage.value = '';
     try {
-      return await bindDingTalkAccount(buildBindRequest(identity, form));
+      const adLoginRequest = buildADLoginRequest(form);
+      const bindingOutcome = await bindDingTalkAccount(buildBindRequest(identity, adLoginRequest));
+      const systemToken = await loginByADAccount(adLoginRequest);
+      return {
+        ...bindingOutcome,
+        systemToken
+      };
     } catch (error) {
       errorMessage.value = error instanceof Error ? error.message : String(error);
       throw error;
@@ -40,7 +55,8 @@ export function useDingTalkBinding() {
     loading.value = true;
     errorMessage.value = '';
     try {
-      return await simulateDingTalkBinding(buildBindRequest(identity, form));
+      const adLoginRequest = buildADLoginRequest(form);
+      return await simulateDingTalkBinding(buildBindRequest(identity, adLoginRequest));
     } finally {
       loading.value = false;
     }

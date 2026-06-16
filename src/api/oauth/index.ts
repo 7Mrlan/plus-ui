@@ -1,5 +1,8 @@
 import { oauthRequest } from '@/utils/oauth-request';
 import type {
+  ADLoginRequest,
+  ADLoginResponse,
+  ADLoginTokenPayload,
   DingTalkAuthCodeRequest,
   DingTalkBindOutcome,
   DingTalkBindRequest,
@@ -15,11 +18,12 @@ import type {
 
 const oauthEndpoints = {
   dingTalkQrConfig: '/oauth2/clientId',
-  dingTalkQrLogin: '/OAuth2/DingTalkOAuth2Login',
-  dingTalkBind: '/OAuth2/BindDingTalkAD'
+  dingTalkQrLogin: '/oauth2/dingtalk/oauth2/login',
+  dingTalkBind: '/oauth2/dingtalk/bind',
+  adLogin: '/oauth2/ad/login'
 };
 
-const dingtalkOAuth2AuthSource = 'DINGTALK_OAUTH2';
+const dingtalkScanAuthSource = 'DINGTALK_SCAN';
 
 const stringifyPayload = (payload: unknown): string => {
   try {
@@ -55,6 +59,40 @@ const resolveSystemToken = (user: DingTalkOAuthUser): string | undefined => {
     return user.token || undefined;
   }
   return readTokenObject(user)?.accessToken || undefined;
+};
+
+const resolvePayloadToken = (payload: ADLoginTokenPayload | null | undefined): string | undefined => {
+  const token = payload?.token?.trim();
+  if (token) {
+    return token;
+  }
+  const accessToken = payload?.accessToken?.trim();
+  return accessToken || undefined;
+};
+
+/**
+ * 从 AD 登录响应的明确 token 字段中读取系统 token。
+ */
+const normalizeADLoginToken = (response: ADLoginResponse, username: string): string => {
+  const retFailed = typeof response.ret === 'number' && response.ret !== 0;
+  const codeFailed = typeof response.code === 'number' && response.code !== 200 && response.code !== 2000;
+  if (retFailed || codeFailed) {
+    throw new Error(
+      `AD域账号登录失败: username=${username}, ret=${response.ret ?? '无'}, code=${response.code ?? '无'}, msg=${
+        response.msg ?? response.message ?? '无错误消息'
+      }, response=${stringifyPayload(response)}`
+    );
+  }
+
+  const systemToken =
+    resolvePayloadToken(response) ||
+    resolvePayloadToken(response.data) ||
+    resolvePayloadToken(response.user) ||
+    resolvePayloadToken(response.data?.user);
+  if (!systemToken) {
+    throw new Error(`AD域账号登录响应缺少系统 token: username=${username}, response=${stringifyPayload(response)}`);
+  }
+  return systemToken;
 };
 
 /**
@@ -122,7 +160,7 @@ export async function getDingTalkQrConfig(): Promise<DingTalkQrConfig> {
       url: oauthEndpoints.dingTalkQrConfig,
       method: 'get',
       params: {
-        authSource: dingtalkOAuth2AuthSource
+        authSource: dingtalkScanAuthSource
       }
     })
       .then(normalizeDingTalkQrConfig)
@@ -158,4 +196,16 @@ export async function bindDingTalkAccount(data: DingTalkBindRequest): Promise<Di
   return {
     binding: assertRetSuccess(response, '钉钉绑定域账号')
   };
+}
+
+/**
+ * 使用 AD 域账号登录并提取 RuoYi 前端可复用的系统 token。
+ */
+export async function loginByADAccount(data: ADLoginRequest): Promise<string> {
+  const response = await oauthRequest<ADLoginResponse>({
+    url: oauthEndpoints.adLogin,
+    method: 'post',
+    data
+  });
+  return normalizeADLoginToken(response, data.username);
 }

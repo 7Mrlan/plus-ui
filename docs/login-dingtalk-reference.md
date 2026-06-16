@@ -40,9 +40,20 @@
 - `collectiveoauth` 没有可复用的静态钉钉二维码图片；真实二维码由 `DTFrameLogin` 向 `login.dingtalk.com/oauth2/auth?iframe=true` 创建 iframe 后生成。
 - `Content/oauth-logo/dingtalk.png` 只是钉钉平台 logo，不能当作扫码二维码资源。
 - 钉钉 iframe 参数包括 `client_id`、`redirect_uri`、`response_type=code`、`scope=openid`、`state`、`prompt`。
-- 当前后端已确认 `GET /oauth2/clientId?authSource=DINGTALK_OAUTH2` 返回裸 JSON：`clientId` 和 `redirectUri`。
+- 当前后端已确认 `GET /oauth2/clientId?authSource=DINGTALK_SCAN` 返回裸 JSON：`clientId` 和 `redirectUri`。
 - 扫码成功后前端从回调结果里读取 `authCode`，再提交到登录接口。
-- 已观察到的接口名称包括 `POST /OAuth2/DingTalkOAuth2Login`、`POST /OAuth2/ADLogin`、`POST /OAuth2/BindDingTalkAD`、`GET /OAuth2/GetDingTalkBinding`、`POST /OAuth2/UnbindDingTalkAD`。
+- `DINGTALK_OAUTH2` 是 `collectiveoauth` 旧参考值；当前 plus-ui 对接 Swagger 时统一使用 `DINGTALK_SCAN`。
+- `collectiveoauth` 旧接口名称包括 `POST /OAuth2/DingTalkOAuth2Login`、`POST /OAuth2/ADLogin`、`POST /OAuth2/BindDingTalkAD`、`GET /OAuth2/GetDingTalkBinding`、`POST /OAuth2/UnbindDingTalkAD`，只作为 historical reference。
+
+## 当前 OAuth2 Swagger 契约
+
+- Swagger/OpenAPI：`http://10.6.94.34:8443/swagger/OAuth2/swagger.json`。
+- 前端开发代理：`.env.development` 的 `VITE_APP_BASE_API = /dev-api` 转发到 `VITE_APP_BASE_URL = http://10.6.94.34:8443`；代码中不要硬编码内网后端地址。
+- 二维码配置：`GET /oauth2/clientId?authSource=DINGTALK_SCAN`。2026-06-16 实测完整地址返回 `200`，响应体包含 `clientId` 与 `redirectUri`。
+- 扫码登录：`POST /oauth2/dingtalk/oauth2/login`，请求体为 `{ authCode, appId? }`，当前前端默认只发送 `authCode`。
+- AD 登录：`POST /oauth2/ad/login`，请求体为 `{ username, password }`。绑定成功后前端使用同一组 AD 凭据登录，必须从明确 token 字段读取系统 token。
+- 钉钉绑定：`POST /oauth2/dingtalk/bind`，请求体严格为 `{ dingTalkUserId, dingTalkUsername, adUsername, adPassword }`。
+- 绑定查询与解绑：`GET /oauth2/dingtalk/binding?dingtalkUserId=...`、`POST /oauth2/dingtalk/unbind`，当前登录流程暂不调用。
 
 禁止参考或复制以下内容：
 
@@ -67,9 +78,8 @@
 - 不允许复制失败版本的固定舞台缩放方案。
 - 不允许恢复企业微信等非本专项登录入口。
 
-## 接口未确认时的实现约束
+## 接口实现约束
 
-- 后端今天内会提供最终扫码和绑定接口，当前前端先用隔离的 dev fixture 跑通状态流。
 - dev fixture 只能通过明确的开发联调按钮触发，不能作为生产静默 fallback。
-- 真实接口到位后，只替换 `src/api/oauth/*` 和必要环境变量，不改页面组件状态流。
+- OAuth 接口与响应归一化集中在 `src/api/oauth/*`，页面组件只消费阶段状态和归一化结果。
 - 后端没有返回 RuoYi 兼容系统 token 时，前端不得伪造登录，不得自动进入系统。

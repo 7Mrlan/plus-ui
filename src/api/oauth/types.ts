@@ -17,6 +17,7 @@ export interface DingTalkQrConfig {
 
 export interface DingTalkAuthCodeRequest {
   authCode: string;
+  appId?: string;
 }
 
 export interface DingTalkOAuthToken {
@@ -75,9 +76,6 @@ export interface DingTalkBindRequest {
   dingTalkUsername: string;
   adUsername: string;
   adPassword: string;
-  openId?: string;
-  accessCode?: string;
-  unionId?: string;
 }
 
 export interface DingTalkBindingInfo {
@@ -91,4 +89,26 @@ export interface DingTalkBindingInfo {
 export interface DingTalkBindOutcome {
   binding: DingTalkBindingInfo;
   systemToken?: string;
+}
+
+export interface ADLoginRequest {
+  username: string;
+  password: string;
+}
+
+export interface ADLoginTokenPayload {
+  token?: string | null;
+  accessToken?: string | null;
+}
+
+export interface ADLoginDataPayload extends ADLoginTokenPayload {
+  user?: ADLoginTokenPayload | null;
+}
+
+export interface ADLoginResponse extends ADLoginDataPayload {
+  ret?: number;
+  code?: number;
+  msg?: string | null;
+  message?: string | null;
+  data?: ADLoginDataPayload | null;
 }
