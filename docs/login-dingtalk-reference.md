@@ -43,7 +43,7 @@
 - 当前后端已确认 `GET /oauth2/clientId?authSource=DINGTALK_OAUTH2` 返回裸 JSON：`clientId` 和 `redirectUri`。
 - 扫码成功后前端从回调结果里读取 `authCode`，再提交到登录接口。
 - 当前 plus-ui 对接 Swagger 时统一使用 `DINGTALK_OAUTH2`，并只把 `collectiveoauth` 作为历史参考。
-- `collectiveoauth` 旧接口名称包括 `POST /OAuth2/DingTalkOAuth2Login`、`POST /OAuth2/ADLogin`、`POST /OAuth2/BindDingTalkAD`、`GET /OAuth2/GetDingTalkBinding`、`POST /OAuth2/UnbindDingTalkAD`，只作为 historical reference。
+- `collectiveoauth` 只作为钉钉 iframe 生成与授权回调行为的历史参考，不再沿用旧登录接口名称。
 
 ## 当前 OAuth2 Swagger 契约
 
@@ -53,7 +53,6 @@
 - 扫码登录：`POST /oauth2/dingtalk/oauth2/login`，请求体为 `{ authCode, appId? }`。
 - 绑定查询：`GET /oauth2/dingtalk/binding?dingtalkUserId=...`，扫码登录成功后必须先调用；未绑定时进入绑定页，已绑定时使用后端返回的系统登录态进入系统。
 - 钉钉绑定：`POST /oauth2/dingtalk/bind`，请求体严格为 `{ dingTalkUserId, dingTalkUsername, adUsername, adPassword }`。
-- `POST /oauth2/ad/login` 是后端测试废接口，登录页真实链路不得调用。
 
 禁止参考或复制以下内容：
 
@@ -80,6 +79,5 @@
 
 ## 接口实现约束
 
-- dev fixture 只能通过明确的开发联调按钮触发，不能作为生产静默 fallback。
 - OAuth 接口与响应归一化集中在 `src/api/oauth/*`，页面组件只消费阶段状态和归一化结果。
 - 后端没有返回 RuoYi 兼容系统 token 时，前端不得伪造登录，不得自动进入系统。

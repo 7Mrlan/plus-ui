@@ -119,7 +119,6 @@ const normalizeDingTalkLoginOutcome = (response: OAuthCodeResult<DingTalkOAuthUs
   const systemToken = resolveSystemToken(response.data);
   return {
     identity,
-    bindingRequired: !systemToken,
     systemToken
   };
 };

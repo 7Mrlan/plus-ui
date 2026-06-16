@@ -72,7 +72,7 @@
     "uuid": "kuTwiPwku29rqDGlx4erOXgiEiE",
     "username": "兰文星",
     "nickname": "兰文星",
-    "source": "DINGTALK_SCAN",
+    "source": "DINGTALK_OAUTH2",
     "token": {
       "accessToken": null,
       "openId": "zXA2LMolI2KaCIGPEiPzSOQiEiE",

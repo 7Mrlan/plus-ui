@@ -81,7 +81,6 @@ export interface DingTalkIdentity {
 
 export interface DingTalkLoginOutcome {
   identity: DingTalkIdentity;
-  bindingRequired: boolean;
   systemToken?: string;
 }
 
