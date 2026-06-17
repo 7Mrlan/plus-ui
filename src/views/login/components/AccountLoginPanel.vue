@@ -3,15 +3,25 @@
     <div class="account-shell">
       <section class="account-hero" aria-label="统一身份认证介绍">
         <img class="hero-background" :src="loginHeroArtwork" alt="" />
+        <div class="hero-tint" aria-hidden="true"></div>
         <div class="hero-copy">
+          <p class="hero-kicker">Unified Identity Platform</p>
           <h1>恒翼能全域统一身份认证中心</h1>
-          <p class="hero-slogan">安全 · 高效 · 便捷</p>
-          <p class="hero-subtitle">一站式身份认证与访问平台</p>
-          <div class="hero-tags">
-            <span>OAuth2.0</span>
-            <span>SSO</span>
-            <span>安全认证</span>
-          </div>
+          <p class="hero-subtitle">安全、高效、便捷的一站式身份认证与访问平台</p>
+          <dl class="hero-metrics">
+            <div>
+              <dt>OAuth2.0</dt>
+              <dd>标准授权</dd>
+            </div>
+            <div>
+              <dt>SSO</dt>
+              <dd>统一入口</dd>
+            </div>
+            <div>
+              <dt>Security</dt>
+              <dd>可信认证</dd>
+            </div>
+          </dl>
         </div>
       </section>
 
@@ -22,11 +32,17 @@
 
         <slot v-if="rightPanelMode === 'custom'" name="right-panel"></slot>
 
-        <el-form v-else ref="formRef" :model="modelValue" :rules="rules" class="account-form">
-          <h2 class="account-title">域账户登录</h2>
+        <el-form v-else ref="formRef" :model="modelValue" :rules="rules" class="account-form" hide-required-asterisk>
+          <div class="panel-heading">
+            <span>企业身份认证</span>
+            <h2>域账户登录</h2>
+            <p>使用企业域账号进入统一身份认证平台</p>
+          </div>
 
           <el-form-item prop="username">
+            <label class="field-label" for="domain-login-username">账号</label>
             <el-input
+              id="domain-login-username"
               v-model="username"
               type="text"
               size="large"
@@ -40,7 +56,9 @@
           </el-form-item>
 
           <el-form-item prop="password">
+            <label class="field-label" for="domain-login-password">密码</label>
             <el-input
+              id="domain-login-password"
               v-model="password"
               type="password"
               size="large"
@@ -55,8 +73,10 @@
           </el-form-item>
 
           <el-form-item v-if="captchaEnabled" prop="code" class="captcha-item">
+            <label class="field-label" for="domain-login-captcha">验证码</label>
             <div class="captcha-row">
               <el-input
+                id="domain-login-captcha"
                 v-model="code"
                 type="text"
                 size="large"
@@ -97,7 +117,7 @@
             </div>
             <button type="button" class="dingtalk-entry" @click="$emit('dingtalk-click')">
               <span class="entry-icon"><img :src="dingtalkIcon" alt="" /></span>
-              <span>钉钉</span>
+              <span>钉钉扫码登录</span>
             </button>
           </div>
 
@@ -169,37 +189,55 @@ const submit = (): void => {
 </script>
 
 <style lang="scss" scoped>
-.login-page {
-  --hero-background-offset-y: clamp(46px, 3.65vw, 78px);
+@use '../styles/auth-layout' as auth;
 
+.login-page {
+  @include auth.auth-tokens;
+
+  box-sizing: border-box;
   width: 100%;
   min-height: 100vh;
+  min-height: 100dvh;
   height: 100vh;
+  height: 100dvh;
+  padding: clamp(18px, 2.2vw, 32px);
   display: flex;
   align-items: stretch;
   justify-content: center;
   overflow: hidden;
-  background: #fff;
+  background:
+    radial-gradient(circle at 24% 18%, rgba(23, 109, 230, 0.1) 0, rgba(23, 109, 230, 0) 34%),
+    linear-gradient(180deg, #f8fafc 0%, var(--login-bg) 100%);
 }
 
 .account-shell {
-  width: 100%;
-  height: 100vh;
+  width: min(1680px, 100%);
+  height: 100%;
+  max-height: 860px;
+  margin: auto;
+  padding: 0;
   min-height: 0;
   display: grid;
-  grid-template-columns: minmax(0, 52.083333%) minmax(0, 47.916667%);
-  align-items: stretch;
+  grid-template-columns: minmax(0, 58.333333%) minmax(420px, 41.666667%);
+  gap: 0;
   overflow: hidden;
-  background: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.76);
+  border-radius: 34px;
+  background: rgba(255, 255, 255, 0.78);
+  box-shadow: var(--login-shadow-panel);
+  backdrop-filter: blur(22px);
 }
 
 .account-hero {
   position: relative;
   min-height: 0;
-  padding: clamp(80px, 5.94vw, 134px) clamp(70px, 5.21vw, 116px);
+  padding: clamp(34px, 4.2vw, 58px);
+  display: flex;
+  align-items: flex-end;
   overflow: hidden;
   color: #fff;
-  background: #006ce8;
+  border-radius: 34px 0 0 34px;
+  background: #075bd0;
 }
 
 .hero-background {
@@ -208,146 +246,205 @@ const submit = (): void => {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: center calc(100% + var(--hero-background-offset-y));
+  object-position: 58% 72%;
+  transform: scale(1.07);
+}
+
+.hero-tint {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle at 66% 50%, rgba(255, 255, 255, 0.18) 0, rgba(255, 255, 255, 0) 30%),
+    linear-gradient(90deg, rgba(2, 35, 96, 0.7) 0%, rgba(2, 83, 192, 0.3) 50%, rgba(4, 113, 228, 0.08) 100%),
+    linear-gradient(180deg, rgba(2, 31, 89, 0.22) 0%, rgba(2, 60, 147, 0.1) 46%, rgba(2, 42, 120, 0.54) 100%);
 }
 
 .hero-copy {
   position: relative;
   z-index: 1;
+  width: min(560px, 92%);
+  padding: 24px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 26px;
+  background: linear-gradient(135deg, rgba(8, 50, 130, 0.46), rgba(4, 100, 215, 0.18));
+  box-shadow: 0 24px 70px rgba(0, 33, 96, 0.28);
+  backdrop-filter: blur(14px);
+}
+
+.hero-kicker {
+  margin: 0 0 18px;
+  color: rgba(255, 255, 255, 0.74);
+  font-size: var(--login-text-xs);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 
 .hero-copy h1 {
-  margin: 0 0 clamp(36px, 2.6vw, 58px);
-  font-size: clamp(34px, 2.4vw, 54px);
-  line-height: 1.18;
-  font-weight: 700;
+  margin: 0;
+  font-size: 38px;
+  line-height: 1.16;
+  font-weight: 800;
   letter-spacing: 0;
 }
 
-.hero-slogan {
-  margin: 0;
-  font-size: clamp(20px, 1.46vw, 32px);
-  line-height: 1.45;
-}
-
 .hero-subtitle {
+  width: min(420px, 100%);
+  margin: 16px 0 0;
+  color: rgba(255, 255, 255, 0.84);
+  font-size: 17px;
+  line-height: 1.7;
+}
+
+.hero-metrics {
+  margin: 24px 0 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.hero-metrics div {
+  min-width: 0;
+  padding: 11px 13px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: var(--login-radius-sm);
+  background: rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(8px);
+}
+
+.hero-metrics dt {
   margin: 0;
-  font-size: clamp(19px, 1.35vw, 30px);
-  line-height: 1.45;
+  color: #fff;
+  font-size: var(--login-text-md);
+  font-weight: 800;
+  line-height: 1.2;
 }
 
-.hero-tags {
-  margin-top: clamp(34px, 2.92vw, 65px);
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: clamp(12px, 2vh, 20px);
-}
-
-.hero-tags span {
-  min-width: clamp(92px, 7vw, 120px);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: clamp(8px, 1.2vh, 12px) clamp(16px, 1.8vw, 24px);
-  border-radius: 999px;
-  font-size: clamp(16px, 1.4vw, 24px);
-  background: rgba(255, 255, 255, 0.18);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+.hero-metrics dd {
+  margin: 6px 0 0;
+  color: rgba(255, 255, 255, 0.72);
+  font-size: var(--login-text-xs);
+  line-height: 1.4;
 }
 
 .account-card {
   position: relative;
+  min-width: 0;
+  min-height: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: 0;
-  padding: clamp(34px, 6.5vh, 78px) clamp(38px, 4vw, 72px);
-  border-radius: 22px 0 0 22px;
-  background: #fff;
+  padding: 68px clamp(38px, 4vw, 64px) 44px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  background:
+    linear-gradient(180deg, rgba(247, 249, 252, 0.85) 0%, rgba(255, 255, 255, 0) 35%),
+    var(--login-surface);
+  border-radius: 0 34px 34px 0;
 }
 
 .account-card.is-custom-panel {
-  align-items: flex-start;
+  align-items: center;
 }
 
 .account-card.is-custom-panel :deep(.scan-page) {
-  align-items: flex-start;
+  align-items: center;
 }
 
 .language-corner {
   position: absolute;
-  top: clamp(18px, 2.2vh, 28px);
-  right: clamp(20px, 2.4vw, 34px);
+  z-index: 3;
+  top: 22px;
+  right: clamp(22px, 2.4vw, 34px);
 }
 
 .account-form {
-  width: min(680px, 100%);
-  margin-top: clamp(0px, 1.4vh, 16px);
+  width: min(432px, 100%);
+  padding: 0;
 }
 
-.account-title {
-  width: fit-content;
-  margin: 0 auto clamp(26px, 5vh, 58px);
-  padding-bottom: clamp(10px, 1.5vh, 16px);
-  color: #176de6;
-  font-size: clamp(30px, 2.3vw, 40px);
-  line-height: 1.2;
+.panel-heading {
+  display: block;
+  margin-bottom: 30px;
+}
+
+.panel-heading span {
+  display: block;
+  height: auto;
+  padding: 0;
+  color: var(--login-accent);
+  font-size: var(--login-text-xs);
   font-weight: 700;
-  border-bottom: 4px solid #176de6;
+  letter-spacing: 0.04em;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
 }
 
-.account-form :deep(.el-form-item) {
-  margin-bottom: clamp(18px, 2.25vh, 24px);
+.panel-heading h2 {
+  margin: 8px 0 0;
+  color: var(--login-ink);
+  font-size: var(--login-title);
+  line-height: 1.22;
+  font-weight: 800;
+  letter-spacing: 0;
 }
 
-.account-form :deep(.el-input__wrapper) {
-  min-height: clamp(50px, 8.15vh, 88px);
-  border-radius: 8px;
-  box-shadow: 0 0 0 1px #d8dce4 inset;
+.panel-heading p {
+  margin: 10px 0 0;
+  color: var(--login-muted);
+  font-size: var(--login-text-md);
+  line-height: 1.6;
 }
 
-.account-form :deep(.el-input__inner) {
-  font-size: clamp(16px, 1.2vw, 22px);
+.field-label {
+  display: block;
+  margin-bottom: 8px;
+  color: var(--login-ink-soft);
+  font-size: var(--login-text-sm);
+  font-weight: 700;
+  line-height: 1.2;
 }
 
-.account-form :deep(.el-input__inner:-webkit-autofill),
-.account-form :deep(.el-input__inner:-webkit-autofill:hover),
-.account-form :deep(.el-input__inner:-webkit-autofill:focus) {
-  box-shadow: 0 0 0 1000px #fff inset;
-  -webkit-text-fill-color: #303133;
-  transition: background-color 9999s ease-out;
-}
+@include auth.auth-form-controls('.account-form');
 
 .input-icon {
-  width: clamp(18px, 1.4vw, 24px);
-  height: clamp(18px, 1.4vw, 24px);
-  color: #7b7f86;
-}
-
-.captcha-item {
-  margin-top: clamp(-14px, -1.2vh, -6px);
+  width: 18px;
+  height: 18px;
+  color: #7c8798;
 }
 
 .captcha-row {
   width: 100%;
   display: flex;
-  gap: clamp(10px, 1vw, 14px);
+  gap: 10px;
 }
 
 .captcha-row .el-input {
+  min-width: 0;
   flex: 1 1 auto;
 }
 
 .captcha-image-button {
-  flex: 0 0 clamp(122px, 9vw, 148px);
-  height: clamp(50px, 8.15vh, 88px);
+  flex: 0 0 118px;
+  height: var(--login-control-height);
   padding: 0;
   overflow: hidden;
   cursor: pointer;
-  border: 1px solid #d8dce4;
-  border-radius: 8px;
-  background: #fff;
+  border: 1px solid var(--login-border);
+  border-radius: var(--login-control-radius);
+  background: var(--login-surface);
+  transition:
+    border-color var(--login-duration) var(--login-ease),
+    box-shadow var(--login-duration) var(--login-ease);
+}
+
+.captcha-image-button:hover {
+  border-color: var(--login-border-strong);
+}
+
+.captcha-image-button:focus-visible {
+  @include auth.focus-ring;
 }
 
 .captcha-image {
@@ -361,31 +458,26 @@ const submit = (): void => {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin: clamp(-8px, -0.7vh, -4px) 0 clamp(22px, 3.6vh, 40px);
-  color: #2d2f33;
-  font-size: clamp(16px, 1.2vw, 22px);
+  gap: 16px;
+  margin: -2px 0 22px;
+  color: var(--login-ink-soft);
+  font-size: var(--login-text-md);
 }
 
 .forgot-link {
-  color: #176de6;
-}
-
-.account-form :deep(.el-checkbox__label) {
-  font-size: clamp(16px, 1.2vw, 22px);
+  color: var(--login-accent);
+  white-space: nowrap;
 }
 
 .submit-button {
+  @include auth.primary-button;
+
   width: 100%;
-  height: clamp(58px, 8.15vh, 88px);
-  border-radius: 8px;
-  font-size: clamp(22px, 1.9vw, 32px);
-  font-weight: 700;
-  background: #176de6;
-  border-color: #176de6;
+  border-radius: 12px;
 }
 
 .other-login {
-  margin-top: clamp(22px, 4vh, 42px);
+  margin-top: 26px;
   text-align: center;
 }
 
@@ -393,166 +485,166 @@ const submit = (): void => {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: clamp(16px, 2vw, 28px);
-  color: #333840;
-  font-size: clamp(16px, 1.3vw, 24px);
+  gap: 12px;
+  color: var(--login-muted);
+  font-size: var(--login-text-sm);
 }
 
 .divider span {
-  width: clamp(70px, 7vw, 96px);
+  width: 64px;
   height: 1px;
-  background: #d9dde6;
+  background: var(--login-border);
 }
 
 .dingtalk-entry {
-  margin-top: clamp(18px, 3vh, 32px);
-  display: inline-flex;
-  flex-direction: column;
-  align-items: center;
-  gap: clamp(8px, 1.4vh, 12px);
-  color: #333840;
-  font-size: clamp(16px, 1.2vw, 22px);
-  border: 0;
-  background: transparent;
-  cursor: pointer;
-}
-
-.entry-icon {
-  width: clamp(58px, 6.5vh, 82px);
-  height: clamp(58px, 6.5vh, 82px);
+  width: 100%;
+  min-height: 46px;
+  margin-top: 14px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 50%;
-  border: 1px solid #d8dce4;
-  background: #fff;
+  gap: 10px;
+  color: var(--login-ink-soft);
+  font-size: var(--login-text-md);
+  font-weight: 700;
+  border: 1px solid var(--login-border);
+  border-radius: 12px;
+  background: var(--login-surface);
+  cursor: pointer;
+  transition:
+    border-color var(--login-duration) var(--login-ease),
+    box-shadow var(--login-duration) var(--login-ease),
+    color var(--login-duration) var(--login-ease);
+}
+
+.dingtalk-entry:hover,
+.dingtalk-entry:focus-visible {
+  color: var(--login-accent);
+  border-color: rgba(23, 109, 230, 0.42);
+  box-shadow: 0 10px 24px rgba(23, 109, 230, 0.1);
+  outline: 0;
+}
+
+.entry-icon {
+  width: 24px;
+  height: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .entry-icon img {
-  width: clamp(30px, 3.6vh, 42px);
-  height: clamp(30px, 3.6vh, 42px);
+  width: 22px;
+  height: 22px;
 }
 
 .agreement {
-  margin: clamp(24px, 5vh, 70px) 0 0;
-  color: #2d2f33;
-  font-size: clamp(15px, 1.15vw, 22px);
+  margin: 24px 0 0;
+  color: var(--login-muted);
+  font-size: var(--login-text-sm);
+  line-height: 1.7;
   text-align: center;
 }
 
 .agreement-link {
-  color: #176de6;
+  color: var(--login-accent);
   text-decoration: none;
 }
 
-.agreement-link:hover {
-  color: #0f5fd2;
+.agreement-link:hover,
+.agreement-link:focus-visible {
+  color: var(--login-accent-strong);
   text-decoration: underline;
+  outline: 0;
 }
 
-@media (max-width: 960px) {
-  .login-page {
-    height: 100vh;
-    overflow: hidden;
-    background: #fff;
-  }
-
-  .login-page {
-    padding: 0;
-  }
-
+@media (max-width: 1180px) {
   .account-shell {
-    height: 100vh;
-    grid-template-columns: 1fr;
-    grid-template-rows: clamp(220px, 36vh, 320px) minmax(0, 1fr);
-    overflow: hidden;
-    background: #fff;
+    grid-template-columns: minmax(0, 52%) minmax(400px, 48%);
   }
 
   .account-hero {
-    --hero-background-offset-y: clamp(300px, 52vw, 380px);
+    padding: 40px;
+  }
 
-    min-height: 0;
-    padding: 34px 36px;
+  .hero-copy {
+    width: min(460px, 92%);
   }
 
   .hero-copy h1 {
-    max-width: 100%;
-    font-size: clamp(28px, 5.4vw, 36px);
-    white-space: nowrap;
+    font-size: 34px;
   }
+}
 
-  .hero-slogan {
-    font-size: clamp(18px, 4vw, 24px);
-  }
-
-  .hero-subtitle {
-    font-size: clamp(17px, 3.8vw, 22px);
-  }
-
-  .hero-tags {
-    margin-top: clamp(26px, 5vw, 36px);
-    flex-direction: row;
-    flex-wrap: wrap;
-    gap: 12px;
-  }
-
-  .hero-tags span {
-    min-width: auto;
-    padding: 7px 14px;
-    font-size: 15px;
-  }
-
-  .account-card {
-    align-items: flex-start;
-    width: 100%;
-    min-width: 0;
-    min-height: 0;
-    padding: 28px 28px 32px;
-    overflow-x: hidden;
+@media (max-width: 1080px) {
+  .login-page {
+    height: auto;
+    min-height: 100vh;
+    min-height: 100dvh;
     overflow-y: auto;
-    border-radius: 0;
-    background: #fff;
   }
 
-  .account-form {
-    width: min(680px, 100%);
-    margin: 0 auto;
+  .account-shell {
+    height: auto;
+    min-height: 100vh;
+    min-height: 100dvh;
+    grid-template-columns: 1fr;
+    grid-template-rows: minmax(230px, 30svh) auto;
+    overflow: visible;
   }
 
-  .account-title {
-    margin-bottom: 28px;
+  .account-hero {
+    min-height: 230px;
+    padding: 24px;
+    border-radius: 34px 34px 0 0;
+  }
+
+  .hero-background {
+    object-position: center 68%;
+  }
+
+  .hero-copy {
+    width: min(620px, 100%);
+    padding: 18px;
+    border-radius: 22px;
+  }
+
+  .hero-copy h1 {
     font-size: 30px;
   }
 
-  .account-form :deep(.el-form-item) {
-    margin-bottom: 20px;
+  .hero-subtitle {
+    width: min(520px, 100%);
+    margin-top: 14px;
+    font-size: var(--login-text-lg);
   }
 
-  .captcha-row {
-    min-width: 0;
+  .hero-metrics {
+    display: none;
   }
 
-  .captcha-image-button {
-    flex-basis: clamp(120px, 19vw, 132px);
-  }
-
-  .other-login {
-    margin-top: 24px;
-  }
-
-  .agreement {
-    margin-top: 28px;
+  .account-card {
+    min-height: auto;
+    padding: 70px 28px 34px;
+    overflow: visible;
+    border-radius: 0 0 34px 34px;
   }
 }
 
 @media (max-width: 640px) {
-  .login-page,
+  .login-page {
+    padding: 0;
+    background: var(--login-surface);
+  }
+
   .account-shell {
-    height: auto;
+    display: block;
     min-height: 100vh;
-    overflow-y: auto;
-    background: #fff;
+    min-height: 100dvh;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
   }
 
   .account-hero {
@@ -560,28 +652,27 @@ const submit = (): void => {
   }
 
   .account-card {
-    align-items: flex-start;
     min-height: 100vh;
-    padding: 68px 18px 24px;
-    overflow-y: auto;
-    border-radius: 0;
-    background: #fff;
+    min-height: 100dvh;
+    align-items: flex-start;
+    padding: 72px 18px 28px;
   }
 
-  .account-title {
-    font-size: 30px;
+  .language-corner {
+    top: 18px;
+    right: 18px;
   }
 
-  .account-form :deep(.el-input__inner),
-  .form-meta,
-  .divider,
-  .agreement {
-    font-size: 16px;
+  .account-form {
+    width: 100%;
   }
 
-  .submit-button {
-    height: 58px;
-    font-size: 22px;
+  .panel-heading {
+    margin-bottom: 24px;
+  }
+
+  .panel-heading h2 {
+    font-size: 28px;
   }
 
   .captcha-row {
@@ -589,7 +680,37 @@ const submit = (): void => {
   }
 
   .captcha-image-button {
-    flex-basis: 112px;
+    flex-basis: 108px;
+  }
+
+  .form-meta {
+    align-items: flex-start;
+    margin-bottom: 20px;
+  }
+
+  .divider span {
+    width: 48px;
   }
 }
+
+@media (max-height: 760px) and (min-width: 961px) {
+  .account-card {
+    align-items: flex-start;
+    padding-top: 64px;
+  }
+
+  .panel-heading {
+    margin-bottom: 22px;
+  }
+
+  .other-login {
+    margin-top: 20px;
+  }
+
+  .agreement {
+    margin-top: 18px;
+  }
+}
+
+@include auth.reduced-motion;
 </style>

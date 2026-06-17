@@ -3,32 +3,44 @@
     <div class="binding-shell">
       <section class="binding-art" aria-label="绑定安全插画">
         <img :src="bindingArtwork" alt="" />
+        <div class="binding-art-copy">
+          <span>Account Binding</span>
+          <h1>确认钉钉身份，绑定企业域账号</h1>
+          <p>绑定成功后，系统将使用该域账号完成后续统一认证。</p>
+        </div>
       </section>
 
       <section class="binding-content" aria-label="用户绑定">
         <div class="language-corner">
           <LoginLanguageSelect />
         </div>
-        <h2>用户绑定</h2>
 
-        <div class="binding-grid">
+        <div class="binding-panel">
+          <div class="panel-heading">
+            <span>DingTalk Identity</span>
+            <h2>用户绑定</h2>
+            <p>请使用企业域账号确认绑定关系。</p>
+          </div>
+
           <article class="identity-card">
             <div class="avatar-wrap">
               <img v-if="identity.avatar" :src="identity.avatar" alt="" />
               <span v-else>{{ identity.dingTalkUsername.slice(0, 1) }}</span>
               <i><img :src="dingtalkIcon" alt="" /></i>
             </div>
-            <strong>{{ identity.dingTalkUsername }}</strong>
-            <p>{{ identity.email || 'zhangxiaoxiao@company.com' }}</p>
-            <p>{{ identity.department || '研发中心' }} / {{ identity.title || '高级开发工程师' }}</p>
-            <small>上次登录：{{ identity.lastLoginTime || '等待后端返回' }}</small>
+            <div class="identity-main">
+              <strong>{{ identity.dingTalkUsername }}</strong>
+              <p>{{ identity.email || 'zhangxiaoxiao@company.com' }}</p>
+              <small>{{ identity.department || '研发中心' }} / {{ identity.title || '高级开发工程师' }}</small>
+            </div>
+            <span class="identity-status">待绑定</span>
           </article>
 
-          <div class="binding-divider" aria-hidden="true"></div>
-
-          <el-form ref="formRef" :model="modelValue" :rules="rules" class="binding-form">
+          <el-form ref="formRef" :model="modelValue" :rules="rules" class="binding-form" hide-required-asterisk>
             <el-form-item prop="username">
+              <label class="field-label" for="domain-binding-username">域账号</label>
               <el-input
+                id="domain-binding-username"
                 v-model="username"
                 size="large"
                 type="text"
@@ -42,7 +54,9 @@
             </el-form-item>
 
             <el-form-item prop="password">
+              <label class="field-label" for="domain-binding-password">密码</label>
               <el-input
+                id="domain-binding-password"
                 v-model="password"
                 size="large"
                 type="password"
@@ -83,7 +97,7 @@
 <script setup lang="ts">
 import type { DingTalkIdentity } from '@/api/oauth/types';
 import dingtalkIcon from '@/assets/login/dingtalk.svg';
-import bindingArtwork from '@/assets/login/design-bind.png';
+import bindingArtwork from '@/assets/login/image.png@3x.png';
 import type { DomainBindingForm } from '../types';
 import LoginLanguageSelect from './LoginLanguageSelect.vue';
 
@@ -129,282 +143,405 @@ const submit = (): void => {
 </script>
 
 <style lang="scss" scoped>
+@use '../styles/auth-layout' as auth;
+
 .binding-page {
+  @include auth.auth-tokens;
+
+  box-sizing: border-box;
   width: 100%;
   min-height: 100vh;
   min-height: 100dvh;
   height: 100vh;
   height: 100dvh;
-  display: flex;
-  align-items: flex-start;
-  justify-content: flex-start;
+  padding: clamp(18px, 2.2vw, 32px);
   overflow: hidden;
-  background: #fff;
+  background:
+    radial-gradient(circle at 24% 18%, rgba(23, 109, 230, 0.1) 0, rgba(23, 109, 230, 0) 34%),
+    linear-gradient(180deg, #f8fafc 0%, var(--login-bg) 100%);
 }
 
 .binding-shell {
-  --binding-y: min(calc(100vw / 1920), calc(100vh / 1177));
-  --binding-y: min(calc(100vw / 1920), calc(100dvh / 1177));
-
-  width: 100%;
-  height: 100vh;
-  height: 100dvh;
+  width: min(1680px, 100%);
+  height: 100%;
+  max-height: 860px;
+  margin: auto;
+  padding: 0;
   min-height: 0;
   display: grid;
-  grid-template-columns: minmax(0, 41.666667%) minmax(0, 58.333333%);
-  container-type: inline-size;
+  grid-template-columns: minmax(0, 58.333333%) minmax(420px, 41.666667%);
+  gap: 0;
   overflow: hidden;
-  background: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.76);
+  border-radius: 34px;
+  background: rgba(255, 255, 255, 0.78);
+  box-shadow: var(--login-shadow-panel);
+  backdrop-filter: blur(22px);
 }
 
 .binding-art {
   position: relative;
   min-height: 0;
-  height: calc(var(--binding-y) * 1080);
-  align-self: start;
   overflow: hidden;
-  background: #fff;
+  border-radius: 34px 0 0 34px;
+  background: #dcecff;
+}
+
+.binding-art::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+  background:
+    linear-gradient(90deg, rgba(7, 39, 94, 0.58) 0%, rgba(23, 109, 230, 0.18) 48%, rgba(255, 255, 255, 0.06) 100%),
+    linear-gradient(180deg, rgba(7, 23, 53, 0.22) 0%, rgba(7, 23, 53, 0.02) 48%, rgba(7, 23, 53, 0.24) 100%);
 }
 
 .binding-art img {
   position: absolute;
-  top: 0;
-  left: 0;
-  width: 240%;
+  inset: 0;
+  width: 100%;
   max-width: none;
-  height: calc(var(--binding-y) * 1177);
-  transform: none;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  object-position: 58% 72%;
+  transform: scale(1.07);
+}
+
+.binding-art-copy {
+  position: absolute;
+  z-index: 1;
+  left: clamp(36px, 4.8vw, 72px);
+  bottom: clamp(36px, 5vw, 76px);
+  width: min(440px, calc(100% - 72px));
+  color: #fff;
+}
+
+.binding-art-copy span {
+  color: rgba(255, 255, 255, 0.74);
+  font-size: var(--login-text-xs);
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.binding-art-copy h1 {
+  margin: 16px 0 0;
+  font-size: 40px;
+  line-height: 1.18;
+  font-weight: 800;
+  letter-spacing: 0;
+}
+
+.binding-art-copy p {
+  margin: 18px 0 0;
+  color: rgba(255, 255, 255, 0.82);
+  font-size: var(--login-text-lg);
+  line-height: 1.7;
 }
 
 .binding-content {
   position: relative;
+  min-width: 0;
   min-height: 0;
-  padding: calc(var(--binding-y) * 212) 2.083333cqw calc(var(--binding-y) * 70) 0.833333cqw;
-  overflow: hidden;
-  border-radius: 22px 0 0 22px;
-  background: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 68px clamp(38px, 4vw, 64px) 44px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  background: var(--login-surface);
+  border-radius: 0 34px 34px 0;
 }
 
 .language-corner {
   position: absolute;
-  top: 1.25cqw;
-  right: 1.875cqw;
+  z-index: 3;
+  top: 22px;
+  right: clamp(22px, 2.4vw, 34px);
 }
 
-.binding-content h2 {
-  margin: 0 0 calc(var(--binding-y) * 76);
-  color: #303133;
-  font-size: calc(var(--binding-y) * 42);
-  line-height: 1.2;
-  font-weight: 500;
-  text-align: center;
+.binding-panel {
+  width: min(760px, 100%);
 }
 
-.binding-grid {
-  display: grid;
-  grid-template-columns: 20cqw 1px 31.25cqw;
-  gap: 2.057292cqw;
-  align-items: start;
-  justify-content: start;
+.panel-heading {
+  display: block;
+  margin-bottom: 24px;
+}
+
+.panel-heading span {
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  padding: 0 9px;
+  color: var(--login-accent);
+  font-size: var(--login-text-xs);
+  font-weight: 800;
+  border: 1px solid rgba(23, 109, 230, 0.18);
+  border-radius: 999px;
+  background: rgba(23, 109, 230, 0.08);
+}
+
+.panel-heading h2 {
+  margin: 14px 0 0;
+  color: var(--login-ink);
+  font-size: var(--login-title);
+  line-height: 1.22;
+  font-weight: 800;
+  letter-spacing: 0;
+}
+
+.panel-heading p {
+  margin: 10px 0 0;
+  color: var(--login-muted);
+  font-size: var(--login-text-md);
+  line-height: 1.6;
 }
 
 .identity-card {
   width: 100%;
-  min-height: calc(var(--binding-y) * 532);
-  padding: calc(var(--binding-y) * 40) 1.25cqw;
-  display: flex;
-  flex-direction: column;
+  min-width: 0;
+  margin-bottom: 22px;
+  padding: 16px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 14px;
   align-items: center;
-  justify-content: flex-start;
-  border: 1px solid #d8dce4;
-  border-radius: 8px;
-  text-align: center;
-}
-
-.binding-divider {
-  position: relative;
-  width: 1px;
-  height: 100%;
-  min-height: calc(var(--binding-y) * 532);
-}
-
-.binding-divider::before,
-.binding-divider::after {
-  content: '';
-  position: absolute;
-  left: 50%;
-  transform: translateX(-50%);
-}
-
-.binding-divider::before {
-  top: 0;
-  bottom: 0;
-  width: 1px;
-  background: #dbe1ea;
-  opacity: 0.72;
-  mask-image: linear-gradient(180deg, transparent 0%, #000 18%, #000 82%, transparent 100%);
-  -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 18%, #000 82%, transparent 100%);
-}
-
-.binding-divider::after {
-  top: 31%;
-  bottom: 31%;
-  width: 4px;
-  background: #dbe1ea;
-  border-radius: 999px;
-  opacity: 0.38;
-  filter: blur(0.35px);
-  mask-image: linear-gradient(180deg, transparent 0%, #000 24%, #000 76%, transparent 100%);
-  -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 24%, #000 76%, transparent 100%);
+  border: 1px solid var(--login-border);
+  border-radius: var(--login-radius-md);
+  background: linear-gradient(180deg, #fbfdff 0%, #f7faff 100%);
+  box-shadow: 0 10px 28px rgba(15, 36, 68, 0.06);
 }
 
 .avatar-wrap {
   position: relative;
-  width: calc(var(--binding-y) * 120);
-  height: calc(var(--binding-y) * 120);
-  margin-bottom: calc(var(--binding-y) * 72);
+  width: 58px;
+  height: 58px;
   border-radius: 50%;
   background: linear-gradient(135deg, #eef6ff, #d9e9ff);
-  overflow: visible;
 }
 
 .avatar-wrap > img,
 .avatar-wrap > span {
-  width: calc(var(--binding-y) * 120);
-  height: calc(var(--binding-y) * 120);
+  width: 58px;
+  height: 58px;
   display: flex;
   align-items: center;
   justify-content: center;
   border-radius: 50%;
-  color: #176de6;
-  font-size: calc(var(--binding-y) * 52);
-  font-weight: 700;
+  color: var(--login-accent);
+  font-size: 24px;
+  font-weight: 800;
   object-fit: cover;
 }
 
 .avatar-wrap i {
   position: absolute;
   right: -4px;
-  bottom: 0;
-  width: calc(var(--binding-y) * 42);
-  height: calc(var(--binding-y) * 42);
+  bottom: -2px;
+  width: 24px;
+  height: 24px;
   display: flex;
   align-items: center;
   justify-content: center;
+  border: 2px solid var(--login-surface);
   border-radius: 50%;
   background: #1688ff;
 }
 
 .avatar-wrap i img {
-  width: calc(var(--binding-y) * 26);
-  height: calc(var(--binding-y) * 26);
+  width: 15px;
+  height: 15px;
 }
 
-.identity-card strong {
-  color: #303133;
-  font-size: calc(var(--binding-y) * 36);
-  line-height: 1.2;
+.identity-main {
+  min-width: 0;
+}
+
+.identity-main strong {
+  display: block;
+  color: var(--login-ink);
+  font-size: var(--login-text-lg);
+  line-height: 1.3;
+  font-weight: 800;
+}
+
+.identity-main p,
+.identity-main small {
+  overflow: hidden;
+  display: block;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.identity-main p {
+  margin: 5px 0 0;
+  color: var(--login-ink-soft);
+  font-size: var(--login-text-md);
+  line-height: 1.4;
+}
+
+.identity-main small {
+  margin-top: 4px;
+  color: var(--login-muted);
+  font-size: var(--login-text-sm);
+  line-height: 1.4;
+}
+
+.identity-status {
+  display: inline-flex;
+  align-items: center;
+  height: 26px;
+  padding: 0 10px;
+  color: var(--login-accent);
+  font-size: var(--login-text-xs);
+  font-weight: 800;
+  white-space: nowrap;
+  border-radius: 999px;
+  background: rgba(23, 109, 230, 0.08);
+}
+
+.field-label {
+  display: block;
+  margin-bottom: 8px;
+  color: var(--login-ink-soft);
+  font-size: var(--login-text-sm);
   font-weight: 700;
+  line-height: 1.2;
 }
 
-.identity-card p {
-  margin: calc(var(--binding-y) * 24) 0 0;
-  color: #303133;
-  font-size: calc(var(--binding-y) * 24);
-  line-height: 1.4;
-}
-
-.identity-card small {
-  margin-top: auto;
-  color: #606266;
-  font-size: calc(var(--binding-y) * 16);
-  line-height: 1.4;
-}
-
-.binding-form :deep(.el-form-item) {
-  margin-bottom: calc(var(--binding-y) * 40);
-}
-
-.binding-form :deep(.el-input__wrapper) {
-  min-height: calc(var(--binding-y) * 88);
-  border-radius: 8px;
-  box-shadow: 0 0 0 1px #d8dce4 inset;
-  background: #fff;
-}
-
-.binding-form :deep(.el-input__inner) {
-  font-size: calc(var(--binding-y) * 24);
-  background: transparent;
-}
+@include auth.auth-form-controls('.binding-form');
 
 .input-icon {
-  width: calc(var(--binding-y) * 24);
-  height: calc(var(--binding-y) * 24);
-  color: #7b7f86;
+  width: 18px;
+  height: 18px;
+  color: #7c8798;
 }
 
 .form-meta {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin: calc(var(--binding-y) * -12) 0 calc(var(--binding-y) * 36);
-  color: #176de6;
-  font-size: calc(var(--binding-y) * 24);
+  gap: 16px;
+  margin: -2px 0 22px;
+  color: var(--login-accent);
+  font-size: var(--login-text-md);
   line-height: 1.35;
 }
 
-.binding-form :deep(.el-checkbox__label) {
-  color: #303133;
-  font-size: calc(var(--binding-y) * 24);
+.form-meta span {
+  white-space: nowrap;
 }
 
 .bind-button {
+  @include auth.primary-button;
+
   width: 100%;
-  height: calc(var(--binding-y) * 88);
-  border-radius: 8px;
-  font-size: calc(var(--binding-y) * 32);
-  font-weight: 700;
-  background: #176de6;
-  border-color: #176de6;
 }
 
 .bind-tip {
-  margin-top: calc(var(--binding-y) * 18);
-  height: calc(var(--binding-y) * 44);
+  min-height: 40px;
+  margin-top: 12px;
   align-items: center;
   border: 0;
-  border-radius: 4px;
+  border-radius: var(--login-radius-xs);
 }
 
 .bind-tip.el-alert--info {
-  color: #176de6;
-  background: #eaf3ff;
+  color: var(--login-accent);
+  background: var(--login-surface-blue);
 }
 
 .bind-tip.el-alert--info :deep(.el-alert__title),
 .bind-tip.el-alert--info :deep(.el-alert__icon) {
-  color: #176de6;
-  font-size: calc(var(--binding-y) * 16);
+  color: var(--login-accent);
+  font-size: var(--login-text-sm);
 }
 
-@media (max-width: 960px) {
+.bind-tip.el-alert--error :deep(.el-alert__title) {
+  font-size: var(--login-text-sm);
+  line-height: 1.45;
+}
+
+@media (max-width: 1180px) {
+  .binding-shell {
+    grid-template-columns: minmax(0, 52%) minmax(400px, 48%);
+  }
+
+  .binding-content {
+    padding-right: 40px;
+    padding-left: 40px;
+  }
+}
+
+@media (max-width: 1080px) {
   .binding-page {
-    padding: 0;
-    height: 100vh;
-    height: 100dvh;
-    overflow: hidden;
-    background: #fff;
+    height: auto;
+    min-height: 100vh;
+    min-height: 100dvh;
+    padding: clamp(18px, 2.2vw, 32px);
+    overflow-y: auto;
   }
 
   .binding-shell {
-    width: 100%;
-    aspect-ratio: auto;
-    height: 100vh;
-    height: 100dvh;
-    min-height: 0;
+    height: auto;
+    min-height: 100vh;
+    min-height: 100dvh;
     display: block;
-    overflow: hidden;
-    background: #fff;
+    overflow: visible;
+  }
+
+  .binding-art {
+    min-height: 230px;
+    border-radius: 34px 34px 0 0;
+  }
+
+  .binding-art img {
+    width: 100%;
+    object-position: center 68%;
+  }
+
+  .binding-art-copy {
+    left: 34px;
+    bottom: 30px;
+    width: min(520px, calc(100% - 68px));
+  }
+
+  .binding-art-copy h1 {
+    font-size: 30px;
+  }
+
+  .binding-art-copy p {
+    margin-top: 12px;
+    font-size: var(--login-text-md);
+  }
+
+  .binding-content {
+    min-height: auto;
+    align-items: flex-start;
+    padding: 70px 28px 34px;
+    overflow: visible;
+    border-radius: 0 0 34px 34px;
+  }
+
+  .language-corner {
+    top: 18px;
+    right: clamp(16px, 4vw, 32px);
+  }
+}
+
+@media (max-width: 640px) {
+  .binding-page {
+    padding: 0;
+    background: var(--login-surface);
+  }
+
+  .binding-shell {
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
   }
 
   .binding-art {
@@ -412,158 +549,44 @@ const submit = (): void => {
   }
 
   .binding-content {
-    height: 100vh;
-    height: 100dvh;
-    min-height: 0;
-    padding: 28px 28px 32px;
-    overflow-x: hidden;
-    overflow-y: auto;
-    border-radius: 0;
-    background: #fff;
+    min-height: 100vh;
+    min-height: 100dvh;
+    padding: 72px 18px 28px;
   }
 
-  .language-corner {
-    top: 18px;
-    right: clamp(16px, 4vw, 32px);
+  .panel-heading {
+    margin-bottom: 22px;
   }
 
-  .binding-content h2 {
-    margin: 0 0 28px;
-    font-size: 30px;
-  }
-
-  .binding-grid {
-    grid-template-columns: 1fr;
-    width: 100%;
-    max-width: 680px;
-    margin: 0 auto;
-    gap: 20px;
-    justify-content: stretch;
-  }
-
-  .binding-divider {
-    display: none;
+  .panel-heading h2 {
+    font-size: 28px;
   }
 
   .identity-card {
-    width: auto;
-    min-height: 220px;
-    padding: 24px 18px;
+    grid-template-columns: auto minmax(0, 1fr);
   }
 
-  .binding-form {
-    min-width: 0;
-  }
-
-  .avatar-wrap {
-    width: 72px;
-    height: 72px;
-    margin-bottom: 18px;
-  }
-
-  .avatar-wrap > img,
-  .avatar-wrap > span {
-    width: 72px;
-    height: 72px;
-    font-size: 32px;
-  }
-
-  .avatar-wrap i {
-    width: 28px;
-    height: 28px;
-  }
-
-  .avatar-wrap i img {
-    width: 18px;
-    height: 18px;
-  }
-
-  .identity-card strong {
-    font-size: 24px;
-  }
-
-  .identity-card p {
-    margin-top: 10px;
-    font-size: 16px;
-  }
-
-  .identity-card small {
-    font-size: 12px;
-  }
-
-  .binding-form :deep(.el-form-item) {
-    margin-bottom: 18px;
-  }
-
-  .binding-form :deep(.el-input__wrapper) {
-    min-height: 58px;
-  }
-
-  .binding-form :deep(.el-input__inner),
-  .form-meta,
-  .binding-form :deep(.el-checkbox__label) {
-    font-size: 16px;
-  }
-
-  .input-icon {
-    width: 18px;
-    height: 18px;
+  .identity-status {
+    grid-column: 1 / -1;
+    justify-self: flex-start;
   }
 
   .form-meta {
-    margin: -4px 0 20px;
-  }
-
-  .bind-button {
-    height: 58px;
-    font-size: 22px;
-  }
-
-  .bind-tip {
-    height: 36px;
-    margin-top: 10px;
-  }
-
-  .bind-tip.el-alert--info :deep(.el-alert__title),
-  .bind-tip.el-alert--info :deep(.el-alert__icon) {
-    font-size: 12px;
+    align-items: flex-start;
+    margin-bottom: 20px;
   }
 }
 
-@media (max-width: 640px) {
-  .binding-page,
-  .binding-shell {
-    height: auto;
-    min-height: 100vh;
-    min-height: 100dvh;
-    overflow: hidden;
-    background: #fff;
-  }
-
+@media (max-height: 760px) and (min-width: 961px) {
   .binding-content {
-    height: 100vh;
-    height: 100dvh;
-    min-height: 0;
-    padding: 68px 18px 24px;
-    overflow-x: hidden;
-    overflow-y: auto;
-    border-radius: 0;
-    background: #fff;
-  }
-
-  .binding-content h2 {
-    margin-bottom: 24px;
-    font-size: 30px;
+    align-items: flex-start;
+    padding-top: 64px;
   }
 
   .identity-card {
-    min-height: 210px;
-  }
-
-  .binding-form :deep(.el-input__wrapper),
-  .bind-button {
-    min-height: 58px;
-    height: 58px;
+    margin-bottom: 18px;
   }
 }
+
+@include auth.reduced-motion;
 </style>

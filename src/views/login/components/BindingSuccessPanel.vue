@@ -3,24 +3,31 @@
     <div class="success-shell">
       <section class="success-art" aria-label="绑定成功插画">
         <img :src="successArtwork" alt="" />
+        <div class="success-art-copy">
+          <span>Binding Complete</span>
+          <h1>统一认证关系已建立</h1>
+          <p>后续可通过钉钉身份完成更轻量的授权登录。</p>
+        </div>
       </section>
       <section class="success-content" aria-label="绑定成功">
-        <div class="success-check">
-          <span></span>
+        <div class="success-panel">
+          <div class="success-check">
+            <span></span>
+          </div>
+          <h2>绑定成功</h2>
+          <p>将为您自动跳转系统页面</p>
+          <!-- <p v-else>绑定流程已跑通，等待后端返回系统登录凭证后自动跳转</p> -->
+          <el-button v-if="!hasSystemToken" class="back-button" type="primary" plain @click="$emit('back-account')">
+            返回账号登录
+          </el-button>
         </div>
-        <h2>绑定成功</h2>
-        <p v-if="hasSystemToken">将为您自动跳转系统页面</p>
-        <p v-else>绑定流程已跑通，等待后端返回系统登录凭证后自动跳转</p>
-        <el-button v-if="!hasSystemToken" class="back-button" type="primary" plain @click="$emit('back-account')">
-          返回账号登录
-        </el-button>
       </section>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import successArtwork from '@/assets/login/design-bind-sucess.png';
+import successArtwork from '@/assets/login/image.png@3x.png';
 
 defineProps<{
   hasSystemToken: boolean;
@@ -32,117 +39,233 @@ defineEmits<{
 </script>
 
 <style lang="scss" scoped>
+@use '../styles/auth-layout' as auth;
+
 .success-page {
+  @include auth.auth-tokens;
+
+  box-sizing: border-box;
   width: 100%;
   min-height: 100vh;
   min-height: 100dvh;
   height: 100vh;
   height: 100dvh;
-  display: flex;
-  align-items: flex-start;
-  justify-content: flex-start;
+  padding: clamp(18px, 2.2vw, 32px);
   overflow: hidden;
-  background: #fff;
+  background:
+    radial-gradient(circle at 24% 18%, rgba(23, 109, 230, 0.1) 0, rgba(23, 109, 230, 0) 34%),
+    linear-gradient(180deg, #f8fafc 0%, var(--login-bg) 100%);
 }
 
 .success-shell {
-  --success-y: min(calc(100vw / 1920), calc(100vh / 1177));
-  --success-y: min(calc(100vw / 1920), calc(100dvh / 1177));
-
-  width: 100%;
-  height: 100vh;
-  height: 100dvh;
+  width: min(1680px, 100%);
+  height: 100%;
+  max-height: 860px;
+  margin: auto;
+  padding: 0;
   min-height: 0;
   display: grid;
-  grid-template-columns: minmax(0, 41.666667%) minmax(0, 58.333333%);
+  grid-template-columns: minmax(0, 58.333333%) minmax(420px, 41.666667%);
+  gap: 0;
   overflow: hidden;
-  background: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.76);
+  border-radius: 34px;
+  background: rgba(255, 255, 255, 0.78);
+  box-shadow: var(--login-shadow-panel);
+  backdrop-filter: blur(22px);
 }
 
 .success-art {
   position: relative;
   min-height: 0;
-  height: calc(var(--success-y) * 1080);
-  align-self: start;
   overflow: hidden;
-  background: #fff;
+  border-radius: 34px 0 0 34px;
+  background: #dcecff;
+}
+
+.success-art::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+  background:
+    linear-gradient(90deg, rgba(7, 39, 94, 0.56) 0%, rgba(23, 109, 230, 0.16) 48%, rgba(255, 255, 255, 0.06) 100%),
+    linear-gradient(180deg, rgba(7, 23, 53, 0.2) 0%, rgba(7, 23, 53, 0.02) 48%, rgba(7, 23, 53, 0.22) 100%);
 }
 
 .success-art img {
   position: absolute;
-  top: 0;
-  left: 0;
-  width: 240%;
+  inset: 0;
+  width: 100%;
   max-width: none;
-  height: calc(var(--success-y) * 1177);
-  transform: none;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  object-position: 58% 72%;
+  transform: scale(1.07);
+}
+
+.success-art-copy {
+  position: absolute;
+  z-index: 1;
+  left: clamp(36px, 4.8vw, 72px);
+  bottom: clamp(36px, 5vw, 76px);
+  width: min(440px, calc(100% - 72px));
+  color: #fff;
+}
+
+.success-art-copy span {
+  color: rgba(255, 255, 255, 0.74);
+  font-size: var(--login-text-xs);
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.success-art-copy h1 {
+  margin: 16px 0 0;
+  font-size: 40px;
+  line-height: 1.18;
+  font-weight: 800;
+  letter-spacing: 0;
+}
+
+.success-art-copy p {
+  margin: 18px 0 0;
+  color: rgba(255, 255, 255, 0.82);
+  font-size: var(--login-text-lg);
+  line-height: 1.7;
 }
 
 .success-content {
+  min-width: 0;
+  min-height: 0;
   display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
-  min-height: 0;
-  padding: clamp(32px, 5vh, 64px);
-  border-radius: 22px 0 0 22px;
-  background: #fff;
-  color: #303133;
+  padding: 68px clamp(38px, 4vw, 64px) 44px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  background: var(--login-surface);
+  border-radius: 0 34px 34px 0;
+  color: var(--login-ink);
   text-align: center;
 }
 
+.success-panel {
+  width: min(420px, 100%);
+}
+
 .success-check {
-  width: clamp(82px, 10vh, 110px);
-  height: clamp(82px, 10vh, 110px);
+  width: 76px;
+  height: 76px;
+  margin: 0 auto;
   display: flex;
   align-items: center;
   justify-content: center;
   border-radius: 50%;
-  background: #17c964;
+  background: var(--login-success);
+  box-shadow: 0 16px 34px rgba(21, 153, 71, 0.2);
 }
 
 .success-check span {
-  width: clamp(34px, 4.2vh, 46px);
-  height: clamp(18px, 2.3vh, 24px);
-  border-left: clamp(6px, 0.8vh, 8px) solid #fff;
-  border-bottom: clamp(6px, 0.8vh, 8px) solid #fff;
-  transform: rotate(-45deg) translate(4px, -4px);
+  width: 30px;
+  height: 17px;
+  border-left: 6px solid #fff;
+  border-bottom: 6px solid #fff;
+  transform: rotate(-45deg) translate(3px, -3px);
 }
 
 .success-content h2 {
-  margin: clamp(38px, 7vh, 78px) 0 clamp(14px, 2.4vh, 24px);
-  font-size: clamp(30px, 2.2vw, 38px);
-  line-height: 1.2;
+  margin: 28px 0 12px;
+  color: var(--login-ink);
+  font-size: var(--login-title);
+  line-height: 1.22;
+  font-weight: 800;
 }
 
 .success-content p {
-  margin: 0;
-  max-width: 420px;
-  font-size: clamp(17px, 1.35vw, 24px);
-  line-height: 1.6;
+  margin: 0 auto;
+  max-width: 380px;
+  color: var(--login-muted);
+  font-size: var(--login-text-lg);
+  line-height: 1.7;
 }
 
 .back-button {
-  margin-top: clamp(22px, 3.2vh, 34px);
+  min-width: 150px;
+  height: 42px;
+  margin-top: 28px;
+  border-radius: var(--login-control-radius);
+  font-weight: 700;
 }
 
-@media (max-width: 960px) {
+@media (max-width: 1180px) {
+  .success-shell {
+    grid-template-columns: minmax(0, 52%) minmax(400px, 48%);
+  }
+}
+
+@media (max-width: 1080px) {
   .success-page {
-    padding: 0;
-    height: 100vh;
-    height: 100dvh;
-    overflow: hidden;
-    background: #fff;
+    height: auto;
+    min-height: 100vh;
+    min-height: 100dvh;
+    padding: clamp(18px, 2.2vw, 32px);
+    overflow-y: auto;
   }
 
   .success-shell {
-    width: 100%;
     height: auto;
     min-height: 100vh;
     min-height: 100dvh;
     display: block;
     overflow: visible;
-    background: #fff;
+  }
+
+  .success-art {
+    min-height: 230px;
+    border-radius: 34px 34px 0 0;
+  }
+
+  .success-art img {
+    width: 100%;
+    object-position: center 68%;
+  }
+
+  .success-art-copy {
+    left: 34px;
+    bottom: 30px;
+    width: min(520px, calc(100% - 68px));
+  }
+
+  .success-art-copy h1 {
+    font-size: 30px;
+  }
+
+  .success-art-copy p {
+    margin-top: 12px;
+    font-size: var(--login-text-md);
+  }
+
+  .success-content {
+    min-height: calc(100vh - 230px);
+    min-height: calc(100dvh - 230px);
+    padding: 42px 18px;
+    border-radius: 0 0 34px 34px;
+  }
+}
+
+@media (max-width: 640px) {
+  .success-page {
+    padding: 0;
+    background: var(--login-surface);
+  }
+
+  .success-shell {
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
   }
 
   .success-art {
@@ -153,25 +276,8 @@ defineEmits<{
     min-height: 100vh;
     min-height: 100dvh;
     padding: 42px 18px;
-    border-radius: 0;
   }
 }
 
-@media (max-width: 640px) {
-  .success-page,
-  .success-shell {
-    height: auto;
-    min-height: 100vh;
-    min-height: 100dvh;
-    overflow: hidden;
-    background: #fff;
-  }
-
-  .success-content {
-    min-height: 100vh;
-    min-height: 100dvh;
-    padding: 42px 18px;
-    border-radius: 0;
-  }
-}
+@include auth.reduced-motion;
 </style>
