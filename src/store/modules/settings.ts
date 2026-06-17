@@ -5,12 +5,14 @@ import { NavTypeEnum } from '@/enums/NavTypeEnum';
 import defaultSettings from '@/settings';
 import { useDynamicTitle } from '@/utils/dynamicTitle';
 
+const legacyDefaultThemes: string[] = ['#409EFF', '#0E69E0'];
+
 /**
  * 迁移持久化布局设置，脱离旧版主题默认值。
  */
 const normalizeStoredSettings = (value: LayoutSetting): LayoutSetting => {
   const nextValue = { ...value };
-  if (!nextValue.theme || nextValue.theme.toUpperCase() === '#409EFF') {
+  if (!nextValue.theme || legacyDefaultThemes.includes(nextValue.theme.toUpperCase())) {
     nextValue.theme = defaultSettings.theme;
   }
   if (!nextValue.sideTheme || nextValue.sideTheme === 'theme-dark') {

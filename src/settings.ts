@@ -7,7 +7,7 @@ const setting: DefaultSettings = {
    */
   title: import.meta.env.VITE_APP_TITLE,
 
-  theme: '#0E69E0',
+  theme: '#3471F7',
 
   /**
    * 侧边栏主题 深色主题theme-dark，浅色主题theme-light

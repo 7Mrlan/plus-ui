@@ -180,7 +180,7 @@ const showSettings = ref(false);
 const theme = ref(settingsStore.theme);
 const sideTheme = ref(settingsStore.sideTheme);
 const storeSettings = computed(() => settingsStore);
-const predefineColors = ref(['#0E69E0', '#FAAD14', '#0FD423', '#F79628', '#0DAFE0', '#810DE0', '#303133']);
+const predefineColors = ref(['#3471F7', '#FAAD14', '#0FD423', '#F79628', '#0DAFE0', '#810DE0', '#303133']);
 const navType = ref(settingsStore.navType);
 const radiusBase = ref(settingsStore.radiusBase);
 // 是否暗黑模式

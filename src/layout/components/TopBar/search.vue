@@ -358,7 +358,7 @@ defineExpose({
 
   &:hover {
     transform: translateY(-1px);
-    background: rgba(64, 158, 255, 0.08);
+    background: rgba(52, 113, 247, 0.08);
   }
 
   &.is-active {

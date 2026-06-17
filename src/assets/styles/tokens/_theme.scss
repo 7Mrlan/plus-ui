@@ -5,12 +5,12 @@
   --menuBg: #ffffff;
   --menuColor: #707070;
   --menuActiveText: #ffffff;
-  --menuHover: rgba(14, 105, 224, 0.06);
+  --menuHover: rgba(52, 113, 247, 0.06);
 
   --subMenuBg: #ffffff;
   --subMenuActiveText: #ffffff;
-  --subMenuHover: rgba(14, 105, 224, 0.06);
-  --subMenuTitleHover: rgba(14, 105, 224, 0.06);
+  --subMenuHover: rgba(52, 113, 247, 0.06);
+  --subMenuTitleHover: rgba(52, 113, 247, 0.06);
 
   --el-menu-base-level-padding: 12px;
   --el-menu-level-padding: 8px;
@@ -69,19 +69,19 @@
   --app-surface-subtle: #f6f6f6;
   --app-surface-border: #e8e8e8;
   --app-shell-bg: #f6f6f6;
-  --app-shell-spot-1: rgba(14, 105, 224, 0.04);
-  --app-shell-spot-2: rgba(14, 105, 224, 0.02);
+  --app-shell-spot-1: rgba(52, 113, 247, 0.04);
+  --app-shell-spot-2: rgba(52, 113, 247, 0.02);
   --app-sidebar-border: #eeeeee;
   --app-navbar-bg: #ffffff;
   --app-navbar-border: #eeeeee;
   --app-navbar-shadow: 0 1px 2px rgba(48, 49, 51, 0.04);
 
-  --app-accent-strong: #0e69e0;
-  --app-accent-hover: #2678e3;
-  --app-accent-active: #0b54b3;
-  --app-accent-soft: rgba(14, 105, 224, 0.1);
-  --app-accent-subtle: rgba(14, 105, 224, 0.06);
-  --app-accent-border: rgba(14, 105, 224, 0.18);
+  --app-accent-strong: #3471f7;
+  --app-accent-hover: #4c82f7;
+  --app-accent-active: #295ac5;
+  --app-accent-soft: rgba(52, 113, 247, 0.1);
+  --app-accent-subtle: rgba(52, 113, 247, 0.06);
+  --app-accent-border: rgba(52, 113, 247, 0.18);
 
   --app-success-strong: #0fd423;
   --app-success-soft: rgba(15, 212, 34, 0.1);
@@ -104,11 +104,11 @@
 
   // --- Element Plus bridge ---
   --el-color-primary: var(--app-accent-strong);
-  --el-color-primary-light-3: #5696e9;
-  --el-color-primary-light-5: #86b4ef;
-  --el-color-primary-light-7: #b7d2f5;
-  --el-color-primary-light-8: #cfe1f9;
-  --el-color-primary-light-9: #e7f0fc;
+  --el-color-primary-light-3: #709bf9;
+  --el-color-primary-light-5: #99b8fb;
+  --el-color-primary-light-7: #c2d4fc;
+  --el-color-primary-light-8: #d6e2fd;
+  --el-color-primary-light-9: #eaf0fe;
   --el-color-primary-dark-2: var(--app-accent-active);
   --el-color-success: var(--app-success-strong);
   --el-color-warning: var(--app-warning-strong);
