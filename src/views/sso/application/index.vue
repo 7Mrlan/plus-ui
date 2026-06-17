@@ -249,6 +249,7 @@ import { useTableSelection } from '@/hooks/table/useTableSelection';
 import modal from '@/plugins/modal';
 import { useDict } from '@/utils/dict';
 import { parseTime } from '@/utils/platform';
+import { toUploadDisplayUrl } from '@/utils/upload';
 
 interface GrantTypeOption {
   label: string;
@@ -269,7 +270,7 @@ const applicationIconFileTypes: string[] = ['png', 'jpg', 'jpeg', 'webp', 'svg',
 const applicationIconUploadExtraData: Record<string, string> = {
   subDirectory: 'app'
 };
-const applicationIconBaseUrl = import.meta.env.VITE_APP_BASE_API;
+const applicationIconBaseUrl = import.meta.env.VITE_APP_BASE_URL || import.meta.env.VITE_APP_BASE_API;
 
 const { sys_normal_disable, oauth_app_category } = toRefs<any>(useDict('sys_normal_disable', 'oauth_app_category'));
 
@@ -411,10 +412,7 @@ function toApplicationIconDisplayUrl(appIcon: string | undefined): string {
   if (!appIcon) {
     return '';
   }
-  if (/^(https?:)?\/\//.test(appIcon) || appIcon.startsWith('data:') || appIcon.startsWith('blob:')) {
-    return appIcon;
-  }
-  return `${applicationIconBaseUrl}${appIcon.startsWith('/') ? appIcon : `/${appIcon}`}`;
+  return toUploadDisplayUrl(applicationIconBaseUrl, appIcon);
 }
 
 /** 将详情接口数据转换成表单数据，并同步授权来源数组字段。 */

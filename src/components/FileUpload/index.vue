@@ -53,7 +53,14 @@ import modal from '@/plugins/modal';
 import { propTypes } from '@/utils/propTypes';
 import { globalHeaders } from '@/utils/request';
 import type { CommonUploadResponse, UploadExtraData } from '@/utils/upload';
-import { buildUploadUrl, normalizeUploadExtraData, UPLOAD_FILE_PATH } from '@/utils/upload';
+import {
+  buildUploadUrl,
+  normalizeUploadExtraData,
+  resolveCommonUploadPath,
+  stripUploadBaseUrls,
+  toUploadDisplayUrl,
+  UPLOAD_FILE_PATH
+} from '@/utils/upload';
 
 interface FileListItem extends UploadUserFile {
   storedPath: string;
@@ -86,6 +93,7 @@ const number = ref(0);
 const uploadList = ref<FileListItem[]>([]);
 
 const baseUrl = import.meta.env.VITE_APP_BASE_API;
+const displayBaseUrl = import.meta.env.VITE_APP_BASE_URL || baseUrl;
 const headers = computed(() => globalHeaders());
 
 const fileList = ref<FileListItem[]>([]);
@@ -257,31 +265,21 @@ const normalizeModelValue = (value: unknown): FileListItem[] => {
  * 解析 RuoYi.Net 上传响应中的持久化文件路径。
  */
 const resolveUploadedPath = (res: CommonUploadResponse): string => {
-  const fileName = res.fileName || res.url;
-  if (!fileName) {
-    throw new Error(`${UPLOAD_FILE_PATH} 响应缺少 fileName/url`);
-  }
-  return stripBaseUrl(fileName);
+  return stripBaseUrl(resolveCommonUploadPath(res, UPLOAD_FILE_PATH));
 };
 
 /**
  * 将后端文件路径转换为浏览器可访问地址。
  */
 const toDisplayUrl = (path: string): string => {
-  if (/^(https?:)?\/\//.test(path) || path.startsWith('data:') || path.startsWith('blob:')) {
-    return path;
-  }
-  return `${baseUrl}${path.startsWith('/') ? path : `/${path}`}`;
+  return toUploadDisplayUrl(displayBaseUrl, path);
 };
 
 /**
  * 存储表单值时去掉当前 API 前缀，保持与 RuoYi.Net Vue 端一致的相对路径。
  */
 const stripBaseUrl = (url: string): string => {
-  if (url.startsWith(baseUrl)) {
-    return url.slice(baseUrl.length);
-  }
-  return url;
+  return stripUploadBaseUrls([displayBaseUrl, baseUrl], url);
 };
 
 // 对象转成指定字符串分隔

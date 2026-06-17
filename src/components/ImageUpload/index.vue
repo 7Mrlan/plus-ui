@@ -50,7 +50,14 @@ import modal from '@/plugins/modal';
 import { propTypes } from '@/utils/propTypes';
 import { globalHeaders } from '@/utils/request';
 import type { CommonUploadResponse, UploadExtraData } from '@/utils/upload';
-import { buildUploadUrl, normalizeUploadExtraData, UPLOAD_IMAGE_PATH } from '@/utils/upload';
+import {
+  buildUploadUrl,
+  normalizeUploadExtraData,
+  resolveCommonUploadPath,
+  stripUploadBaseUrls,
+  toUploadDisplayUrl,
+  UPLOAD_IMAGE_PATH
+} from '@/utils/upload';
 
 interface ImageListItem extends UploadUserFile {
   storedPath: string;
@@ -93,6 +100,7 @@ const dialogImageUrl = ref('');
 const dialogVisible = ref(false);
 
 const baseUrl = import.meta.env.VITE_APP_BASE_API;
+const displayBaseUrl = import.meta.env.VITE_APP_BASE_URL || baseUrl;
 const headers = computed(() => globalHeaders());
 
 const fileList = ref<ImageListItem[]>([]);
@@ -273,21 +281,14 @@ const normalizeModelValue = (value: unknown): ImageListItem[] => {
  * 解析 RuoYi.Net 上传响应中的相对文件路径。
  */
 const resolveUploadedPath = (res: CommonUploadResponse): string => {
-  const fileName = res.fileName || res.url;
-  if (!fileName) {
-    throw new Error(`${UPLOAD_IMAGE_PATH} 响应缺少 fileName/url`);
-  }
-  return stripBaseUrl(fileName);
+  return stripBaseUrl(resolveCommonUploadPath(res, UPLOAD_IMAGE_PATH));
 };
 
 /**
  * 将后端图片路径转换为浏览器可预览地址。
  */
 const toDisplayUrl = (path: string): string => {
-  if (/^(https?:)?\/\//.test(path) || path.startsWith('data:') || path.startsWith('blob:')) {
-    return path;
-  }
-  return `${baseUrl}${path.startsWith('/') ? path : `/${path}`}`;
+  return toUploadDisplayUrl(displayBaseUrl, path);
 };
 
 /**
@@ -304,10 +305,7 @@ const getFileName = (name: string): string => {
  * 表单存储时去掉当前 API 前缀，避免保存环境相关完整地址。
  */
 const stripBaseUrl = (url: string): string => {
-  if (url.startsWith(baseUrl)) {
-    return url.slice(baseUrl.length);
-  }
-  return url;
+  return stripUploadBaseUrls([displayBaseUrl, baseUrl], url);
 };
 
 // 对象转成指定字符串分隔
