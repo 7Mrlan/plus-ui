@@ -1,38 +1,34 @@
 <template>
   <section class="app-main">
-    <router-view v-slot="{ Component, route }">
-      <transition :enter-active-class="animate" mode="out-in">
-        <keep-alive :include="tagsViewStore.cachedViews">
-          <component :is="Component" v-if="!route.meta.link" :key="route.path" />
-        </keep-alive>
-      </transition>
-    </router-view>
+    <div class="app-main-route-shell">
+      <router-view v-slot="{ Component, route }">
+        <div v-show="shouldShowRouteContent()" class="app-main-route-content">
+          <keep-alive :include="tagsViewStore.cachedViews">
+            <component
+              :is="Component"
+              v-if="shouldMountRouteContent(route.fullPath, route.meta.link)"
+              :key="route.path"
+              @vue:mounted="finishRouteLoading(route.fullPath)"
+              @vue:activated="finishRouteLoading(route.fullPath)"
+            />
+          </keep-alive>
+        </div>
+        <route-loading-fallback v-if="shouldRenderRouteFallback(route.meta.link)" />
+      </router-view>
+    </div>
     <iframe-toggle />
   </section>
 </template>
 
 <script setup name="AppMain" lang="ts">
-import animateConfig from '@/animate';
-import { useSettingsStore } from '@/store/modules/settings';
+import { useAppStore } from '@/store/modules/app';
 import { useTagsViewStore } from '@/store/modules/tagsView';
 import IframeToggle from './IframeToggle/index.vue';
+import RouteLoadingFallback from './RouteLoadingFallback.vue';
 
 const route = useRoute();
+const appStore = useAppStore();
 const tagsViewStore = useTagsViewStore();
-
-// 随机动画集合
-const animate = ref<string>('');
-watch(
-  () => useSettingsStore().animationEnable,
-  (val: boolean) => {
-    if (val) {
-      animate.value = animateConfig.animateList[Math.floor(Math.random() * animateConfig.animateList.length)] as string;
-    } else {
-      animate.value = animateConfig.defaultAnimate as string;
-    }
-  },
-  { immediate: true }
-);
 
 watchEffect(() => {
   addIframe();
@@ -41,7 +37,35 @@ watchEffect(() => {
 function addIframe() {
   if (route.meta.link) {
     useTagsViewStore().addIframeView(route);
+    appStore.clearNavigationIntent('iframe-route');
+    appStore.finishRouteLoading();
   }
+}
+
+function shouldMountRouteContent(fullPath: string, link: unknown): boolean {
+  if (link) {
+    return false;
+  }
+  if (!appStore.routeLoading.visible) {
+    return true;
+  }
+  return appStore.routeLoading.targetFullPath === fullPath;
+}
+
+function shouldShowRouteContent(): boolean {
+  return !appStore.routeLoading.visible;
+}
+
+function shouldRenderRouteFallback(link: unknown): boolean {
+  return Boolean(appStore.routeLoading.visible && !link);
+}
+
+function finishRouteLoading(fullPath: string) {
+  if (appStore.routeLoading.targetFullPath && appStore.routeLoading.targetFullPath !== fullPath) {
+    return;
+  }
+  appStore.clearNavigationIntent('route-ready');
+  appStore.finishRouteLoading();
 }
 </script>
 
@@ -70,6 +94,15 @@ function addIframe() {
 .app-main.with-fixed-header.with-tags-view {
   min-height: calc(100vh - var(--app-header-height) - var(--app-tags-height));
   padding-top: calc(var(--app-header-height) + var(--app-tags-height) + 16px);
+}
+
+.app-main-route-shell {
+  position: relative;
+  min-height: inherit;
+}
+
+.app-main-route-content {
+  min-height: inherit;
 }
 </style>
 <style lang="scss">

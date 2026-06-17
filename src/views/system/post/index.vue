@@ -120,7 +120,7 @@
     </el-card>
 
     <el-dialog v-model="dialog.visible" :title="dialog.title" width="500px" append-to-body>
-      <el-form ref="postFormRef" :model="form" :rules="rules" label-width="80px">
+      <el-form ref="postFormRef" v-loading="dialogLoading" :model="form" :rules="rules" label-width="80px">
         <el-form-item label="岗位名称" prop="postName">
           <el-input v-model="form.postName" placeholder="请输入岗位名称" />
         </el-form-item>
@@ -143,7 +143,7 @@
       </el-form>
       <template #footer>
         <div class="dialog-footer">
-          <el-button type="primary" @click="submitForm">确 定</el-button>
+          <el-button type="primary" :disabled="dialogLoading" @click="submitForm">确 定</el-button>
           <el-button @click="cancel">取 消</el-button>
         </div>
       </template>
@@ -200,7 +200,7 @@ const data = reactive<PageData<PostForm, PostQuery>>({
 });
 
 const { queryParams, form, rules } = toRefs<PageData<PostForm, PostQuery>>(data);
-const { dialog, resetForm, openDialog, showDialog, closeDialog } = useFormDialog({
+const { dialog, dialogLoading, resetForm, openDialog, showDialog, closeDialog, withDialogLoading } = useFormDialog({
   form,
   formRef: postFormRef,
   initialFormData: initFormData
@@ -239,9 +239,11 @@ const handleAdd = () => {
 const handleUpdate = async (row?: Partial<PostVO>) => {
   resetForm();
   const postId = row?.postId || ids.value[0];
-  const res = await getPost(postId);
-  Object.assign(form.value, res.data);
   showDialog('修改岗位');
+  await withDialogLoading(async () => {
+    const res = await getPost(postId);
+    Object.assign(form.value, res.data);
+  });
 };
 
 const submitForm = () => {

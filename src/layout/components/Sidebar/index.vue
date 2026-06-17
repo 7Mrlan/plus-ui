@@ -38,6 +38,9 @@ const theme = computed(() => settingsStore.theme);
 const isCollapse = computed(() => !appStore.sidebar.opened);
 
 const activeMenu = computed(() => {
+  if (appStore.effectiveActivePath) {
+    return appStore.effectiveActivePath;
+  }
   const { meta, path } = route;
   // if set path, the sidebar will highlight the path you set
   if (meta.activeMenu) {

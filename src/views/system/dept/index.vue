@@ -44,7 +44,16 @@
             <el-button v-hasPermi="['system:dept:add']" type="primary" plain icon="Plus" @click="handleAdd()">
               新增
             </el-button>
-            <el-button type="info" plain icon="Sort" @click="handleToggleExpandAll">展开/折叠</el-button>
+            <el-button
+              type="info"
+              plain
+              icon="Sort"
+              :loading="expanding"
+              :disabled="loading || expanding"
+              @click="handleToggleExpandAll"
+            >
+              展开/折叠
+            </el-button>
             <right-toolbar v-model:show-search="showSearch" :search="false" @query-table="getList"></right-toolbar>
           </div>
         </div>
@@ -52,13 +61,14 @@
 
       <el-table
         ref="deptTableRef"
-        v-loading="loading"
+        v-loading="loading || expanding"
+        :element-loading-text="expanding ? '正在展开/收起...' : '加载中...'"
         class="data-table"
         :data="deptList"
         row-key="deptId"
         border
         :tree-props="{ children: 'children', hasChildren: 'hasChildren' }"
-        :default-expand-all="isExpandAll"
+        :default-expand-all="false"
       >
         <el-table-column prop="deptName" label="部门名称" width="260"></el-table-column>
         <el-table-column prop="orderNum" align="center" label="排序" width="200"></el-table-column>
@@ -107,7 +117,7 @@
     </el-card>
 
     <el-dialog v-model="dialog.visible" :title="dialog.title" destroy-on-close append-to-body width="600px">
-      <el-form ref="deptFormRef" :model="form" :rules="rules" label-width="80px">
+      <el-form ref="deptFormRef" v-loading="dialogLoading" :model="form" :rules="rules" label-width="80px">
         <el-row>
           <el-col v-if="form.parentId !== 0" :span="24">
             <el-form-item label="上级部门" prop="parentId">
@@ -159,7 +169,7 @@
       </el-form>
       <template #footer>
         <div class="dialog-footer">
-          <el-button type="primary" @click="submitForm">确 定</el-button>
+          <el-button type="primary" :disabled="dialogLoading" @click="submitForm">确 定</el-button>
           <el-button @click="cancel">取 消</el-button>
         </div>
       </template>
@@ -195,10 +205,14 @@ const deptOptions = ref<DeptOptionsType[]>([]);
 const deptTableRef = ref<ElTableInstance>();
 const queryFormRef = ref<ElFormInstance>();
 const deptFormRef = ref<ElFormInstance>();
-const { isExpandAll, handleToggleExpandAll } = useTreeTableExpand<DeptVO>({
+const { isExpandAll, expanding, setExpandAll, handleToggleExpandAll } = useTreeTableExpand<DeptVO>({
   tableRef: deptTableRef,
-  data: deptList
+  data: deptList,
+  initialExpandAll: false,
+  chunkSize: 60,
+  frameBudgetMs: 10
 });
+const deptAutoExpandLimit = 100;
 
 const initFormData: DeptForm = {
   deptId: undefined,
@@ -241,17 +255,26 @@ const initData: PageData<DeptForm, DeptQuery> = {
 const data = reactive<PageData<DeptForm, DeptQuery>>(initData);
 
 const { queryParams, form, rules } = toRefs<PageData<DeptForm, DeptQuery>>(data);
-const { dialog, openDialog, closeDialog, setTitle } = useDialogState();
+const { dialog, dialogLoading, openDialog, closeDialog, setTitle, withDialogLoading } = useDialogState();
 
 /** 查询菜单列表 */
 const getList = async () => {
   await withLoading(async () => {
     const res = await listDept(queryParams.value);
-    const data = handleTree<DeptVO>(res.data, 'deptId');
-    if (data) {
-      deptList.value = data;
+    deptList.value = handleTree<DeptVO>(res.data, 'deptId') ?? [];
+    await nextTick();
+    const shouldExpand = countTreeRows(deptList.value) <= deptAutoExpandLimit;
+    if (shouldExpand || isExpandAll.value) {
+      await setExpandAll(shouldExpand);
     }
   });
+};
+
+/** 统计部门树节点数量，用于大数据量时避免默认全量展开。 */
+const countTreeRows = (rows: DeptVO[]): number => {
+  return rows.reduce((total, row) => {
+    return total + 1 + countTreeRows(row.children ?? []);
+  }, 0);
 };
 
 /** 取消按钮 */
@@ -280,26 +303,26 @@ const { resetQuery } = useSearchReset({
 /** 新增按钮操作 */
 const handleAdd = async (row?: Partial<DeptVO>) => {
   reset();
-  const res = await listDept();
-  const data = handleTree<DeptOptionsType>(res.data, 'deptId');
-  if (data) {
-    deptOptions.value = data;
-    if (row && row.deptId) {
-      form.value.parentId = row?.deptId;
-    }
-    setTitle('添加部门');
-    openDialog();
+  if (row?.deptId) {
+    form.value.parentId = row.deptId;
   }
+  setTitle('添加部门');
+  openDialog();
+  await withDialogLoading(async () => {
+    const res = await listDept();
+    deptOptions.value = handleTree<DeptOptionsType>(res.data, 'deptId') ?? [];
+  });
 };
 
 /** 修改按钮操作 */
 const handleUpdate = async (row: Partial<DeptVO>) => {
   reset();
-  const res = await getDept(row.deptId);
-  form.value = res.data;
-  const response = await listDeptExcludeChild(row.deptId);
-  const data = handleTree<DeptOptionsType>(response.data, 'deptId');
-  if (data) {
+  setTitle('修改部门');
+  openDialog();
+  await withDialogLoading(async () => {
+    const [res, response] = await Promise.all([getDept(row.deptId), listDeptExcludeChild(row.deptId)]);
+    form.value = res.data;
+    const data = handleTree<DeptOptionsType>(response.data, 'deptId') ?? [];
     deptOptions.value = data;
     if (data.length === 0) {
       const noResultsOptions: DeptOptionsType = {
@@ -309,9 +332,7 @@ const handleUpdate = async (row: Partial<DeptVO>) => {
       };
       deptOptions.value.push(noResultsOptions);
     }
-  }
-  setTitle('修改部门');
-  openDialog();
+  });
 };
 /** 提交按钮 */
 const submitForm = () => {

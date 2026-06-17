@@ -21,12 +21,9 @@
           <el-input v-model="queryParams.AppKey" clearable placeholder="请输入 AppKey" @keyup.enter="handleQuery" />
         </el-form-item>
         <el-form-item label="应用分类" prop="AppCategory">
-          <el-input
-            v-model="queryParams.AppCategory"
-            clearable
-            placeholder="请输入应用分类"
-            @keyup.enter="handleQuery"
-          />
+          <el-select v-model="queryParams.AppCategory" clearable placeholder="请选择应用分类">
+            <el-option v-for="dict in oauth_app_category" :key="dict.value" :label="dict.label" :value="dict.value" />
+          </el-select>
         </el-form-item>
         <el-form-item label="授权方式" prop="GrantType">
           <el-select v-model="queryParams.GrantType" clearable placeholder="请选择授权方式">
@@ -62,7 +59,7 @@
                 <img
                   v-if="toApplicationRow(row).appIcon"
                   class="application-logo is-image"
-                  :src="toApplicationRow(row).appIcon"
+                  :src="toApplicationIconDisplayUrl(toApplicationRow(row).appIcon)"
                   alt=""
                 />
                 <span
@@ -80,7 +77,11 @@
             </template>
           </el-table-column>
           <el-table-column label="AppKey" prop="appKey" min-width="160" :show-overflow-tooltip="true" />
-          <el-table-column label="应用分类" prop="appCategory" min-width="140" :show-overflow-tooltip="true" />
+          <el-table-column label="应用分类" min-width="140" :show-overflow-tooltip="true">
+            <template #default="{ row }">
+              <dict-tag :options="oauth_app_category" :value="toApplicationRow(row).appCategory || ''" />
+            </template>
+          </el-table-column>
           <el-table-column label="授权方式" prop="grantType" min-width="160" :show-overflow-tooltip="true" />
           <el-table-column label="授权来源" min-width="180">
             <template #default="{ row }">
@@ -91,7 +92,7 @@
                   size="small"
                   effect="plain"
                 >
-                  {{ getAuthSourceLabel(source) }}
+                  {{ source }}
                 </el-tag>
               </div>
               <span v-else>-</span>
@@ -154,7 +155,7 @@
           </el-col>
           <el-col :span="12">
             <el-form-item label="AppKey" prop="appKey">
-              <el-input v-model="form.appKey" :disabled="isEditMode" placeholder="请输入 AppKey" />
+              <el-input v-model="form.appKey" disabled placeholder="系统生成后展示" />
             </el-form-item>
           </el-col>
           <el-col :span="12">
@@ -164,12 +165,14 @@
           </el-col>
           <el-col :span="12">
             <el-form-item label="应用密钥" prop="appSecret">
-              <el-input v-model="form.appSecret" show-password placeholder="请输入应用密钥" />
+              <el-input v-model="form.appSecret" disabled show-password placeholder="系统生成后展示" />
             </el-form-item>
           </el-col>
           <el-col :span="12">
             <el-form-item label="应用分类" prop="appCategory">
-              <el-input v-model="form.appCategory" placeholder="请输入应用分类" />
+              <el-select v-model="form.appCategory" class="w-full" clearable placeholder="请选择应用分类">
+                <el-option v-for="dict in oauth_app_category" :key="dict.value" :label="dict.label" :value="dict.value" />
+              </el-select>
             </el-form-item>
           </el-col>
           <el-col :span="12">
@@ -187,38 +190,24 @@
             </el-form-item>
           </el-col>
           <el-col :span="24">
-            <el-form-item label="授权来源" prop="authSourceList">
-              <el-select
-                v-model="form.authSourceList"
-                class="w-full"
-                multiple
-                filterable
-                clearable
-                placeholder="请选择第三方授权来源"
-              >
-                <el-option
-                  v-for="item in authSourceOptions"
-                  :key="item.value"
-                  :disabled="item.disabled"
-                  :label="item.label"
-                  :value="item.value"
-                />
-              </el-select>
-            </el-form-item>
-          </el-col>
-          <el-col :span="24">
             <el-form-item label="回调地址" prop="callbackUrl">
               <el-input v-model="form.callbackUrl" placeholder="请输入授权回调地址" />
             </el-form-item>
           </el-col>
           <el-col :span="24">
-            <el-form-item label="登出回调地址" prop="logoutCallbackUrl">
-              <el-input v-model="form.logoutCallbackUrl" placeholder="请输入登出回调地址" />
+            <el-form-item label="离职回调地址" prop="ResignationCallbackUrl">
+              <el-input v-model="form.ResignationCallbackUrl" placeholder="请输入离职回调地址" />
             </el-form-item>
           </el-col>
           <el-col :span="24">
             <el-form-item label="应用图标" prop="appIcon">
-              <el-input v-model="form.appIcon" placeholder="请输入应用图标 URL" />
+              <ImageUpload
+                v-model="form.appIcon"
+                :limit="1"
+                :file-size="2"
+                :file-type="applicationIconFileTypes"
+                :upload-extra-data="applicationIconUploadExtraData"
+              />
             </el-form-item>
           </el-col>
           <el-col :span="24">
@@ -250,15 +239,9 @@ import {
   delApplication,
   getApplication,
   listApplication,
-  listApplicationAuthSources,
   updateApplication
 } from '@/api/sso/application';
-import type {
-  ApplicationAuthSourceOption,
-  ApplicationForm,
-  ApplicationQuery,
-  ApplicationVO
-} from '@/api/sso/application/types';
+import type { ApplicationForm, ApplicationQuery, ApplicationVO } from '@/api/sso/application/types';
 import { useLoading } from '@/hooks/async/useLoading';
 import { useFormDialog } from '@/hooks/dialog/useFormDialog';
 import { useSearchReset } from '@/hooks/form/useSearchReset';
@@ -282,15 +265,19 @@ const grantTypeOptions: GrantTypeOption[] = [
   { label: 'client_credentials', value: 'client_credentials' },
   { label: 'implicit', value: 'implicit' }
 ];
+const applicationIconFileTypes: string[] = ['png', 'jpg', 'jpeg', 'webp', 'svg', 'ico'];
+const applicationIconUploadExtraData: Record<string, string> = {
+  subDirectory: 'app'
+};
+const applicationIconBaseUrl = import.meta.env.VITE_APP_BASE_API;
 
-const { sys_normal_disable } = toRefs<any>(useDict('sys_normal_disable'));
+const { sys_normal_disable, oauth_app_category } = toRefs<any>(useDict('sys_normal_disable', 'oauth_app_category'));
 
 const applicationList = ref<ApplicationVO[]>([]);
 const total = ref(0);
 const buttonLoading = ref(false);
 const applicationFormRef = ref<ElFormInstance>();
 const queryFormRef = ref<ElFormInstance>();
-const authSourceOptions = ref<ApplicationAuthSourceOption[]>([]);
 const { loading, withLoading } = useLoading(true);
 const { ids, handleSelectionChange } = useTableSelection<ApplicationVO>(item => item.appId);
 
@@ -304,7 +291,7 @@ function createInitialFormData(): ApplicationForm {
     appIcon: '',
     appCategory: '',
     callbackUrl: '',
-    logoutCallbackUrl: '',
+    ResignationCallbackUrl: '',
     grantType: 'authorization_code',
     appDescription: '',
     authSources: '',
@@ -331,9 +318,7 @@ const data = reactive<PageData<ApplicationForm, ApplicationQuery>>({
   form: createInitialFormData(),
   queryParams: createInitialQueryParams(),
   rules: {
-    appKey: [{ required: true, message: 'AppKey 不能为空', trigger: 'blur' }],
     appName: [{ required: true, message: '应用名称不能为空', trigger: 'blur' }],
-    appSecret: [{ required: true, message: '应用密钥不能为空', trigger: 'blur' }],
     grantType: [{ required: true, message: '授权方式不能为空', trigger: 'change' }],
     status: [{ required: true, message: '状态不能为空', trigger: 'change' }],
     callbackUrl: [{ required: true, message: '回调地址不能为空', trigger: 'blur' }]
@@ -383,54 +368,6 @@ function resolveAuthSources(row: ApplicationVO): string[] {
   return splitAuthSources(row.authSources);
 }
 
-/** 将 auth-sources 接口的多种可能返回结构规范化为下拉选项。 */
-function normalizeAuthSourceOptions(payload: unknown): ApplicationAuthSourceOption[] {
-  if (Array.isArray(payload)) {
-    const mappedOptions = payload.map<ApplicationAuthSourceOption | undefined>(item => {
-      if (typeof item === 'string') {
-        return { label: item, value: item };
-      }
-      if (isRecord(item)) {
-        const value = item.value ?? item.code ?? item.key ?? item.name;
-        const label = item.label ?? item.name ?? item.title ?? value;
-        if (typeof value === 'string' || typeof value === 'number') {
-          return {
-            label: String(label ?? value),
-            value: String(value),
-            disabled: item.disabled === true
-          };
-        }
-      }
-      return undefined;
-    });
-    return mappedOptions.filter((item): item is ApplicationAuthSourceOption => item !== undefined);
-  }
-
-  if (isRecord(payload)) {
-    const nested = payload.data ?? payload.rows ?? payload.items ?? payload.list;
-    if (nested !== undefined) {
-      return normalizeAuthSourceOptions(nested);
-    }
-    return Object.entries(payload).map(([value, label]) => ({
-      label: String(label),
-      value
-    }));
-  }
-
-  return [];
-}
-
-/** 读取授权来源下拉数据，接口不可用时显式抛错交给请求层提示。 */
-async function loadAuthSourceOptions(): Promise<void> {
-  const res = await listApplicationAuthSources();
-  authSourceOptions.value = normalizeAuthSourceOptions(res.data);
-}
-
-/** 根据授权来源值解析展示标签。 */
-function getAuthSourceLabel(value: string): string {
-  return authSourceOptions.value.find(item => item.value === value)?.label || value;
-}
-
 /** 从字典中解析状态标签，字典未命中时展示原始状态值。 */
 function getStatusLabel(status: string | undefined): string {
   if (!status) {
@@ -469,6 +406,17 @@ function getApplicationLogoColor(row: ApplicationVO): string {
   return colors[index];
 }
 
+/** 将应用图标路径转换为表格可预览地址，兼容上传接口返回的相对路径。 */
+function toApplicationIconDisplayUrl(appIcon: string | undefined): string {
+  if (!appIcon) {
+    return '';
+  }
+  if (/^(https?:)?\/\//.test(appIcon) || appIcon.startsWith('data:') || appIcon.startsWith('blob:')) {
+    return appIcon;
+  }
+  return `${applicationIconBaseUrl}${appIcon.startsWith('/') ? appIcon : `/${appIcon}`}`;
+}
+
 /** 将详情接口数据转换成表单数据，并同步授权来源数组字段。 */
 function createApplicationForm(application: ApplicationVO): ApplicationForm {
   return {
@@ -481,11 +429,14 @@ function createApplicationForm(application: ApplicationVO): ApplicationForm {
 /** 构造提交体，同步后端字符串字段和数组字段，且不修改表单原对象。 */
 function createSubmitPayload(source: ApplicationForm): ApplicationForm {
   const authSourceList = Array.isArray(source.authSourceList) ? source.authSourceList.filter(Boolean) : [];
-  return {
+  const payload: ApplicationForm = {
     ...source,
     authSourceList,
     authSources: authSourceList.join(',')
   };
+  delete payload.appKey;
+  delete payload.appSecret;
+  return payload;
 }
 
 /** 查询 OAuth 应用列表并同步分页总数。 */
@@ -503,16 +454,14 @@ function handleQuery(): void {
   getList();
 }
 
-/** 打开新增应用弹窗，并预加载授权来源选项。 */
+/** 打开新增应用弹窗。 */
 async function handleAdd(): Promise<void> {
-  await loadAuthSourceOptions();
   openDialog('创建 OAuth 应用');
   form.value.authSourceList = [];
 }
 
 /** 加载当前行详情后打开编辑弹窗。 */
 async function handleUpdate(row?: Partial<ApplicationVO>): Promise<void> {
-  await loadAuthSourceOptions();
   resetForm();
   const appId = row?.appId ?? ids.value[0];
   if (appId === undefined) {
@@ -565,8 +514,8 @@ function submitForm(): void {
   });
 }
 
-onMounted(async () => {
-  await Promise.all([getList(), loadAuthSourceOptions()]);
+onMounted(() => {
+  getList();
 });
 </script>
 

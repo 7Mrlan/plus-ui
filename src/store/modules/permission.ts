@@ -8,7 +8,7 @@ import Layout from '@/layout/index.vue';
 import auth from '@/plugins/auth';
 import { constantRoutes, dynamicRoutes, registerDynamicRoutes } from '@/router';
 import store from '@/store';
-import { createCustomNameComponent } from '@/utils/createCustomNameComponent';
+import { createCustomNameComponent, type PreloadableComponentLoader } from '@/utils/createCustomNameComponent';
 import { isHttp } from '@/utils/validate';
 
 // 预先构建视图查找表，避免动态路由解析时重复 O(n) 扫描。
@@ -200,6 +200,86 @@ export const loadView = (view: unknown, name: string) => {
   }
   console.warn(`Cannot resolve route component: ${String(view)}; fallback view is missing`);
   return undefined;
+};
+
+/**
+ * 判断路由组件是否支持显式预加载。
+ */
+export const isPreloadableRouteComponent = (component: unknown): component is PreloadableComponentLoader => {
+  return typeof component === 'function' && typeof (component as PreloadableComponentLoader).preload === 'function';
+};
+
+/**
+ * 预加载指定路由记录的页面 chunk，不触发接口请求。
+ */
+export const preloadRouteRecord = async (route: RouteRecordRaw): Promise<void> => {
+  const component = route.component;
+  if (!isPreloadableRouteComponent(component)) {
+    return;
+  }
+  await component.preload();
+};
+
+const trimQueryAndHash = (path: string): string => {
+  return path.split(/[?#]/)[0] || '/';
+};
+
+const normalizeRoutePath = (path: string): string => {
+  const normalizedPath = path.replace(/\/+/g, '/');
+  if (normalizedPath === '') {
+    return '/';
+  }
+  return normalizedPath.startsWith('/') ? normalizedPath : `/${normalizedPath}`;
+};
+
+const joinRoutePath = (basePath: string, routePath: string): string => {
+  if (isHttp(routePath)) {
+    return routePath;
+  }
+  if (routePath.startsWith('/')) {
+    return normalizeRoutePath(routePath);
+  }
+  return normalizeRoutePath(`${basePath}/${routePath}`);
+};
+
+const matchesRoutePath = (actualPath: string, routePath: string): boolean => {
+  if (actualPath === routePath) {
+    return true;
+  }
+  const pattern = routePath.replace(/:[^/]+/g, '[^/]+');
+  return new RegExp(`^${pattern}$`).test(actualPath);
+};
+
+const findRouteByPath = (
+  path: string,
+  routes: RouteRecordRaw[],
+  basePath: string
+): RouteRecordRaw | undefined => {
+  const targetPath = normalizeRoutePath(trimQueryAndHash(path));
+  for (const route of routes) {
+    const routePath = joinRoutePath(basePath, route.path);
+    if (matchesRoutePath(targetPath, routePath)) {
+      return route;
+    }
+    if (route.children?.length) {
+      const matchedChild = findRouteByPath(targetPath, route.children, routePath);
+      if (matchedChild) {
+        return matchedChild;
+      }
+    }
+  }
+  return undefined;
+};
+
+/**
+ * 按路径查找并预加载页面组件，用于菜单和页签 hover/focus 预热 chunk。
+ */
+export const preloadRoutePath = async (path: string, routes: RouteRecordRaw[]): Promise<void> => {
+  const route = findRouteByPath(path, routes, '');
+  if (!route) {
+    return;
+  }
+  await preloadRouteRecord(route);
 };
 
 /**

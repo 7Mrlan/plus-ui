@@ -13,7 +13,7 @@ interface UseFormDialogOptions<T extends Record<string, any>> {
  */
 export function useFormDialog<T extends Record<string, any>>(options: UseFormDialogOptions<T>) {
   const { form, formRef, initialFormData, initialTitle } = options;
-  const { dialog, openDialog, closeDialog, setTitle } = useDialogState(initialTitle);
+  const { dialog, dialogLoading, openDialog, closeDialog, setTitle, withDialogLoading } = useDialogState(initialTitle);
 
   const resetForm = () => {
     form.value = { ...initialFormData };
@@ -36,10 +36,12 @@ export function useFormDialog<T extends Record<string, any>>(options: UseFormDia
 
   return {
     dialog,
+    dialogLoading,
     resetForm,
     openDialog: openFormDialog,
     showDialog,
     closeDialog: closeFormDialog,
-    setTitle
+    setTitle,
+    withDialogLoading
   };
 }

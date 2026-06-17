@@ -48,6 +48,13 @@ html.dark {
   display: none;
 }
 
+// border 表格只保留外框和横向行线，不再显示列分隔竖线
+.el-table--border .el-table__cell,
+.el-table--border th.el-table__cell,
+.el-table--border td.el-table__cell {
+  border-right: 0 !important;
+}
+
 // 去掉表格右侧和底部边框，使用单元的变宽
 .el-table--fit {
   border-bottom: 0;

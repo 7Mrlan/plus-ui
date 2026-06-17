@@ -9,16 +9,19 @@
         v-for="tag in visitedViews"
         :key="tag.fullPath || tag.path"
         :data-tag-key="tag.fullPath || tag.path"
-        :class="{ active: isActive(tag), 'has-icon': tagsIcon }"
+        :class="{ active: isActive(tag), 'has-icon': tagsIcon, 'is-pending': isPendingTag(tag) }"
         :to="tag.fullPath || tag.path || '/'"
         class="tags-view-item"
         :style="activeStyle(tag)"
+        @pointerenter="preloadTagRoute(tag)"
+        @pointerdown="prepareTagNavigation(tag, $event)"
+        @focus="preloadTagRoute(tag)"
         @click.middle="!isAffix(tag) ? closeSelectedTag(tag) : undefined"
         @contextmenu.prevent="openMenu(tag, $event)"
       >
         <svg-icon v-if="tagsIcon && tag.meta && tag.meta.icon && tag.meta.icon !== '#'" :icon-class="tag.meta.icon" />
         <span class="tags-view-item-title">{{ resolveTagTitle(tag) }}</span>
-        <span v-if="!isAffix(tag)" class="tags-view-close" @click.prevent.stop="closeSelectedTag(tag)">
+        <span v-if="!isAffix(tag) && !isPendingTag(tag)" class="tags-view-close" @click.prevent.stop="closeSelectedTag(tag)">
           <Close class="el-icon-close" style="width: 1em; height: 1em; vertical-align: middle" />
         </span>
       </router-link>
@@ -104,10 +107,12 @@ import {
   Right
 } from '@element-plus/icons-vue';
 import tab from '@/plugins/tab';
-import { usePermissionStore } from '@/store/modules/permission';
+import { useAppStore } from '@/store/modules/app';
+import { preloadRoutePath, usePermissionStore } from '@/store/modules/permission';
 import { useSettingsStore } from '@/store/modules/settings';
 import { useTagsViewStore } from '@/store/modules/tagsView';
 import { useAppI18n } from '@/utils/i18n';
+import { markNavigationIntent } from '@/utils/navigationIntent';
 import { getNormalPath } from '@/utils/platform';
 import ScrollPane from './ScrollPane.vue';
 
@@ -128,14 +133,44 @@ type VisitedRouteTag = RouteLocationNormalized & {
 
 const route = useRoute();
 const router = useRouter();
+const appStore = useAppStore();
 const settingsStore = useSettingsStore();
 const permissionStore = usePermissionStore();
 const tagsViewStore = useTagsViewStore();
 const { t, translateRouteTitle } = useAppI18n();
 
-const visitedViews = computed(() => tagsViewStore.getVisitedViews());
+const storedVisitedViews = computed(() => tagsViewStore.getVisitedViews());
+const pendingRouteTag = computed<VisitedRouteTag | undefined>(() => {
+  const pendingRoute = appStore.effectiveRoute;
+  if (!pendingRoute || pendingRoute.meta?.link) {
+    return undefined;
+  }
+  if (storedVisitedViews.value.some(tag => tag.path === pendingRoute.path)) {
+    return undefined;
+  }
+  return {
+    hash: pendingRoute.hash,
+    matched: pendingRoute.matched,
+    params: pendingRoute.params,
+    query: pendingRoute.query,
+    redirectedFrom: undefined,
+    fullPath: pendingRoute.fullPath,
+    path: pendingRoute.path,
+    name: pendingRoute.name,
+    meta: { ...pendingRoute.meta },
+    title: pendingRoute.meta?.title || pendingRoute.name || pendingRoute.path
+  } as VisitedRouteTag;
+});
+const visitedViews = computed(() => {
+  if (!pendingRouteTag.value) {
+    return storedVisitedViews.value;
+  }
+  return [...storedVisitedViews.value, pendingRouteTag.value];
+});
 const routes = computed(() => permissionStore.getRoutes());
 const tagsIcon = computed(() => settingsStore.tagsIcon);
+const activePath = computed(() => appStore.effectiveActivePath || route.path);
+const activeFullPath = computed(() => appStore.effectiveActiveFullPath || route.fullPath || route.path);
 const selectedDropdownTag = computed<RouteLocationNormalized | undefined>(() => {
   return visitedViews.value.find(tag => isActive(tag)) || selectedTag.value;
 });
@@ -144,6 +179,14 @@ watch(route, () => {
   addTags();
   moveToCurrentTag();
 });
+
+watch(
+  () => appStore.effectiveRoute?.fullPath,
+  () => {
+    moveToCurrentTag();
+    updateArrowState();
+  }
+);
 
 watch(visible, value => {
   if (value) {
@@ -164,7 +207,8 @@ watch(
 );
 
 const isActive = (currentRoute: RouteLocationNormalized): boolean => {
-  return currentRoute.path === route.path;
+  const tagFullPath = currentRoute.fullPath || currentRoute.path;
+  return tagFullPath === activeFullPath.value;
 };
 
 const stringifyTitle = (value: unknown): string => {
@@ -196,6 +240,13 @@ const activeStyle = (tag: RouteLocationNormalized) => {
 
 const isAffix = (tag?: RouteLocationNormalized) => {
   return !!tag?.meta?.affix;
+};
+
+const isPendingTag = (tag: RouteLocationNormalized): boolean => {
+  if (!pendingRouteTag.value) {
+    return false;
+  }
+  return (pendingRouteTag.value.fullPath || pendingRouteTag.value.path) === (tag.fullPath || tag.path);
 };
 
 const getOperateTag = () => {
@@ -276,12 +327,40 @@ const addTags = () => {
   }
 };
 
+const preloadTagRoute = (tag: RouteLocationNormalized): void => {
+  const path = tag.fullPath || tag.path;
+  if (!path) {
+    return;
+  }
+  void preloadRoutePath(path, routes.value).catch(error => {
+    if (import.meta.env.DEV) {
+      console.warn('[route preload] 页签页面预加载失败', {
+        path,
+        name: tag.name,
+        error
+      });
+    }
+  });
+};
+
+const prepareTagNavigation = (tag: RouteLocationNormalized, event: PointerEvent | MouseEvent): void => {
+  if (event.button !== 0) {
+    return;
+  }
+  const path = tag.fullPath || tag.path;
+  if (!path) {
+    return;
+  }
+  preloadTagRoute(tag);
+  markNavigationIntent(path);
+};
+
 const moveToCurrentTag = () => {
   nextTick(() => {
     for (const item of visitedViews.value) {
-      if (item.path === route.path) {
+      if ((item.fullPath || item.path) === activeFullPath.value || item.path === activePath.value) {
         scrollPaneRef.value?.moveToTarget(item);
-        if (item.fullPath !== route.fullPath) {
+        if (!appStore.effectiveRoute && item.fullPath !== route.fullPath) {
           tagsViewStore.updateVisitedView(route as RouteLocationNormalized);
         }
         break;
@@ -340,7 +419,9 @@ const closeOthersTags = () => {
   if (!tag) {
     return;
   }
-  router.push(tag.fullPath || tag.path || '/').catch(() => {});
+  const target = tag.fullPath || tag.path || '/';
+  markNavigationIntent(target);
+  router.push(target).catch(() => {});
   tab.closeOtherPage(tag).then(() => {
     moveToCurrentTag();
   });
@@ -358,10 +439,14 @@ const closeAllTags = (view?: RouteLocationNormalized) => {
 const toLastView = (views: RouteLocationNormalized[], view?: RouteLocationNormalized) => {
   const latestView = views.slice(-1)[0];
   if (latestView?.fullPath) {
+    markNavigationIntent(latestView.fullPath);
     router.push(latestView.fullPath);
   } else if (view?.name === 'Dashboard' && view.fullPath) {
-    router.replace({ path: '/redirect' + view.fullPath });
+    const target = { path: '/redirect' + view.fullPath };
+    markNavigationIntent(target);
+    router.replace(target);
   } else {
+    markNavigationIntent('/');
     router.push('/');
   }
 };
@@ -578,15 +663,12 @@ onBeforeUnmount(() => {
       margin-top: 4px;
       border-radius: var(--app-radius-md);
       white-space: nowrap;
-      transition:
-        background-color 0.2s ease,
-        border-color 0.2s ease,
-        color 0.2s ease;
+      transition: none;
 
       &:hover {
-        background-color: var(--app-accent-subtle);
-        color: var(--app-accent-strong);
-        border-color: var(--app-accent-border);
+        background-color: var(--el-fill-color-light);
+        color: var(--el-text-color-primary);
+        border-color: var(--el-border-color);
       }
 
       &:focus {
@@ -688,13 +770,13 @@ onBeforeUnmount(() => {
       border-color 0.2s ease,
       color 0.2s ease;
 
-    &:hover {
-      background: $btn-hover-bg;
-      color: $btn-hover-color;
-      border-color: var(--el-color-primary-light-5);
-      box-shadow: var(--app-shadow-sm);
-      transform: translateY(-1px);
-    }
+      &:hover {
+        background: var(--el-fill-color-light);
+        color: $btn-hover-color;
+        border-color: var(--el-border-color);
+        box-shadow: var(--app-shadow-sm);
+        transform: translateY(-1px);
+      }
   }
 
   .tags-refresh-btn {
@@ -749,8 +831,8 @@ onBeforeUnmount(() => {
       }
 
       &:hover {
-        background-color: var(--app-accent-subtle);
-        color: var(--app-accent-strong);
+        background-color: var(--el-fill-color);
+        color: var(--el-text-color-primary);
       }
     }
   }

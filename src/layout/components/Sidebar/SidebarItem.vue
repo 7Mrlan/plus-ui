@@ -1,18 +1,20 @@
 <template>
   <div v-if="!item.hidden">
     <template
-      v-if="
-        hasOneShowingChild(item, item.children) &&
-        (!onlyOneChild.children || onlyOneChild.noShowingChildren) &&
-        !item.alwaysShow
-      "
+      v-if="shouldShowSingleChild"
     >
-      <app-link v-if="onlyOneChild.meta" :to="resolvePath(onlyOneChild.path, onlyOneChild.query)">
-        <el-menu-item :index="resolvePath(onlyOneChild.path)" :class="{ 'submenu-title-noDropdown': !isNest }">
-          <svg-icon :icon-class="resolveMenuIcon(onlyOneChild, item)" />
+      <app-link v-if="singleMenuChild.meta" :to="resolveRouteTarget(singleMenuChild)">
+        <el-menu-item
+          :index="resolveMenuIndex(singleMenuChild)"
+          :class="{ 'submenu-title-noDropdown': !isNest }"
+          @pointerenter="preloadMenuRoute(singleMenuChild)"
+          @pointerdown="preloadMenuRoute(singleMenuChild)"
+          @focus="preloadMenuRoute(singleMenuChild)"
+        >
+          <svg-icon :icon-class="resolveMenuIcon(singleMenuChild, item)" />
           <template #title>
-            <span class="menu-title" :title="hasTitle(onlyOneChild.meta.title)">
-              {{ translateRouteTitle(onlyOneChild.meta.title) }}
+            <span class="menu-title" :title="hasTitle(singleMenuChild.meta.title)">
+              {{ translateRouteTitle(singleMenuChild.meta.title) }}
             </span>
           </template>
         </el-menu-item>
@@ -28,7 +30,7 @@
       teleported
     >
       <template v-if="item.meta" #title>
-        <svg-icon :icon-class="resolveMenuIcon(item)" />
+        <svg-icon :icon-class="resolveMenuIcon(item, undefined)" />
         <span class="menu-title" :title="hasTitle(item.meta?.title)">{{ translateRouteTitle(item.meta?.title) }}</span>
       </template>
 
@@ -46,11 +48,20 @@
 </template>
 
 <script setup lang="ts">
-import { RouteRecordRaw } from 'vue-router';
+import type { LocationQueryRaw, RouteLocationRaw, RouteRecordRaw } from 'vue-router';
+import { preloadRouteRecord } from '@/store/modules/permission';
 import { getNormalPath } from '@/utils/platform';
 import { useAppI18n } from '@/utils/i18n';
 import { isExternal } from '@/utils/validate';
 import AppLink from './Link.vue';
+
+type SidebarRouteRecord = RouteRecordRaw & {
+  hidden?: boolean;
+  alwaysShow?: boolean;
+  noShowingChildren?: boolean;
+  query?: string;
+  children?: SidebarRouteRecord[];
+};
 
 const props = defineProps({
   item: {
@@ -71,7 +82,6 @@ const props = defineProps({
   }
 });
 
-const onlyOneChild = ref<any>({});
 const { translateRouteTitle } = useAppI18n();
 
 const iconAliases: Record<string, string> = {
@@ -88,54 +98,67 @@ const getConfiguredRouteIcon = (route: RouteRecordRaw | undefined): string => {
   return normalizedIcon ? (iconAliases[normalizedIcon] ?? normalizedIcon) : '';
 };
 
-const hasOneShowingChild = (parent: RouteRecordRaw, children?: RouteRecordRaw[]) => {
+const visibleChildren = computed<SidebarRouteRecord[]>(() => {
+  const children = props.item.children as SidebarRouteRecord[] | undefined;
   if (!children) {
-    children = [];
+    return [];
   }
-  const showingChildren = children.filter(item => {
-    if (item.hidden) {
-      return false;
-    }
-    onlyOneChild.value = item;
-    return true;
-  });
+  return children.filter(child => !child.hidden);
+});
 
-  // When there is only one child router, the child router is displayed by default
-  if (showingChildren.length === 1) {
-    return true;
+const singleMenuChild = computed<SidebarRouteRecord>(() => {
+  if (visibleChildren.value.length === 1) {
+    return visibleChildren.value[0];
   }
+  return { ...(props.item as SidebarRouteRecord), path: '', noShowingChildren: true };
+});
 
-  // Show parent if there are no child router to display
-  if (showingChildren.length === 0) {
-    onlyOneChild.value = { ...parent, path: '', noShowingChildren: true };
-    return true;
+const shouldShowSingleChild = computed<boolean>(() => {
+  if (visibleChildren.value.length > 1 || props.item.alwaysShow) {
+    return false;
   }
+  return !singleMenuChild.value.children || Boolean(singleMenuChild.value.noShowingChildren);
+});
 
-  return false;
-};
-
-const resolvePath = (routePath: string, routeQuery?: string): any => {
+const resolvePath = (routePath: string): string => {
   if (isExternal(routePath)) {
     return routePath;
   }
   if (isExternal(props.basePath as string)) {
     return props.basePath;
   }
-  if (routeQuery) {
-    const query = JSON.parse(routeQuery);
-    return {
-      path: getNormalPath(props.basePath + '/' + routePath),
-      query: query
-    };
-  }
   return getNormalPath(props.basePath + '/' + routePath);
 };
 
-const getRouteIcon = (route: RouteRecordRaw | undefined): string => {
-  return getConfiguredRouteIcon(route) || 'form';
+const resolveMenuIndex = (route: SidebarRouteRecord): string => {
+  return resolvePath(route.path);
 };
 
-const resolveMenuIcon = (route: RouteRecordRaw | undefined, parent?: RouteRecordRaw): string => {
+const resolveRouteTarget = (route: SidebarRouteRecord): RouteLocationRaw => {
+  const path = resolvePath(route.path);
+  if (!route.query) {
+    return path;
+  }
+  const query = JSON.parse(route.query) as LocationQueryRaw;
+  return {
+    path,
+    query
+  };
+};
+
+const preloadMenuRoute = (route: SidebarRouteRecord): void => {
+  void preloadRouteRecord(route).catch(error => {
+    if (import.meta.env.DEV) {
+      console.warn('[route preload] 菜单页面预加载失败', {
+        path: resolvePath(route.path),
+        name: route.name,
+        error
+      });
+    }
+  });
+};
+
+const resolveMenuIcon = (route: RouteRecordRaw | undefined, parent: RouteRecordRaw | undefined): string => {
   return getConfiguredRouteIcon(route) || getConfiguredRouteIcon(parent) || 'form';
 };
 

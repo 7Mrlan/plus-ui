@@ -271,7 +271,7 @@
       append-to-body
       @close="closeDialog"
     >
-      <el-form ref="userFormRef" :model="form" :rules="rules" label-width="80px">
+      <el-form ref="userFormRef" v-loading="dialogLoading" :model="form" :rules="rules" label-width="80px">
         <el-row>
           <el-col :span="12">
             <el-form-item label="用户昵称" prop="nickName">
@@ -382,7 +382,7 @@
       </el-form>
       <template #footer>
         <div class="dialog-footer">
-          <el-button type="primary" @click="submitForm">确 定</el-button>
+          <el-button type="primary" :disabled="dialogLoading" @click="submitForm">确 定</el-button>
           <el-button @click="cancel()">取 消</el-button>
         </div>
       </template>
@@ -644,7 +644,14 @@ const data = reactive<PageData<UserForm, UserQuery>>(initData);
 
 const { queryParams, form, rules } = toRefs<PageData<UserForm, UserQuery>>(data);
 const { ids, single, multiple, handleSelectionChange } = useTableSelection<UserVO>(item => item.userId);
-const { dialog, openDialog: openUserDialog, closeDialog: closeUserDialog, setTitle: setDialogTitle } = useDialogState();
+const {
+  dialog,
+  dialogLoading,
+  openDialog: openUserDialog,
+  closeDialog: closeUserDialog,
+  setTitle: setDialogTitle,
+  withDialogLoading
+} = useDialogState();
 const selectedProtectedAdminUser = computed(() => includesProtectedAdminUser(ids.value));
 
 /** 查询用户列表 */
@@ -839,13 +846,15 @@ const cancel = () => {
 /** 新增按钮操作 */
 const handleAdd = async () => {
   reset();
-  const response = await api.getUser();
-  const data = resolveUserInfoPayload(response);
   setDialogTitle('新增用户');
   openUserDialog();
-  postOptions.value = data.posts ?? [];
-  roleOptions.value = data.roles ?? [];
-  form.value.password = initPassword.value.toString();
+  await withDialogLoading(async () => {
+    const response = await api.getUser();
+    const data = resolveUserInfoPayload(response);
+    postOptions.value = data.posts ?? [];
+    roleOptions.value = data.roles ?? [];
+    form.value.password = initPassword.value.toString();
+  });
 };
 
 /** 修改按钮操作 */
@@ -862,18 +871,20 @@ const handleUpdate = async (row?: Partial<UserVO>) => {
   }
   reset();
   Object.assign(form.value, pickUserFormFields(selectedRow));
-  const response = await api.getUser(userId);
-  const data = resolveUserInfoPayload(response);
   setDialogTitle('修改用户');
   openUserDialog();
-  Object.assign(form.value, pickUserFormFields(data.user));
-  postOptions.value = data.posts ?? [];
-  roleOptions.value = Array.from(
-    new Map([...(data.roles ?? []), ...(data.user?.roles ?? [])].map(role => [role.roleId, role])).values()
-  );
-  form.value.postIds = data.postIds ?? selectedRow?.postIds ?? [];
-  form.value.roleIds = data.roleIds ?? selectedRow?.roleIds ?? [];
-  form.value.password = '';
+  await withDialogLoading(async () => {
+    const response = await api.getUser(userId);
+    const data = resolveUserInfoPayload(response);
+    Object.assign(form.value, pickUserFormFields(data.user));
+    postOptions.value = data.posts ?? [];
+    roleOptions.value = Array.from(
+      new Map([...(data.roles ?? []), ...(data.user?.roles ?? [])].map(role => [role.roleId, role])).values()
+    );
+    form.value.postIds = data.postIds ?? selectedRow?.postIds ?? [];
+    form.value.roleIds = data.roleIds ?? selectedRow?.roleIds ?? [];
+    form.value.password = '';
+  });
 };
 
 /** 提交按钮 */

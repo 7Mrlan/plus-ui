@@ -16,7 +16,7 @@ export interface ApplicationVO extends BaseEntity {
   appIcon?: string;
   appCategory?: string;
   callbackUrl?: string;
-  logoutCallbackUrl?: string;
+  ResignationCallbackUrl?: string;
   grantType?: string;
   appDescription?: string;
   authSources?: string;
@@ -36,7 +36,7 @@ export interface ApplicationForm extends BaseEntity {
   appIcon?: string;
   appCategory?: string;
   callbackUrl?: string;
-  logoutCallbackUrl?: string;
+  ResignationCallbackUrl?: string;
   grantType?: string;
   appDescription?: string;
   authSources?: string;

@@ -119,8 +119,8 @@
       </el-table>
     </el-card>
 
-    <el-dialog v-model="dialog.visible" :title="dialog.title" destroy-on-close append-to-bod width="750px">
-      <el-form ref="menuFormRef" :model="form" :rules="rules" label-width="100px">
+    <el-dialog v-model="dialog.visible" :title="dialog.title" destroy-on-close append-to-body width="750px">
+      <el-form ref="menuFormRef" v-loading="dialogLoading" :model="form" :rules="rules" label-width="100px">
         <el-row>
           <el-col :span="24">
             <el-form-item label="上级菜单">
@@ -326,7 +326,7 @@
       </el-form>
       <template #footer>
         <div class="dialog-footer">
-          <el-button type="primary" @click="submitForm">确 定</el-button>
+          <el-button type="primary" :disabled="dialogLoading" @click="submitForm">确 定</el-button>
           <el-button @click="cancel">取 消</el-button>
         </div>
       </template>
@@ -395,7 +395,7 @@ const data = reactive<PageData<MenuForm, MenuQuery>>({
 const menuTableRef = ref<ElTableInstance>();
 
 const { queryParams, form, rules } = toRefs<PageData<MenuForm, MenuQuery>>(data);
-const { dialog, openDialog, closeDialog, setTitle } = useDialogState();
+const { dialog, dialogLoading, openDialog, closeDialog, setTitle, withDialogLoading } = useDialogState();
 
 type MenuTagType = 'warning' | 'primary' | 'success' | 'danger';
 
@@ -525,23 +525,27 @@ const { resetQuery } = useSearchReset({
   }
 });
 /** 新增按钮操作 */
-const handleAdd = (row?: Partial<MenuVO>) => {
+const handleAdd = async (row?: Partial<MenuVO>) => {
   reset();
-  getTreeselect();
   row && row.menuId ? (form.value.parentId = row.menuId) : (form.value.parentId = 0);
   setTitle('添加菜单');
   openDialog();
+  await withDialogLoading(async () => {
+    await getTreeselect();
+  });
 };
 /** 修改按钮操作 */
 const handleUpdate = async (row: Partial<MenuVO>) => {
   reset();
-  await getTreeselect();
-  if (row.menuId) {
-    const { data } = await getMenu(row.menuId);
-    form.value = normalizeMenuForm(data);
-  }
   setTitle('修改菜单');
   openDialog();
+  await withDialogLoading(async () => {
+    const detailRequest = row.menuId ? getMenu(row.menuId) : Promise.resolve(undefined);
+    const [, detailResponse] = await Promise.all([getTreeselect(), detailRequest]);
+    if (detailResponse) {
+      form.value = normalizeMenuForm(detailResponse.data);
+    }
+  });
 };
 /** 提交按钮 */
 const submitForm = () => {
