@@ -3,7 +3,11 @@
 .el-menu--vertical {
   & > .el-menu {
     .svg-icon {
-      margin-right: 16px;
+      margin-right: var(--app-sidebar-menu-icon-gap);
+      width: var(--app-sidebar-menu-icon-size);
+      height: var(--app-sidebar-menu-icon-size);
+      min-width: var(--app-sidebar-menu-icon-size);
+      font-size: var(--app-sidebar-menu-icon-size);
     }
   }
 }
