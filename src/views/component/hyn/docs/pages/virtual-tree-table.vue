@@ -1,0 +1,338 @@
+<template>
+  <div class="hyn-doc-page">
+    <header class="hyn-doc-hero">
+      <div>
+        <span class="hyn-doc-kicker">Data Display</span>
+        <h1>HynVirtualTreeTable</h1>
+        <p>
+          面向部门、组织、区域、分类、权限等大树场景。它只渲染视口附近行，展开状态和懒加载状态由
+          useHynVirtualTreeTable 管理，避免业务页堆叠树算法和大量 DOM。
+        </p>
+        <div class="hyn-doc-pill-row">
+          <span>虚拟滚动</span>
+          <span>树索引</span>
+          <span>懒加载</span>
+          <span>内部滚动</span>
+        </div>
+      </div>
+      <div class="hyn-doc-grid">
+        <article v-for="metric in metrics" :key="metric.label" class="hyn-doc-card">
+          <span class="hyn-doc-kicker">{{ metric.label }}</span>
+          <h2>{{ metric.value }}</h2>
+          <p>{{ metric.note }}</p>
+        </article>
+      </div>
+    </header>
+
+    <section class="hyn-doc-section">
+      <div class="hyn-doc-section__heading is-row">
+        <div>
+          <span class="hyn-doc-kicker">Live Sample</span>
+          <h2>运行示例</h2>
+          <p>展开一级不会创建全量 DOM，真实 DOM 行数仍由视口高度和 overscan 决定。</p>
+        </div>
+        <el-button type="primary" plain :loading="expanding" @click="handleToggleTreeRows">{{ expandToggleText }}</el-button>
+      </div>
+      <div class="hyn-doc-demo-frame">
+        <hyn-virtual-tree-table
+          :rows="visibleRows"
+          :columns="treeColumns"
+          :busy="expanding"
+          :busy-text="expandBusyText"
+          :progress="expandProgress"
+          empty-text="暂无组织数据"
+          @toggle-row="toggleRow"
+        >
+          <template #status="{ row }">
+            <span class="hyn-doc-status" :class="row.status === '启用' ? 'is-success' : 'is-muted'">{{ row.status }}</span>
+          </template>
+        </hyn-virtual-tree-table>
+      </div>
+    </section>
+
+    <section class="hyn-doc-section">
+      <div class="hyn-doc-section__heading">
+        <span class="hyn-doc-kicker">How-to</span>
+        <h2>基础用法</h2>
+        <p>模板只绑定 hook 返回的可见行，列配置里把树主列标记为 tree: true。</p>
+      </div>
+      <div class="hyn-doc-two-column">
+        <article class="hyn-doc-card">
+          <h2>模板</h2>
+          <p>rows 必须是 visibleRows，不要传后端原始数组。toggle-row 通常直接绑定 hook 的 toggleRow。</p>
+        </article>
+        <div class="hyn-doc-code">
+          <div class="hyn-doc-code__bar">Vue Template</div>
+          <pre><code>{{ treeTemplateExample }}</code></pre>
+        </div>
+      </div>
+      <div class="hyn-doc-two-column">
+        <article class="hyn-doc-card">
+          <h2>Hook</h2>
+          <p>getRowKey 和 getParentKey 是树索引核心。batchSize 控制批量展开时每帧处理多少根节点。</p>
+        </article>
+        <div class="hyn-doc-code">
+          <div class="hyn-doc-code__bar">Composition API</div>
+          <pre><code>{{ treeHookExample }}</code></pre>
+        </div>
+      </div>
+    </section>
+
+    <section class="hyn-doc-section">
+      <div class="hyn-doc-section__heading">
+        <span class="hyn-doc-kicker">Reference</span>
+        <h2>组件 API</h2>
+        <p>组件 API 保持少而稳定，复杂状态集中在 hook。</p>
+      </div>
+      <div class="hyn-doc-api-table" role="table" aria-label="HynVirtualTreeTable API">
+        <div class="hyn-doc-api-table__row is-head" role="row">
+          <span>字段</span>
+          <span>类型</span>
+          <span>说明</span>
+        </div>
+        <div v-for="item in treeApiRows" :key="item.name" class="hyn-doc-api-table__row" role="row">
+          <code>{{ item.name }}</code>
+          <span>{{ item.type }}</span>
+          <p>{{ item.description }}</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="hyn-doc-section">
+      <div class="hyn-doc-section__heading">
+        <span class="hyn-doc-kicker">Lazy Loading</span>
+        <h2>懒加载配置</h2>
+        <p>懒加载解决的是接口传输体和前端内存，不只是减少 DOM。不传 lazy 时保持全量模式。</p>
+      </div>
+      <div class="hyn-doc-two-column">
+        <article class="hyn-doc-card">
+          <h2>启用条件</h2>
+          <p>后端必须能返回子节点标记，并提供按父节点查询直接子节点的接口。</p>
+          <div class="hyn-doc-pill-row">
+            <span>hasChildren</span>
+            <span>childCount</span>
+            <span>leaf === false</span>
+            <span>isParent</span>
+          </div>
+        </article>
+        <div class="hyn-doc-code">
+          <div class="hyn-doc-code__bar">Lazy Hook</div>
+          <pre><code>{{ lazyExample }}</code></pre>
+        </div>
+      </div>
+      <div class="hyn-doc-api-table" role="table" aria-label="lazy 配置说明">
+        <div class="hyn-doc-api-table__row is-head" role="row">
+          <span>字段</span>
+          <span>类型</span>
+          <span>说明</span>
+        </div>
+        <div v-for="item in lazyApiRows" :key="item.name" class="hyn-doc-api-table__row" role="row">
+          <code>{{ item.name }}</code>
+          <span>{{ item.type }}</span>
+          <p>{{ item.description }}</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="hyn-doc-section">
+      <div class="hyn-doc-section__heading">
+        <span class="hyn-doc-kicker">Backend Contract</span>
+        <h2>后端返回契约</h2>
+        <p>全量模式一次性返回所有节点；懒加载模式根接口和子接口分开，子接口只返回当前父节点的直接子节点。</p>
+      </div>
+      <div class="hyn-doc-two-column is-even">
+        <article>
+          <h3>全量模式</h3>
+          <p class="hyn-doc-muted">适合几百到几千节点。前端通过 deptId / parentId 构建树。</p>
+          <div class="hyn-doc-code">
+            <div class="hyn-doc-code__bar">GET /system/dept/list</div>
+            <pre><code>{{ fullBackendExample }}</code></pre>
+          </div>
+        </article>
+        <article>
+          <h3>懒加载模式</h3>
+          <p class="hyn-doc-muted">适合几千到几万节点。父节点必须携带 hasChildren 或等价字段。</p>
+          <div class="hyn-doc-code">
+            <div class="hyn-doc-code__bar">GET /system/dept/children?parentId=100</div>
+            <pre><code>{{ lazyBackendExample }}</code></pre>
+          </div>
+        </article>
+      </div>
+    </section>
+  </div>
+</template>
+
+<script setup name="HynVirtualTreeTableDoc" lang="ts">
+import HynVirtualTreeTable from '@/components/HynVirtualTreeTable/index.vue';
+import type { HynVirtualTreeTableColumn } from '@/components/HynVirtualTreeTable/types';
+import { useHynVirtualTreeTable } from '@/hooks/table/useHynVirtualTreeTable';
+
+interface DemoTreeRow {
+  id: number;
+  parentId: number;
+  name: string;
+  owner: string;
+  status: '启用' | '停用';
+}
+
+interface DocMetric {
+  label: string;
+  value: string;
+  note: string;
+}
+
+interface DocApiRow {
+  name: string;
+  type: string;
+  description: string;
+}
+
+const metrics: DocMetric[] = [
+  { label: '真实 DOM', value: '视口 + overscan', note: '展开节点数量不会线性增加 DOM。' },
+  { label: '展开状态', value: 'Set', note: '展开 key 独立维护，离场成本低。' },
+  { label: '数据模式', value: 'Full / Lazy', note: '按后端能力选择全量或懒加载。' }
+];
+
+const treeRows = ref<DemoTreeRow[]>([
+  { id: 1, parentId: 0, name: '总部组织', owner: '平台组', status: '启用' },
+  { id: 11, parentId: 1, name: '研发中心', owner: '前端组', status: '启用' },
+  { id: 12, parentId: 1, name: '交付中心', owner: '交付组', status: '启用' },
+  { id: 111, parentId: 11, name: '组件平台', owner: '体验组', status: '启用' },
+  { id: 112, parentId: 11, name: '性能治理', owner: '架构组', status: '启用' },
+  { id: 2, parentId: 0, name: '区域组织', owner: '运营组', status: '启用' },
+  { id: 21, parentId: 2, name: '华东区域', owner: '区域一组', status: '启用' },
+  { id: 22, parentId: 2, name: '历史归档', owner: '数据组', status: '停用' }
+]);
+
+const treeColumns: HynVirtualTreeTableColumn<DemoTreeRow>[] = [
+  { key: 'name', title: '组织名称', field: 'name', minWidth: 260, tree: true },
+  { key: 'owner', title: '负责人', field: 'owner', width: 160, align: 'center' },
+  { key: 'status', title: '状态', field: 'status', width: 120, align: 'center', slot: 'status' }
+];
+
+const {
+  expanding,
+  expandProgress,
+  visibleRows,
+  rootLevelExpanded,
+  expandBusyText,
+  toggleRow,
+  toggleRootLevel
+} = useHynVirtualTreeTable<DemoTreeRow>(treeRows, {
+  getRowKey: row => row.id,
+  getParentKey: row => row.parentId,
+  batchSize: 16
+});
+
+const treeApiRows: DocApiRow[] = [
+  { name: 'rows', type: 'HynVirtualTreeTableRow[]', description: 'hook 返回的可见行，不是后端原始数组。' },
+  { name: 'columns', type: 'HynVirtualTreeTableColumn[]', description: '列配置，树形主列必须设置 tree: true。' },
+  { name: 'loading', type: 'boolean', description: '首次查询或全表刷新加载态；空数据加载时显示骨架屏。' },
+  { name: 'busy', type: 'boolean', description: '批量展开、分帧任务等非接口主加载态。' },
+  { name: 'busyText', type: 'string', description: '顶部细进度条旁的任务说明，例如“正在展开一级 60%”。' },
+  { name: 'progress', type: 'number', description: '0 到 1 的进度值，用于顶部细进度条。' },
+  { name: 'rowHeight', type: 'number', description: '虚拟行预估高度，默认 48，必须与视觉行高接近。' },
+  { name: 'overscan', type: 'number', description: '视口外额外渲染行数，默认 12，越大滚动越稳但 DOM 越多。' },
+  { name: 'toggle-row', type: 'event', description: '点击展开按钮时触发，通常直接绑定 hook 的 toggleRow。' }
+];
+
+const lazyApiRows: DocApiRow[] = [
+  { name: 'lazy', type: 'object | undefined', description: '不传时保持全量模式；传入时启用点击父节点后加载子节点。' },
+  { name: 'lazy.hasChildren', type: '(row) => boolean', description: '常映射 hasChildren、childCount > 0、leaf === false。' },
+  { name: 'lazy.loadChildren', type: '(row) => Promise<TRow[]>', description: '点击展开时调用，必须返回当前节点的直接子节点数组。' },
+  { name: 'loadedKeys', type: 'Set<string>', description: 'hook 内部维护，节点加载成功后记录，避免重复请求同一父节点。' },
+  { name: 'loadingKeys', type: 'Set<string>', description: 'hook 内部维护，当前正在加载的节点显示行内转圈状态。' },
+  { name: 'loadErrorByKey', type: 'Map<string, string>', description: 'hook 内部维护，加载失败会显示“加载失败”，完整错误在 title 中。' }
+];
+
+const expandToggleText = computed(() => (rootLevelExpanded.value ? '收起全部' : '展开一级'));
+
+const treeTemplateExample = `<hyn-virtual-tree-table
+  :rows="visibleDeptRows"
+  :columns="deptTableColumns"
+  :loading="loading && deptList.length === 0"
+  :busy="expanding"
+  :busy-text="expandBusyText"
+  :progress="expandProgress"
+  empty-text="暂无部门数据"
+  @toggle-row="handleToggleDeptRow"
+>
+  <template #status="{ row }">
+    <dict-tag :options="sys_normal_disable" :value="row.status" />
+  </template>
+
+  <template #action="{ row }">
+    <button type="button" @click.stop="handleUpdate(row)">修改</button>
+  </template>
+</hyn-virtual-tree-table>`;
+
+const treeHookExample = `const deptList = ref<DeptVO[]>([]);
+
+const {
+  expanding,
+  expandProgress,
+  visibleRows: visibleDeptRows,
+  rootLevelExpanded,
+  expandBusyText,
+  setRows: setDeptRows,
+  toggleRow: handleToggleDeptRow,
+  toggleRootLevel: handleToggleRootLevel,
+  cancelPendingExpand
+} = useHynVirtualTreeTable<DeptVO>(deptList, {
+  getRowKey: row => row.deptId,
+  getParentKey: row => row.parentId,
+  batchSize: 64
+});`;
+
+const lazyExample = `const {
+  visibleRows: visibleDeptRows,
+  toggleRow: handleToggleDeptRow
+} = useHynVirtualTreeTable<DeptVO>(deptList, {
+  getRowKey: row => row.deptId,
+  getParentKey: row => row.parentId,
+  batchSize: 32,
+  lazy: {
+    hasChildren: row => row.hasChildren === true,
+    loadChildren: async row => {
+      const res = await listDeptChildren(row.deptId);
+      return res.data ?? [];
+    }
+  }
+});`;
+
+const fullBackendExample = `[
+  {
+    "deptId": 100,
+    "parentId": 0,
+    "deptName": "总部",
+    "orderNum": 1,
+    "status": "0"
+  },
+  {
+    "deptId": 101,
+    "parentId": 100,
+    "deptName": "研发中心",
+    "orderNum": 1,
+    "status": "0"
+  }
+]`;
+
+const lazyBackendExample = `[
+  {
+    "deptId": 101,
+    "parentId": 100,
+    "deptName": "研发中心",
+    "hasChildren": true
+  },
+  {
+    "deptId": 102,
+    "parentId": 100,
+    "deptName": "交付中心",
+    "hasChildren": false
+  }
+]`;
+
+const handleToggleTreeRows = (): void => {
+  void toggleRootLevel();
+};
+</script>

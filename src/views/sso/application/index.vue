@@ -32,7 +32,7 @@
         </el-form-item>
         <el-form-item label="状态" prop="Status">
           <el-select v-model="queryParams.Status" clearable placeholder="请选择状态">
-            <el-option v-for="dict in sys_normal_disable" :key="dict.value" :label="dict.label" :value="dict.value" />
+            <el-option v-for="item in applicationStatusOptions" :key="item.value" :label="item.label" :value="item.value" />
           </el-select>
         </el-form-item>
         <el-form-item>
@@ -101,7 +101,12 @@
           <el-table-column label="回调地址" prop="callbackUrl" min-width="220" :show-overflow-tooltip="true" />
           <el-table-column label="状态" min-width="110">
             <template #default="{ row }">
-              <el-tag :type="getStatusTagType(toApplicationRow(row).status)" effect="light">
+              <el-tag
+                class="application-status-tag"
+                :class="getStatusTagClass(toApplicationRow(row).status)"
+                :type="getStatusTagType(toApplicationRow(row).status)"
+                effect="light"
+              >
                 {{ getStatusLabel(toApplicationRow(row).status) }}
               </el-tag>
             </template>
@@ -185,7 +190,7 @@
           <el-col :span="12">
             <el-form-item label="状态" prop="status">
               <el-select v-model="form.status" class="w-full" placeholder="请选择状态">
-                <el-option v-for="dict in sys_normal_disable" :key="dict.value" :label="dict.label" :value="dict.value" />
+                <el-option v-for="item in applicationStatusOptions" :key="item.value" :label="item.label" :value="item.value" />
               </el-select>
             </el-form-item>
           </el-col>
@@ -195,8 +200,8 @@
             </el-form-item>
           </el-col>
           <el-col :span="24">
-            <el-form-item label="离职回调地址" prop="ResignationCallbackUrl">
-              <el-input v-model="form.ResignationCallbackUrl" placeholder="请输入离职回调地址" />
+            <el-form-item label="离职回调地址" prop="resignationCallbackUrl">
+              <el-input v-model="form.resignationCallbackUrl" placeholder="请输入离职回调地址" />
             </el-form-item>
           </el-col>
           <el-col :span="24">
@@ -234,6 +239,7 @@
 
 <script setup name="SsoApplication" lang="ts">
 import { Plus, Refresh, Search } from '@element-plus/icons-vue';
+import type { Ref } from 'vue';
 import {
   addApplication,
   delApplication,
@@ -241,7 +247,7 @@ import {
   listApplication,
   updateApplication
 } from '@/api/sso/application';
-import type { ApplicationForm, ApplicationQuery, ApplicationVO } from '@/api/sso/application/types';
+import type { ApplicationForm, ApplicationQuery, ApplicationStatus, ApplicationVO } from '@/api/sso/application/types';
 import { useLoading } from '@/hooks/async/useLoading';
 import { useFormDialog } from '@/hooks/dialog/useFormDialog';
 import { useSearchReset } from '@/hooks/form/useSearchReset';
@@ -256,6 +262,19 @@ interface GrantTypeOption {
   value: string;
 }
 
+type ApplicationStatusTagType = 'success' | 'warning' | 'info' | 'primary';
+
+interface ApplicationStatusOption {
+  label: string;
+  value: ApplicationStatus;
+  tagType: ApplicationStatusTagType;
+  className: string;
+}
+
+interface DictRefs {
+  oauth_app_category: Ref<DictDataOption[]>;
+}
+
 type ApplicationTableRow = ApplicationVO | Record<string, unknown>;
 
 /** 将 Element Plus 表格默认行类型收窄为 OAuth 应用业务行。 */
@@ -266,13 +285,19 @@ const grantTypeOptions: GrantTypeOption[] = [
   { label: 'client_credentials', value: 'client_credentials' },
   { label: 'implicit', value: 'implicit' }
 ];
+const applicationStatusOptions: ApplicationStatusOption[] = [
+  { label: '已上线', value: '0', tagType: 'success', className: 'is-online' },
+  { label: '审核中', value: '1', tagType: 'warning', className: 'is-reviewing' },
+  { label: '已下线', value: '2', tagType: 'info', className: 'is-offline' },
+  { label: '草稿', value: '3', tagType: 'primary', className: 'is-draft' }
+];
 const applicationIconFileTypes: string[] = ['png', 'jpg', 'jpeg', 'webp', 'svg', 'ico'];
 const applicationIconUploadExtraData: Record<string, string> = {
   subDirectory: 'app'
 };
 const applicationIconBaseUrl = import.meta.env.VITE_APP_BASE_URL || import.meta.env.VITE_APP_BASE_API;
 
-const { sys_normal_disable, oauth_app_category } = toRefs<any>(useDict('sys_normal_disable', 'oauth_app_category'));
+const { oauth_app_category } = toRefs(useDict('oauth_app_category')) as unknown as DictRefs;
 
 const applicationList = ref<ApplicationVO[]>([]);
 const total = ref(0);
@@ -292,7 +317,7 @@ function createInitialFormData(): ApplicationForm {
     appIcon: '',
     appCategory: '',
     callbackUrl: '',
-    ResignationCallbackUrl: '',
+    resignationCallbackUrl: '',
     grantType: 'authorization_code',
     appDescription: '',
     authSources: '',
@@ -350,6 +375,11 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
+/** 判断详情响应是否包含可编辑的应用主键。 */
+function isApplicationDetail(value: unknown): value is ApplicationVO {
+  return isRecord(value) && (typeof value.appId === 'string' || typeof value.appId === 'number');
+}
+
 /** 拆分后端逗号分隔的授权来源字符串。 */
 function splitAuthSources(authSources: string | undefined): string[] {
   if (!authSources) {
@@ -369,24 +399,23 @@ function resolveAuthSources(row: ApplicationVO): string[] {
   return splitAuthSources(row.authSources);
 }
 
-/** 从字典中解析状态标签，字典未命中时展示原始状态值。 */
+/** 从应用状态选项中解析标签，未命中时展示原始状态值。 */
 function getStatusLabel(status: string | undefined): string {
   if (!status) {
     return '-';
   }
-  const dict = (sys_normal_disable.value as DictDataOption[] | undefined)?.find(item => item.value === status);
+  const dict = applicationStatusOptions.find(item => item.value === status);
   return dict?.label || status;
 }
 
-/** 根据常见启停状态返回标签色，未知状态使用信息色。 */
-function getStatusTagType(status: string | undefined) {
-  if (status === '0') {
-    return 'success';
-  }
-  if (status === '1') {
-    return 'danger';
-  }
-  return 'info';
+/** 根据应用状态返回 Element Plus 标签色，未知状态使用信息色。 */
+function getStatusTagType(status: string | undefined): ApplicationStatusTagType {
+  return applicationStatusOptions.find(item => item.value === status)?.tagType || 'info';
+}
+
+/** 获取应用状态标签的设计稿颜色类名。 */
+function getStatusTagClass(status: string | undefined): string {
+  return applicationStatusOptions.find(item => item.value === status)?.className || 'is-unknown';
 }
 
 /** 生成无图标应用的头像文字。 */
@@ -422,6 +451,11 @@ function createApplicationForm(application: ApplicationVO): ApplicationForm {
     ...application,
     authSourceList: resolveAuthSources(application)
   };
+}
+
+/** 将应用详情合并进当前表单，保持表单 ref 稳定。 */
+function assignApplicationForm(application: ApplicationVO): void {
+  Object.assign(form.value, createApplicationForm(application));
 }
 
 /** 构造提交体，同步后端字符串字段和数组字段，且不修改表单原对象。 */
@@ -465,12 +499,18 @@ async function handleUpdate(row?: Partial<ApplicationVO>): Promise<void> {
   if (appId === undefined) {
     return;
   }
-  const res = await getApplication(appId);
-  if (!res.data) {
-    throw new Error(`应用详情为空: appId=${appId}`);
+  if (isApplicationDetail(row)) {
+    assignApplicationForm(row);
+    showDialog('编辑 OAuth 应用');
   }
-  form.value = createApplicationForm(res.data);
-  showDialog('编辑 OAuth 应用');
+  const res = await getApplication(appId);
+  if (!isApplicationDetail(res.data)) {
+    throw new Error(`应用详情结构无效: appId=${appId}, response=${JSON.stringify(res.data)}`);
+  }
+  assignApplicationForm(res.data);
+  if (!dialog.visible) {
+    showDialog('编辑 OAuth 应用');
+  }
 }
 
 /** 删除当前行或勾选的 OAuth 应用。 */
@@ -676,6 +716,51 @@ onMounted(() => {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
+}
+
+.application-status-tag {
+  border: 0;
+  border-radius: 999px;
+  font-weight: 600;
+
+  :deep(.el-tag__content) {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  :deep(.el-tag__content)::before {
+    display: inline-block;
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: currentColor;
+    content: '';
+  }
+
+  &.is-online {
+    --el-tag-bg-color: #e9f8ef;
+    --el-tag-border-color: #e9f8ef;
+    --el-tag-text-color: #1fb75c;
+  }
+
+  &.is-reviewing {
+    --el-tag-bg-color: #fff2df;
+    --el-tag-border-color: #fff2df;
+    --el-tag-text-color: #e88a00;
+  }
+
+  &.is-offline {
+    --el-tag-bg-color: #f2f3f5;
+    --el-tag-border-color: #f2f3f5;
+    --el-tag-text-color: #8a9099;
+  }
+
+  &.is-draft {
+    --el-tag-bg-color: #f4e8ff;
+    --el-tag-border-color: #f4e8ff;
+    --el-tag-text-color: #8b3ff2;
+  }
 }
 
 .application-row-actions {

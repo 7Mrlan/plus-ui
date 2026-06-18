@@ -73,10 +73,12 @@
                 <button
                   v-if="rows[virtualRow.index].hasChildren"
                   class="hyn-virtual-tree-table__toggle"
-                  :class="{ 'is-expanded': rows[virtualRow.index].expanded }"
+                  :class="{ 'is-expanded': rows[virtualRow.index].expanded, 'is-loading': rows[virtualRow.index].loading }"
                   type="button"
-                  :title="rows[virtualRow.index].expanded ? '收起' : '展开'"
+                  :title="getToggleTitle(rows[virtualRow.index])"
                   :aria-expanded="rows[virtualRow.index].expanded"
+                  :aria-busy="rows[virtualRow.index].loading"
+                  :disabled="rows[virtualRow.index].loading"
                   @click.stop="emitToggleRow(rows[virtualRow.index])"
                 >
                   <span class="hyn-virtual-tree-table__caret" aria-hidden="true"></span>
@@ -92,6 +94,13 @@
                     {{ formatCellValue(resolveColumnValue(rows[virtualRow.index].row, column)) }}
                   </slot>
                 </div>
+                <span
+                  v-if="rows[virtualRow.index].loadError"
+                  class="hyn-virtual-tree-table__load-error"
+                  :title="rows[virtualRow.index].loadError"
+                >
+                  加载失败
+                </span>
               </div>
               <div
                 v-else
@@ -244,8 +253,23 @@ const getTreeCellStyle = (treeRow: HynVirtualTreeTableRow<TRow>): CSSProperties 
   };
 };
 
+/** 加载中的节点不重复触发展开，避免业务层重复请求。 */
 const emitToggleRow = (treeRow: HynVirtualTreeTableRow<TRow>): void => {
+  if (treeRow.loading) {
+    return;
+  }
   emit('toggle-row', treeRow);
+};
+
+/** 根据节点状态生成展开按钮标题，错误信息通过 title 暴露完整上下文。 */
+const getToggleTitle = (treeRow: HynVirtualTreeTableRow<TRow>): string => {
+  if (treeRow.loading) {
+    return '正在加载子节点';
+  }
+  if (treeRow.loadError) {
+    return treeRow.loadError;
+  }
+  return treeRow.expanded ? '收起' : '展开';
 };
 
 const getVirtualRowKey = (index: number, fallbackKey: unknown): HynVirtualTreeTableKey => {
@@ -450,6 +474,11 @@ defineExpose({
     background-color 0.12s ease;
 }
 
+.hyn-virtual-tree-table__toggle:disabled {
+  cursor: progress;
+  opacity: 0.84;
+}
+
 .hyn-virtual-tree-table__toggle:hover {
   background: var(--app-accent-subtle);
   color: var(--el-color-primary);
@@ -469,11 +498,27 @@ defineExpose({
   transform: rotate(90deg);
 }
 
+.hyn-virtual-tree-table__toggle.is-loading .hyn-virtual-tree-table__caret {
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--el-color-primary-light-5);
+  border-top-color: var(--el-color-primary);
+  border-radius: 50%;
+  animation: hyn-virtual-tree-table-spin 0.72s linear infinite;
+}
+
 .hyn-virtual-tree-table__cell-text {
   display: block;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hyn-virtual-tree-table__load-error {
+  margin-left: 8px;
+  color: var(--el-color-danger);
+  font-size: 12px;
   white-space: nowrap;
 }
 
@@ -518,6 +563,12 @@ defineExpose({
 
   100% {
     background-position: -100% 0;
+  }
+}
+
+@keyframes hyn-virtual-tree-table-spin {
+  to {
+    transform: rotate(360deg);
   }
 }
 </style>

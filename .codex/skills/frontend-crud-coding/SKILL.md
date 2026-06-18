@@ -101,6 +101,7 @@ Swagger/OpenAPI 或字段语义命中以下任一条件时，默认生成高性�
 - 返回数组，且存在 `id`/`parentId`、`treeCode`/`treeParentCode`、`parentId`/`children` 等树关系字段。
 - 业务名或字段语义是部门、组织、区域、分类、菜单、权限、目录、机构。
 - 用户明确提到大量节点、几百/几千数据、展开卡顿、内部滚动或高性能树。
+- Swagger/OpenAPI 同时出现 `hasChildren`、`leaf`、`childCount`、`childrenCount`、`isParent` 等子节点标记，以及按父节点查询子节点的接口时，默认为 `useHynVirtualTreeTable` 增加 `lazy` 配置。
 
 只有确认是小型树、节点量稳定很少、且需要 Element Plus 内置树表特性时，才允许参考 `system/menu` 的 Element 树表写法。
 

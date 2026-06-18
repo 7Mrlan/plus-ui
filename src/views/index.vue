@@ -1,371 +1,347 @@
 <template>
-  <div class="home">
-    <section class="hero-panel">
-      <div class="hero-copy">
-        <h1>SSO统一认证控制台</h1>
-        <p>
-          面向 YZL 内部应用的统一认证管理工作台，集中处理用户、角色、菜单、权限、审计与系统运维入口。
-        </p>
-        <div class="hero-actions">
-          <el-button type="primary" @click="goTarget('https://gitlab.hynn.com.cn/WebServer/c-sso/CloudOAuthSSOClient')">
-            查看仓库
-          </el-button>
-          <el-button plain @click="goTarget('https://gitlab.hynn.com.cn/WebServer/c-sso/CloudOAuthSSOClient')">
-            项目文档
-          </el-button>
-        </div>
-      </div>
-    </section>
-
-    <div class="content-grid">
-      <section class="section-card">
-        <div class="section-head">
-          <div>
-            <h2>项目矩阵</h2>
-          </div>
-        </div>
-        <div class="product-list">
-          <article v-for="product in products" :key="product.name" class="product-card">
-            <div class="product-top">
-              <div>
-                <h3>{{ product.name }}</h3>
-                <p>{{ product.summary }}</p>
-              </div>
-              <span class="product-version">{{ product.version }}</span>
-            </div>
-            <div class="product-tags">
-              <el-tag v-for="tag in product.tags" :key="tag" effect="plain">{{ tag }}</el-tag>
-            </div>
-            <div class="product-actions">
-              <el-button type="primary" plain @click="goTarget(product.primaryUrl)">
-                {{ product.primaryLabel }}
-              </el-button>
-              <el-button plain @click="goTarget(product.secondaryUrl)">{{ product.secondaryLabel }}</el-button>
-            </div>
-          </article>
-        </div>
+  <main class="home-workspace" aria-label="统一认证工作台">
+    <div class="workspace-canvas">
+      <section class="workspace-metric-grid" aria-label="工作台指标">
+        <workspace-metric-card
+          v-for="metric in metrics"
+          :key="metric.key"
+          :metric="metric"
+          :value="animatedMetricValues[metric.key]"
+        />
       </section>
 
-      <section class="section-card capability-card">
-        <div class="section-head">
-          <div>
-            <h2>能力地图</h2>
-          </div>
+      <el-alert
+        v-if="errorMessage"
+        class="workspace-alert"
+        :closable="false"
+        type="error"
+        show-icon
+        :title="errorMessage"
+      />
+
+      <workspace-section title-id="recentTitle" title="最近访问">
+        <template #action>
+          <button
+            type="button"
+            class="workspace-section-action"
+            :disabled="recentApps.length <= 5"
+            @click="toggleRecentExpanded"
+          >
+            {{ recentExpanded ? '收起' : '更多' }}
+            <el-icon><ArrowRight /></el-icon>
+          </button>
+        </template>
+        <div v-loading="loading" class="workspace-card-grid workspace-card-grid--recent">
+          <workspace-app-card
+            v-for="(app, index) in visibleRecentApps"
+            :key="`recent-${app.appId}`"
+            :app="app"
+            variant="recent"
+            :index="index"
+            :icon-base-url="applicationIconBaseUrl"
+            :dict-options="oauthAppCategory"
+            :favorite="isFavoriteApp(app)"
+            :favorite-changing="isFavoriteChanging(app)"
+            :show-favorite-action="false"
+            @launch="launchApplication"
+            @toggle-favorite="toggleFavorite"
+          />
+          <workspace-empty-state
+            v-if="!loading && recentApps.length === 0"
+            title="暂无最近访问"
+            description="打开任意应用后，这里会自动沉淀你的高频入口。"
+          />
         </div>
-        <div class="capability-groups">
-          <article v-for="group in capabilityGroups" :key="group.title" class="capability-group">
-            <h3>{{ group.title }}</h3>
-            <ul>
-              <li v-for="item in group.items" :key="item">{{ item }}</li>
-            </ul>
-          </article>
+      </workspace-section>
+
+      <workspace-section title-id="favoriteTitle" title="收藏应用">
+        <template #action>
+          <button
+            type="button"
+            class="workspace-section-action"
+            :class="{ 'is-active': favoriteEditMode }"
+            @click="toggleFavoriteEditMode"
+          >
+            {{ favoriteEditMode ? '完成' : '编辑' }}
+            <el-icon><ArrowRight /></el-icon>
+          </button>
+        </template>
+        <div v-loading="loading" class="workspace-card-grid workspace-card-grid--favorite">
+          <workspace-app-card
+            v-for="(app, index) in favoriteApps"
+            :key="`favorite-${app.appId}`"
+            :app="app"
+            variant="favorite"
+            :index="index"
+            :icon-base-url="applicationIconBaseUrl"
+            :dict-options="oauthAppCategory"
+            :favorite="isFavoriteApp(app)"
+            :favorite-changing="isFavoriteChanging(app)"
+            :show-favorite-action="favoriteEditMode"
+            @launch="launchApplication"
+            @toggle-favorite="toggleFavorite"
+          />
+          <workspace-empty-state
+            v-if="!loading && favoriteApps.length === 0"
+            title="暂无收藏应用"
+            description="把常用系统点亮收藏，工作台会保持清爽但触手可及。"
+          />
         </div>
-      </section>
+      </workspace-section>
+
+      <workspace-section title-id="allAppsTitle" title="全部应用">
+        <workspace-category-tabs
+          :categories="categories"
+          :active-category="activeCategory"
+          @select="selectCategory"
+        />
+
+        <div v-loading="loading" class="workspace-card-grid workspace-card-grid--catalog">
+          <workspace-app-card
+            v-for="(app, index) in filteredApplications"
+            :key="`catalog-${app.appId}`"
+            :app="app"
+            variant="catalog"
+            :index="index"
+            :icon-base-url="applicationIconBaseUrl"
+            :dict-options="oauthAppCategory"
+            :favorite="isFavoriteApp(app)"
+            :favorite-changing="isFavoriteChanging(app)"
+            :show-favorite-action="false"
+            @launch="launchApplication"
+            @toggle-favorite="toggleFavorite"
+          />
+          <workspace-empty-state
+            v-if="!loading && filteredApplications.length === 0"
+            title="没有匹配的应用"
+            description="可以切换分类，或等待后端返回可访问应用列表。"
+          />
+        </div>
+      </workspace-section>
     </div>
-  </div>
+  </main>
 </template>
 
 <script setup name="Index" lang="ts">
-const products = [
-  {
-    name: 'YZL SSO Client',
-    version: 'v1.0.0',
-    summary: '面向统一认证场景的前端客户端，保持现有业务接口与权限逻辑，承载系统管理与认证工作台。',
-    tags: ['Vue 3', 'Element Plus', 'SSO', 'TypeScript'],
-    primaryLabel: '访问仓库',
-    primaryUrl: 'https://gitlab.hynn.com.cn/WebServer/c-sso/CloudOAuthSSOClient',
-    secondaryLabel: '项目文档',
-    secondaryUrl: 'https://gitlab.hynn.com.cn/WebServer/c-sso/CloudOAuthSSOClient'
-  },
-  {
-    name: 'SSO Admin Console',
-    version: 'v1.0.0',
-    summary: '用于账号、组织、角色、菜单、日志和运维能力的集中管理界面，服务企业内部认证治理。',
-    tags: ['统一认证', '动态权限', '系统管理', '审计日志'],
-    primaryLabel: '访问仓库',
-    primaryUrl: 'https://gitlab.hynn.com.cn/WebServer/c-sso/CloudOAuthSSOClient',
-    secondaryLabel: '项目文档',
-    secondaryUrl: 'https://gitlab.hynn.com.cn/WebServer/c-sso/CloudOAuthSSOClient'
-  }
-];
+import { ArrowRight } from '@element-plus/icons-vue';
+import WorkspaceAppCard from './workspace/components/WorkspaceAppCard.vue';
+import WorkspaceCategoryTabs from './workspace/components/WorkspaceCategoryTabs.vue';
+import WorkspaceEmptyState from './workspace/components/WorkspaceEmptyState.vue';
+import WorkspaceMetricCard from './workspace/components/WorkspaceMetricCard.vue';
+import WorkspaceSection from './workspace/components/WorkspaceSection.vue';
+import { useWorkspaceDashboard } from './workspace/composables/useWorkspaceDashboard';
 
-const capabilityGroups = [
-  {
-    title: '后端基建',
-    items: ['.NET 8', 'JWT 认证与权限', 'MySQL / SqlServer / Redis', '代码生成器']
-  },
-  {
-    title: '平台能力',
-    items: ['动态菜单与按钮权限', '监控、日志、在线用户', '定时任务调度', '系统通知公告']
-  },
-  {
-    title: '前端方向',
-    items: ['UI 卡片化', '主题与布局统一', '通用页面容器规范化', '企业化布局']
-  }
-];
+const applicationIconBaseUrl = import.meta.env.VITE_APP_BASE_URL || import.meta.env.VITE_APP_BASE_API;
+const {
+  loading,
+  errorMessage,
+  recentApps,
+  visibleRecentApps,
+  favoriteApps,
+  activeCategory,
+  recentExpanded,
+  favoriteEditMode,
+  animatedMetricValues,
+  oauthAppCategory,
+  metrics,
+  categories,
+  filteredApplications,
+  loadDashboard,
+  playMetricAnimation,
+  stopMetricAnimation,
+  selectCategory,
+  toggleRecentExpanded,
+  toggleFavoriteEditMode,
+  isFavoriteApp,
+  isFavoriteChanging,
+  launchApplication,
+  toggleFavorite
+} = useWorkspaceDashboard();
 
-const goTarget = (url: string) => {
-  window.open(url, '__blank');
-};
+onMounted(() => {
+  void loadDashboard();
+});
+
+onActivated(() => {
+  playMetricAnimation();
+});
+
+onBeforeUnmount(() => {
+  stopMetricAnimation();
+});
 </script>
 
-<style lang="scss" scoped>
-.home {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
+<style scoped lang="scss">
+.home-workspace {
+  --workspace-page-bg: #f5f5f7;
+  --workspace-ink: #111827;
+  --workspace-muted: #6b7280;
+  --workspace-line: rgb(17 24 39 / 8%);
+  --workspace-glass: rgb(255 255 255 / 72%);
+  --workspace-accent: #007aff;
+  --workspace-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  position: relative;
+  flex: 1 1 auto;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  overflow: auto;
+  border-radius: 20px;
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 96%) 0%, rgb(250 251 255 / 88%) 34%, var(--workspace-page-bg) 100%),
+    linear-gradient(115deg, rgb(0 122 255 / 8%) 0%, transparent 42%);
+  color: var(--workspace-ink);
+  scrollbar-width: thin;
+
+  &::before {
+    position: absolute;
+    inset: 0;
+    content: '';
+    pointer-events: none;
+    background:
+      linear-gradient(90deg, rgb(255 255 255 / 64%), transparent 28%, rgb(255 255 255 / 38%) 100%),
+      repeating-linear-gradient(90deg, rgb(17 24 39 / 2%) 0 1px, transparent 1px 96px);
+    mask-image: linear-gradient(180deg, #000 0%, transparent 62%);
+  }
 }
 
-.hero-panel,
-.section-card {
-  border-radius: 28px;
-  border: 1px solid var(--app-surface-border);
-  background: var(--app-surface-bg);
-  box-shadow: var(--app-shadow-sm);
-  backdrop-filter: blur(18px);
-}
-
-.hero-panel {
+.workspace-canvas {
+  position: relative;
+  z-index: 1;
   display: grid;
-  grid-template-columns: minmax(0, 1.3fr) minmax(280px, 0.7fr);
+  width: 100%;
+  min-height: 100%;
   gap: 18px;
-  padding: 30px;
-  background: radial-gradient(circle at top left, rgba(52, 113, 247, 0.16), transparent 30%), var(--app-surface-bg);
+  margin: 0 auto;
+  padding: 28px clamp(18px, 2vw, 32px) 32px;
 }
 
-.hero-copy {
-  display: flex;
-  flex-direction: column;
+.workspace-metric-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 14px;
-
-  h1 {
-    margin: 0;
-    font-size: clamp(30px, 4vw, 46px);
-    line-height: 1.06;
-    letter-spacing: -0.04em;
-    color: var(--app-text-title);
-  }
-
-  p {
-    margin: 0;
-    max-width: 760px;
-    color: var(--app-text-muted);
-    font-size: 15px;
-    line-height: 1.8;
-  }
 }
 
-.hero-badge {
-  display: inline-flex;
-  width: fit-content;
-  padding: 8px 14px;
-  border-radius: 999px;
-  background: rgba(52, 113, 247, 0.12);
-  color: var(--app-accent-strong);
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.hero-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  margin-top: 8px;
-}
-
-.hero-stats {
+.workspace-card-grid {
   display: grid;
-  gap: 12px;
-}
-
-.stat-card {
-  padding: 18px 20px;
-  border-radius: 22px;
-  background: var(--app-elevated-soft-bg);
-  border: 1px solid var(--app-surface-border);
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-
-  strong {
-    color: var(--app-text-title);
-    font-size: 24px;
-    letter-spacing: -0.03em;
-  }
-
-  span {
-    color: var(--app-text-muted);
-    font-size: 13px;
-  }
-}
-
-.content-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(300px, 0.85fr);
-  gap: 20px;
-}
-
-.section-card {
-  padding: 24px;
-}
-
-.section-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 18px;
-
-  h2 {
-    margin: 6px 0 0;
-    color: var(--app-text-title);
-    font-size: 26px;
-    letter-spacing: -0.03em;
-  }
-}
-
-.section-kicker {
-  color: var(--app-text-muted);
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.product-list,
-.capability-groups {
-  display: grid;
-  gap: 16px;
-}
-
-.product-card {
-  padding: 22px;
-  border-radius: 24px;
-  background: var(--app-elevated-soft-bg);
-  border: 1px solid var(--app-surface-border);
-  transition:
-    transform 0.25s ease,
-    box-shadow 0.25s ease,
-    border-color 0.25s ease;
-
-  &:hover {
-    transform: translateY(-2px);
-    box-shadow: var(--app-shadow-sm);
-    border-color: rgba(52, 113, 247, 0.2);
-  }
-}
-
-.product-top {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 16px;
-
-  h3 {
-    margin: 0 0 8px;
-    color: var(--app-text-title);
-    font-size: 22px;
-    letter-spacing: -0.03em;
-  }
-
-  p {
-    margin: 0;
-    color: var(--app-text-muted);
-    line-height: 1.8;
-  }
-}
-
-.product-version {
-  flex-shrink: 0;
-  padding: 8px 12px;
-  border-radius: 999px;
-  background: rgba(52, 113, 247, 0.12);
-  color: var(--app-accent-strong);
-  font-size: 12px;
-  font-weight: 700;
-}
-
-.product-tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 18px;
-}
-
-.product-actions {
-  display: flex;
-  flex-wrap: wrap;
+  min-height: 86px;
   gap: 10px;
-  margin-top: 18px;
 }
 
-.capability-card {
-  background: radial-gradient(circle at top right, rgba(14, 165, 233, 0.12), transparent 28%), var(--app-surface-bg);
+.workspace-card-grid--catalog {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
 }
 
-.capability-group {
-  padding: 18px 18px 18px 20px;
-  border-radius: 22px;
-  background: var(--app-elevated-soft-bg);
-  border: 1px solid var(--app-surface-border);
+.workspace-card-grid--recent {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
 
-  h3 {
-    margin: 0 0 12px;
-    color: var(--app-text-title);
-    font-size: 18px;
+.workspace-card-grid--favorite {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.workspace-alert {
+  margin: -4px 0 0;
+}
+
+.workspace-section-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 54px;
+  min-height: 28px;
+  gap: 4px;
+  padding: 0 10px;
+  border: 1px solid rgb(17 24 39 / 7%);
+  border-radius: 999px;
+  background: rgb(255 255 255 / 76%);
+  color: #667085;
+  cursor: pointer;
+  font-size: 12px;
+  line-height: 1;
+  backdrop-filter: blur(14px);
+  transition:
+    color 0.18s var(--workspace-ease),
+    border-color 0.18s var(--workspace-ease),
+    background 0.18s var(--workspace-ease),
+    box-shadow 0.18s var(--workspace-ease),
+    transform 0.18s var(--workspace-ease);
+
+  .el-icon {
+    font-size: 12px;
   }
 
-  ul {
-    margin: 0;
-    padding: 0;
-    list-style: none;
-    display: grid;
-    gap: 10px;
+  &:hover,
+  &:focus-visible,
+  &.is-active {
+    border-color: rgb(0 122 255 / 20%);
+    background: rgb(0 122 255 / 10%);
+    color: var(--workspace-accent);
+    box-shadow: 0 8px 18px rgb(0 122 255 / 10%);
+    outline: none;
+    transform: translateY(-1px);
   }
 
-  li {
-    position: relative;
-    padding-left: 16px;
-    color: var(--app-text-muted);
-    line-height: 1.7;
-
-    &::before {
-      content: '';
-      position: absolute;
-      left: 0;
-      top: 10px;
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: var(--app-accent-strong);
-      box-shadow: 0 0 0 5px rgba(52, 113, 247, 0.12);
-    }
+  &:disabled {
+    cursor: default;
+    opacity: 0.54;
+    transform: none;
   }
 }
 
-@media (max-width: 960px) {
-  .hero-panel,
-  .content-grid {
+@media (max-width: 1280px) {
+  .workspace-metric-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .workspace-card-grid--recent,
+  .workspace-card-grid--favorite,
+  .workspace-card-grid--catalog {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 760px) {
+  .home-workspace {
+    border-radius: 12px;
+  }
+
+  .workspace-canvas {
+    gap: 18px;
+    padding: 16px;
+  }
+
+  .workspace-metric-grid,
+  .workspace-card-grid--recent,
+  .workspace-card-grid--favorite,
+  .workspace-card-grid--catalog {
     grid-template-columns: 1fr;
   }
 }
 
-@media (max-width: 640px) {
-  .hero-panel,
-  .section-card {
-    padding: 20px;
-    border-radius: 22px;
-  }
-
-  .product-top {
-    flex-direction: column;
+@media (prefers-reduced-motion: reduce) {
+  .home-workspace *,
+  .home-workspace *::before,
+  .home-workspace *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.001ms !important;
   }
 }
 
-html.dark {
-  .hero-panel {
-    background: radial-gradient(circle at top left, rgba(52, 113, 247, 0.18), transparent 30%), var(--app-surface-bg);
-  }
+:global(html.dark) .home-workspace {
+  --workspace-page-bg: #0f172a;
+  --workspace-ink: #f8fafc;
+  --workspace-muted: #a6b1c2;
+  --workspace-line: rgb(255 255 255 / 10%);
+  --workspace-glass: rgb(15 23 42 / 64%);
+  --workspace-accent: #0a84ff;
+
+  background:
+    linear-gradient(180deg, #111827 0%, var(--workspace-page-bg) 54%, #0b1220 100%),
+    linear-gradient(115deg, rgb(10 132 255 / 14%) 0%, transparent 42%);
 }
 </style>

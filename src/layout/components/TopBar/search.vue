@@ -2,84 +2,128 @@
   <div class="layout-search-dialog">
     <el-dialog
       v-model="state.isShowSearch"
-      width="640px"
+      width="760px"
       destroy-on-close
       append-to-body
       :show-close="false"
       @close="handleClose"
       @opened="onDialogOpened"
     >
-      <el-input
-        ref="searchInputRef"
-        v-model="state.menuQuery"
-        size="large"
-        clearable
-        :placeholder="t('menuSearch.placeholder')"
-        @input="querySearch"
-        @keydown="handleSearchKeydown"
-      >
-        <template #prefix>
-          <svg-icon class-name="search-icon" icon-class="search" />
-        </template>
-      </el-input>
-
-      <div v-if="state.menuQuery && state.options.length > 0" class="result-count">
-        {{ t('menuSearch.resultPrefix') }}
-        <strong>{{ state.options.length }}</strong>
-        {{ t('menuSearch.resultSuffix') }}
-      </div>
-
-      <el-scrollbar wrap-class="layout-search-scrollbar">
-        <div class="result-wrap">
-          <template v-if="state.options.length > 0">
-            <div
-              v-for="(item, index) in state.options"
-              :key="item.path + item.fullTitle"
-              class="search-item"
-              :class="{ 'is-active': index === state.activeIndex }"
-              :style="activeStyle(index)"
-              @mouseenter="state.activeIndex = index"
-              @mouseleave="state.activeIndex = -1"
-              @click="handleSelect(item)"
-            >
-              <div class="search-item__icon">
-                <svg-icon v-if="item.icon" :icon-class="item.icon" class-name="menu-icon" />
-                <svg-icon v-else icon-class="guide" class-name="menu-icon" />
-              </div>
-              <div class="search-item__info">
-                <div class="menu-title" v-html="highlightText(item.fullTitle)"></div>
-                <div class="menu-path" v-html="highlightText(item.path)"></div>
-              </div>
-              <svg-icon v-show="index === state.activeIndex" icon-class="enter" class-name="search-enter" />
-            </div>
-          </template>
-
-          <div v-else-if="state.menuQuery" class="empty-state">
-            <el-icon class="empty-icon"><Search /></el-icon>
-            <p class="empty-text">
-              {{ t('menuSearch.emptyPrefix') }} "
-              <strong>{{ state.menuQuery }}</strong>
-              " {{ t('menuSearch.emptySuffix') }}
-            </p>
-            <p class="empty-tip">{{ t('menuSearch.emptyTip') }}</p>
-          </div>
+      <div class="search-panel">
+        <div class="search-input-shell">
+          <el-icon class="search-input-icon"><Search /></el-icon>
+          <el-input
+            ref="searchInputRef"
+            v-model="state.query"
+            :placeholder="t('menuSearch.placeholder')"
+            size="large"
+            @input="querySearch"
+            @keydown="handleSearchKeydown"
+          />
+          <button type="button" class="search-close" aria-label="关闭搜索" @click="handleClose">
+            <el-icon><Close /></el-icon>
+          </button>
         </div>
-      </el-scrollbar>
 
-      <div class="search-footer">
-        <span class="shortcut-item">
-          <kbd>↑</kbd>
-          <kbd>↓</kbd>
-          {{ t('common.switch') }}
-        </span>
-        <span class="shortcut-item">
-          <kbd>↵</kbd>
-          {{ t('common.select') }}
-        </span>
-        <span class="shortcut-item">
-          <kbd>Esc</kbd>
-          {{ t('common.close') }}
-        </span>
+        <el-alert
+          v-if="state.loadError"
+          class="search-error"
+          :closable="false"
+          type="error"
+          show-icon
+          :title="state.loadError"
+        />
+
+        <template v-if="!state.query">
+          <section v-if="state.history.length > 0" class="search-assist-section" aria-label="搜索历史">
+            <div class="search-assist-head">
+              <h3>搜索历史</h3>
+              <button type="button" @click="clearHistory">清空</button>
+            </div>
+            <div class="history-list">
+              <button v-for="history in state.history" :key="history" type="button" @click="useHistory(history)">
+                {{ history }}
+              </button>
+            </div>
+          </section>
+
+          <section class="search-assist-section" aria-label="热门应用">
+            <div class="search-assist-head">
+              <h3>热门应用</h3>
+              <span>{{ quickOptions.length }} 个推荐</span>
+            </div>
+            <div class="quick-list">
+              <button
+                v-for="(item, index) in quickOptions"
+                :key="item.key"
+                type="button"
+                class="quick-item"
+                :class="{ 'is-active': index === state.activeIndex }"
+                @mouseenter="state.activeIndex = index"
+                @click="handleSelect(item)"
+              >
+                <span class="quick-rank">{{ index + 1 }}</span>
+                <span class="quick-title">{{ item.title }}</span>
+                <span class="quick-type">{{ item.kind === 'app' ? '应用' : '菜单' }}</span>
+              </button>
+            </div>
+          </section>
+        </template>
+
+        <template v-else>
+          <div v-if="state.options.length > 0" class="result-count">
+            找到 <strong>{{ state.options.length }}</strong> 个结果
+          </div>
+          <el-scrollbar max-height="390px" wrap-class="layout-search-scrollbar">
+            <div class="result-wrap">
+              <button
+                v-for="(item, index) in state.options"
+                :key="item.key"
+                type="button"
+                class="search-item"
+                :class="{ 'is-active': index === state.activeIndex }"
+                @mouseenter="state.activeIndex = index"
+                @click="handleSelect(item)"
+              >
+                <span class="search-item__icon" :class="`search-item__icon--${item.kind}`" :style="getOptionIconStyle(item)">
+                  <img v-if="item.kind === 'app' && item.iconUrl" :src="item.iconUrl" alt="" />
+                  <template v-else-if="item.kind === 'app'">{{ item.initials }}</template>
+                  <svg-icon v-else-if="item.icon" :icon-class="item.icon" class-name="menu-icon" />
+                  <el-icon v-else><MenuIcon /></el-icon>
+                </span>
+                <span class="search-item__info">
+                  <span class="menu-title" v-html="highlightText(item.title)"></span>
+                  <span class="menu-path" v-html="highlightText(item.subtitle)"></span>
+                </span>
+                <span class="search-item__badge">{{ item.kind === 'app' ? '应用' : '菜单' }}</span>
+              </button>
+
+              <div v-if="state.options.length === 0" class="empty-state">
+                <el-icon class="empty-icon"><Search /></el-icon>
+                <p class="empty-text">
+                  没有找到 “<strong>{{ state.query }}</strong>”
+                </p>
+                <p class="empty-tip">换个应用名、系统名或菜单路径试试</p>
+              </div>
+            </div>
+          </el-scrollbar>
+        </template>
+
+        <div class="search-footer">
+          <span class="shortcut-item">
+            <kbd>↑</kbd>
+            <kbd>↓</kbd>
+            切换
+          </span>
+          <span class="shortcut-item">
+            <kbd>Enter</kbd>
+            选择
+          </span>
+          <span class="shortcut-item">
+            <kbd>Esc</kbd>
+            关闭
+          </span>
+        </div>
       </div>
     </el-dialog>
   </div>
@@ -87,135 +131,308 @@
 
 <script setup lang="ts" name="layoutBreadcrumbSearch">
 import type { RouteRecordRaw } from 'vue-router';
-import { Search } from '@element-plus/icons-vue';
+import { Close, Menu as MenuIcon, Search } from '@element-plus/icons-vue';
+import { ElMessage } from 'element-plus';
+import {
+  listRecentUserOAuthApps,
+  listUserOAuthApps,
+  recordUserOAuthAppVisit
+} from '@/api/sso/userOauthApp';
+import type { UserOAuthAppQuery, UserOAuthAppVO } from '@/api/sso/userOauthApp/types';
 import { usePermissionStore } from '@/store/modules/permission';
-import { useSettingsStore } from '@/store/modules/settings';
 import { useAppI18n } from '@/utils/i18n';
 import { getNormalPath } from '@/utils/platform';
+import { toUploadDisplayUrl } from '@/utils/upload';
 import { isHttp } from '@/utils/validate';
 
-type SearchMenuItem = {
-  path: string;
+interface FocusableInput {
+  focus: () => void;
+  blur: () => void;
+}
+
+type SearchKind = 'menu' | 'app';
+
+interface SearchOption {
+  key: string;
+  kind: SearchKind;
+  title: string;
+  subtitle: string;
   icon: string;
-  title: string[];
-  fullTitle: string;
+  path?: string;
+  query?: string;
+  app?: UserOAuthAppVO;
+  iconUrl?: string;
+  initials?: string;
+  color?: string;
+}
+
+interface SearchState {
+  isShowSearch: boolean;
+  query: string;
+  menuList: SearchOption[];
+  appList: UserOAuthAppVO[];
+  recentApps: UserOAuthAppVO[];
+  options: SearchOption[];
+  history: string[];
+  activeIndex: number;
+  loadError: string;
+}
+
+type RouteWithSearchMeta = RouteRecordRaw & {
+  hidden?: boolean;
   query?: string;
 };
 
-type SearchState = {
-  isShowSearch: boolean;
-  menuQuery: string;
-  menuList: SearchMenuItem[];
-  options: SearchMenuItem[];
-  activeIndex: number;
-};
+type OptionIconStyle = Record<'--search-icon-color', string>;
 
 const router = useRouter();
 const permissionStore = usePermissionStore();
-const settingsStore = useSettingsStore();
 const { t, translateRouteTitle } = useAppI18n();
-const searchInputRef = ref<any>();
-
+const searchInputRef = ref<FocusableInput>();
 const routes = computed(() => permissionStore.defaultRoutes);
-const theme = computed(() => settingsStore.theme);
+const searchHistoryKey = 'sso-workspace-search-history';
+const appSearchPageSize = 120;
+const quickAppLimit = 4;
 
 const state = reactive<SearchState>({
   isShowSearch: false,
-  menuQuery: '',
+  query: '',
   menuList: [],
+  appList: [],
+  recentApps: [],
   options: [],
-  activeIndex: -1
+  history: [],
+  activeIndex: -1,
+  loadError: ''
 });
 
-const buildSearchPool = () => {
-  state.menuList = generateRoutes(routes.value as RouteRecordRaw[]);
-  if (!state.menuQuery) {
-    state.options = state.menuList;
+const quickOptions = computed<SearchOption[]>(() => {
+  const appOptions = state.recentApps.slice(0, quickAppLimit).map(createAppOption);
+  if (appOptions.length > 0) {
+    return appOptions;
+  }
+  return state.menuList.slice(0, quickAppLimit);
+});
+
+const createAppSearchQuery = (): UserOAuthAppQuery => ({
+  pageNum: 1,
+  pageSize: appSearchPageSize
+});
+
+const normalizeErrorMessage = (error: unknown): string => {
+  if (error instanceof Error) {
+    return error.message;
+  }
+  return String(error);
+};
+
+const getAppIdKey = (app: UserOAuthAppVO): string => String(app.appId);
+
+const dedupeApplications = (apps: UserOAuthAppVO[]): UserOAuthAppVO[] => {
+  return Array.from(
+    apps
+      .reduce<Map<string, UserOAuthAppVO>>((result, app) => {
+        result.set(getAppIdKey(app), app);
+        return result;
+      }, new Map<string, UserOAuthAppVO>())
+      .values()
+  );
+};
+
+const readHistory = (): string[] => {
+  const rawHistory = window.localStorage.getItem(searchHistoryKey);
+  if (!rawHistory) {
+    return [];
+  }
+  const payload = JSON.parse(rawHistory) as unknown;
+  if (!Array.isArray(payload)) {
+    throw new Error(`搜索历史结构错误: key=${searchHistoryKey}, value=${rawHistory}`);
+  }
+  return payload.filter((item): item is string => typeof item === 'string').slice(0, 6);
+};
+
+const writeHistory = (history: string[]): void => {
+  window.localStorage.setItem(searchHistoryKey, JSON.stringify(history.slice(0, 6)));
+};
+
+const rememberSearch = (keyword: string): void => {
+  const normalizedKeyword = keyword.trim();
+  if (!normalizedKeyword) {
+    return;
+  }
+  const nextHistory = [normalizedKeyword, ...state.history.filter(item => item !== normalizedKeyword)].slice(0, 6);
+  state.history = nextHistory;
+  writeHistory(nextHistory);
+};
+
+const clearHistory = (): void => {
+  state.history = [];
+  window.localStorage.removeItem(searchHistoryKey);
+};
+
+const buildSearchPool = (): void => {
+  state.menuList = generateRoutes(routes.value as RouteRecordRaw[], '', []);
+  if (!state.query) {
+    state.options = [];
   }
 };
 
-const openSearch = () => {
-  state.menuQuery = '';
-  state.activeIndex = -1;
-  buildSearchPool();
-  state.isShowSearch = true;
+const loadApplicationPool = async (): Promise<void> => {
+  state.loadError = '';
+  try {
+    const [applicationResponse, recentRows] = await Promise.all([
+      listUserOAuthApps(createAppSearchQuery()),
+      listRecentUserOAuthApps(quickAppLimit)
+    ]);
+    state.appList = dedupeApplications(applicationResponse.data?.rows ?? []);
+    state.recentApps = dedupeApplications(recentRows);
+  } catch (error: unknown) {
+    state.loadError = `应用搜索数据加载失败：${normalizeErrorMessage(error)}`;
+    ElMessage.error(state.loadError);
+  }
 };
 
-const onDialogOpened = () => {
+const openSearch = (): void => {
+  state.query = '';
+  state.activeIndex = -1;
+  state.history = readHistory();
+  buildSearchPool();
+  state.isShowSearch = true;
+  void loadApplicationPool();
+};
+
+const onDialogOpened = (): void => {
   nextTick(() => {
-    searchInputRef.value?.focus?.();
+    searchInputRef.value?.focus();
   });
 };
 
-const handleClose = () => {
-  searchInputRef.value?.blur?.();
-  state.menuQuery = '';
+const handleClose = (): void => {
+  searchInputRef.value?.blur();
+  state.query = '';
   state.activeIndex = -1;
-  state.options = state.menuList;
+  state.options = [];
   state.isShowSearch = false;
 };
 
-const generateRoutes = (routeList: RouteRecordRaw[], basePath = '', prefixTitle: string[] = []): SearchMenuItem[] => {
-  let result: SearchMenuItem[] = [];
-  routeList.forEach(route => {
+const generateRoutes = (routeList: RouteRecordRaw[], basePath: string, prefixTitle: string[]): SearchOption[] => {
+  let result: SearchOption[] = [];
+  routeList.forEach(rawRoute => {
+    const route = rawRoute as RouteWithSearchMeta;
     if (route.hidden) {
       return;
     }
 
     const currentPath = route.path?.startsWith('/') ? route.path : `/${route.path ?? ''}`;
-    const data: SearchMenuItem = {
-      path: !isHttp(route.path || '') ? getNormalPath(basePath + currentPath) : String(route.path || ''),
-      icon: String(route.meta?.icon || ''),
-      title: [...prefixTitle],
-      fullTitle: ''
-    };
-
-    if (route.meta?.title) {
-      data.title = [...data.title, translateRouteTitle(route.meta.title)];
-      data.fullTitle = data.title.join(' / ');
-      if (route.redirect !== 'noRedirect') {
-        result.push(data);
-      }
-    }
-
-    if (route.query) {
-      data.query = String(route.query);
+    const path = !isHttp(route.path || '') ? getNormalPath(basePath + currentPath) : String(route.path || '');
+    const title = route.meta?.title ? [...prefixTitle, translateRouteTitle(route.meta.title)] : [...prefixTitle];
+    if (route.meta?.title && route.redirect !== 'noRedirect') {
+      result.push({
+        key: `menu:${path}:${title.join('/')}`,
+        kind: 'menu',
+        title: title.join(' / '),
+        subtitle: path,
+        icon: String(route.meta?.icon || ''),
+        path,
+        query: route.query ? String(route.query) : undefined
+      });
     }
 
     if (route.children?.length) {
-      result = [...result, ...generateRoutes(route.children, data.path, data.title)];
+      result = [...result, ...generateRoutes(route.children, path, title)];
     }
   });
   return result;
 };
 
-const querySearch = (query: string) => {
+const getApplicationLogoText = (app: UserOAuthAppVO): string => {
+  const name = (app.appName || String(app.appId) || 'APP').trim();
+  const asciiLetters = name.match(/[a-zA-Z]/g);
+  if (asciiLetters && asciiLetters.length >= 2) {
+    return asciiLetters.slice(0, 2).join('').toUpperCase();
+  }
+  return name.slice(0, 1).toUpperCase();
+};
+
+const getApplicationLogoColor = (app: UserOAuthAppVO): string => {
+  const seed = `${app.appId}-${app.appName}-${app.appCategory}`;
+  const colors = ['#1769e8', '#0f8aa8', '#07875d', '#c86a05', '#3454d1', '#b4235c'];
+  const colorIndex = seed.split('').reduce((total, char) => total + char.charCodeAt(0), 0) % colors.length;
+  return colors[colorIndex];
+};
+
+const toApplicationIconDisplayUrl = (appIcon: string | null | undefined): string | undefined => {
+  if (!appIcon) {
+    return undefined;
+  }
+  return toUploadDisplayUrl(import.meta.env.VITE_APP_BASE_URL || import.meta.env.VITE_APP_BASE_API, appIcon);
+};
+
+const createAppOption = (app: UserOAuthAppVO): SearchOption => ({
+  key: `app:${app.appId}`,
+  kind: 'app',
+  title: app.appName || '未命名应用',
+  subtitle: app.appCategory || '应用中心',
+  icon: '',
+  app,
+  iconUrl: toApplicationIconDisplayUrl(app.appIcon),
+  initials: getApplicationLogoText(app),
+  color: getApplicationLogoColor(app)
+});
+
+const getOptionIconStyle = (item: SearchOption): OptionIconStyle => ({
+  '--search-icon-color': item.color || '#1769e8'
+});
+
+const querySearch = (query: string): void => {
   state.activeIndex = -1;
-  if (!query) {
-    state.options = state.menuList;
+  const keyword = query.trim().toLowerCase();
+  if (!keyword) {
+    state.options = [];
     return;
   }
 
-  const keyword = query.toLowerCase();
-  state.options = state.menuList.filter(item => {
-    return item.fullTitle.toLowerCase().includes(keyword) || item.path.toLowerCase().includes(keyword);
+  const appOptions = state.appList
+    .filter(app => {
+      const appName = (app.appName || '').toLowerCase();
+      const appCategory = (app.appCategory || '').toLowerCase();
+      return appName.includes(keyword) || appCategory.includes(keyword);
+    })
+    .map(createAppOption);
+
+  const menuOptions = state.menuList.filter(item => {
+    return item.title.toLowerCase().includes(keyword) || item.subtitle.toLowerCase().includes(keyword);
   });
+  state.options = [...appOptions, ...menuOptions].slice(0, 12);
 };
 
-const navigateResult = (direction: 'up' | 'down') => {
-  if (!state.options.length) {
+const visibleOptions = (): SearchOption[] => {
+  if (state.query) {
+    return state.options;
+  }
+  return quickOptions.value;
+};
+
+const navigateResult = (direction: 'up' | 'down'): void => {
+  const options = visibleOptions();
+  if (!options.length) {
     return;
   }
 
   if (direction === 'up') {
-    state.activeIndex = state.activeIndex <= 0 ? state.options.length - 1 : state.activeIndex - 1;
+    state.activeIndex = state.activeIndex <= 0 ? options.length - 1 : state.activeIndex - 1;
     return;
   }
 
-  state.activeIndex = state.activeIndex >= state.options.length - 1 ? 0 : state.activeIndex + 1;
+  state.activeIndex = state.activeIndex >= options.length - 1 ? 0 : state.activeIndex + 1;
 };
 
-const handleSearchKeydown = (event: KeyboardEvent) => {
+const handleSearchKeydown = (event: KeyboardEvent): void => {
+  if (event.key === 'Escape') {
+    event.preventDefault();
+    handleClose();
+    return;
+  }
   if (event.key === 'ArrowUp') {
     event.preventDefault();
     navigateResult('up');
@@ -228,58 +445,84 @@ const handleSearchKeydown = (event: KeyboardEvent) => {
   }
   if (event.key === 'Enter') {
     event.preventDefault();
-    selectActiveResult();
+    void selectActiveResult();
   }
 };
 
-const selectActiveResult = () => {
-  if (state.options.length === 0) {
+const selectActiveResult = async (): Promise<void> => {
+  const options = visibleOptions();
+  if (options.length === 0) {
     return;
   }
-
-  const current = state.activeIndex >= 0 ? state.options[state.activeIndex] : state.options[0];
-  handleSelect(current);
+  const current = state.activeIndex >= 0 ? options[state.activeIndex] : options[0];
+  await handleSelect(current);
 };
 
-const handleSelect = async (item: SearchMenuItem) => {
+const navigateMenu = async (item: SearchOption): Promise<void> => {
+  if (!item.path) {
+    throw new Error(`菜单搜索结果缺少 path: title=${item.title}`);
+  }
   if (isHttp(item.path)) {
     const startIndex = item.path.indexOf('http');
     window.open(item.path.substring(startIndex), '_blank');
-  } else if (item.query) {
+    return;
+  }
+  if (item.query) {
     try {
       await router.push({ path: item.path, query: JSON.parse(item.query) });
+      return;
     } catch {
       await router.push(item.path);
+      return;
     }
-  } else {
-    await router.push(item.path);
   }
+  await router.push(item.path);
+};
 
+const launchApplication = async (item: SearchOption): Promise<void> => {
+  if (!item.app) {
+    throw new Error(`应用搜索结果缺少 app: title=${item.title}`);
+  }
+  await recordUserOAuthAppVisit(item.app.appId);
+  ElMessage.info('授权入口接口待配置，已记录本次访问');
+};
+
+const handleSelect = async (item: SearchOption): Promise<void> => {
+  rememberSearch(item.title);
+  if (item.kind === 'app') {
+    await launchApplication(item);
+  } else {
+    await navigateMenu(item);
+  }
   handleClose();
 };
 
-const activeStyle = (index: number) => {
-  if (index !== state.activeIndex) {
-    return {};
-  }
-  return {
-    backgroundColor: theme.value,
-    color: '#fff'
-  };
+const useHistory = (history: string): void => {
+  state.query = history;
+  querySearch(history);
 };
 
-const highlightText = (text: string) => {
-  if (!text || !state.menuQuery) {
-    return text;
-  }
-
-  const escapedKeyword = escapeRegExp(state.menuQuery);
-  const reg = new RegExp(`(${escapedKeyword})`, 'gi');
-  return text.replace(reg, '<span class="highlight">$1</span>');
+const escapeHtml = (text: string): string => {
+  return text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
 };
 
-const escapeRegExp = (value: string) => {
+const escapeRegExp = (value: string): string => {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+};
+
+const highlightText = (text: string): string => {
+  const escapedText = escapeHtml(text);
+  const keyword = state.query.trim();
+  if (!keyword) {
+    return escapedText;
+  }
+  const reg = new RegExp(`(${escapeRegExp(escapeHtml(keyword))})`, 'gi');
+  return escapedText.replace(reg, '<span class="highlight">$1</span>');
 };
 
 watch(
@@ -297,9 +540,13 @@ defineExpose({
 
 <style lang="scss" scoped>
 .layout-search-dialog {
+  :deep(.el-overlay) {
+    backdrop-filter: blur(8px);
+  }
+
   :deep(.el-dialog) {
-    border-radius: 22px;
     overflow: hidden;
+    border-radius: 18px;
     padding: 0;
   }
 
@@ -308,112 +555,301 @@ defineExpose({
   }
 
   :deep(.el-dialog__body) {
-    padding: 18px 18px 0;
+    padding: 0;
   }
 
   :deep(.el-input__wrapper) {
     min-height: 52px;
-    border-radius: var(--app-radius-base);
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  :deep(.el-input__inner) {
+    color: var(--app-text-title);
+    font-size: 15px;
   }
 
   :deep(.highlight) {
-    color: #ef4444;
-    font-weight: 600;
-  }
-
-  :deep(.is-active .highlight) {
-    color: rgba(255, 255, 255, 0.92);
+    border-radius: 4px;
+    background: rgba(23, 105, 232, 0.12);
+    color: var(--app-accent-strong);
+    font-weight: 700;
   }
 }
 
-.result-count {
-  padding: 10px 6px 0;
-  font-size: 12px;
+.search-panel {
+  background: var(--app-surface-bg);
+}
+
+.search-input-shell {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 16px 16px 0;
+  padding: 0 14px;
+  border: 1px solid var(--app-accent-border);
+  border-radius: 14px;
+  background: var(--app-elevated-soft-bg);
+  box-shadow: 0 12px 30px rgba(23, 105, 232, 0.1);
+}
+
+.search-input-icon {
+  flex: 0 0 auto;
+  color: var(--app-accent-strong);
+  font-size: 22px;
+}
+
+.search-close {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
   color: var(--app-text-muted);
+  cursor: pointer;
+  transition:
+    background 0.18s ease,
+    color 0.18s ease;
+
+  .el-icon {
+    font-size: 18px;
+  }
+
+  &:hover,
+  &:focus-visible {
+    background: rgba(23, 105, 232, 0.1);
+    color: var(--app-accent-strong);
+    outline: none;
+  }
+}
+
+.search-error {
+  margin: 12px 16px 0;
+}
+
+.search-assist-section {
+  padding: 18px 20px;
+  border-bottom: 1px solid var(--app-surface-border);
+}
+
+.search-assist-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+
+  h3 {
+    margin: 0;
+    color: var(--app-text-title);
+    font-size: 14px;
+    font-weight: 700;
+  }
+
+  button,
+  span {
+    border: 0;
+    background: transparent;
+    color: var(--app-text-muted);
+    font-size: 12px;
+  }
+
+  button {
+    cursor: pointer;
+
+    &:hover,
+    &:focus-visible {
+      color: var(--app-accent-strong);
+      outline: none;
+    }
+  }
+}
+
+.history-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+
+  button {
+    min-height: 28px;
+    padding: 0 12px;
+    border: 1px solid rgba(23, 105, 232, 0.1);
+    border-radius: 999px;
+    background: rgba(23, 105, 232, 0.08);
+    color: var(--app-accent-strong);
+    cursor: pointer;
+    font-size: 12px;
+  }
+}
+
+.quick-list {
+  display: grid;
+  gap: 8px;
+}
+
+.quick-item {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) auto;
+  align-items: center;
+  min-height: 38px;
+  gap: 10px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--app-text-title);
+  cursor: pointer;
+  text-align: left;
+
+  &:hover,
+  &:focus-visible,
+  &.is-active {
+    background: rgba(23, 105, 232, 0.08);
+    outline: none;
+  }
+}
+
+.quick-rank {
+  color: var(--app-accent-strong);
+  font-size: 13px;
+  font-weight: 760;
+  text-align: center;
+}
+
+.quick-title {
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.quick-type {
+  color: var(--app-text-muted);
+  font-size: 12px;
+}
+
+.result-count {
+  padding: 12px 22px 0;
+  color: var(--app-text-muted);
+  font-size: 12px;
 
   strong {
-    color: #ef4444;
-    font-weight: 600;
+    color: var(--app-accent-strong);
+    font-weight: 700;
   }
 }
 
 .result-wrap {
-  height: 300px;
-  margin: 8px 0 0;
+  min-height: 310px;
+  padding: 10px 16px 14px;
 }
 
 .search-item {
   display: flex;
   align-items: center;
+  width: 100%;
+  min-height: 58px;
   gap: 12px;
-  min-height: 56px;
   margin-bottom: 6px;
   padding: 10px 12px;
-  border-radius: var(--app-radius-base);
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background: transparent;
+  color: inherit;
   cursor: pointer;
+  text-align: left;
   transition:
     background-color 0.18s ease,
-    transform 0.18s ease,
-    color 0.18s ease;
+    border-color 0.18s ease,
+    transform 0.18s ease;
 
-  &:hover {
-    transform: translateY(-1px);
-    background: rgba(52, 113, 247, 0.08);
-  }
-
+  &:hover,
+  &:focus-visible,
   &.is-active {
-    transform: none;
+    border-color: rgba(23, 105, 232, 0.16);
+    background: rgba(23, 105, 232, 0.08);
+    outline: none;
+    transform: translateY(-1px);
   }
 }
 
 .search-item__icon {
-  width: 28px;
   display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
   justify-content: center;
-  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  overflow: hidden;
+  border-radius: 10px;
+  background: rgba(23, 105, 232, 0.1);
+  color: var(--app-accent-strong);
 
-  .menu-icon {
-    width: 18px;
-    height: 18px;
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .menu-icon,
+  .el-icon {
+    width: 20px;
+    height: 20px;
+    font-size: 20px;
   }
 }
 
+.search-item__icon--app {
+  background: var(--search-icon-color);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 760;
+}
+
 .search-item__info {
+  display: grid;
   flex: 1;
   min-width: 0;
+  gap: 4px;
 }
 
 .menu-title,
 .menu-path {
   overflow: hidden;
-  white-space: nowrap;
+  line-height: 1.35;
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .menu-title {
+  color: var(--app-text-title);
   font-size: 14px;
-  font-weight: 600;
-  color: inherit;
+  font-weight: 700;
 }
 
 .menu-path {
-  margin-top: 4px;
-  font-size: 12px;
   color: var(--app-text-muted);
+  font-size: 12px;
 }
 
-.search-item.is-active .menu-path {
-  color: rgba(255, 255, 255, 0.8);
-}
-
-.search-enter {
-  width: 16px;
-  height: 16px;
-  flex-shrink: 0;
+.search-item__badge {
+  flex: 0 0 auto;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: var(--app-elevated-soft-bg);
+  color: var(--app-text-muted);
+  font-size: 12px;
 }
 
 .empty-state {
-  height: 100%;
+  min-height: 280px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -422,17 +858,18 @@ defineExpose({
 }
 
 .empty-icon {
-  font-size: 40px;
   margin-bottom: 14px;
   color: var(--app-text-muted);
+  font-size: 42px;
 }
 
 .empty-text {
   margin: 0 0 6px;
+  color: var(--app-text-title);
   font-size: 14px;
 
   strong {
-    color: var(--app-text-title);
+    color: var(--app-accent-strong);
   }
 }
 
@@ -444,8 +881,8 @@ defineExpose({
 .search-footer {
   display: flex;
   align-items: center;
-  gap: 24px;
-  padding: 14px 18px 16px;
+  gap: 20px;
+  padding: 12px 20px 16px;
   border-top: 1px solid var(--app-surface-border);
   color: var(--app-text-muted);
   font-size: 12px;
@@ -461,15 +898,40 @@ kbd {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 20px;
-  height: 20px;
-  padding: 0 5px;
+  min-width: 24px;
+  height: 22px;
+  padding: 0 6px;
   border: 1px solid var(--app-surface-border);
   border-radius: 6px;
   background: var(--app-elevated-soft-bg);
   color: var(--app-text-title);
   font-size: 11px;
+  font-family: inherit;
   line-height: 1;
   box-shadow: inset 0 -1px 0 var(--app-surface-border);
+}
+
+@media (max-width: 760px) {
+  .layout-search-dialog {
+    :deep(.el-dialog) {
+      width: calc(100vw - 24px) !important;
+    }
+  }
+
+  .search-footer {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .layout-search-dialog *,
+  .layout-search-dialog *::before,
+  .layout-search-dialog *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.001ms !important;
+  }
 }
 </style>

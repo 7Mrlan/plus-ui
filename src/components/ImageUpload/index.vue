@@ -115,19 +115,6 @@ const uploadImgUrl = computed(() => buildUploadUrl(baseUrl, UPLOAD_IMAGE_PATH, u
 // 监听 fileType 变化，更新 fileAccept
 const fileAccept = computed(() => props.fileType.map(type => `.${type}`).join(','));
 
-watch(
-  () => props.modelValue,
-  val => {
-    if (val) {
-      fileList.value = normalizeModelValue(val);
-    } else {
-      fileList.value = [];
-      return [];
-    }
-  },
-  { deep: true, immediate: true }
-);
-
 /** 上传前loading加载 */
 const handleBeforeUpload = (file: UploadRawFile) => {
   let isImg = false;
@@ -319,6 +306,19 @@ const listToString = (list: ImageListItem[], separator?: string) => {
   }
   return strs != '' ? strs.substring(0, strs.length - 1) : '';
 };
+
+watch(
+  () => props.modelValue,
+  val => {
+    if (val) {
+      fileList.value = normalizeModelValue(val);
+    } else {
+      fileList.value = [];
+      return [];
+    }
+  },
+  { deep: true, immediate: true }
+);
 </script>
 
 <style lang="scss" scoped>

@@ -1,0 +1,114 @@
+import type { UserOAuthAppVO } from '@/api/sso/userOauthApp/types';
+import { parseTime } from '@/utils/platform';
+import { toUploadDisplayUrl } from '@/utils/upload';
+import type { CardDelayStyle, LogoStyle } from '../types';
+
+const uncategorizedValue = '__uncategorized__';
+const applicationLogoColors = ['#0a84ff', '#00a3bf', '#30d158', '#ff9f0a', '#5e5ce6', '#bf5af2', '#ff375f'];
+
+/**
+ * 将固定十六进制品牌色转换为 rgba，供 CSS 变量表达透明层次。
+ */
+const toRgba = (hexColor: string, alpha: number): string => {
+  const red = Number.parseInt(hexColor.slice(1, 3), 16);
+  const green = Number.parseInt(hexColor.slice(3, 5), 16);
+  const blue = Number.parseInt(hexColor.slice(5, 7), 16);
+  return `rgba(${red}, ${green}, ${blue}, ${alpha})`;
+};
+
+/**
+ * 生成应用唯一键，避免数字和字符串 ID 在不同接口返回时重复。
+ */
+export function getAppIdKey(app: UserOAuthAppVO): string {
+  return String(app.appId);
+}
+
+/**
+ * 按 appId 去重，保留后出现的数据以吸收最新访问/收藏状态。
+ */
+export function dedupeApplications(apps: UserOAuthAppVO[]): UserOAuthAppVO[] {
+  return Array.from(
+    apps
+      .reduce<Map<string, UserOAuthAppVO>>((result, app) => {
+        result.set(getAppIdKey(app), app);
+        return result;
+      }, new Map<string, UserOAuthAppVO>())
+      .values()
+  );
+}
+
+/**
+ * 将空分类归一化，便于分类筛选和展示。
+ */
+export function normalizeCategory(category: string | null | undefined): string {
+  const normalizedCategory = category?.trim();
+  return normalizedCategory || uncategorizedValue;
+}
+
+/**
+ * 解析分类标签，优先使用系统字典。
+ */
+export function getCategoryLabel(category: string | null | undefined, dictOptions: DictDataOption[]): string {
+  const value = normalizeCategory(category);
+  if (value === uncategorizedValue) {
+    return '未分类';
+  }
+  const dict = dictOptions.find(item => item.value === value);
+  return dict?.label || value;
+}
+
+/**
+ * 生成无图标应用的短文本标识。
+ */
+export function getApplicationLogoText(app: UserOAuthAppVO): string {
+  const name = (app.appName || String(app.appId) || 'APP').trim();
+  const asciiLetters = name.match(/[a-zA-Z]/g);
+  if (asciiLetters && asciiLetters.length >= 2) {
+    return asciiLetters.slice(0, 2).join('').toUpperCase();
+  }
+  return name.slice(0, 1).toUpperCase();
+}
+
+/**
+ * 根据应用信息生成稳定的品牌色，不依赖后端额外字段。
+ */
+export function getApplicationLogoStyle(app: UserOAuthAppVO): LogoStyle {
+  const seed = `${app.appId}-${app.appName}-${app.appCategory}`;
+  const colorIndex = seed.split('').reduce((total, char) => total + char.charCodeAt(0), 0) % applicationLogoColors.length;
+  const logoColor = applicationLogoColors[colorIndex];
+  return {
+    '--app-logo-color': logoColor,
+    '--app-logo-soft': toRgba(logoColor, 0.1),
+    '--app-logo-ring': toRgba(logoColor, 0.28),
+    '--app-logo-shadow': toRgba(logoColor, 0.3)
+  };
+}
+
+/**
+ * 将后端应用图标路径转换为可展示地址。
+ */
+export function toApplicationIconDisplayUrl(baseUrl: string, appIcon: string | null | undefined): string | undefined {
+  if (!appIcon) {
+    return undefined;
+  }
+  return toUploadDisplayUrl(baseUrl, appIcon);
+}
+
+/**
+ * 格式化最近访问时间，空值展示业务友好的占位。
+ */
+export function formatVisitTime(value: string | null | undefined): string {
+  if (!value) {
+    return '暂无访问记录';
+  }
+  return parseTime(value, '{m}-{d} {h}:{i}') || value;
+}
+
+/**
+ * 生成卡片入场错峰动画延迟。
+ */
+export function getCardDelayStyle(index: number): CardDelayStyle {
+  return {
+    '--card-delay': `${Math.min(index, 10) * 48}ms`
+  };
+}

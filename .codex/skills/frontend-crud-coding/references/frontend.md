@@ -121,6 +121,7 @@
 ## 组件与样式规则
 
 - 优先复用公共组件：`right-toolbar`、`pagination`、`DictTag` / `dict-tag`、`ImageUpload` / `image-upload`、`ImagePreview` / `image-preview`、`FileUpload` / `file-upload`、`Editor` / `editor`、`TreePanel`。
+- HYN 全局组件文档使用前端本地隐藏路由 `/component/hyn`，不依赖后端菜单。文档壳位于 `src/views/component/hyn/layout.vue`，首页位于 `src/views/component/hyn/index.vue`，组件文档页放在 `src/views/component/hyn/docs/pages/*.vue`，路由由 `src/router/modules/hyn-component-docs.ts` 自动生成。
 - 标准页面尽量使用已有页面壳类，不堆大量内联样式。
 - 复杂页面需要 scoped SCSS 时优先复用：
   `@use '@/assets/styles/components/page-shell' as pageShell;`
@@ -133,6 +134,8 @@
 - 树表列表接口通常返回数组，`Query` 通常不继承 `PageQuery`。
 - Swagger/OpenAPI 返回数组且包含 `id`/`parentId`、`treeCode`/`treeParentCode`、`parentId`/`children` 时，默认使用 `HynVirtualTreeTable` / `<hyn-virtual-tree-table>`。
 - 部门、组织、区域、分类、目录、权限等可能超过几百节点的树表，必须使用 `HynVirtualTreeTable` 与 `useHynVirtualTreeTable`。
+- 当 Swagger/OpenAPI 里存在 `hasChildren`、`leaf`、`childCount`、`childrenCount`、`isParent` 等字段，并且有按父节点查询子节点的接口时，`useHynVirtualTreeTable` 必须配置 `lazy.hasChildren` 和 `lazy.loadChildren`。
+- 没有按父节点查询接口时使用全量虚拟化模式；交付说明要提示后端懒加载接口能进一步减少传输体和前端内存。
 - 用户、角色、日志、审计、选择器等可能超过几百行的平铺表，优先使用 `HynTable` / `<hyn-table>`，普通小数据 CRUD 可继续使用 Element Plus Table。
 - 业务页只声明列、字段映射和按钮行为；树索引、展开状态、可见行计算交给 `useHynVirtualTreeTable`。
 - 展开按钮默认语义是“展开一级/收起全部”，禁止默认全量深度展开几千节点。

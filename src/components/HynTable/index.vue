@@ -66,7 +66,7 @@
           v-for="virtualRow in virtualRows"
           :key="getVirtualRowKey(virtualRow.index, virtualRow.key)"
           class="hyn-table__row"
-          :class="{ 'is-selected': isRowSelected(rows[virtualRow.index]) }"
+          :class="{ 'is-selected': isRowSelected(rows[virtualRow.index]), 'is-current': isCurrentRow(rows[virtualRow.index]) }"
           :style="getVirtualRowStyle(virtualRow.start, virtualRow.size)"
           role="row"
           @click="handleRowClick(rows[virtualRow.index])"
@@ -131,6 +131,7 @@ const props = withDefaults(
     columns: HynTableColumn<TRow>[];
     rowKey: (row: TRow) => HynTableKey;
     selectedRowKeys?: HynTableKey[];
+    currentRowKey?: HynTableKey | null;
     loading?: boolean;
     emptyText?: string;
     rowHeight?: number;
@@ -142,6 +143,7 @@ const props = withDefaults(
   }>(),
   {
     selectedRowKeys: () => [],
+    currentRowKey: null,
     loading: false,
     emptyText: '暂无数据',
     rowHeight: 48,
@@ -279,6 +281,14 @@ const isRowSelected = (row: TRow | undefined): boolean => {
     return false;
   }
   return selectedKeySet.value.has(String(props.rowKey(row)));
+};
+
+/** 判断当前业务上下文行，用于列表页点击行后的高亮展示。 */
+const isCurrentRow = (row: TRow | undefined): boolean => {
+  if (!row || props.currentRowKey === null || props.currentRowKey === undefined) {
+    return false;
+  }
+  return String(props.rowKey(row)) === String(props.currentRowKey);
 };
 
 const emitSelectedKeys = (keys: HynTableKey[]): void => {
@@ -428,12 +438,14 @@ defineExpose({
 }
 
 .hyn-table__row:hover,
-.hyn-table__row.is-selected {
+.hyn-table__row.is-selected,
+.hyn-table__row.is-current {
   background: var(--app-surface-muted);
 }
 
 .hyn-table__row:hover .hyn-table__cell.is-sticky-right,
-.hyn-table__row.is-selected .hyn-table__cell.is-sticky-right {
+.hyn-table__row.is-selected .hyn-table__cell.is-sticky-right,
+.hyn-table__row.is-current .hyn-table__cell.is-sticky-right {
   background: var(--app-surface-muted);
 }
 
