@@ -22,6 +22,8 @@ export interface HynVirtualTreeTableRow<TRow> {
   depth: number;
   hasChildren: boolean;
   expanded: boolean;
+  loading?: boolean;
+  loadError?: string;
 }
 
 export interface HynVirtualTreeTableSlotScope<TRow> {

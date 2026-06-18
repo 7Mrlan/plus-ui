@@ -55,6 +55,25 @@
 - 页面外壳必须使用 `p-2 app-container`、`search-panel`、`table-panel`、`toolbar-shell`、`data-table`，表体内部滚动。
 - 不生成 `el-table tree-props`、不使用 `default-expand-all`、不引入 `useTreeTableExpand`。
 
+## 案例 2.2：Swagger 生成懒加载虚拟树表
+
+### 用户提问示例
+
+```text
+使用 $swagger-skill 和 $frontend-crud-coding 根据 Swagger/OpenAPI 实现 organization/unit 页面。
+GET /organization/unit/root 返回根节点数组。
+GET /organization/unit/children?parentId=xxx 返回当前节点子节点数组。
+字段包含 unitId、parentId、unitName、hasChildren、orderNum、status。
+```
+
+### 期望执行方式
+
+- 判断为后端分段树，使用 `HynVirtualTreeTable` / `<hyn-virtual-tree-table>` 与 `useHynVirtualTreeTable` 的 `lazy` 配置。
+- 首次列表只请求根节点或当前查询命中的节点。
+- `lazy.hasChildren` 映射 `hasChildren`、`childCount > 0` 或接口契约里的等价字段。
+- `lazy.loadChildren` 调用按父节点查询接口，返回值必须保留稳定主键和父级字段。
+- 加载失败不能静默吞掉；保留组件行内错误状态，并让业务调用链能看到异常。
+
 ## 案例 3：修改已有复杂列表页
 
 ### 用户提问示例

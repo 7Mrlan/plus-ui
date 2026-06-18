@@ -1,6 +1,7 @@
 import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router';
 /* Layout */
 import Layout from '@/layout/index.vue';
+import { hynComponentDocsRoute } from './modules/hyn-component-docs';
 
 /**
  * Note: 路由配置项
@@ -52,11 +53,7 @@ export const constantRoutes: RouteRecordRaw[] = [
     component: () => import('@/views/register.vue'),
     hidden: true
   },
-  {
-    path: '/:pathMatch(.*)*',
-    component: () => import('@/views/error/404.vue'),
-    hidden: true
-  },
+  hynComponentDocsRoute,
   {
     path: '/401',
     component: () => import('@/views/error/401.vue'),
@@ -90,17 +87,9 @@ export const constantRoutes: RouteRecordRaw[] = [
     ]
   },
   {
-    path: '/component',
-    component: Layout,
-    hidden: true,
-    children: [
-      {
-        path: 'hyn',
-        component: () => import('@/views/component/hyn/index.vue'),
-        name: 'HynComponentDoc',
-        meta: { title: 'HYN组件体系', noCache: true }
-      }
-    ]
+    path: '/:pathMatch(.*)*',
+    component: () => import('@/views/error/404.vue'),
+    hidden: true
   }
 ];
 

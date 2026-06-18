@@ -562,6 +562,7 @@ const {
   toggleRow: handleToggle${BusinessName}Row,
   toggleRootLevel: handleToggleRootLevel
 } = useHynVirtualTreeTable<${BusinessName}VO>(${businessName}List, {
+  // 如果 Swagger 提供按父节点查询接口和 hasChildren 字段，应在这里补充 lazy 配置。
   getRowKey: row => row.${treeCode},
   getParentKey: row => row.${treeParentCode},
   batchSize: 64
