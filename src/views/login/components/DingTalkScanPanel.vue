@@ -6,9 +6,6 @@
           <button type="button" @click="$emit('account-click')">账号登录</button>
           <strong>扫码登录</strong>
         </div>
-        <div class="scan-language">
-          <LoginLanguageSelect />
-        </div>
       </div>
 
       <div class="scan-main">
@@ -25,6 +22,13 @@
             <strong>正在生成安全二维码</strong>
             <small>请稍候，完成后使用钉钉扫码</small>
           </div>
+          <div v-else-if="status === 'authorizing'" class="qr-status qr-status-authorizing">
+            <span class="qr-loading-mark">
+              <img :src="dingtalkIcon" alt="" />
+            </span>
+            <strong>正在授权登录</strong>
+            <small>已获取授权码，正在校验账号绑定</small>
+          </div>
           <div v-else-if="status === 'error'" class="qr-status qr-status-error">
             <strong>二维码加载失败</strong>
             <small>请检查扫码配置接口、SDK 地址和控制台错误信息</small>
@@ -34,9 +38,6 @@
         <div v-if="status === 'error'" class="scan-actions">
           <el-button type="primary" plain @click="$emit('start-real-scan')">
             重新加载二维码
-          </el-button>
-          <el-button v-if="showFixtureButton" type="warning" plain @click="$emit('simulate-scan')">
-            开发联调：模拟扫码成功
           </el-button>
         </div>
 
@@ -51,26 +52,23 @@
 
 <script setup lang="ts">
 import dingtalkIcon from '@/assets/login/dingtalk.svg';
-import LoginLanguageSelect from './LoginLanguageSelect.vue';
 
 defineProps<{
   containerId: string;
-  status: 'idle' | 'loading' | 'rendering' | 'waiting' | 'success' | 'error';
-  showFixtureButton: boolean;
+  status: 'idle' | 'loading' | 'rendering' | 'waiting' | 'authorizing' | 'success' | 'error';
 }>();
 
 defineEmits<{
   (e: 'account-click'): void;
   (e: 'start-real-scan'): void;
-  (e: 'simulate-scan'): void;
 }>();
 </script>
 
 <style lang="scss" scoped>
 .scan-page {
   width: 100%;
-  min-height: 100vh;
-  height: 100vh;
+  min-height: 0;
+  height: 100%;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -81,7 +79,7 @@ defineEmits<{
 .scan-card {
   box-sizing: border-box;
   width: min(620px, 100%);
-  height: min(775px, calc(100vh - 32px));
+  height: min(775px, 100%);
   min-height: 0;
   padding: 14px clamp(22px, 2vw, 32px) clamp(26px, 3.4vh, 38px);
   display: flex;
@@ -128,13 +126,6 @@ defineEmits<{
   color: #1f2329;
   background: #fff;
   box-shadow: 0 2px 8px rgba(31, 35, 41, 0.12);
-}
-
-.scan-language {
-  position: absolute;
-  right: 0;
-  top: 2px;
-  color: #8c939d;
 }
 
 .scan-main {
@@ -260,6 +251,11 @@ defineEmits<{
   background: #fffafa;
 }
 
+.qr-status-authorizing {
+  border: 1px solid #d8e8ff;
+  background: linear-gradient(180deg, #f8fbff 0%, #eef6ff 100%);
+}
+
 .qr-shell.is-waiting,
 .qr-shell.is-success {
   border-color: #e4eaf2;
@@ -315,12 +311,15 @@ defineEmits<{
   .scan-page {
     padding: 0;
     align-items: stretch;
-    overflow: hidden;
+    min-height: 100%;
+    height: auto;
+    overflow: visible;
   }
 
   .scan-card {
     width: 100%;
-    height: 100vh;
+    min-height: calc(100vh - 92px);
+    height: auto;
     padding: 14px 16px 28px;
     overflow-x: hidden;
     overflow-y: auto;
@@ -334,13 +333,6 @@ defineEmits<{
 
   .scan-tabs {
     top: 0;
-  }
-
-  .scan-language {
-    top: 44px;
-    left: 50%;
-    right: auto;
-    transform: translateX(-50%);
   }
 
   .scan-main {

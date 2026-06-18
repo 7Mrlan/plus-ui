@@ -13,7 +13,6 @@ Keep it short. Put long framework notes in `.codex/skills/frontend-crud-coding/r
 
 - This repository is the 6.X RuoYi-Vue-Plus frontend workspace.
 - The confirmed backend contract for the current adaptation is RuoYi.Net. Use `D:\code\RuoYi.Net\ruoyi-ui\src\api\**` as the local backend reference and do not modify backend files from this frontend workspace.
-- Login-specific working notes live in `D:\code\plus-ui\important.md`. Any task touching `src/views/login.vue`, login scaling, domain-account login, DingTalk QR scan, or login-related assets must read that file before planning or editing.
 - RuoYi.Net contract notes live in `.codex/skills/frontend-crud-coding/references/ruoyi-net-api-contract.md`; for system, monitor, tool, and generator adaptation they override Plus backend examples and official Plus docs snippets.
 - Plus-only client management, social binding/login callback, message push, OSS, workflow, and AI modules are not current RuoYi.Net backend contracts. Do not preserve, reintroduce, or use their API calls as references unless the user confirms a new backend contract.
 - The current frontend stack is Vue 3, TypeScript, Element Plus, Vite, Pinia, Vue Router, axios, oxlint, and oxfmt.
@@ -38,10 +37,10 @@ Keep it short. Put long framework notes in `.codex/skills/frontend-crud-coding/r
 - Do not add unit tests by default. Run existing validation commands after code changes when relevant.
 - Do not create commits unless explicitly asked.
 - 永远不准使用edge浏览器做任何测试，默认用codex内置浏览器或者谷歌浏览器
+- 每次用 Swagger SKill拿swagger.json就先把json复制到项目本地使用，不要一直去拿，任务做完就删掉这个临时文件。
 ## Reference Reading Policy
 
 - Default frontend reference order: read `.codex/skills/frontend-crud-coding/references/frontend.md`, then nearby real source code, then relevant `gen/*.vm` templates when creating a standard generated-style page.
-- For login-related work, read `D:\code\plus-ui\important.md` before any other feature-specific assumptions. Treat it as the mandatory feature brief for login, scaling, DingTalk scan, and binding changes.
 - For interface-driven work, first load the confirmed Swagger/OpenAPI URL or JSON with `$swagger-skill`, then implement API/types/pages with `$frontend-crud-coding`. If Swagger is unreachable or incomplete, report the exact failure and ask for an exported JSON file or missing request/response details.
 - Use the local official 6.X docs mirror only when `frontend.md` and current source code do not settle the framework detail, when the user asks for official/factual basis, or when the task changes or debugs shared framework behavior.
 - Routine business CRUD fields, API adapters, types, page layout adjustments, and hook usage should not load the official docs mirror when `frontend.md` and nearby source code are enough.

@@ -4,6 +4,7 @@ import createPlugins from './vite/plugins';
 import autoprefixer from 'autoprefixer'; // css自动添加兼容性前缀
 
 const anyHost = '0.0.0.0';
+const devAllowedHosts = ['sso.hynn.com'];
 
 /** 规范化环境变量文本，避免空格影响地址匹配。 */
 const normalizeEnvText = (value: string | undefined): string => (value ?? '').trim();
@@ -61,6 +62,7 @@ export default defineConfig(({ mode, command }) => {
     // https://cn.vitejs.dev/config/#resolve-extensions
     plugins: [...createPlugins(env, command === 'build'), createLanUrlReporter(env)],
     server: {
+      allowedHosts: devAllowedHosts,
       host: env.VITE_APP_HOST || anyHost,
       port: Number(env.VITE_APP_PORT),
       open: true,
