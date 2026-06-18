@@ -21,6 +21,25 @@ const isWhiteList = (path: string) => {
   return whiteList.some(pattern => isPathMatch(pattern, path));
 };
 
+const finishRouteFeedbackAfterPaint = (fullPath: string): void => {
+  const finish = () => {
+    const appStore = useAppStore();
+    if (appStore.routeLoading.targetFullPath && appStore.routeLoading.targetFullPath !== fullPath) {
+      return;
+    }
+    appStore.clearNavigationIntent('route-confirmed');
+    appStore.finishRouteLoading();
+  };
+
+  if (typeof requestAnimationFrame !== 'function') {
+    setTimeout(finish, 0);
+    return;
+  }
+  requestAnimationFrame(() => {
+    setTimeout(finish, 0);
+  });
+};
+
 router.beforeEach(async to => {
   NProgress.start();
   if (!isWhiteList(to.path) && !to.meta.link) {
@@ -87,7 +106,9 @@ router.afterEach((to, _from, failure) => {
   if (isWhiteList(to.path) || to.meta.link) {
     appStore.clearNavigationIntent('route-without-app-content');
     appStore.finishRouteLoading();
+    return;
   }
+  finishRouteFeedbackAfterPaint(to.fullPath || to.path);
 });
 
 router.onError(() => {

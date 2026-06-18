@@ -6,6 +6,8 @@ import { useTagsViewStore } from '@/store/modules/tagsView';
 import { isHttp } from '@/utils/validate';
 
 const routeFallbackDelayMs = 0;
+let scheduledNavigationId = 0;
+let scheduledNavigationTimer: ReturnType<typeof setTimeout> | undefined;
 
 const trimQueryAndHash = (path: string): string => {
   return path.split(/[?#]/)[0] || '/';
@@ -145,10 +147,31 @@ const warnVisitedCacheMiss = (target: NavigationIntentTarget, cachedViews: strin
   });
 };
 
+const waitForNextPaint = (): Promise<void> => {
+  return new Promise(resolve => {
+    if (typeof requestAnimationFrame !== 'function') {
+      setTimeout(resolve, 0);
+      return;
+    }
+    requestAnimationFrame(() => {
+      setTimeout(resolve, 0);
+    });
+  });
+};
+
+const cancelScheduledNavigation = (): void => {
+  scheduledNavigationId++;
+  if (scheduledNavigationTimer) {
+    clearTimeout(scheduledNavigationTimer);
+    scheduledNavigationTimer = undefined;
+  }
+};
+
 /**
  * 记录路由导航意图，让菜单、页签和内容区在真实路由完成前先响应交互。
  */
 export const markNavigationIntent = (to: RouteLocationRaw): NavigationIntentTarget | undefined => {
+  cancelScheduledNavigation();
   const permissionStore = usePermissionStore();
   const target = resolveRouteTargetLocation(to, permissionStore.getRoutes());
   if (!target || target.meta?.link || target.path.startsWith('/redirect/')) {
@@ -156,18 +179,52 @@ export const markNavigationIntent = (to: RouteLocationRaw): NavigationIntentTarg
   }
 
   const appStore = useAppStore();
+  appStore.setVisualActiveRoute(target.path, target.fullPath);
   if (target.fullPath === router.currentRoute.value.fullPath) {
-    appStore.clearNavigationIntent('same-route');
     appStore.finishRouteLoading();
     return target;
   }
 
   const tagsViewStore = useTagsViewStore();
   const cachedViews = tagsViewStore.getCachedViews();
-  appStore.setOptimisticRoute(target);
+  appStore.setNavigationIntent(target);
   appStore.startRouteLoading(target.fullPath, true, routeFallbackDelayMs);
   if (!isCachedRouteTarget(target, cachedViews)) {
     warnVisitedCacheMiss(target, cachedViews);
   }
+  return target;
+};
+
+/**
+ * 先提交视觉反馈，等浏览器完成一帧绘制后再执行真实路由跳转。
+ */
+export const navigateAfterVisualFeedback = (to: RouteLocationRaw, replace: boolean): NavigationIntentTarget | undefined => {
+  const target = markNavigationIntent(to);
+  if (target?.fullPath === router.currentRoute.value.fullPath) {
+    return target;
+  }
+
+  const navigationId = scheduledNavigationId;
+  void waitForNextPaint().then(() => {
+    if (navigationId !== scheduledNavigationId) {
+      return;
+    }
+    scheduledNavigationTimer = setTimeout(() => {
+      scheduledNavigationTimer = undefined;
+      if (navigationId !== scheduledNavigationId) {
+        return;
+      }
+      const navigation = replace ? router.replace(to) : router.push(to);
+      navigation.catch(error => {
+        if (import.meta.env.DEV) {
+          console.warn('[route navigation] deferred navigation failed.', {
+            path: target?.path,
+            fullPath: target?.fullPath,
+            error
+          });
+        }
+      });
+    }, 0);
+  });
   return target;
 };

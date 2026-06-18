@@ -16,6 +16,12 @@ type RouteLoadingState = {
   targetFullPath: string;
 };
 
+type VisualActiveRouteState = {
+  active: boolean;
+  path: string;
+  fullPath: string;
+};
+
 type NavigationIntentStatus = 'idle' | 'pending';
 
 export type NavigationIntentTarget = {
@@ -49,6 +55,11 @@ export const useAppStore = defineStore('app', () => {
     active: false,
     visible: false,
     targetFullPath: ''
+  });
+  const visualActiveRoute = reactive<VisualActiveRouteState>({
+    active: false,
+    path: '',
+    fullPath: ''
   });
   let routeLoadingTimer: ReturnType<typeof setTimeout> | undefined;
   let navigationIntentTimer: ReturnType<typeof setTimeout> | undefined;
@@ -149,9 +160,19 @@ export const useAppStore = defineStore('app', () => {
   };
 
   /**
+   * 先记录纯视觉选中路由，避免菜单颜色等待异步导航完成。
+   */
+  const setVisualActiveRoute = (path: string, fullPath: string): void => {
+    visualActiveRoute.active = true;
+    visualActiveRoute.path = path;
+    visualActiveRoute.fullPath = fullPath || path;
+  };
+
+  /**
    * 记录用户已经指向的目标路由，让菜单、页签和内容区先响应交互。
    */
   const setNavigationIntent = (target: NavigationIntentTarget): void => {
+    setVisualActiveRoute(target.path, target.fullPath);
     navigationIntent.active = true;
     navigationIntent.status = 'pending';
     navigationIntent.path = target.path;
@@ -172,6 +193,9 @@ export const useAppStore = defineStore('app', () => {
    */
   const clearNavigationIntent = (reason: string): void => {
     clearNavigationIntentTimer();
+    visualActiveRoute.active = false;
+    visualActiveRoute.path = '';
+    visualActiveRoute.fullPath = '';
     navigationIntent.active = false;
     navigationIntent.status = 'idle';
     navigationIntent.path = '';
@@ -195,6 +219,9 @@ export const useAppStore = defineStore('app', () => {
   });
   const optimisticRoute = effectiveRoute;
   const effectiveActivePath = computed(() => {
+    if (visualActiveRoute.active) {
+      return visualActiveRoute.path;
+    }
     if (!navigationIntent.active) {
       return '';
     }
@@ -202,6 +229,9 @@ export const useAppStore = defineStore('app', () => {
     return typeof activeMenu === 'string' && activeMenu ? activeMenu : navigationIntent.path;
   });
   const effectiveActiveFullPath = computed(() => {
+    if (visualActiveRoute.active) {
+      return visualActiveRoute.fullPath || visualActiveRoute.path;
+    }
     if (!navigationIntent.active) {
       return '';
     }
@@ -268,6 +298,7 @@ export const useAppStore = defineStore('app', () => {
     device,
     sidebar,
     routeLoading,
+    visualActiveRoute,
     navigationIntent,
     optimisticRoute,
     effectiveRoute,
@@ -279,6 +310,7 @@ export const useAppStore = defineStore('app', () => {
     size,
     startRouteLoading,
     finishRouteLoading,
+    setVisualActiveRoute,
     setNavigationIntent,
     clearNavigationIntent,
     setOptimisticRoute,

@@ -13,15 +13,22 @@
         :to="tag.fullPath || tag.path || '/'"
         class="tags-view-item"
         :style="activeStyle(tag)"
-        @pointerenter="preloadTagRoute(tag)"
+        @pointerenter="schedulePreloadTagRoute(tag)"
+        @pointerleave="cancelScheduledTagPreload"
         @pointerdown="prepareTagNavigation(tag, $event)"
-        @focus="preloadTagRoute(tag)"
-        @click.middle="!isAffix(tag) ? closeSelectedTag(tag) : undefined"
+        @focus="schedulePreloadTagRoute(tag)"
+        @click.capture="handleTagClick(tag, $event)"
+        @mouseup.middle="!isAffix(tag) ? closeSelectedTag(tag) : undefined"
         @contextmenu.prevent="openMenu(tag, $event)"
       >
         <svg-icon v-if="tagsIcon && tag.meta && tag.meta.icon && tag.meta.icon !== '#'" :icon-class="tag.meta.icon" />
         <span class="tags-view-item-title">{{ resolveTagTitle(tag) }}</span>
-        <span v-if="!isAffix(tag) && !isPendingTag(tag)" class="tags-view-close" @click.prevent.stop="closeSelectedTag(tag)">
+        <span
+          v-if="!isAffix(tag) && !isPendingTag(tag)"
+          class="tags-view-close"
+          @pointerdown.stop
+          @click.prevent.stop="closeSelectedTag(tag)"
+        >
           <Close class="el-icon-close" style="width: 1em; height: 1em; vertical-align: middle" />
         </span>
       </router-link>
@@ -112,7 +119,7 @@ import { preloadRoutePath, usePermissionStore } from '@/store/modules/permission
 import { useSettingsStore } from '@/store/modules/settings';
 import { useTagsViewStore } from '@/store/modules/tagsView';
 import { useAppI18n } from '@/utils/i18n';
-import { markNavigationIntent } from '@/utils/navigationIntent';
+import { markNavigationIntent, navigateAfterVisualFeedback } from '@/utils/navigationIntent';
 import { getNormalPath } from '@/utils/platform';
 import ScrollPane from './ScrollPane.vue';
 
@@ -126,13 +133,13 @@ const canScrollRight = ref(false);
 const isFullscreen = ref(false);
 const scrollPaneRef = ref<InstanceType<typeof ScrollPane>>();
 const fullscreenModeClass = 'tags-fullscreen-mode';
+let tagPreloadTimer: ReturnType<typeof setTimeout> | undefined;
 
 type VisitedRouteTag = RouteLocationNormalized & {
   title?: unknown;
 };
 
 const route = useRoute();
-const router = useRouter();
 const appStore = useAppStore();
 const settingsStore = useSettingsStore();
 const permissionStore = usePermissionStore();
@@ -343,16 +350,49 @@ const preloadTagRoute = (tag: RouteLocationNormalized): void => {
   });
 };
 
+const cancelScheduledTagPreload = (): void => {
+  if (!tagPreloadTimer) {
+    return;
+  }
+  clearTimeout(tagPreloadTimer);
+  tagPreloadTimer = undefined;
+};
+
+const schedulePreloadTagRoute = (tag: RouteLocationNormalized): void => {
+  cancelScheduledTagPreload();
+  tagPreloadTimer = setTimeout(() => {
+    tagPreloadTimer = undefined;
+    preloadTagRoute(tag);
+  }, 160);
+};
+
+const shouldHandlePrimaryNavigation = (event: PointerEvent | MouseEvent): boolean => {
+  return event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
+};
+
 const prepareTagNavigation = (tag: RouteLocationNormalized, event: PointerEvent | MouseEvent): void => {
-  if (event.button !== 0) {
+  if (!shouldHandlePrimaryNavigation(event)) {
     return;
   }
   const path = tag.fullPath || tag.path;
   if (!path) {
     return;
   }
-  preloadTagRoute(tag);
+  cancelScheduledTagPreload();
   markNavigationIntent(path);
+};
+
+const handleTagClick = (tag: RouteLocationNormalized, event: MouseEvent): void => {
+  if (!shouldHandlePrimaryNavigation(event)) {
+    return;
+  }
+  const path = tag.fullPath || tag.path;
+  if (!path) {
+    return;
+  }
+  event.preventDefault();
+  cancelScheduledTagPreload();
+  navigateAfterVisualFeedback(path, false);
 };
 
 const moveToCurrentTag = () => {
@@ -420,8 +460,7 @@ const closeOthersTags = () => {
     return;
   }
   const target = tag.fullPath || tag.path || '/';
-  markNavigationIntent(target);
-  router.push(target).catch(() => {});
+  navigateAfterVisualFeedback(target, false);
   tab.closeOtherPage(tag).then(() => {
     moveToCurrentTag();
   });
@@ -439,15 +478,12 @@ const closeAllTags = (view?: RouteLocationNormalized) => {
 const toLastView = (views: RouteLocationNormalized[], view?: RouteLocationNormalized) => {
   const latestView = views.slice(-1)[0];
   if (latestView?.fullPath) {
-    markNavigationIntent(latestView.fullPath);
-    router.push(latestView.fullPath);
+    navigateAfterVisualFeedback(latestView.fullPath, false);
   } else if (view?.name === 'Dashboard' && view.fullPath) {
     const target = { path: '/redirect' + view.fullPath };
-    markNavigationIntent(target);
-    router.replace(target);
+    navigateAfterVisualFeedback(target, true);
   } else {
-    markNavigationIntent('/');
-    router.push('/');
+    navigateAfterVisualFeedback('/', false);
   }
 };
 
@@ -585,6 +621,7 @@ onBeforeUnmount(() => {
   window.removeEventListener('resize', handleResize);
   window.removeEventListener('keydown', handleKeyDown);
   document.body.removeEventListener('click', closeMenu);
+  cancelScheduledTagPreload();
 });
 </script>
 

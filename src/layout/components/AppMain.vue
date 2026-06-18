@@ -2,11 +2,11 @@
   <section class="app-main">
     <div class="app-main-route-shell">
       <router-view v-slot="{ Component, route }">
-        <div v-show="shouldShowRouteContent()" class="app-main-route-content">
+        <div class="app-main-route-content">
           <keep-alive :include="tagsViewStore.cachedViews">
             <component
               :is="Component"
-              v-if="shouldMountRouteContent(route.fullPath, route.meta.link)"
+              v-if="!route.meta.link"
               :key="route.path"
               @vue:mounted="finishRouteLoading(route.fullPath)"
               @vue:activated="finishRouteLoading(route.fullPath)"
@@ -42,20 +42,6 @@ function addIframe() {
   }
 }
 
-function shouldMountRouteContent(fullPath: string, link: unknown): boolean {
-  if (link) {
-    return false;
-  }
-  if (!appStore.routeLoading.visible) {
-    return true;
-  }
-  return appStore.routeLoading.targetFullPath === fullPath;
-}
-
-function shouldShowRouteContent(): boolean {
-  return !appStore.routeLoading.visible;
-}
-
 function shouldRenderRouteFallback(link: unknown): boolean {
   return Boolean(appStore.routeLoading.visible && !link);
 }
@@ -71,7 +57,10 @@ function finishRouteLoading(fullPath: string) {
 
 <style lang="scss" scoped>
 .app-main {
-  min-height: 100vh;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100vh - var(--app-header-height) - var(--app-tags-height));
   width: 100%;
   position: relative;
   overflow: hidden;
@@ -87,26 +76,31 @@ function finishRouteLoading(fullPath: string) {
 }
 
 .app-main.with-fixed-header {
+  min-height: 100vh;
   padding-top: calc(var(--app-header-height) + 16px);
-  min-height: calc(100vh - var(--app-header-height));
 }
 
 .app-main.with-fixed-header.with-tags-view {
-  min-height: calc(100vh - var(--app-header-height) - var(--app-tags-height));
+  min-height: 100vh;
   padding-top: calc(var(--app-header-height) + var(--app-tags-height) + 16px);
 }
 
 .app-main-route-shell {
   position: relative;
-  min-height: inherit;
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
 }
 
 .app-main-route-content {
-  min-height: inherit;
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
 }
 </style>
 <style lang="scss">
-// fix css style bug in open el-dialog
+// 修复打开 el-dialog 时固定头部的滚动条补偿样式。
 .el-popup-parent--hidden {
   .fixed-header {
     padding-right: 6px;

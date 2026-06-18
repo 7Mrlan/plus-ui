@@ -12,7 +12,7 @@
       <span class="route-loading-fallback__button is-icon"></span>
     </div>
     <div class="route-loading-fallback__table">
-      <span v-for="index in 8" :key="index" class="route-loading-fallback__row"></span>
+      <span v-for="index in 16" :key="index" class="route-loading-fallback__row"></span>
     </div>
   </div>
 </template>
@@ -24,13 +24,18 @@
   position: absolute;
   inset: 0;
   z-index: 8;
-  display: grid;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
   gap: 14px;
-  align-content: start;
-  min-height: inherit;
-  padding: 2px;
-  pointer-events: none;
-  background: var(--el-bg-color);
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+  pointer-events: auto;
+  user-select: none;
+  background: var(--app-shell-bg);
 }
 
 .route-loading-fallback__search,
@@ -59,9 +64,12 @@
 
 .route-loading-fallback__table {
   display: grid;
+  flex: 1 1 auto;
+  grid-template-rows: repeat(16, minmax(42px, 1fr));
   gap: 1px;
-  overflow: hidden;
+  min-height: 0;
   padding: 0;
+  overflow: hidden;
 }
 
 .route-loading-fallback__line,

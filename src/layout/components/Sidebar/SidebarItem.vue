@@ -1,15 +1,14 @@
 <template>
   <div v-if="!item.hidden">
-    <template
-      v-if="shouldShowSingleChild"
-    >
+    <template v-if="shouldShowSingleChild">
       <app-link v-if="singleMenuChild.meta" :to="resolveRouteTarget(singleMenuChild)">
         <el-menu-item
           :index="resolveMenuIndex(singleMenuChild)"
-          :class="{ 'submenu-title-noDropdown': !isNest }"
-          @pointerenter="preloadMenuRoute(singleMenuChild)"
-          @pointerdown="preloadMenuRoute(singleMenuChild)"
-          @focus="preloadMenuRoute(singleMenuChild)"
+          :class="{ 'submenu-title-noDropdown': !isNest, 'is-optimistic-active': isMenuActive(singleMenuChild) }"
+          @pointerenter="schedulePreloadMenuRoute(singleMenuChild)"
+          @pointerleave="cancelScheduledMenuPreload"
+          @pointerdown="cancelScheduledMenuPreload"
+          @focus="schedulePreloadMenuRoute(singleMenuChild)"
         >
           <svg-icon :icon-class="resolveMenuIcon(singleMenuChild, item)" />
           <template #title>
@@ -49,9 +48,10 @@
 
 <script setup lang="ts">
 import type { LocationQueryRaw, RouteLocationRaw, RouteRecordRaw } from 'vue-router';
+import { useAppStore } from '@/store/modules/app';
 import { preloadRouteRecord } from '@/store/modules/permission';
-import { getNormalPath } from '@/utils/platform';
 import { useAppI18n } from '@/utils/i18n';
+import { getNormalPath } from '@/utils/platform';
 import { isExternal } from '@/utils/validate';
 import AppLink from './Link.vue';
 
@@ -83,6 +83,9 @@ const props = defineProps({
 });
 
 const { translateRouteTitle } = useAppI18n();
+const route = useRoute();
+const appStore = useAppStore();
+let preloadTimer: ReturnType<typeof setTimeout> | undefined;
 
 const iconAliases: Record<string, string> = {
   logininfor: 'logininfo',
@@ -134,6 +137,18 @@ const resolveMenuIndex = (route: SidebarRouteRecord): string => {
   return resolvePath(route.path);
 };
 
+const currentActivePath = computed<string>(() => {
+  if (appStore.effectiveActivePath) {
+    return appStore.effectiveActivePath;
+  }
+  const activeMenu = route.meta.activeMenu;
+  return typeof activeMenu === 'string' && activeMenu ? activeMenu : route.path;
+});
+
+const isMenuActive = (route: SidebarRouteRecord): boolean => {
+  return resolveMenuIndex(route) === currentActivePath.value;
+};
+
 const resolveRouteTarget = (route: SidebarRouteRecord): RouteLocationRaw => {
   const path = resolvePath(route.path);
   if (!route.query) {
@@ -144,6 +159,14 @@ const resolveRouteTarget = (route: SidebarRouteRecord): RouteLocationRaw => {
     path,
     query
   };
+};
+
+const cancelScheduledMenuPreload = (): void => {
+  if (!preloadTimer) {
+    return;
+  }
+  clearTimeout(preloadTimer);
+  preloadTimer = undefined;
 };
 
 const preloadMenuRoute = (route: SidebarRouteRecord): void => {
@@ -158,6 +181,15 @@ const preloadMenuRoute = (route: SidebarRouteRecord): void => {
   });
 };
 
+// 点击路径只取消预加载，不启动 chunk 加载，保证最后一次 pointerdown 能立即反馈。
+const schedulePreloadMenuRoute = (route: SidebarRouteRecord): void => {
+  cancelScheduledMenuPreload();
+  preloadTimer = setTimeout(() => {
+    preloadTimer = undefined;
+    preloadMenuRoute(route);
+  }, 160);
+};
+
 const resolveMenuIcon = (route: RouteRecordRaw | undefined, parent: RouteRecordRaw | undefined): string => {
   return getConfiguredRouteIcon(route) || getConfiguredRouteIcon(parent) || 'form';
 };
@@ -168,4 +200,8 @@ const hasTitle = (title: string | undefined): string => {
   }
   return title;
 };
+
+onBeforeUnmount(() => {
+  cancelScheduledMenuPreload();
+});
 </script>

@@ -54,6 +54,7 @@
             >
               展开/折叠
             </el-button>
+            <span v-if="expanding" class="table-inline-status">正在展开/收起...</span>
             <right-toolbar v-model:show-search="showSearch" :search="false" @query-table="getList"></right-toolbar>
           </div>
         </div>
@@ -61,8 +62,8 @@
 
       <el-table
         ref="deptTableRef"
-        v-loading="loading || expanding"
-        :element-loading-text="expanding ? '正在展开/收起...' : '加载中...'"
+        v-loading="isInitialTableLoading"
+        element-loading-text="加载中..."
         class="data-table"
         :data="deptList"
         row-key="deptId"
@@ -198,21 +199,22 @@ interface DeptOptionsType {
 const { sys_normal_disable } = toRefs<any>(useDict('sys_normal_disable'));
 
 const deptList = ref<DeptVO[]>([]);
-const { loading, withLoading } = useLoading(true);
+const { loading, setLoading } = useLoading(true);
 const { showSearch } = useSearchToggle();
 const deptOptions = ref<DeptOptionsType[]>([]);
+const isInitialTableLoading = computed(() => loading.value && deptList.value.length === 0);
+let listRequestId = 0;
 
 const deptTableRef = ref<ElTableInstance>();
 const queryFormRef = ref<ElFormInstance>();
 const deptFormRef = ref<ElFormInstance>();
-const { isExpandAll, expanding, setExpandAll, handleToggleExpandAll } = useTreeTableExpand<DeptVO>({
+const { isExpandAll, expanding, cancelExpand, setExpandAll, handleToggleExpandAll } = useTreeTableExpand<DeptVO>({
   tableRef: deptTableRef,
   data: deptList,
   initialExpandAll: false,
-  chunkSize: 60,
-  frameBudgetMs: 10
+  chunkSize: 30,
+  frameBudgetMs: 5
 });
-const deptAutoExpandLimit = 100;
 
 const initFormData: DeptForm = {
   deptId: undefined,
@@ -257,24 +259,62 @@ const data = reactive<PageData<DeptForm, DeptQuery>>(initData);
 const { queryParams, form, rules } = toRefs<PageData<DeptForm, DeptQuery>>(data);
 const { dialog, dialogLoading, openDialog, closeDialog, setTitle, withDialogLoading } = useDialogState();
 
-/** 查询菜单列表 */
-const getList = async () => {
-  await withLoading(async () => {
-    const res = await listDept(queryParams.value);
-    deptList.value = handleTree<DeptVO>(res.data, 'deptId') ?? [];
-    await nextTick();
-    const shouldExpand = countTreeRows(deptList.value) <= deptAutoExpandLimit;
-    if (shouldExpand || isExpandAll.value) {
-      await setExpandAll(shouldExpand);
+const waitForNextPaint = (): Promise<void> => {
+  return new Promise(resolve => {
+    if (typeof requestAnimationFrame !== 'function') {
+      setTimeout(resolve, 0);
+      return;
     }
+    requestAnimationFrame(() => {
+      setTimeout(resolve, 0);
+    });
   });
 };
 
-/** 统计部门树节点数量，用于大数据量时避免默认全量展开。 */
-const countTreeRows = (rows: DeptVO[]): number => {
-  return rows.reduce((total, row) => {
-    return total + 1 + countTreeRows(row.children ?? []);
-  }, 0);
+/** 取消部门列表的未完成回写和树表展开任务。 */
+const cancelPendingListResult = (): void => {
+  listRequestId++;
+  cancelExpand();
+};
+
+/** 停止列表 loading，避免离场后缓存页再次激活时停留在加载态。 */
+const stopListLoading = (): void => {
+  setLoading(false);
+};
+
+/** 延后一帧停止 loading，避免路由离开守卫同步触发表格布局更新。 */
+const stopListLoadingAfterPaint = (): void => {
+  void waitForNextPaint().then(() => {
+    stopListLoading();
+  });
+};
+
+/** 查询部门列表。 */
+const getList = async () => {
+  const requestId = ++listRequestId;
+  setLoading(true);
+  try {
+    const res = await listDept(queryParams.value);
+    if (requestId !== listRequestId) {
+      return;
+    }
+    deptList.value = handleTree<DeptVO>(res.data, 'deptId') ?? [];
+  } finally {
+    if (requestId === listRequestId) {
+      setLoading(false);
+    }
+  }
+
+  if (requestId !== listRequestId) {
+    return;
+  }
+  if (isExpandAll.value) {
+    await nextTick();
+    await waitForNextPaint();
+    if (requestId === listRequestId) {
+      void setExpandAll(true);
+    }
+  }
 };
 
 /** 取消按钮 */
@@ -356,10 +396,39 @@ const handleDelete = async (row: Partial<DeptVO>) => {
 onMounted(() => {
   getList();
 });
+
+onActivated(() => {
+  if (!loading.value && deptList.value.length === 0) {
+    getList();
+  }
+});
+
+onDeactivated(() => {
+  cancelPendingListResult();
+  stopListLoading();
+});
+
+onBeforeRouteLeave(() => {
+  cancelPendingListResult();
+  stopListLoadingAfterPaint();
+});
+
+onBeforeUnmount(() => {
+  cancelPendingListResult();
+  stopListLoading();
+});
 </script>
 
 <style lang="scss" scoped>
 @use '@/assets/styles/components/page-shell' as pageShell;
 
 @include pageShell.table-crud-page;
+
+.table-inline-status {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  color: var(--el-text-color-secondary);
+  font-size: 13px;
+}
 </style>
