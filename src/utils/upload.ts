@@ -1,5 +1,6 @@
 export const UPLOAD_FILE_PATH = '/upload';
 export const UPLOAD_IMAGE_PATH = '/uploadImage';
+const API_PATH_SUFFIX = '/api';
 
 export interface CommonUploadResponse {
   code: number;
@@ -14,6 +15,36 @@ export type UploadExtraData = Record<string, UploadExtraValue>;
 export interface CommonUploadData {
   fileName?: string;
   url?: string;
+}
+
+/** 规范化资源服务地址，避免尾部斜杠导致路径拼接重复。 */
+export function normalizeUploadBaseUrl(baseUrl: string): string {
+  return baseUrl.trim().replace(/\/+$/, '');
+}
+
+/** API 地址带 /api 前缀时，图片和文件静态资源默认使用同源根地址。 */
+export function removeApiPathSuffix(baseUrl: string): string {
+  const normalizedBaseUrl = normalizeUploadBaseUrl(baseUrl);
+  if (normalizedBaseUrl.toLowerCase().endsWith(API_PATH_SUFFIX)) {
+    return normalizedBaseUrl.slice(0, -API_PATH_SUFFIX.length);
+  }
+  return normalizedBaseUrl;
+}
+
+/** 读取图片和文件回显使用的资源服务地址。 */
+export function getUploadDisplayBaseUrl(): string {
+  return removeApiPathSuffix(import.meta.env.VITE_APP_BASE_URL || import.meta.env.VITE_APP_BASE_API);
+}
+
+/** 生成可用于剥离完整地址的候选前缀，兼容历史保存的 API 地址和静态资源地址。 */
+export function getUploadBaseUrlCandidates(baseUrls: string[]): string[] {
+  return Array.from(
+    new Set(
+      [...baseUrls, getUploadDisplayBaseUrl(), ...baseUrls.map(baseUrl => removeApiPathSuffix(baseUrl))]
+        .map(baseUrl => normalizeUploadBaseUrl(baseUrl))
+        .filter(Boolean)
+    )
+  ).sort((current, next) => next.length - current.length);
 }
 
 /** 序列化上传附加参数，避免对象值以 [object Object] 形式提交。 */
@@ -71,7 +102,7 @@ export function toUploadDisplayUrl(baseUrl: string, path: string): string {
   if (/^(https?:)?\/\//.test(path) || path.startsWith('data:') || path.startsWith('blob:')) {
     return path;
   }
-  const normalizedBaseUrl = baseUrl.endsWith('/') ? baseUrl.slice(0, -1) : baseUrl;
+  const normalizedBaseUrl = removeApiPathSuffix(baseUrl);
   return `${normalizedBaseUrl}${path.startsWith('/') ? path : `/${path}`}`;
 }
 
@@ -86,5 +117,5 @@ export function stripUploadBaseUrl(baseUrl: string, url: string): string {
 
 /** 存储表单值时按多个可能的后端地址前缀去除环境相关部分。 */
 export function stripUploadBaseUrls(baseUrls: string[], url: string): string {
-  return baseUrls.reduce((result, baseUrl) => stripUploadBaseUrl(baseUrl, result), url);
+  return getUploadBaseUrlCandidates(baseUrls).reduce((result, baseUrl) => stripUploadBaseUrl(baseUrl, result), url);
 }

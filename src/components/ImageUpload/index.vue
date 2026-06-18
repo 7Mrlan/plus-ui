@@ -52,6 +52,7 @@ import { globalHeaders } from '@/utils/request';
 import type { CommonUploadResponse, UploadExtraData } from '@/utils/upload';
 import {
   buildUploadUrl,
+  getUploadDisplayBaseUrl,
   normalizeUploadExtraData,
   resolveCommonUploadPath,
   stripUploadBaseUrls,
@@ -100,7 +101,7 @@ const dialogImageUrl = ref('');
 const dialogVisible = ref(false);
 
 const baseUrl = import.meta.env.VITE_APP_BASE_API;
-const displayBaseUrl = import.meta.env.VITE_APP_BASE_URL || baseUrl;
+const displayBaseUrl = getUploadDisplayBaseUrl();
 const headers = computed(() => globalHeaders());
 
 const fileList = ref<ImageListItem[]>([]);

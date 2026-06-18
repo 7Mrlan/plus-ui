@@ -62,6 +62,7 @@ import { VueCropper } from 'vue-cropper';
 import { uploadAvatar } from '@/api/system/user';
 import modal from '@/plugins/modal';
 import { useUserStore } from '@/store/modules/user';
+import { getUploadDisplayBaseUrl, toUploadDisplayUrl } from '@/utils/upload';
 
 interface CropperPreview {
   url?: string;
@@ -159,7 +160,7 @@ const uploadImg = async () => {
     const res = (await uploadAvatar(formData)) as AvatarUploadResponse;
     open.value = false;
     const imgUrl = res.imgUrl ?? res.data?.imgUrl ?? '';
-    options.img = imgUrl.startsWith('http') ? imgUrl : import.meta.env.VITE_APP_BASE_API + imgUrl;
+    options.img = toUploadDisplayUrl(getUploadDisplayBaseUrl(), imgUrl);
     userStore.setAvatar(options.img);
     modal.msgSuccess('修改成功');
     visible.value = false;

@@ -16,6 +16,7 @@
 
 <script setup lang="ts">
 import { propTypes } from '@/utils/propTypes';
+import { getUploadDisplayBaseUrl, toUploadDisplayUrl } from '@/utils/upload';
 
 const props = defineProps({
   src: propTypes.string.def(''),
@@ -34,7 +35,7 @@ const realSrc = computed(() => {
     return;
   }
   const real_src = props.src.split(',')[0];
-  return real_src;
+  return toUploadDisplayUrl(getUploadDisplayBaseUrl(), real_src);
 });
 
 const realSrcList = computed(() => {
@@ -47,7 +48,7 @@ const realSrcList = computed(() => {
     if (item.trim() === '') {
       return;
     }
-    return srcList.push(item);
+    return srcList.push(toUploadDisplayUrl(getUploadDisplayBaseUrl(), item));
   });
   return srcList;
 });

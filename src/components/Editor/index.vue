@@ -23,6 +23,7 @@ import { globalHeaders } from '@/utils/request';
 import type { CommonUploadResponse } from '@/utils/upload';
 import {
   buildUploadUrl,
+  getUploadDisplayBaseUrl,
   resolveCommonUploadPath,
   stripUploadBaseUrls,
   toUploadDisplayUrl,
@@ -58,7 +59,7 @@ const editorRef = shallowRef<IDomEditor>();
 const content = ref('');
 
 const baseUrl = import.meta.env.VITE_APP_BASE_API;
-const displayBaseUrl = import.meta.env.VITE_APP_BASE_URL || baseUrl;
+const displayBaseUrl = getUploadDisplayBaseUrl();
 const uploadImageUrl = buildUploadUrl(baseUrl, UPLOAD_IMAGE_PATH, {});
 const uploadFileUrl = buildUploadUrl(baseUrl, UPLOAD_FILE_PATH, {});
 

@@ -130,8 +130,9 @@ import WorkspaceEmptyState from './workspace/components/WorkspaceEmptyState.vue'
 import WorkspaceMetricCard from './workspace/components/WorkspaceMetricCard.vue';
 import WorkspaceSection from './workspace/components/WorkspaceSection.vue';
 import { useWorkspaceDashboard } from './workspace/composables/useWorkspaceDashboard';
+import { getUploadDisplayBaseUrl } from '@/utils/upload';
 
-const applicationIconBaseUrl = import.meta.env.VITE_APP_BASE_URL || import.meta.env.VITE_APP_BASE_API;
+const applicationIconBaseUrl = getUploadDisplayBaseUrl();
 const {
   loading,
   errorMessage,

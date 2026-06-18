@@ -255,7 +255,7 @@ import { useTableSelection } from '@/hooks/table/useTableSelection';
 import modal from '@/plugins/modal';
 import { useDict } from '@/utils/dict';
 import { parseTime } from '@/utils/platform';
-import { toUploadDisplayUrl } from '@/utils/upload';
+import { getUploadDisplayBaseUrl, toUploadDisplayUrl } from '@/utils/upload';
 
 interface GrantTypeOption {
   label: string;
@@ -295,7 +295,7 @@ const applicationIconFileTypes: string[] = ['png', 'jpg', 'jpeg', 'webp', 'svg',
 const applicationIconUploadExtraData: Record<string, string> = {
   subDirectory: 'app'
 };
-const applicationIconBaseUrl = import.meta.env.VITE_APP_BASE_URL || import.meta.env.VITE_APP_BASE_API;
+const applicationIconBaseUrl = getUploadDisplayBaseUrl();
 
 const { oauth_app_category } = toRefs(useDict('oauth_app_category')) as unknown as DictRefs;
 
