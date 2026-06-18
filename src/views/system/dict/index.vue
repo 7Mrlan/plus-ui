@@ -93,61 +93,48 @@
           </div>
 
           <div class="dict-table-wrap">
-            <el-table
-              ref="typeTableRef"
-              v-loading="typeLoading"
-              border
-              class="data-table"
-              :data="typeList"
-              highlight-current-row
+            <hyn-table
+              v-model:selected-row-keys="typeSelectedRowKeys"
+              :rows="typeList"
+              :columns="typeTableColumns"
+              :row-key="getTypeRowKey"
+              :current-row-key="currentTypeRowKey"
+              :loading="typeLoading"
+              selection
+              empty-text="暂无字典类型数据"
               @row-click="handleTypeRowClick"
               @selection-change="handleTypeSelectionChange"
+              @select-all-change="handleTypeSelectAllChange"
             >
-              <el-table-column type="selection" width="55" align="center" />
-              <el-table-column v-if="false" label="字典编号" align="center" prop="dictId" />
-              <el-table-column label="字典名称" align="center" prop="dictName" width="120" />
-              <el-table-column label="字典类型" align="center" prop="dictType" width="160">
-                <template #default="scope">
-                  <span class="link-type" @click.stop="handleTypeRowClick(scope.row)">
-                    {{ scope.row.dictType }}
-                  </span>
-                </template>
-              </el-table-column>
-              <el-table-column label="备注" align="center" prop="remark" width="160" />
-              <el-table-column label="创建时间" align="center" prop="createTime" width="180">
-                <template #default="scope">
-                  <span>{{ parseTime(scope.row.createTime) }}</span>
-                </template>
-              </el-table-column>
-              <el-table-column
-                label="操作"
-                fixed="right"
-                align="center"
-                width="120"
-                class-name="small-padding fixed-width"
-              >
-                <template #default="scope">
-                  <el-tooltip content="修改" placement="top">
-                    <el-button
-                      v-hasPermi="['system:dict:edit']"
-                      link
-                      type="primary"
-                      icon="Edit"
-                      @click="handleTypeUpdate(scope.row)"
-                    ></el-button>
-                  </el-tooltip>
-                  <el-tooltip content="删除" placement="top">
-                    <el-button
-                      v-hasPermi="['system:dict:remove']"
-                      link
-                      type="primary"
-                      icon="Delete"
-                      @click="handleTypeDelete(scope.row)"
-                    ></el-button>
-                  </el-tooltip>
-                </template>
-              </el-table-column>
-            </el-table>
+              <template #dictType="{ row }">
+                <span class="link-type" @click.stop="handleTypeRowClick(row)">
+                  {{ row.dictType }}
+                </span>
+              </template>
+              <template #createTime="{ row }">
+                <span>{{ parseTime(row.createTime) }}</span>
+              </template>
+              <template #action="{ row }">
+                <div class="dict-row-actions">
+                  <el-button
+                    v-hasPermi="['system:dict:edit']"
+                    link
+                    type="primary"
+                    icon="Edit"
+                    title="修改"
+                    @click.stop="handleTypeUpdate(row)"
+                  ></el-button>
+                  <el-button
+                    v-hasPermi="['system:dict:remove']"
+                    link
+                    type="primary"
+                    icon="Delete"
+                    title="删除"
+                    @click.stop="handleTypeDelete(row)"
+                  ></el-button>
+                </div>
+              </template>
+            </hyn-table>
           </div>
 
           <pagination
@@ -247,75 +234,49 @@
           </div>
 
           <div class="dict-table-wrap">
-            <el-table
-              v-loading="dataLoading"
-              border
-              class="data-table"
-              :data="dataList"
+            <hyn-table
+              v-model:selected-row-keys="dataSelectedRowKeys"
+              :rows="dataList"
+              :columns="dataTableColumns"
+              :row-key="getDataRowKey"
+              :loading="dataLoading"
+              selection
+              empty-text="暂无字典数据"
               @selection-change="handleDataSelectionChange"
+              @select-all-change="handleDataSelectAllChange"
             >
-              <el-table-column type="selection" width="55" align="center" />
-              <el-table-column v-if="false" label="字典编码" align="center" prop="dictCode" />
-              <el-table-column label="字典标签" align="center" prop="dictLabel" width="100">
-                <template #default="scope">
-                  <span
-                    v-if="
-                      (scope.row.listClass === '' || scope.row.listClass === 'default') &&
-                      (scope.row.cssClass === '' || scope.row.cssClass == null)
-                    "
-                  >
-                    {{ scope.row.dictLabel }}
-                  </span>
-                  <el-tag
-                    v-else
-                    :type="
-                      scope.row.listClass === 'primary' || scope.row.listClass === 'default'
-                        ? 'primary'
-                        : scope.row.listClass
-                    "
-                    :class="scope.row.cssClass"
-                  >
-                    {{ scope.row.dictLabel }}
-                  </el-tag>
-                </template>
-              </el-table-column>
-              <el-table-column label="字典键值" align="center" prop="dictValue" width="100" />
-              <el-table-column label="字典排序" align="center" prop="dictSort" width="80" />
-              <el-table-column label="备注" align="center" prop="remark" width="100" />
-              <el-table-column label="创建时间" align="center" prop="createTime" width="180">
-                <template #default="scope">
-                  <span>{{ parseTime(scope.row.createTime) }}</span>
-                </template>
-              </el-table-column>
-              <el-table-column
-                label="操作"
-                fixed="right"
-                align="center"
-                width="120"
-                class-name="small-padding fixed-width"
-              >
-                <template #default="scope">
-                  <el-tooltip content="修改" placement="top">
-                    <el-button
-                      v-hasPermi="['system:dict:edit']"
-                      link
-                      type="primary"
-                      icon="Edit"
-                      @click="handleDataUpdate(scope.row)"
-                    ></el-button>
-                  </el-tooltip>
-                  <el-tooltip content="删除" placement="top">
-                    <el-button
-                      v-hasPermi="['system:dict:remove']"
-                      link
-                      type="primary"
-                      icon="Delete"
-                      @click="handleDataDelete(scope.row)"
-                    ></el-button>
-                  </el-tooltip>
-                </template>
-              </el-table-column>
-            </el-table>
+              <template #dictLabel="{ row }">
+                <span v-if="isPlainDictLabel(row)">
+                  {{ row.dictLabel }}
+                </span>
+                <el-tag v-else :type="resolveDictTagType(row)" :class="row.cssClass">
+                  {{ row.dictLabel }}
+                </el-tag>
+              </template>
+              <template #createTime="{ row }">
+                <span>{{ parseTime(row.createTime) }}</span>
+              </template>
+              <template #action="{ row }">
+                <div class="dict-row-actions">
+                  <el-button
+                    v-hasPermi="['system:dict:edit']"
+                    link
+                    type="primary"
+                    icon="Edit"
+                    title="修改"
+                    @click.stop="handleDataUpdate(row)"
+                  ></el-button>
+                  <el-button
+                    v-hasPermi="['system:dict:remove']"
+                    link
+                    type="primary"
+                    icon="Delete"
+                    title="删除"
+                    @click.stop="handleDataDelete(row)"
+                  ></el-button>
+                </div>
+              </template>
+            </hyn-table>
           </div>
 
           <pagination
@@ -405,6 +366,13 @@ import { listData, getData, delData, addData, updateData } from '@/api/system/di
 import { DictDataForm, DictDataQuery, DictDataVO } from '@/api/system/dict/data/types';
 import { listType, getType, delType, addType, updateType, refreshCache } from '@/api/system/dict/type';
 import { DictTypeForm, DictTypeQuery, DictTypeVO } from '@/api/system/dict/type/types';
+import HynTable from '@/components/HynTable/index.vue';
+import type {
+  HynTableColumn,
+  HynTableKey,
+  HynTableSelectAllChange,
+  HynTableSelectionChange
+} from '@/components/HynTable/types';
 import modal from '@/plugins/modal';
 import { useDictStore } from '@/store/modules/dict';
 import { download as requestDownload } from '@/utils/request';
@@ -417,15 +385,23 @@ const typeIds = ref<Array<number | string>>([]);
 const typeSingle = ref(true);
 const typeMultiple = ref(true);
 const typeTotal = ref(0);
+const typeSelectedRowKeys = ref<HynTableKey[]>([]);
 
 const typeFormRef = ref<ElFormInstance>();
 const typeQueryFormRef = ref<ElFormInstance>();
-const typeTableRef = ref<ElTableInstance>();
 
 const typeDialog = reactive<DialogOption>({
   visible: false,
   title: ''
 });
+
+const typeTableColumns: HynTableColumn<DictTypeVO>[] = [
+  { key: 'dictName', title: '字典名称', field: 'dictName', width: 120, align: 'center' },
+  { key: 'dictType', title: '字典类型', field: 'dictType', minWidth: 160, align: 'center', slot: 'dictType' },
+  { key: 'remark', title: '备注', field: 'remark', minWidth: 160, align: 'center' },
+  { key: 'createTime', title: '创建时间', field: 'createTime', width: 180, align: 'center', slot: 'createTime' },
+  { key: 'action', title: '操作', width: 120, align: 'center', sticky: 'right', slot: 'action' }
+];
 
 const typeInitFormData: DictTypeForm = {
   dictId: undefined,
@@ -456,6 +432,7 @@ const currentDictLabel = computed(() => {
   if (!currentDict.value) return '请先选择字典';
   return `${currentDict.value.dictName} / ${currentDict.value.dictType}`;
 });
+const currentTypeRowKey = computed<HynTableKey | null>(() => currentDict.value?.dictId ?? null);
 
 const dataList = ref<DictDataVO[]>([]);
 const dataLoading = ref(false);
@@ -464,6 +441,7 @@ const dataIds = ref<Array<string | number>>([]);
 const dataSingle = ref(true);
 const dataMultiple = ref(true);
 const dataTotal = ref(0);
+const dataSelectedRowKeys = ref<HynTableKey[]>([]);
 
 const dataFormRef = ref<ElFormInstance>();
 const dataQueryFormRef = ref<ElFormInstance>();
@@ -481,6 +459,15 @@ const listClassOptions = ref<Array<{ value: string; label: string }>>([
   { value: 'warning', label: '警告' },
   { value: 'danger', label: '危险' }
 ]);
+
+const dataTableColumns: HynTableColumn<DictDataVO>[] = [
+  { key: 'dictLabel', title: '字典标签', field: 'dictLabel', minWidth: 110, align: 'center', slot: 'dictLabel' },
+  { key: 'dictValue', title: '字典键值', field: 'dictValue', width: 100, align: 'center' },
+  { key: 'dictSort', title: '字典排序', field: 'dictSort', width: 90, align: 'center' },
+  { key: 'remark', title: '备注', field: 'remark', minWidth: 120, align: 'center' },
+  { key: 'createTime', title: '创建时间', field: 'createTime', width: 180, align: 'center', slot: 'createTime' },
+  { key: 'action', title: '操作', width: 120, align: 'center', sticky: 'right', slot: 'action' }
+];
 
 const dataInitFormData: DictDataForm = {
   dictCode: undefined,
@@ -513,8 +500,10 @@ const { queryParams: dataQueryParams, form: dataForm, rules: dataRules } = toRef
 const getTypeList = () => {
   typeLoading.value = true;
   listType(typeQueryParams.value).then(res => {
-    typeList.value = res.data?.rows;
-    typeTotal.value = res.data?.total;
+    typeList.value = res.data?.rows ?? [];
+    typeTotal.value = res.data?.total ?? 0;
+    typeSelectedRowKeys.value = [];
+    syncTypeSelection([]);
     typeLoading.value = false;
     ensureCurrentType();
   });
@@ -540,7 +529,6 @@ const setCurrentType = (row: DictTypeVO) => {
   dataQueryParams.value.pageNum = 1;
   dataQueryParams.value.dictLabel = '';
   getDataList();
-  nextTick(() => typeTableRef.value?.setCurrentRow(row));
 };
 
 const handleTypeRowClick = (row: Partial<DictTypeVO>) => {
@@ -567,16 +555,28 @@ const handleTypeResetQuery = () => {
   handleTypeQuery();
 };
 
+const getTypeRowKey = (row: DictTypeVO): HynTableKey => {
+  return row.dictId;
+};
+
 const handleTypeAdd = () => {
   resetTypeForm();
   typeDialog.visible = true;
   typeDialog.title = '添加字典类型';
 };
 
-const handleTypeSelectionChange = (selection: DictTypeVO[]) => {
-  typeIds.value = selection.map(item => item.dictId);
-  typeSingle.value = selection.length != 1;
-  typeMultiple.value = !selection.length;
+const syncTypeSelection = (selectedRowKeys: HynTableKey[]): void => {
+  typeIds.value = selectedRowKeys;
+  typeSingle.value = selectedRowKeys.length !== 1;
+  typeMultiple.value = selectedRowKeys.length === 0;
+};
+
+const handleTypeSelectionChange = (payload: HynTableSelectionChange<DictTypeVO>): void => {
+  syncTypeSelection(payload.selectedRowKeys);
+};
+
+const handleTypeSelectAllChange = (payload: HynTableSelectAllChange<DictTypeVO>): void => {
+  syncTypeSelection(payload.selectedRowKeys);
 };
 
 const handleTypeUpdate = async (row?: Partial<DictTypeVO>) => {
@@ -627,13 +627,17 @@ const getDataList = async () => {
   if (!currentDict.value) {
     dataList.value = [];
     dataTotal.value = 0;
+    dataSelectedRowKeys.value = [];
+    syncDataSelection([]);
     dataLoading.value = false;
     return;
   }
   dataLoading.value = true;
   const res = await listData(dataQueryParams.value);
-  dataList.value = res.data?.rows;
-  dataTotal.value = res.data?.total;
+  dataList.value = res.data?.rows ?? [];
+  dataTotal.value = res.data?.total ?? 0;
+  dataSelectedRowKeys.value = [];
+  syncDataSelection([]);
   dataLoading.value = false;
 };
 
@@ -659,6 +663,20 @@ const handleDataResetQuery = () => {
   handleDataQuery();
 };
 
+const getDataRowKey = (row: DictDataVO): HynTableKey => {
+  return row.dictCode;
+};
+
+const isPlainDictLabel = (row: DictDataVO): boolean => {
+  const listClass = String(row.listClass ?? '');
+  return (listClass === '' || listClass === 'default') && (row.cssClass === '' || row.cssClass == null);
+};
+
+const resolveDictTagType = (row: DictDataVO): ElTagType => {
+  const listClass = String(row.listClass ?? '');
+  return listClass === 'primary' || listClass === 'default' ? 'primary' : row.listClass;
+};
+
 const handleDataAdd = () => {
   if (!currentDict.value) {
     modal.msgWarning('请先选择字典');
@@ -670,10 +688,18 @@ const handleDataAdd = () => {
   dataDialog.title = '添加字典数据';
 };
 
-const handleDataSelectionChange = (selection: DictDataVO[]) => {
-  dataIds.value = selection.map(item => item.dictCode);
-  dataSingle.value = selection.length != 1;
-  dataMultiple.value = !selection.length;
+const syncDataSelection = (selectedRowKeys: HynTableKey[]): void => {
+  dataIds.value = selectedRowKeys;
+  dataSingle.value = selectedRowKeys.length !== 1;
+  dataMultiple.value = selectedRowKeys.length === 0;
+};
+
+const handleDataSelectionChange = (payload: HynTableSelectionChange<DictDataVO>): void => {
+  syncDataSelection(payload.selectedRowKeys);
+};
+
+const handleDataSelectAllChange = (payload: HynTableSelectAllChange<DictDataVO>): void => {
+  syncDataSelection(payload.selectedRowKeys);
 };
 
 const handleDataUpdate = async (row?: Partial<DictDataVO>) => {
@@ -735,11 +761,25 @@ onMounted(() => {
 
 <style lang="scss" scoped>
 .dict-grid {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
   row-gap: 16px;
 }
 
-.dict-card {
+.dict-grid > .el-col {
+  display: flex;
   height: 100%;
+  max-height: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.dict-card {
+  flex: 1 1 auto;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
 }
 
 .dict-card__header {
@@ -798,6 +838,41 @@ onMounted(() => {
 }
 
 .dict-table-wrap {
-  overflow-x: auto;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.dict-row-actions {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.dict-row-actions :deep(.el-button) {
+  width: 32px;
+  height: 32px;
+  margin: 0;
+  border-radius: 8px;
+  background: var(--app-accent-subtle);
+}
+
+.dict-row-actions :deep(.el-button:hover) {
+  background: var(--el-color-primary-light-9);
+}
+
+@media (max-width: 1199px) {
+  .dict-grid {
+    overflow-y: auto;
+    padding-right: 4px;
+    scrollbar-width: thin;
+  }
+
+  .dict-grid > .el-col {
+    height: min(560px, 72vh);
+    min-height: 420px;
+    max-height: none;
+  }
 }
 </style>

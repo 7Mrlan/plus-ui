@@ -1,4 +1,4 @@
-export type ApplicationStatus = string;
+export type ApplicationStatus = '0' | '1' | '2' | '3';
 
 export type OAuthGenericResponse = Record<string, unknown>;
 
@@ -16,7 +16,7 @@ export interface ApplicationVO extends BaseEntity {
   appIcon?: string;
   appCategory?: string;
   callbackUrl?: string;
-  ResignationCallbackUrl?: string;
+  resignationCallbackUrl?: string;
   grantType?: string;
   appDescription?: string;
   authSources?: string;
@@ -36,7 +36,7 @@ export interface ApplicationForm extends BaseEntity {
   appIcon?: string;
   appCategory?: string;
   callbackUrl?: string;
-  ResignationCallbackUrl?: string;
+  resignationCallbackUrl?: string;
   grantType?: string;
   appDescription?: string;
   authSources?: string;
@@ -56,12 +56,12 @@ export interface ApplicationQuery extends PageQuery {
   AppIcon?: string;
   AppCategory?: string;
   CallbackUrl?: string;
-  LogoutCallbackUrl?: string;
+  ResignationCallbackUrl?: string;
   GrantType?: string;
   AppDescription?: string;
   AuthSources?: string;
   AuthSourceList?: string[];
-  Status?: string;
+  Status?: ApplicationStatus | '';
   CreateBy?: string;
   CreateTime?: string;
   UpdateBy?: string;

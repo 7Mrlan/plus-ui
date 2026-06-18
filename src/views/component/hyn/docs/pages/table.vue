@@ -148,6 +148,7 @@ const tableApiRows: DocApiRow[] = [
   { name: 'rows', type: 'TRow[]', description: '表格原始行数组。大数据时 DOM 仍只渲染视口附近行。' },
   { name: 'columns', type: 'HynTableColumn[]', description: '列配置，包含 key、title、field、width、slot 等。' },
   { name: 'rowKey', type: '(row) => string | number', description: '返回稳定行主键，用于虚拟行复用和选择状态。' },
+  { name: 'currentRowKey', type: 'string | number | null', description: '当前业务上下文行高亮，例如字典类型点击后高亮当前字典。' },
   { name: 'loading', type: 'boolean', description: '加载态。' },
   { name: 'emptyText', type: 'string', description: '空数据文本。' },
   { name: 'rowHeight', type: 'number', description: '虚拟行预估高度，默认与视觉行高保持一致。' },

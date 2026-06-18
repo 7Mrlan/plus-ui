@@ -1,5 +1,6 @@
 <template>
   <div class="navbar" :class="'nav' + navType">
+    <search-menu ref="searchMenuRef" />
     <div class="navbar-left">
       <div v-if="navType !== NavTypeEnum.TOP" class="hamburger-shell">
         <hamburger
@@ -22,14 +23,19 @@
         </template>
       </div>
     </div>
+    <button
+      v-if="appStore.device !== 'mobile'"
+      type="button"
+      class="navbar-search-trigger"
+      aria-label="搜索应用、系统、菜单"
+      @click="openSearchMenu"
+    >
+      <svg-icon class-name="search-icon" icon-class="search" />
+      <span>搜索应用、系统、菜单...</span>
+      <kbd>Ctrl K</kbd>
+    </button>
     <div class="right-menu flex align-center">
       <template v-if="appStore.device !== 'mobile'">
-        <search-menu ref="searchMenuRef" />
-        <el-tooltip content="搜索" effect="dark" placement="bottom">
-          <div class="right-menu-item hover-effect" @click="openSearchMenu">
-            <svg-icon class-name="search-icon" icon-class="search" />
-          </div>
-        </el-tooltip>
         <el-tooltip content="Github" effect="dark" placement="bottom">
           <project-git id="project-git" class="right-menu-item hover-effect" />
         </el-tooltip>
@@ -109,6 +115,18 @@ const openSearchMenu = () => {
   searchMenuRef.value?.openSearch();
 };
 
+const isSearchShortcut = (event: KeyboardEvent): boolean => {
+  return (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k';
+};
+
+const handleSearchShortcut = (event: KeyboardEvent): void => {
+  if (!isSearchShortcut(event)) {
+    return;
+  }
+  event.preventDefault();
+  openSearchMenu();
+};
+
 const toggleSideBar = () => {
   appStore.toggleSideBar(false);
 };
@@ -135,7 +153,7 @@ const setLayout = () => {
   emits('setLayout');
 };
 // 定义Command方法对象 通过key直接调用方法
-const commandMap: { [key: string]: any } = {
+const commandMap: Record<string, () => void | Promise<void>> = {
   setLayout,
   logout
 };
@@ -145,6 +163,14 @@ const handleCommand = (command: string) => {
     commandMap[command]();
   }
 };
+
+onMounted(() => {
+  window.addEventListener('keydown', handleSearchShortcut);
+});
+
+onBeforeUnmount(() => {
+  window.removeEventListener('keydown', handleSearchShortcut);
+});
 </script>
 
 <style lang="scss" scoped>
@@ -236,6 +262,71 @@ const handleCommand = (command: string) => {
   border-radius: 0;
   padding: 0 20px;
   box-sizing: border-box;
+
+  .navbar-search-trigger {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    z-index: 2;
+    display: inline-flex;
+    align-items: center;
+    width: clamp(320px, 34vw, 620px);
+    height: 40px;
+    gap: 10px;
+    padding: 0 12px;
+    border: 1px solid var(--app-navbar-border);
+    border-radius: var(--app-radius-md);
+    background: var(--app-surface-bg);
+    color: var(--app-text-muted);
+    cursor: pointer;
+    line-height: 1;
+    transform: translate(-50%, -50%);
+    transition:
+      border-color 0.22s ease,
+      box-shadow 0.22s ease,
+      background 0.22s ease;
+
+    :deep(.svg-icon) {
+      width: 20px;
+      height: 20px;
+      color: var(--app-accent-strong);
+      flex: 0 0 auto;
+    }
+
+    span {
+      min-width: 0;
+      overflow: hidden;
+      font-size: 13px;
+      text-align: left;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    kbd {
+      display: inline-flex;
+      flex: 0 0 auto;
+      align-items: center;
+      justify-content: center;
+      min-width: 48px;
+      height: 24px;
+      padding: 0 8px;
+      border: 1px solid var(--app-surface-border);
+      border-radius: 7px;
+      background: var(--app-elevated-soft-bg);
+      color: var(--app-text-muted);
+      font-size: 12px;
+      font-family: inherit;
+      line-height: 1;
+    }
+
+    &:hover,
+    &:focus-visible {
+      border-color: var(--app-accent-border);
+      background: var(--app-elevated-soft-bg);
+      box-shadow: 0 0 0 3px rgba(52, 113, 247, 0.1);
+      outline: none;
+    }
+  }
 
   .navbar-left {
     display: flex;
@@ -449,6 +540,24 @@ html.dark {
   .navbar .right-menu .avatar-wrapper {
     background: var(--app-navbar-bg);
     border-color: var(--app-navbar-border);
+  }
+
+  .navbar .navbar-search-trigger {
+    background: rgba(15, 23, 42, 0.82);
+    border-color: rgba(71, 85, 105, 0.42);
+
+    kbd {
+      background: rgba(30, 41, 59, 0.78);
+      border-color: rgba(71, 85, 105, 0.48);
+    }
+  }
+}
+
+@media (max-width: 1180px) {
+  .navbar {
+    .navbar-search-trigger {
+      display: none;
+    }
   }
 }
 </style>
