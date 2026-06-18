@@ -96,6 +96,7 @@
 <script setup name="HynTableDoc" lang="ts">
 import HynTable from '@/components/HynTable/index.vue';
 import type { HynTableColumn, HynTableKey } from '@/components/HynTable/types';
+import { Delete, Edit } from '@element-plus/icons-vue';
 
 interface DemoTableRow {
   id: number;
@@ -141,12 +142,31 @@ const tableColumns: HynTableColumn<DemoTableRow>[] = [
   { key: 'id', title: '编号', field: 'id', width: 90, align: 'center' },
   { key: 'name', title: '组件路线', field: 'name', minWidth: 180 },
   { key: 'type', title: '定位', field: 'type', width: 120, align: 'center', slot: 'type' },
-  { key: 'scenario', title: '适用场景', field: 'scenario', minWidth: 280 }
+  { key: 'scenario', title: '适用场景', field: 'scenario', minWidth: 280 },
+  {
+    key: 'action',
+    title: '操作',
+    align: 'center',
+    sticky: 'right',
+    actions: [
+      { key: 'edit', label: '修改', icon: Edit, permissions: ['system:user:edit'], onClick: row => handleDemoAction(row) },
+      {
+        key: 'delete',
+        label: '删除',
+        icon: Delete,
+        type: 'danger',
+        permissions: ['system:user:remove'],
+        onClick: row => handleDemoAction(row)
+      }
+    ]
+  }
 ];
 
 const tableApiRows: DocApiRow[] = [
   { name: 'rows', type: 'TRow[]', description: '表格原始行数组。大数据时 DOM 仍只渲染视口附近行。' },
   { name: 'columns', type: 'HynTableColumn[]', description: '列配置，包含 key、title、field、width、slot 等。' },
+  { name: 'columns[].actions', type: 'HynTableAction[]', description: '推荐的标准操作区配置，组件内置 Element Plus Tooltip/Button 和权限判断。' },
+  { name: 'columns[].actionCount', type: 'number', description: '操作列按钮数量，HYN 自动计算列宽，避免页面手写固定宽度。' },
   { name: 'rowKey', type: '(row) => string | number', description: '返回稳定行主键，用于虚拟行复用和选择状态。' },
   { name: 'currentRowKey', type: 'string | number | null', description: '当前业务上下文行高亮，例如字典类型点击后高亮当前字典。' },
   { name: 'loading', type: 'boolean', description: '加载态。' },
@@ -171,9 +191,27 @@ const tableTemplateExample = `<hyn-table
   <template #status="{ row }">
     <dict-tag :options="sys_normal_disable" :value="row.status" />
   </template>
-</hyn-table>`;
+</hyn-table>
+
+const userColumns = computed<HynTableColumn<UserVO>[]>(() => [
+  { key: 'userName', title: '用户名称', field: 'userName', minWidth: 160 },
+  { key: 'status', title: '状态', field: 'status', width: 100, align: 'center', slot: 'status' },
+  {
+    key: 'action',
+    title: '操作',
+    align: 'center',
+    sticky: 'right',
+    actions: [
+      { key: 'edit', label: '修改', icon: Edit, permissions: ['system:user:edit'], onClick: handleUpdate },
+      { key: 'delete', label: '删除', icon: Delete, type: 'danger', permissions: ['system:user:remove'], onClick: handleDelete }
+    ]
+  }
+]);`;
 
 const getDemoRowKey = (row: DemoTableRow): HynTableKey => {
   return row.id;
 };
+
+/** 文档演示操作只保留点击闭环，真实业务页在 onClick 中调用弹窗或接口。 */
+const handleDemoAction = (_row: DemoTableRow): void => {};
 </script>

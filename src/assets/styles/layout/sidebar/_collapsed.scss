@@ -48,8 +48,9 @@
 
       .svg-icon {
         margin-right: 0 !important;
-        width: 24px;
-        height: 24px;
+        width: var(--app-sidebar-menu-icon-size);
+        height: var(--app-sidebar-menu-icon-size);
+        font-size: var(--app-sidebar-menu-icon-size);
       }
     }
 
@@ -104,8 +105,9 @@
         position: absolute;
         left: 50%;
         top: 50%;
-        width: 24px;
-        height: 24px;
+        width: var(--app-sidebar-menu-icon-size);
+        height: var(--app-sidebar-menu-icon-size);
+        font-size: var(--app-sidebar-menu-icon-size);
         transform: translate(-50%, -50%);
         display: block;
         margin: 0 !important;

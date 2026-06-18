@@ -142,7 +142,7 @@ import type { UserOAuthAppQuery, UserOAuthAppVO } from '@/api/sso/userOauthApp/t
 import { usePermissionStore } from '@/store/modules/permission';
 import { useAppI18n } from '@/utils/i18n';
 import { getNormalPath } from '@/utils/platform';
-import { toUploadDisplayUrl } from '@/utils/upload';
+import { getUploadDisplayBaseUrl, toUploadDisplayUrl } from '@/utils/upload';
 import { isHttp } from '@/utils/validate';
 
 interface FocusableInput {
@@ -365,7 +365,7 @@ const toApplicationIconDisplayUrl = (appIcon: string | null | undefined): string
   if (!appIcon) {
     return undefined;
   }
-  return toUploadDisplayUrl(import.meta.env.VITE_APP_BASE_URL || import.meta.env.VITE_APP_BASE_API, appIcon);
+  return toUploadDisplayUrl(getUploadDisplayBaseUrl(), appIcon);
 };
 
 const createAppOption = (app: UserOAuthAppVO): SearchOption => ({

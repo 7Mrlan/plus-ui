@@ -8,6 +8,7 @@ import { getInfo as getUserInfo, login as loginApi, logout as logoutApi } from '
 import defAva from '@/assets/images/profile.jpg';
 import { resetDynamicRoutes } from '@/router';
 import { getToken, removeToken, setToken } from '@/utils/auth';
+import { getUploadDisplayBaseUrl, toUploadDisplayUrl } from '@/utils/upload';
 
 interface LoginApiResponse extends ApiResult<LoginResult>, LoginResult {}
 interface UserInfoApiResponse extends ApiResult<UserInfo>, Partial<UserInfo> {}
@@ -44,7 +45,7 @@ const resolveAvatar = (value: string | undefined): string => {
     return value;
   }
   if (value.startsWith('/')) {
-    return `${import.meta.env.VITE_APP_BASE_API}${value}`;
+    return toUploadDisplayUrl(getUploadDisplayBaseUrl(), value);
   }
   return value;
 };

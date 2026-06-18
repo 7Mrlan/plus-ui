@@ -1,7 +1,18 @@
 import { getDicts } from '@/api/system/dict/data';
+import type { DictDataVO } from '@/api/system/dict/data/types';
 import { useDictStore } from '@/store/modules/dict';
 
 const pendingRequests = new Map<string, Promise<DictDataOption[]>>();
+
+/**
+ * 将后端字典回显样式转换为 Element Plus Tag 支持的类型，默认样式交给组件自行渲染。
+ */
+const normalizeDictTagType = (listClass: DictDataVO['listClass']): ElTagType | undefined => {
+  if (!listClass || listClass === 'default') {
+    return undefined;
+  }
+  return listClass;
+};
 
 /**
  * 从缓存或后端加载字典选项，并合并进行中的重复请求。
@@ -22,7 +33,7 @@ export const useDict = (...args: string[]): { [key: string]: DictDataOption[] } 
               (p): DictDataOption => ({
                 label: p.dictLabel,
                 value: p.dictValue,
-                elTagType: p.listClass,
+                elTagType: normalizeDictTagType(p.listClass),
                 elTagClass: p.cssClass
               })
             );

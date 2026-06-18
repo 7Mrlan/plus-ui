@@ -1,4 +1,4 @@
-﻿<template>
+<template>
   <div class="p-2 app-container system-dept-page">
     <div class="search-wrap">
       <el-card shadow="hover" class="search-panel" :class="{ 'is-collapsed': !showSearch }">
@@ -75,40 +75,6 @@
         </template>
         <template #createTime="{ row }">
           <span>{{ parseTime(row.createTime) }}</span>
-        </template>
-        <template #action="{ row }">
-          <div class="dept-action-buttons">
-            <button
-              v-hasPermi="['system:dept:edit']"
-              class="table-icon-action"
-              type="button"
-              title="修改"
-              aria-label="修改"
-              @click.stop="handleUpdate(row)"
-            >
-              <Edit aria-hidden="true" />
-            </button>
-            <button
-              v-hasPermi="['system:dept:add']"
-              class="table-icon-action"
-              type="button"
-              title="新增"
-              aria-label="新增"
-              @click.stop="handleAdd(row)"
-            >
-              <Plus aria-hidden="true" />
-            </button>
-            <button
-              v-hasPermi="['system:dept:remove']"
-              class="table-icon-action"
-              type="button"
-              title="删除"
-              aria-label="删除"
-              @click.stop="handleDelete(row)"
-            >
-              <Delete aria-hidden="true" />
-            </button>
-          </div>
         </template>
       </hyn-virtual-tree-table>
     </el-card>
@@ -207,7 +173,7 @@ let hasCleanedCurrentLeave = false;
 
 const queryFormRef = ref<ElFormInstance>();
 const deptFormRef = ref<ElFormInstance>();
-const deptTableColumns: HynVirtualTreeTableColumn<DeptVO>[] = [
+const deptTableColumns = computed<HynVirtualTreeTableColumn<DeptVO>[]>(() => [
   {
     key: 'deptName',
     title: '部门名称',
@@ -241,12 +207,34 @@ const deptTableColumns: HynVirtualTreeTableColumn<DeptVO>[] = [
   {
     key: 'action',
     title: '操作',
-    width: 150,
     align: 'center',
     sticky: 'right',
-    slot: 'action'
+    actions: [
+      {
+        key: 'edit',
+        label: '修改',
+        icon: Edit,
+        permissions: ['system:dept:edit'],
+        onClick: handleUpdate
+      },
+      {
+        key: 'add',
+        label: '新增',
+        icon: Plus,
+        permissions: ['system:dept:add'],
+        onClick: handleAdd
+      },
+      {
+        key: 'delete',
+        label: '删除',
+        icon: Delete,
+        type: 'danger',
+        permissions: ['system:dept:remove'],
+        onClick: handleDelete
+      }
+    ]
   }
-];
+]);
 
 const initFormData: DeptForm = {
   deptId: undefined,
@@ -482,39 +470,4 @@ onBeforeUnmount(() => {
   font-size: 13px;
 }
 
-.dept-action-buttons {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-}
-
-.table-icon-action {
-  display: inline-flex;
-  width: 32px;
-  height: 32px;
-  align-items: center;
-  justify-content: center;
-  padding: 0;
-  border: 0;
-  border-radius: var(--app-radius-md);
-  background: var(--app-accent-subtle);
-  color: var(--el-color-primary);
-  cursor: pointer;
-  transition:
-    background-color 0.12s ease,
-    color 0.12s ease,
-    transform 0.12s ease;
-}
-
-.table-icon-action:hover {
-  background: var(--el-color-primary-light-9);
-  color: var(--el-color-primary);
-  transform: translateY(-1px);
-}
-
-.table-icon-action svg {
-  width: 16px;
-  height: 16px;
-}
 </style>

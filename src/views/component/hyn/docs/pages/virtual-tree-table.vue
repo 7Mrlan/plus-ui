@@ -166,6 +166,7 @@
 import HynVirtualTreeTable from '@/components/HynVirtualTreeTable/index.vue';
 import type { HynVirtualTreeTableColumn } from '@/components/HynVirtualTreeTable/types';
 import { useHynVirtualTreeTable } from '@/hooks/table/useHynVirtualTreeTable';
+import { Delete, Edit, Plus } from '@element-plus/icons-vue';
 
 interface DemoTreeRow {
   id: number;
@@ -207,7 +208,25 @@ const treeRows = ref<DemoTreeRow[]>([
 const treeColumns: HynVirtualTreeTableColumn<DemoTreeRow>[] = [
   { key: 'name', title: '组织名称', field: 'name', minWidth: 260, tree: true },
   { key: 'owner', title: '负责人', field: 'owner', width: 160, align: 'center' },
-  { key: 'status', title: '状态', field: 'status', width: 120, align: 'center', slot: 'status' }
+  { key: 'status', title: '状态', field: 'status', width: 120, align: 'center', slot: 'status' },
+  {
+    key: 'action',
+    title: '操作',
+    align: 'center',
+    sticky: 'right',
+    actions: [
+      { key: 'edit', label: '修改', icon: Edit, permissions: ['system:dept:edit'], onClick: row => handleDemoAction(row) },
+      { key: 'add', label: '新增', icon: Plus, permissions: ['system:dept:add'], onClick: row => handleDemoAction(row) },
+      {
+        key: 'delete',
+        label: '删除',
+        icon: Delete,
+        type: 'danger',
+        permissions: ['system:dept:remove'],
+        onClick: row => handleDemoAction(row)
+      }
+    ]
+  }
 ];
 
 const {
@@ -227,6 +246,8 @@ const {
 const treeApiRows: DocApiRow[] = [
   { name: 'rows', type: 'HynVirtualTreeTableRow[]', description: 'hook 返回的可见行，不是后端原始数组。' },
   { name: 'columns', type: 'HynVirtualTreeTableColumn[]', description: '列配置，树形主列必须设置 tree: true。' },
+  { name: 'columns[].actions', type: 'HynTableAction[]', description: '推荐的标准操作区配置，组件内置 Element Plus Tooltip/Button 和权限判断。' },
+  { name: 'columns[].actionCount', type: 'number', description: '操作列按钮数量，HYN 自动计算列宽，避免树表页面手写固定宽度。' },
   { name: 'loading', type: 'boolean', description: '首次查询或全表刷新加载态；空数据加载时显示骨架屏。' },
   { name: 'busy', type: 'boolean', description: '批量展开、分帧任务等非接口主加载态。' },
   { name: 'busyText', type: 'string', description: '顶部细进度条旁的任务说明，例如“正在展开一级 60%”。' },
@@ -260,11 +281,23 @@ const treeTemplateExample = `<hyn-virtual-tree-table
   <template #status="{ row }">
     <dict-tag :options="sys_normal_disable" :value="row.status" />
   </template>
+</hyn-virtual-tree-table>
 
-  <template #action="{ row }">
-    <button type="button" @click.stop="handleUpdate(row)">修改</button>
-  </template>
-</hyn-virtual-tree-table>`;
+const deptTableColumns = computed<HynVirtualTreeTableColumn<DeptVO>[]>(() => [
+  { key: 'deptName', title: '部门名称', field: 'deptName', minWidth: 280, tree: true },
+  { key: 'status', title: '状态', field: 'status', width: 100, align: 'center', slot: 'status' },
+  {
+    key: 'action',
+    title: '操作',
+    align: 'center',
+    sticky: 'right',
+    actions: [
+      { key: 'edit', label: '修改', icon: Edit, permissions: ['system:dept:edit'], onClick: handleUpdate },
+      { key: 'add', label: '新增', icon: Plus, permissions: ['system:dept:add'], onClick: handleAdd },
+      { key: 'delete', label: '删除', icon: Delete, type: 'danger', permissions: ['system:dept:remove'], onClick: handleDelete }
+    ]
+  }
+]);`;
 
 const treeHookExample = `const deptList = ref<DeptVO[]>([]);
 
@@ -335,4 +368,7 @@ const lazyBackendExample = `[
 const handleToggleTreeRows = (): void => {
   void toggleRootLevel();
 };
+
+/** 文档演示操作只保留点击闭环，真实业务页在 onClick 中调用弹窗或接口。 */
+const handleDemoAction = (_row: DemoTreeRow): void => {};
 </script>

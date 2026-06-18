@@ -1,5 +1,10 @@
 ﻿<template>
-  <div class="hyn-virtual-tree-table data-table" role="treegrid" :aria-busy="loading || busy">
+  <div
+    class="hyn-virtual-tree-table data-table"
+    :class="{ 'is-horizontal-overflow': hasHorizontalOverflow }"
+    role="treegrid"
+    :aria-busy="loading || busy"
+  >
     <div v-if="busy" class="hyn-virtual-tree-table__progress">
       <div class="hyn-virtual-tree-table__progress-track">
         <div class="hyn-virtual-tree-table__progress-bar" :style="progressStyle"></div>
@@ -7,7 +12,7 @@
       <span v-if="busyText" class="hyn-virtual-tree-table__progress-text">{{ busyText }}</span>
     </div>
 
-    <div ref="scrollElement" class="hyn-virtual-tree-table__scroll">
+    <div ref="scrollElement" class="hyn-virtual-tree-table__scroll" @scroll="handleScroll">
       <div class="hyn-virtual-tree-table__header" role="row" :style="headerStyle">
         <div
           v-for="column in columns"
@@ -69,7 +74,16 @@
               :style="getColumnStyle(column)"
               role="gridcell"
             >
-              <div v-if="column.tree" class="hyn-virtual-tree-table__tree-cell" :style="getTreeCellStyle(rows[virtualRow.index])">
+              <HynTableActionCell
+                v-if="column.actions !== undefined"
+                :row="rows[virtualRow.index].row"
+                :actions="column.actions"
+              />
+              <div
+                v-else-if="column.tree"
+                class="hyn-virtual-tree-table__tree-cell"
+                :style="getTreeCellStyle(rows[virtualRow.index])"
+              >
                 <button
                   v-if="rows[virtualRow.index].hasChildren"
                   class="hyn-virtual-tree-table__toggle"
@@ -125,8 +139,9 @@
 </template>
 
 <script setup lang="ts" generic="TRow">
-import { computed, ref, watch, type CSSProperties } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch, type CSSProperties } from 'vue';
 import { useVirtualizer, type VirtualItem } from '@tanstack/vue-virtual';
+import HynTableActionCell from '../HynTable/HynTableActionCell.vue';
 import type {
   HynVirtualTreeTableColumn,
   HynVirtualTreeTableColumnStyle,
@@ -169,8 +184,14 @@ const emit = defineEmits<{
 defineSlots<Record<string, (props: HynVirtualTreeTableSlotScope<TRow>) => unknown>>();
 
 const defaultColumnWidth = 160;
+const actionButtonSize = 28;
+const actionButtonGap = 8;
+const actionColumnPadding = 32;
+const actionColumnMinWidth = 96;
 const skeletonRows = [0, 1, 2, 3, 4, 5, 6, 7];
 const scrollElement = ref<HTMLDivElement | null>(null);
+const hasHorizontalOverflow = ref(false);
+let scrollResizeObserver: ResizeObserver | null = null;
 
 const rowVirtualizer = useVirtualizer<HTMLDivElement, HTMLDivElement>(
   computed(() => ({
@@ -193,26 +214,70 @@ const progressStyle = computed<CSSProperties>(() => ({
 }));
 
 watch(
-  () => [props.rows.length, props.rowHeight],
+  () => [props.rows.length, props.rowHeight, tableMinWidth.value],
   () => {
     rowVirtualizer.value.measure();
+    scheduleScrollStateUpdate();
   },
   { flush: 'post' }
 );
 
-const getColumnBaseWidth = (column: HynVirtualTreeTableColumn<TRow>): number => {
-  return column.width ?? column.minWidth ?? defaultColumnWidth;
+/** 根据操作按钮数量计算操作列宽度，保持按钮完整展示且不过度占宽。 */
+function getActionColumnWidth(actionCount: number): number {
+  const normalizedCount = Math.max(1, actionCount);
+  return Math.max(
+    actionColumnMinWidth,
+    normalizedCount * actionButtonSize + (normalizedCount - 1) * actionButtonGap + actionColumnPadding
+  );
+}
+
+/** 读取操作列按钮数量，优先使用 actions 配置，兼容旧 actionCount 宽度配置。 */
+function getActionCount(column: HynVirtualTreeTableColumn<TRow>): number | undefined {
+  if (column.actions !== undefined) {
+    return column.actions.length;
+  }
+  return column.actionCount;
+}
+
+/** 同步滚动容器溢出状态，只有横向溢出时才启用右侧固定列表现。 */
+const updateScrollState = (): void => {
+  const element = scrollElement.value;
+  if (!element) {
+    hasHorizontalOverflow.value = false;
+    return;
+  }
+  hasHorizontalOverflow.value = element.scrollWidth - element.clientWidth > 1;
 };
+
+/** 等 DOM 尺寸稳定后再测量滚动状态，避免展开树节点时读到旧宽度。 */
+const scheduleScrollStateUpdate = (): void => {
+  void nextTick(() => {
+    updateScrollState();
+  });
+};
+
+const handleScroll = (): void => {
+  updateScrollState();
+};
+
+function getColumnBaseWidth(column: HynVirtualTreeTableColumn<TRow>): number {
+  const actionCount = getActionCount(column);
+  if (actionCount !== undefined) {
+    return Math.max(getActionColumnWidth(actionCount), column.minWidth ?? 0);
+  }
+  return column.width ?? column.minWidth ?? defaultColumnWidth;
+}
 
 const getColumnStyle = (column: HynVirtualTreeTableColumn<TRow>): HynVirtualTreeTableColumnStyle => {
   const baseWidth = getColumnBaseWidth(column);
+  const actionCount = getActionCount(column);
   const style: HynVirtualTreeTableColumnStyle = {
     minWidth: `${baseWidth}px`,
     textAlign: column.align ?? 'left'
   };
-  if (column.width !== undefined) {
-    style.width = `${column.width}px`;
-    style.flex = `0 0 ${column.width}px`;
+  if (column.width !== undefined || actionCount !== undefined || column.sticky === 'right') {
+    style.width = `${baseWidth}px`;
+    style.flex = `0 0 ${baseWidth}px`;
     return style;
   }
   style.flex = `1 1 ${baseWidth}px`;
@@ -224,7 +289,8 @@ const getCellClasses = (column: HynVirtualTreeTableColumn<TRow>): Array<string |
     `is-${column.align ?? 'left'}`,
     {
       'is-tree-column': column.tree === true,
-      'is-sticky-right': column.sticky === 'right'
+      'is-sticky-right': column.sticky === 'right',
+      'is-action': getActionCount(column) !== undefined
     }
   ];
 };
@@ -305,6 +371,22 @@ const scrollToIndex = (index: number): void => {
   rowVirtualizer.value.scrollToIndex(index, { align: 'start' });
 };
 
+onMounted(() => {
+  scheduleScrollStateUpdate();
+  if (typeof ResizeObserver === 'undefined' || !scrollElement.value) {
+    return;
+  }
+  scrollResizeObserver = new ResizeObserver(() => {
+    updateScrollState();
+  });
+  scrollResizeObserver.observe(scrollElement.value);
+});
+
+onBeforeUnmount(() => {
+  scrollResizeObserver?.disconnect();
+  scrollResizeObserver = null;
+});
+
 defineExpose({
   measure,
   scrollToIndex
@@ -313,6 +395,11 @@ defineExpose({
 
 <style lang="scss" scoped>
 .hyn-virtual-tree-table {
+  --hyn-virtual-tree-table-row-hover-bg: var(--el-table-row-hover-bg-color, var(--el-fill-color-light));
+  --hyn-virtual-tree-table-scrollbar-size: 10px;
+  --hyn-virtual-tree-table-scrollbar-thumb: transparent;
+  --hyn-virtual-tree-table-scrollbar-thumb-hover: var(--el-scrollbar-bg-color, rgb(144 147 153 / 0.34));
+
   position: relative;
   display: flex;
   width: 100%;
@@ -367,7 +454,34 @@ defineExpose({
   flex: 1 1 auto;
   min-height: 0;
   overflow: auto;
+  scrollbar-gutter: stable;
   scrollbar-width: thin;
+  scrollbar-color: var(--hyn-virtual-tree-table-scrollbar-thumb) transparent;
+}
+
+.hyn-virtual-tree-table:hover .hyn-virtual-tree-table__scroll {
+  scrollbar-color: var(--hyn-virtual-tree-table-scrollbar-thumb-hover) transparent;
+}
+
+.hyn-virtual-tree-table__scroll::-webkit-scrollbar {
+  width: var(--hyn-virtual-tree-table-scrollbar-size);
+  height: var(--hyn-virtual-tree-table-scrollbar-size);
+}
+
+.hyn-virtual-tree-table__scroll::-webkit-scrollbar-thumb {
+  min-height: 42px;
+  border: 3px solid transparent;
+  border-radius: 999px;
+  background-color: var(--hyn-virtual-tree-table-scrollbar-thumb);
+  background-clip: content-box;
+}
+
+.hyn-virtual-tree-table:hover .hyn-virtual-tree-table__scroll::-webkit-scrollbar-thumb {
+  background-color: var(--hyn-virtual-tree-table-scrollbar-thumb-hover);
+}
+
+.hyn-virtual-tree-table__scroll::-webkit-scrollbar-track {
+  background: transparent;
 }
 
 .hyn-virtual-tree-table__header {
@@ -410,12 +524,22 @@ defineExpose({
   right: 0;
   z-index: 4;
   background: inherit;
-  box-shadow: -8px 0 14px -14px rgb(15 23 42 / 0.42);
+}
+
+.hyn-virtual-tree-table:not(.is-horizontal-overflow) .hyn-virtual-tree-table__header-cell.is-sticky-right,
+.hyn-virtual-tree-table:not(.is-horizontal-overflow) .hyn-virtual-tree-table__cell.is-sticky-right {
+  position: static;
+  z-index: auto;
 }
 
 .hyn-virtual-tree-table__header-cell.is-sticky-right {
   z-index: 8;
   background: var(--tableHeaderBg);
+}
+
+.hyn-virtual-tree-table__header-cell.is-action,
+.hyn-virtual-tree-table__cell.is-action {
+  padding-inline: 8px;
 }
 
 .hyn-virtual-tree-table__row {
@@ -432,11 +556,11 @@ defineExpose({
 }
 
 .hyn-virtual-tree-table__row:hover {
-  background: var(--app-surface-muted);
+  background: var(--hyn-virtual-tree-table-row-hover-bg);
 }
 
 .hyn-virtual-tree-table__row:hover .hyn-virtual-tree-table__cell.is-sticky-right {
-  background: var(--app-surface-muted);
+  background: var(--hyn-virtual-tree-table-row-hover-bg);
 }
 
 .hyn-virtual-tree-table__body-spacer {
@@ -513,6 +637,14 @@ defineExpose({
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.hyn-virtual-tree-table__cell.is-sticky-right .hyn-virtual-tree-table__cell-text,
+.hyn-virtual-tree-table__cell.is-action .hyn-virtual-tree-table__cell-text {
+  display: flex;
+  width: 100%;
+  justify-content: center;
+  overflow: visible;
 }
 
 .hyn-virtual-tree-table__load-error {
