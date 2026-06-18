@@ -26,6 +26,8 @@
         <span
           v-if="!isAffix(tag) && !isPendingTag(tag)"
           class="tags-view-close"
+          :title="t('common.close')"
+          :aria-label="t('common.close')"
           @pointerdown.stop
           @click.prevent.stop="closeSelectedTag(tag)"
         >
@@ -369,6 +371,23 @@ const shouldHandlePrimaryNavigation = (event: PointerEvent | MouseEvent): boolea
   return event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
 };
 
+/**
+ * 判断事件是否来自标签关闭按钮，避免父级 router-link 捕获阶段先触发导航。
+ */
+const isCloseControlEvent = (event: Event): boolean => {
+  const target = event.target;
+  return target instanceof HTMLElement && Boolean(target.closest('.tags-view-close'));
+};
+
+/**
+ * 判断待关闭标签是否就是当前真实路由，关闭非当前标签时不应触发页面跳转。
+ */
+const isCurrentRouteTag = (tag: RouteLocationNormalized): boolean => {
+  const tagFullPath = tag.fullPath || tag.path;
+  const currentFullPath = route.fullPath || route.path;
+  return tagFullPath === currentFullPath || tag.path === route.path;
+};
+
 const prepareTagNavigation = (tag: RouteLocationNormalized, event: PointerEvent | MouseEvent): void => {
   if (!shouldHandlePrimaryNavigation(event)) {
     return;
@@ -382,7 +401,7 @@ const prepareTagNavigation = (tag: RouteLocationNormalized, event: PointerEvent 
 };
 
 const handleTagClick = (tag: RouteLocationNormalized, event: MouseEvent): void => {
-  if (!shouldHandlePrimaryNavigation(event)) {
+  if (isCloseControlEvent(event) || !shouldHandlePrimaryNavigation(event)) {
     return;
   }
   const path = tag.fullPath || tag.path;
@@ -423,7 +442,7 @@ const closeSelectedTag = (view?: RouteLocationNormalized) => {
     return;
   }
   tab.closePage(view).then(({ visitedViews }: { visitedViews: RouteLocationNormalized[] }) => {
-    if (isActive(view)) {
+    if (isCurrentRouteTag(view)) {
       toLastView(visitedViews, view);
     }
   });
@@ -775,7 +794,34 @@ onBeforeUnmount(() => {
     align-items: center;
     justify-content: center;
     flex: 0 0 auto;
+    width: 16px;
+    height: 16px;
+    margin-left: 1px;
+    border-radius: 50%;
     color: currentColor;
+    background: transparent;
+    transition:
+      background-color 0.18s ease,
+      color 0.18s ease,
+      box-shadow 0.18s ease,
+      transform 0.18s ease;
+
+    &:hover {
+      color: var(--el-color-danger);
+      background: var(--el-color-danger-light-9);
+      box-shadow: 0 0 0 1px var(--el-color-danger-light-7);
+      transform: scale(1.06);
+    }
+
+    &:active {
+      transform: scale(0.94);
+    }
+  }
+
+  .tags-view-item.active .tags-view-close:hover {
+    color: var(--el-color-white);
+    background: rgba(255, 255, 255, 0.22);
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.34);
   }
 
   .tags-action-dropdown {
@@ -852,12 +898,13 @@ onBeforeUnmount(() => {
 .tags-view-wrapper {
   .tags-view-item {
     .el-icon-close {
-      width: 16px;
-      height: 16px;
+      width: 12px !important;
+      height: 12px !important;
       vertical-align: 2px;
       border-radius: 50%;
       text-align: center;
-      transition: all 0.3s cubic-bezier(0.645, 0.045, 0.355, 1);
+      pointer-events: none;
+      transition: color 0.18s ease;
       transform-origin: 100% 50%;
 
       &:before {
@@ -867,8 +914,8 @@ onBeforeUnmount(() => {
       }
 
       &:hover {
-        background-color: var(--el-fill-color);
-        color: var(--el-text-color-primary);
+        background-color: transparent;
+        color: currentColor;
       }
     }
   }

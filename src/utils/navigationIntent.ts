@@ -179,8 +179,8 @@ export const markNavigationIntent = (to: RouteLocationRaw): NavigationIntentTarg
   }
 
   const appStore = useAppStore();
-  appStore.setVisualActiveRoute(target.path, target.fullPath);
   if (target.fullPath === router.currentRoute.value.fullPath) {
+    appStore.clearNavigationIntent('same-route');
     appStore.finishRouteLoading();
     return target;
   }
