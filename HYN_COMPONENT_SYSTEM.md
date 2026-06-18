@@ -188,13 +188,114 @@ const { visibleRows, toggleRow } = useHynVirtualTreeTable<DeptVO>(deptRows, {
 - 懒加载父节点必须有 `hasChildren`、`childCount`、`leaf`、`isParent` 等等价字段，否则前端不知道是否应展示展开箭头。
 - 子节点接口返回空数组表示当前节点已经是叶子节点。
 
+## 高收益组件路线图
+
+HYN 后续组件封装只服务三类目标：客户可感知性能提升、复杂交互稳定性提升、AI 生成一致性提升。新增组件必须命中大数据渲染、远程搜索、树懒加载、流式列表、复杂弹层焦点管理、跨页面实体选择等高成本场景；普通视觉壳、普通表单项、普通容器不进入 HYN 体系。
+
+### P0：HynRemoteSelect / HynEntityPicker
+
+面向用户、角色、应用、部门负责人、接口绑定对象等实体选择场景。它解决的不是普通下拉框样式统一，而是“实体数据多、搜索频繁、需要稳定回显、跨页面反复出现”的系统性问题。
+
+核心能力边界：
+
+- 远程搜索优先，不默认把全量实体一次性塞进前端。
+- 结果列表使用虚拟滚动，避免大选项集造成大量 DOM 和 Popper 内容渲染。
+- 支持已选项稳定回显，避免分页或搜索条件变化后丢失已选标签。
+- 支持多选标签折叠、分页加载、清空、禁用项和基础权限控制。
+- 支持下拉版和弹窗版两种外壳，内部数据模型保持一致。
+
+适合优先替换或沉淀的现有场景：
+
+- 用户新增/修改弹窗中的角色、岗位等实体多选，优先使用 `HynRemoteSelect` 验证远程搜索和虚拟下拉收益。
+- 角色授权用户这类弹窗表格选择，优先使用 `HynEntityPicker` 统一分页、搜索、跨页选择和 HYN 虚拟表格。
+- `UserSelect`、`RoleSelect` 这类已经使用 `HynTable` 的跨页面实体选择器，第一阶段不作为性能提升主验收点，稳定后再评估重构以减少重复状态逻辑。
+- 用户、角色、岗位、应用、租户、接口权限映射等可能增长到几千或几万条的业务对象。
+
+验收要求：
+
+- 组件文档页必须提供 `100 / 1000 / 5000` 条数据档位，对比普通 `el-select` 与 `HynRemoteSelect` 的 option DOM 数量和打开耗时。
+- 业务验收优先看用户表单角色/岗位选择、角色授权用户弹窗；小枚举下拉不纳入 HYN 实体选择验收。
+- 如果真实业务数据量较小，允许没有明显体感差异，但基准页必须能证明大数据场景下旧方案的边界。
+
+### P0：HynTreePicker / HynVirtualTreeSelect
+
+面向部门、菜单、组织、区域、分类、权限目录等树选择场景。它复用 `HynVirtualTreeTable` 已经验证的方向：稳定 key、可控展开、懒加载、虚拟可见节点，不再依赖大树 `default-expand-all`。
+
+核心能力边界：
+
+- 优先支持 `lazy` 按父节点加载，不默认全量展开大树。
+- 可见节点使用虚拟滚动，避免几千节点同时参与布局和事件系统。
+- 支持服务端搜索或分段过滤；没有后端搜索能力时，必须明确前端过滤只适合中小数据量。
+- 选择状态、半选状态、展开状态和回显状态由组件或 hook 统一管理。
+- UI 外壳可以组合 Element Plus，也可以在复杂 Combobox 场景中评估 Reka UI。
+
+适合优先替换或沉淀的现有场景：
+
+- 部门树、菜单树、角色数据权限树、用户归属部门选择。
+- 任何 `el-tree` / `el-tree-select` 数据量可能增长，且目前依赖 `default-expand-all` 的页面。
+
+### P1：HynLogList / HynStreamList
+
+面向操作日志、审计日志、调度日志、消息流、AI 流式输出等持续追加或向上加载历史的列表。日志和聊天类 UI 不是普通列表：它们需要尾部锚定、追加跟随、向上加载历史和动态高度稳定测量。
+
+核心能力边界：
+
+- 支持尾部锚定，新消息追加时保持用户期望的滚动位置。
+- 支持向上加载历史，并在 prepend 后保持视口内容不跳动。
+- 支持动态行高、批量追加、加载中占位和最大缓存控制。
+- 支持文本复制、错误行、结构化日志字段和基础高亮，但不默认实现完整日志查询系统。
+
+适合优先沉淀的现有或未来场景：
+
+- `monitor/operlog`、调度日志详情、审计日志详情。
+- 未来 AI 对话、SSE/WebSocket 流式输出、长任务执行过程面板。
+
+### 谨慎评估：HynDialog / HynPopover / HynCommandMenu
+
+弹窗、Popover、Dropdown、Tooltip、Command Menu 只有在复杂弹层叠加、焦点管理、键盘导航、无障碍要求或跨页面一致交互成为主要问题时才进入 HYN 体系。推荐优先评估 Reka UI 这类无样式可访问性原语，再组合项目自己的 Element Plus 视觉语言和设计 token。
+
+不应把普通 `el-dialog`、普通 `el-popover`、普通按钮菜单包装成 HYN 组件；只有当业务页重复处理焦点回收、嵌套弹层、命令搜索、teleport 层级、滚动裁剪等问题时，才允许沉淀为平台组件。
+
+### 暂不建议封装
+
+- `HynButton`、`HynInput`、普通 `HynFormItem`、普通卡片、普通视觉容器。
+- 只改变 class、圆角、间距或标题样式的薄壳组件。
+- 全局替换 Element Plus Form 的表单体系；除非复杂 schema 表单或强类型校验成为主线需求。
+- 默认引入 AG Grid、FormKit 或完整 headless UI 体系；这些工具必须由真实业务复杂度触发。
+
+路线图依据：
+
+- Vue 官方性能指南建议对大列表使用虚拟化，减少大量 DOM 节点带来的渲染压力，也建议对大型不可变结构减少深层响应式开销，并避免不必要组件抽象。
+- TanStack Virtual 是 headless virtualization 工具，适合作为 HYN 这类“性能内核可控、UI 可组合”组件的底层能力。
+- TanStack Virtual 2026 年关于聊天列表的官方文章指出，chat、AI streams、logs 需要 end-anchored virtualization、prepend-stable history、append-follow 等普通列表不具备的能力。
+- Element Plus Select V2、Tree V2、Table V2 说明官方也在虚拟化方向投入；但 Tree V2 / Table V2 仍有 beta 标识或明确边界，客户系统核心路径应以渐进评估为主。
+- Reka UI 提供无样式、可访问性优先的 Vue 原语，并提供 virtualization guide，适合作为复杂弹层、Combobox、Command Menu 的候选底座。
+- AG Grid Server-Side Row Model 适合超大数据和企业级表格，但属于 Enterprise 能力，只有出现 Excel 级分组、透视、服务端行模型等需求并确认授权后再评估。
+- FormKit、VeeValidate + Zod 适合复杂 schema 表单或强类型校验；当前普通 CRUD 表单不默认替换 Element Plus Form。
+
+参考资料：
+
+- Vue Performance: https://vuejs.org/guide/best-practices/performance
+- TanStack Virtual: https://tanstack.com/virtual/latest/docs/introduction
+- TanStack Virtual Chat: https://tanstack.com/blog/tanstack-virtual-chat
+- Element Plus Select V2: https://element-plus.org/en-US/component/select-v2
+- Element Plus Tree V2: https://element-plus.org/en-US/component/tree-v2
+- Element Plus Table V2: https://element-plus.org/en-US/component/table-v2
+- Reka UI: https://reka-ui.com/
+- Reka Virtualization: https://reka-ui.com/docs/guides/virtualization
+- AG Grid SSRM: https://www.ag-grid.com/vue-data-grid/server-side-model/
+- AG Grid Community vs Enterprise: https://www.ag-grid.com/javascript-data-grid/community-vs-enterprise/
+- FormKit Schema: https://formkit.com/essentials/schema
+- VeeValidate v5 Migration: https://vee-validate.logaretm.com/v5/guide/migration/
+- Zod: https://zod.dev/
+
 ## 后续技术引入规则
 
-- Reka UI：当弹窗、Popover、Dropdown、Tabs、Tooltip、Command Menu 需要更强可访问性和统一设计 token 时引入，封装为 `HynDialog`、`HynPopover`、`HynTabs` 等，不直接暴露第三方组件给业务页。
-- FormKit：当 Swagger/OpenAPI 生成复杂 schema 表单成为主线需求时评估，适合 AI 生成和动态表单。
-- VeeValidate + Zod：当表单需要强类型校验、跨页面复用 schema、与接口类型联动时评估，适合轻量但严格的表单体系。
+- Reka UI：当弹窗、Popover、Dropdown、Tabs、Tooltip、Command Menu 需要更强可访问性、键盘导航、焦点管理和统一设计 token 时引入，封装为 `HynDialog`、`HynPopover`、`HynCommandMenu` 等，不直接暴露第三方组件给业务页。
+- FormKit：当 Swagger/OpenAPI 生成复杂 schema 表单成为主线需求时评估，适合 AI 生成和动态表单；普通 CRUD 表单不默认引入。
+- VeeValidate + Zod：当表单需要强类型校验、跨页面复用 schema、与接口类型联动时评估，适合轻量但严格的表单体系；不替代简单 Element Plus rules。
 - TanStack Table：当 `HynTable` 需要排序、筛选、列显隐、列 pinning、列顺序、服务端 row model 等能力时，在 HYN 内引入，不要求业务页直接使用。
-- AG Grid：只有出现 Excel 级复杂表格需求，如分组、透视、复杂筛选、服务端行模型，再评估授权和成本；不默认引入 Enterprise 能力。
+- AG Grid：只有出现 Excel 级复杂表格需求，如分组、透视、复杂筛选、服务端行模型，并确认授权和维护成本后再评估；不默认引入 Enterprise 能力。
 
 ## AI 生成规则
 
