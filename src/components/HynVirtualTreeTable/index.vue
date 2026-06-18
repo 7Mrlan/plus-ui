@@ -1,0 +1,523 @@
+﻿<template>
+  <div class="hyn-virtual-tree-table data-table" role="treegrid" :aria-busy="loading || busy">
+    <div v-if="busy" class="hyn-virtual-tree-table__progress">
+      <div class="hyn-virtual-tree-table__progress-track">
+        <div class="hyn-virtual-tree-table__progress-bar" :style="progressStyle"></div>
+      </div>
+      <span v-if="busyText" class="hyn-virtual-tree-table__progress-text">{{ busyText }}</span>
+    </div>
+
+    <div ref="scrollElement" class="hyn-virtual-tree-table__scroll">
+      <div class="hyn-virtual-tree-table__header" role="row" :style="headerStyle">
+        <div
+          v-for="column in columns"
+          :key="column.key"
+          class="hyn-virtual-tree-table__header-cell"
+          :class="getCellClasses(column)"
+          :style="getColumnStyle(column)"
+          role="columnheader"
+        >
+          {{ column.title }}
+        </div>
+      </div>
+
+      <div
+        v-if="loading && rows.length === 0"
+        class="hyn-virtual-tree-table__skeleton"
+        :style="{ minWidth: tableMinWidth }"
+      >
+        <div v-for="rowIndex in skeletonRows" :key="rowIndex" class="hyn-virtual-tree-table__row is-skeleton">
+          <div
+            v-for="column in columns"
+            :key="column.key"
+            class="hyn-virtual-tree-table__cell"
+            :class="getCellClasses(column)"
+            :style="getColumnStyle(column)"
+          >
+            <span class="hyn-virtual-tree-table__skeleton-bar" :style="{ width: getSkeletonWidth(column, rowIndex) }" />
+          </div>
+        </div>
+      </div>
+
+      <div
+        v-else-if="rows.length === 0"
+        class="hyn-virtual-tree-table__empty"
+        :style="{ minWidth: tableMinWidth }"
+      >
+        {{ emptyText }}
+      </div>
+
+      <div
+        v-else
+        class="hyn-virtual-tree-table__body-spacer"
+        :style="{ height: totalSize, minWidth: tableMinWidth }"
+        role="rowgroup"
+      >
+        <div
+          v-for="virtualRow in virtualRows"
+          :key="getVirtualRowKey(virtualRow.index, virtualRow.key)"
+          class="hyn-virtual-tree-table__row"
+          :style="getVirtualRowStyle(virtualRow.start, virtualRow.size)"
+          role="row"
+        >
+          <template v-if="rows[virtualRow.index]">
+            <div
+              v-for="column in columns"
+              :key="column.key"
+              class="hyn-virtual-tree-table__cell"
+              :class="getCellClasses(column)"
+              :style="getColumnStyle(column)"
+              role="gridcell"
+            >
+              <div v-if="column.tree" class="hyn-virtual-tree-table__tree-cell" :style="getTreeCellStyle(rows[virtualRow.index])">
+                <button
+                  v-if="rows[virtualRow.index].hasChildren"
+                  class="hyn-virtual-tree-table__toggle"
+                  :class="{ 'is-expanded': rows[virtualRow.index].expanded }"
+                  type="button"
+                  :title="rows[virtualRow.index].expanded ? '收起' : '展开'"
+                  :aria-expanded="rows[virtualRow.index].expanded"
+                  @click.stop="emitToggleRow(rows[virtualRow.index])"
+                >
+                  <span class="hyn-virtual-tree-table__caret" aria-hidden="true"></span>
+                </button>
+                <span v-else class="hyn-virtual-tree-table__toggle-spacer" aria-hidden="true"></span>
+                <div class="hyn-virtual-tree-table__cell-text" :title="formatCellValue(resolveColumnValue(rows[virtualRow.index].row, column))">
+                  <slot
+                    :name="getSlotName(column)"
+                    :row="rows[virtualRow.index].row"
+                    :tree-row="rows[virtualRow.index]"
+                    :value="resolveColumnValue(rows[virtualRow.index].row, column)"
+                  >
+                    {{ formatCellValue(resolveColumnValue(rows[virtualRow.index].row, column)) }}
+                  </slot>
+                </div>
+              </div>
+              <div
+                v-else
+                class="hyn-virtual-tree-table__cell-text"
+                :title="formatCellValue(resolveColumnValue(rows[virtualRow.index].row, column))"
+              >
+                <slot
+                  :name="getSlotName(column)"
+                  :row="rows[virtualRow.index].row"
+                  :tree-row="rows[virtualRow.index]"
+                  :value="resolveColumnValue(rows[virtualRow.index].row, column)"
+                >
+                  {{ formatCellValue(resolveColumnValue(rows[virtualRow.index].row, column)) }}
+                </slot>
+              </div>
+            </div>
+          </template>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script setup lang="ts" generic="TRow">
+import { computed, ref, watch, type CSSProperties } from 'vue';
+import { useVirtualizer, type VirtualItem } from '@tanstack/vue-virtual';
+import type {
+  HynVirtualTreeTableColumn,
+  HynVirtualTreeTableColumnStyle,
+  HynVirtualTreeTableKey,
+  HynVirtualTreeTableRow,
+  HynVirtualTreeTableSlotScope
+} from './types';
+
+const props = withDefaults(
+  defineProps<{
+    rows: HynVirtualTreeTableRow<TRow>[];
+    columns: HynVirtualTreeTableColumn<TRow>[];
+    loading?: boolean;
+    busy?: boolean;
+    busyText?: string;
+    progress?: number;
+    emptyText?: string;
+    rowHeight?: number;
+    headerHeight?: number;
+    overscan?: number;
+    treeIndent?: number;
+  }>(),
+  {
+    loading: false,
+    busy: false,
+    busyText: '',
+    progress: 0,
+    emptyText: '暂无数据',
+    rowHeight: 48,
+    headerHeight: 48,
+    overscan: 12,
+    treeIndent: 22
+  }
+);
+
+const emit = defineEmits<{
+  'toggle-row': [treeRow: HynVirtualTreeTableRow<TRow>];
+}>();
+
+defineSlots<Record<string, (props: HynVirtualTreeTableSlotScope<TRow>) => unknown>>();
+
+const defaultColumnWidth = 160;
+const skeletonRows = [0, 1, 2, 3, 4, 5, 6, 7];
+const scrollElement = ref<HTMLDivElement | null>(null);
+
+const rowVirtualizer = useVirtualizer<HTMLDivElement, HTMLDivElement>(
+  computed(() => ({
+    count: props.rows.length,
+    getScrollElement: () => scrollElement.value,
+    estimateSize: () => props.rowHeight,
+    overscan: props.overscan
+  }))
+);
+
+const virtualRows = computed(() => rowVirtualizer.value.getVirtualItems());
+const totalSize = computed(() => `${rowVirtualizer.value.getTotalSize()}px`);
+const tableMinWidth = computed(() => `${props.columns.reduce((total, column) => total + getColumnBaseWidth(column), 0)}px`);
+const headerStyle = computed<CSSProperties>(() => ({
+  minWidth: tableMinWidth.value,
+  height: `${props.headerHeight}px`
+}));
+const progressStyle = computed<CSSProperties>(() => ({
+  transform: `scaleX(${Math.min(Math.max(props.progress, 0), 1)})`
+}));
+
+watch(
+  () => [props.rows.length, props.rowHeight],
+  () => {
+    rowVirtualizer.value.measure();
+  },
+  { flush: 'post' }
+);
+
+const getColumnBaseWidth = (column: HynVirtualTreeTableColumn<TRow>): number => {
+  return column.width ?? column.minWidth ?? defaultColumnWidth;
+};
+
+const getColumnStyle = (column: HynVirtualTreeTableColumn<TRow>): HynVirtualTreeTableColumnStyle => {
+  const baseWidth = getColumnBaseWidth(column);
+  const style: HynVirtualTreeTableColumnStyle = {
+    minWidth: `${baseWidth}px`,
+    textAlign: column.align ?? 'left'
+  };
+  if (column.width !== undefined) {
+    style.width = `${column.width}px`;
+    style.flex = `0 0 ${column.width}px`;
+    return style;
+  }
+  style.flex = `1 1 ${baseWidth}px`;
+  return style;
+};
+
+const getCellClasses = (column: HynVirtualTreeTableColumn<TRow>): Array<string | Record<string, boolean>> => {
+  return [
+    `is-${column.align ?? 'left'}`,
+    {
+      'is-tree-column': column.tree === true,
+      'is-sticky-right': column.sticky === 'right'
+    }
+  ];
+};
+
+const getSlotName = (column: HynVirtualTreeTableColumn<TRow>): string => {
+  return column.slot ?? column.key;
+};
+
+const resolveColumnValue = (row: TRow, column: HynVirtualTreeTableColumn<TRow>): unknown => {
+  if (!column.field || row === null || typeof row !== 'object') {
+    return '';
+  }
+  return (row as Record<string, unknown>)[column.field];
+};
+
+const formatCellValue = (value: unknown): string => {
+  if (value === undefined || value === null) {
+    return '';
+  }
+  return String(value);
+};
+
+const getTreeCellStyle = (treeRow: HynVirtualTreeTableRow<TRow>): CSSProperties => {
+  return {
+    paddingInlineStart: `${treeRow.depth * props.treeIndent}px`
+  };
+};
+
+const emitToggleRow = (treeRow: HynVirtualTreeTableRow<TRow>): void => {
+  emit('toggle-row', treeRow);
+};
+
+const getVirtualRowKey = (index: number, fallbackKey: unknown): HynVirtualTreeTableKey => {
+  const rowKey = props.rows[index]?.key;
+  if (rowKey !== undefined) {
+    return rowKey;
+  }
+  return typeof fallbackKey === 'number' || typeof fallbackKey === 'string' ? fallbackKey : String(fallbackKey);
+};
+
+const getVirtualRowStyle = (start: number, size: number): CSSProperties => {
+  return {
+    height: `${size}px`,
+    transform: `translateY(${start}px)`
+  };
+};
+
+const getSkeletonWidth = (column: HynVirtualTreeTableColumn<TRow>, rowIndex: number): string => {
+  if (column.tree) {
+    return rowIndex % 2 === 0 ? '68%' : '52%';
+  }
+  if (column.width !== undefined && column.width <= 120) {
+    return '48%';
+  }
+  return rowIndex % 3 === 0 ? '58%' : '72%';
+};
+
+const measure = (): void => {
+  rowVirtualizer.value.measure();
+};
+
+const scrollToIndex = (index: number): void => {
+  rowVirtualizer.value.scrollToIndex(index, { align: 'start' });
+};
+
+defineExpose({
+  measure,
+  scrollToIndex
+});
+</script>
+
+<style lang="scss" scoped>
+.hyn-virtual-tree-table {
+  position: relative;
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  min-height: 220px;
+  flex-direction: column;
+  border: 1px solid var(--app-surface-border);
+  border-radius: var(--app-radius-base);
+  background: var(--el-bg-color);
+  color: var(--app-text-title);
+  overflow: hidden;
+}
+
+.hyn-virtual-tree-table__progress {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  z-index: 12;
+  height: 2px;
+  pointer-events: none;
+}
+
+.hyn-virtual-tree-table__progress-track {
+  height: 2px;
+  background: transparent;
+  overflow: hidden;
+}
+
+.hyn-virtual-tree-table__progress-bar {
+  width: 100%;
+  height: 100%;
+  transform-origin: left center;
+  background: var(--el-color-primary);
+  transition: transform 0.16s ease;
+}
+
+.hyn-virtual-tree-table__progress-text {
+  position: absolute;
+  top: 8px;
+  right: 12px;
+  padding: 3px 8px;
+  border-radius: var(--app-radius-base);
+  background: var(--el-bg-color-overlay);
+  box-shadow: var(--el-box-shadow-light);
+  color: var(--el-text-color-secondary);
+  font-size: 12px;
+}
+
+.hyn-virtual-tree-table__scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+
+.hyn-virtual-tree-table__header {
+  position: sticky;
+  top: 0;
+  z-index: 6;
+  display: flex;
+  background: var(--tableHeaderBg);
+  color: var(--tableHeaderTextColor);
+  font-size: var(--app-font-size-base);
+  font-weight: 500;
+  border-bottom: 1px solid var(--app-surface-border);
+}
+
+.hyn-virtual-tree-table__header-cell,
+.hyn-virtual-tree-table__cell {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  height: var(--app-table-row-height);
+  padding: 7px 12px;
+  font-size: var(--app-font-size-base);
+  line-height: var(--app-line-height-base);
+  box-sizing: border-box;
+}
+
+.hyn-virtual-tree-table__header-cell.is-center,
+.hyn-virtual-tree-table__cell.is-center {
+  justify-content: center;
+}
+
+.hyn-virtual-tree-table__header-cell.is-right,
+.hyn-virtual-tree-table__cell.is-right {
+  justify-content: flex-end;
+}
+
+.hyn-virtual-tree-table__header-cell.is-sticky-right,
+.hyn-virtual-tree-table__cell.is-sticky-right {
+  position: sticky;
+  right: 0;
+  z-index: 4;
+  background: inherit;
+  box-shadow: -8px 0 14px -14px rgb(15 23 42 / 0.42);
+}
+
+.hyn-virtual-tree-table__header-cell.is-sticky-right {
+  z-index: 8;
+  background: var(--tableHeaderBg);
+}
+
+.hyn-virtual-tree-table__row {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  width: 100%;
+  min-width: 100%;
+  border-bottom: 1px solid var(--app-surface-border);
+  background: var(--el-bg-color);
+  transition: background-color 0.12s ease;
+  will-change: transform;
+}
+
+.hyn-virtual-tree-table__row:hover {
+  background: var(--app-surface-muted);
+}
+
+.hyn-virtual-tree-table__row:hover .hyn-virtual-tree-table__cell.is-sticky-right {
+  background: var(--app-surface-muted);
+}
+
+.hyn-virtual-tree-table__body-spacer {
+  position: relative;
+  width: 100%;
+}
+
+.hyn-virtual-tree-table__tree-cell {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  align-items: center;
+  gap: 4px;
+}
+
+.hyn-virtual-tree-table__toggle,
+.hyn-virtual-tree-table__toggle-spacer {
+  width: 20px;
+  min-width: 20px;
+  height: 24px;
+}
+
+.hyn-virtual-tree-table__toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  border-radius: var(--app-radius-sm);
+  background: transparent;
+  color: var(--el-text-color-secondary);
+  cursor: pointer;
+  transition:
+    color 0.12s ease,
+    background-color 0.12s ease;
+}
+
+.hyn-virtual-tree-table__toggle:hover {
+  background: var(--app-accent-subtle);
+  color: var(--el-color-primary);
+}
+
+.hyn-virtual-tree-table__caret {
+  width: 0;
+  height: 0;
+  border-top: 5px solid transparent;
+  border-bottom: 5px solid transparent;
+  border-left: 6px solid currentcolor;
+  transform-origin: center;
+  transition: transform 0.16s ease;
+}
+
+.hyn-virtual-tree-table__toggle.is-expanded .hyn-virtual-tree-table__caret {
+  transform: rotate(90deg);
+}
+
+.hyn-virtual-tree-table__cell-text {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hyn-virtual-tree-table__empty {
+  display: flex;
+  height: 100%;
+  min-height: 180px;
+  align-items: center;
+  justify-content: center;
+  color: var(--el-text-color-secondary);
+  font-size: var(--app-font-size-base);
+}
+
+.hyn-virtual-tree-table__skeleton {
+  display: flex;
+  flex-direction: column;
+}
+
+.hyn-virtual-tree-table__row.is-skeleton {
+  position: static;
+  transform: none;
+}
+
+.hyn-virtual-tree-table__skeleton-bar {
+  display: block;
+  height: 14px;
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    var(--app-surface-muted) 0%,
+    var(--el-fill-color-light) 46%,
+    var(--app-surface-muted) 100%
+  );
+  background-size: 220% 100%;
+  animation: hyn-virtual-tree-table-skeleton 1.1s ease-in-out infinite;
+}
+
+@keyframes hyn-virtual-tree-table-skeleton {
+  0% {
+    background-position: 100% 0;
+  }
+
+  100% {
+    background-position: -100% 0;
+  }
+}
+</style>

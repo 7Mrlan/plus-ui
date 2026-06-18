@@ -88,6 +88,19 @@ export const constantRoutes: RouteRecordRaw[] = [
         meta: { title: '个人中心', icon: 'user' }
       }
     ]
+  },
+  {
+    path: '/component',
+    component: Layout,
+    hidden: true,
+    children: [
+      {
+        path: 'hyn',
+        component: () => import('@/views/component/hyn/index.vue'),
+        name: 'HynComponentDoc',
+        meta: { title: 'HYN组件体系', noCache: true }
+      }
+    ]
   }
 ];
 

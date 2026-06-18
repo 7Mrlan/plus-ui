@@ -168,7 +168,14 @@
     </el-card>
 
     <el-dialog v-model="dialog.visible" :title="dialog.title" width="720px" append-to-body>
-      <el-form ref="roleFormRef" :model="form" :rules="rules" label-width="100px" class="dialog-grid-form">
+      <el-form
+        ref="roleFormRef"
+        v-loading="dialogLoading"
+        :model="form"
+        :rules="rules"
+        label-width="100px"
+        class="dialog-grid-form"
+      >
         <el-row :gutter="16">
           <el-col :span="12">
             <el-form-item label="角色名称" prop="roleName">
@@ -211,7 +218,7 @@
       </el-form>
       <template #footer>
         <div class="dialog-footer">
-          <el-button type="primary" @click="submitForm">确 定</el-button>
+          <el-button type="primary" :disabled="dialogLoading" @click="submitForm">确 定</el-button>
           <el-button @click="cancel">取 消</el-button>
         </div>
       </template>
@@ -825,7 +832,7 @@ const data = reactive<PageData<RoleForm, RoleQuery>>({
 });
 const { form, queryParams, rules } = toRefs(data);
 const { ids, selectedRows, single, handleSelectionChange } = useTableSelection<RoleVO>(item => item.roleId);
-const { dialog, openDialog, closeDialog, setTitle } = useDialogState();
+const { dialog, dialogLoading, openDialog, closeDialog, setTitle, withDialogLoading } = useDialogState();
 
 /** 获取当前行或表格选中的目标角色。 */
 const getTargetRoleRows = (row: Partial<RoleVO> | undefined): Array<Partial<RoleVO>> => {
@@ -973,14 +980,15 @@ const handleUpdate = async (row?: Partial<RoleVO>) => {
     return;
   }
   reset();
-  const { data } = await getRole(roleId);
-  Object.assign(form.value, data);
-  form.value.roleSort = Number(form.value.roleSort);
-  // 菜单分配已迁移到“分配权限”弹窗，这里预置已有菜单，避免基础信息保存时误清空菜单权限。
-  const { checkedKeys } = await getRoleMenuTreeselect(roleId);
-  form.value.menuIds = checkedKeys;
   setTitle('修改角色');
   openDialog();
+  await withDialogLoading(async () => {
+    const [{ data }, { checkedKeys }] = await Promise.all([getRole(roleId), getRoleMenuTreeselect(roleId)]);
+    Object.assign(form.value, data);
+    form.value.roleSort = Number(form.value.roleSort);
+    // 菜单分配已迁移到“分配权限”弹窗，这里预置已有菜单，避免基础信息保存时误清空菜单权限。
+    form.value.menuIds = checkedKeys;
+  });
 };
 /** 根据角色ID查询菜单树结构 */
 const getRoleMenuTreeselect = (roleId: string | number) => {

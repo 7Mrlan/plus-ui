@@ -1,6 +1,6 @@
 <template>
   <el-dropdown trigger="click" @command="handleLanguageChange">
-    <button type="button" class="login-language-select">
+    <button type="button" class="login-language-select" aria-label="切换语言">
       <span>{{ currentLanguageLabel }}</span>
       <span class="language-arrow" aria-hidden="true"></span>
     </button>
@@ -51,29 +51,44 @@ const handleLanguageChange = (command: string | number | object): void => {
 </script>
 
 <style lang="scss" scoped>
+@use '../styles/auth-layout' as auth;
+
 .login-language-select {
-  min-width: clamp(104px, 7.2vw, 128px);
-  height: clamp(32px, 3.2vh, 40px);
-  padding: 0 clamp(10px, 1vw, 14px);
+  min-width: 112px;
+  height: 34px;
+  padding: 0 12px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  color: #303133;
-  font-size: clamp(14px, 0.95vw, 16px);
+  color: var(--login-ink, #111827);
+  font-size: 14px;
   line-height: 1;
   white-space: nowrap;
   cursor: pointer;
-  border: 1px solid #dcdfe6;
-  border-radius: 4px;
-  background: #fff;
+  border: 1px solid var(--login-border, #d9e2ef);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.92);
+  transition:
+    border-color 180ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 180ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    color 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.login-language-select:hover {
+  color: var(--login-accent, #176de6);
+  border-color: var(--login-border-strong, #b8c7da);
+}
+
+.login-language-select:focus-visible {
+  @include auth.focus-ring;
 }
 
 .language-arrow {
   width: 0;
   height: 0;
   margin-top: 2px;
-  border-top: 5px solid #606266;
+  border-top: 5px solid currentcolor;
   border-right: 4px solid transparent;
   border-left: 4px solid transparent;
 }

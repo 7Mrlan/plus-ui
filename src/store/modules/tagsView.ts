@@ -65,6 +65,17 @@ const clearVisitedViews = () => {
   localStorage.removeItem(PERSIST_KEY);
 };
 
+const warnCacheSkip = (view: RouteLocationNormalized, reason: string): void => {
+  if (!import.meta.env.DEV) {
+    return;
+  }
+  console.warn('[tags-view cache]', reason, {
+    path: view.path,
+    name: view.name,
+    noCache: view.meta?.noCache
+  });
+};
+
 export const useTagsViewStore = defineStore('tagsView', () => {
   const visitedViews = ref<TagView[]>([]);
   const cachedViews = ref<string[]>([]);
@@ -300,11 +311,16 @@ export const useTagsViewStore = defineStore('tagsView', () => {
 
   const addCachedView = (view: RouteLocationNormalized): void => {
     const viewName = view.name as string;
-    if (!viewName) return;
+    if (!viewName) {
+      warnCacheSkip(view, '路由缺少 name，页面无法进入 keep-alive 缓存。');
+      return;
+    }
     if (cachedViews.value.includes(viewName)) return;
     if (!view.meta?.noCache) {
       cachedViews.value.push(viewName);
+      return;
     }
+    warnCacheSkip(view, '菜单或路由配置了 meta.noCache=true，页面不会进入 keep-alive 缓存。');
   };
 
   return {

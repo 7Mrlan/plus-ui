@@ -1,149 +1,89 @@
-/* 侧栏内 el-menu：一级/嵌套项的 hover、active、浅色与 theme-dark 分支（与 _shell 中变量定义配合）。 */
+/* 侧栏菜单状态：只让 active 表示当前路由，hover/focus-visible 只表示临时交互状态。 */
 
 @use '../../tokens/sass-vars' as *;
 
 #app {
   .sidebar-container {
-    .theme-dark .submenu-title-noDropdown,
-    .theme-dark .el-sub-menu__title {
-      border-radius: var(--app-radius-md);
-      width: var(--app-sidebar-menu-item-width);
-      height: var(--app-sidebar-menu-item-height);
-      margin: 0 10px 6px;
-      line-height: var(--app-sidebar-menu-item-height);
-
-      &:hover {
-        background-color: var(--side-menu-hover-bg) !important;
-        color: var(--side-menu-hover-text) !important;
-      }
-    }
-
     .submenu-title-noDropdown,
-    .el-sub-menu__title {
+    .el-sub-menu__title,
+    .el-menu-item {
       border-radius: var(--app-radius-md);
       width: var(--app-sidebar-menu-item-width);
       height: var(--app-sidebar-menu-item-height);
       margin: 0 10px 6px;
       line-height: var(--app-sidebar-menu-item-height);
+      background: transparent !important;
       color: var(--side-menu-text) !important;
-
-      &:hover {
-        background-color: var(--side-menu-hover-bg) !important;
-        color: var(--side-menu-hover-text) !important;
-      }
-    }
-
-    & .theme-dark .is-active > .el-sub-menu__title {
-      color: var(--side-menu-active-text) !important;
+      box-shadow: none;
+      transition: none;
     }
 
     & .nest-menu .el-sub-menu > .el-sub-menu__title,
     & .el-sub-menu .el-menu-item {
       min-width: var(--app-sidebar-menu-item-width) !important;
-      width: var(--app-sidebar-menu-item-width);
-      border-radius: var(--app-radius-md);
-      height: var(--app-sidebar-menu-item-height);
-      margin: 0 10px 6px;
-      background: transparent !important;
-
-      &:not(.is-active):hover {
-        background-color: var(--side-menu-hover-bg) !important;
-        color: var(--side-menu-hover-text) !important;
-      }
     }
 
-    & .theme-dark .nest-menu .el-sub-menu > .el-sub-menu__title,
-    & .theme-dark .el-sub-menu .el-menu-item {
-      border-radius: var(--app-radius-md);
-      width: var(--app-sidebar-menu-item-width);
-      height: var(--app-sidebar-menu-item-height);
-      margin: 0 10px 6px;
-      background: transparent !important;
-
-      &.is-active {
-        background: var(--side-menu-active-bg) !important;
-        color: var(--side-menu-active-text) !important;
-        box-shadow: inset 0 0 0 1px var(--side-menu-active-border);
-      }
-
-      &:not(.is-active):hover {
-        background-color: var(--side-menu-hover-bg) !important;
-        color: var(--side-menu-hover-text) !important;
-      }
-    }
-
-    & .theme-dark .nest-menu .el-sub-menu > .el-sub-menu__title,
-    & .theme-dark .el-menu-item {
-      border-radius: var(--app-radius-md);
-      width: var(--app-sidebar-menu-item-width);
-      height: var(--app-sidebar-menu-item-height);
-      margin: 0 10px 6px;
-      background: transparent !important;
-
-      &.is-active {
-        background: var(--side-menu-active-bg) !important;
-        color: var(--side-menu-active-text) !important;
-        box-shadow: inset 0 0 0 1px var(--side-menu-active-border);
-      }
-
-      &:not(.is-active):hover {
-        background-color: var(--side-menu-hover-bg) !important;
-        color: var(--side-menu-hover-text) !important;
-      }
-    }
-
-    & .nest-menu .el-sub-menu > .el-sub-menu__title,
-    & .el-menu-item {
-      border-radius: var(--app-radius-md);
-      width: var(--app-sidebar-menu-item-width);
-      height: var(--app-sidebar-menu-item-height);
-      margin: 0 10px 6px;
-      background: transparent !important;
-
-      &.is-active {
-        background: var(--side-menu-active-bg) !important;
-        color: var(--side-menu-active-text) !important;
-        box-shadow: inset 0 0 0 1px var(--side-menu-active-border);
-      }
-
-      &:not(.is-active):hover {
-        background-color: var(--side-menu-hover-bg) !important;
-        color: var(--side-menu-hover-text) !important;
-      }
-    }
-
-    .el-menu-item.is-active .svg-icon,
-    .el-sub-menu.is-active > .el-sub-menu__title .svg-icon,
-    .el-menu-item.is-active .el-sub-menu__icon-arrow,
-    .el-sub-menu.is-active > .el-sub-menu__title .el-sub-menu__icon-arrow,
-    .el-menu-item.is-active .menu-title,
-    .el-menu-item.is-active > span {
-      color: var(--side-menu-active-text) !important;
+    .el-menu-item .svg-icon,
+    .el-sub-menu__title .svg-icon,
+    .el-menu-item .el-sub-menu__icon-arrow,
+    .el-sub-menu__title .el-sub-menu__icon-arrow,
+    .el-menu-item .menu-title,
+    .el-sub-menu__title .menu-title,
+    .el-menu-item > span,
+    .el-sub-menu__title > span {
+      color: currentColor !important;
       fill: currentColor;
+      transition: none;
     }
 
-    .submenu-title-noDropdown:not(.is-active):hover,
-    .el-menu-item:not(.is-active):hover,
-    .el-sub-menu:not(.is-active) > .el-sub-menu__title:hover {
-      .svg-icon,
-      .menu-title,
-      .el-sub-menu__icon-arrow,
-      > span {
-        color: var(--side-menu-hover-text) !important;
-        fill: currentColor;
-      }
+    .submenu-title-noDropdown:focus,
+    .el-menu-item:focus,
+    .el-sub-menu__title:focus {
+      outline: none;
     }
 
-    & .el-sub-menu.is-active > .el-sub-menu__title {
-      background: var(--side-menu-hover-bg) !important;
-      color: var(--side-menu-hover-text) !important;
+    .submenu-title-noDropdown:not(.is-optimistic-active):focus:not(:focus-visible),
+    .el-menu-item:not(.is-optimistic-active):focus:not(:focus-visible),
+    .el-sub-menu:not(.is-active) > .el-sub-menu__title:focus:not(:focus-visible) {
+      background: transparent !important;
+      color: var(--side-menu-text) !important;
       box-shadow: none;
     }
 
-    & .el-sub-menu.is-active > .el-sub-menu__title .svg-icon,
-    & .el-sub-menu.is-active > .el-sub-menu__title .menu-title,
-    & .el-sub-menu.is-active > .el-sub-menu__title .el-sub-menu__icon-arrow {
-      color: var(--side-menu-hover-text) !important;
+    .submenu-title-noDropdown:not(.is-optimistic-active):hover,
+    .el-menu-item:not(.is-optimistic-active):hover,
+    .el-sub-menu:not(.is-active) > .el-sub-menu__title:hover {
+      background-color: var(--el-fill-color-light) !important;
+      color: var(--side-menu-text) !important;
+      box-shadow: none;
+    }
+
+    .submenu-title-noDropdown:not(.is-optimistic-active):focus-visible,
+    .el-menu-item:not(.is-optimistic-active):focus-visible,
+    .el-sub-menu:not(.is-active) > .el-sub-menu__title:focus-visible {
+      background: transparent !important;
+      color: var(--side-menu-text) !important;
+      box-shadow: inset 0 0 0 1px var(--el-border-color);
+    }
+
+    .submenu-title-noDropdown.is-active:not(.is-optimistic-active),
+    .el-menu-item.is-active:not(.is-optimistic-active) {
+      background: transparent !important;
+      color: var(--side-menu-text) !important;
+      box-shadow: none;
+    }
+
+    .submenu-title-noDropdown.is-optimistic-active,
+    .el-menu-item.is-optimistic-active {
+      background: var(--side-menu-active-bg) !important;
+      color: var(--side-menu-active-text) !important;
+      box-shadow: inset 0 0 0 1px var(--side-menu-active-border);
+    }
+
+    .el-sub-menu.is-active > .el-sub-menu__title {
+      background: transparent !important;
+      color: var(--app-accent-strong) !important;
+      box-shadow: none;
     }
   }
 }

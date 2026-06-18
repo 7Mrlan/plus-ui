@@ -1,0 +1,146 @@
+@mixin auth-tokens {
+  --login-bg: #f5f7fb;
+  --login-surface: #ffffff;
+  --login-surface-soft: #f7f9fd;
+  --login-surface-blue: #eaf3ff;
+  --login-ink: #111827;
+  --login-ink-soft: #374151;
+  --login-muted: #6b7280;
+  --login-border: #d7e0ee;
+  --login-border-strong: #b8c7da;
+  --login-accent: #176de6;
+  --login-accent-strong: #0f5fd2;
+  --login-danger: #d92d20;
+  --login-success: #159947;
+  --login-focus: rgba(23, 109, 230, 0.18);
+  --login-shadow-panel: 0 24px 80px rgba(15, 36, 68, 0.12);
+  --login-shadow-soft: 0 18px 44px rgba(23, 109, 230, 0.12);
+  --login-radius-xs: 6px;
+  --login-radius-sm: 8px;
+  --login-radius-md: 14px;
+  --login-radius-lg: 22px;
+  --login-control-height: 48px;
+  --login-control-radius: 8px;
+  --login-field-gap: 18px;
+  --login-text-xs: 12px;
+  --login-text-sm: 13px;
+  --login-text-md: 14px;
+  --login-text-lg: 16px;
+  --login-title: 30px;
+  --login-display: 42px;
+  --login-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --login-duration: 180ms;
+  color: var(--login-ink);
+}
+
+@mixin focus-ring {
+  outline: 0;
+  box-shadow:
+    0 0 0 1px var(--login-accent),
+    0 0 0 4px var(--login-focus);
+}
+
+@mixin auth-form-controls($scope) {
+  #{$scope} :deep(.el-form-item) {
+    margin-bottom: var(--login-field-gap);
+  }
+
+  #{$scope} :deep(.el-form-item__error) {
+    padding-top: 5px;
+    color: var(--login-danger);
+    font-size: var(--login-text-xs);
+  }
+
+  #{$scope} :deep(.el-input__wrapper) {
+    box-sizing: border-box;
+    height: var(--login-control-height);
+    min-height: var(--login-control-height);
+    padding: 0 14px;
+    border: 1px solid var(--login-border);
+    border-radius: var(--login-control-radius);
+    background: var(--login-surface);
+    box-shadow: none;
+    transition:
+      border-color var(--login-duration) var(--login-ease),
+      box-shadow var(--login-duration) var(--login-ease),
+      background var(--login-duration) var(--login-ease);
+  }
+
+  #{$scope} :deep(.el-input__wrapper:hover) {
+    border-color: var(--login-border-strong);
+    box-shadow: none;
+  }
+
+  #{$scope} :deep(.el-input__wrapper.is-focus) {
+    @include focus-ring;
+    border-color: var(--login-accent);
+  }
+
+  #{$scope} :deep(.el-form-item.is-error .el-input__wrapper) {
+    border-color: var(--login-danger);
+    box-shadow: 0 0 0 4px rgba(217, 45, 32, 0.1);
+  }
+
+  #{$scope} :deep(.el-input__inner) {
+    height: calc(var(--login-control-height) - 2px);
+    color: var(--login-ink);
+    font-size: var(--login-text-md);
+    line-height: calc(var(--login-control-height) - 2px);
+  }
+
+  #{$scope} :deep(.el-input__inner::placeholder) {
+    color: #9aa5b5;
+  }
+
+  #{$scope} :deep(.el-input__inner:-webkit-autofill),
+  #{$scope} :deep(.el-input__inner:-webkit-autofill:hover),
+  #{$scope} :deep(.el-input__inner:-webkit-autofill:focus) {
+    box-shadow: 0 0 0 1000px var(--login-surface) inset;
+    -webkit-text-fill-color: var(--login-ink);
+    transition: background-color 9999s ease-out;
+  }
+
+  #{$scope} :deep(.el-checkbox__label) {
+    color: var(--login-ink-soft);
+    font-size: var(--login-text-md);
+  }
+
+  #{$scope} :deep(.el-checkbox__input.is-focus .el-checkbox__inner) {
+    box-shadow: 0 0 0 3px var(--login-focus);
+  }
+}
+
+@mixin primary-button {
+  height: var(--login-control-height);
+  border-radius: var(--login-control-radius);
+  font-size: var(--login-text-lg);
+  font-weight: 700;
+  background: var(--login-accent);
+  border-color: var(--login-accent);
+  box-shadow: 0 12px 26px rgba(23, 109, 230, 0.18);
+  transition:
+    transform var(--login-duration) var(--login-ease),
+    box-shadow var(--login-duration) var(--login-ease),
+    background var(--login-duration) var(--login-ease);
+
+  &:hover,
+  &:focus-visible {
+    background: var(--login-accent-strong);
+    border-color: var(--login-accent-strong);
+    box-shadow: 0 16px 32px rgba(23, 109, 230, 0.22);
+    transform: translateY(-1px);
+  }
+}
+
+@mixin reduced-motion {
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 1ms !important;
+      animation-iteration-count: 1 !important;
+      scroll-behavior: auto !important;
+      transition-duration: 1ms !important;
+    }
+  }
+}

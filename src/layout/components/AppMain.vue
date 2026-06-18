@@ -1,38 +1,34 @@
 <template>
   <section class="app-main">
-    <router-view v-slot="{ Component, route }">
-      <transition :enter-active-class="animate" mode="out-in">
-        <keep-alive :include="tagsViewStore.cachedViews">
-          <component :is="Component" v-if="!route.meta.link" :key="route.path" />
-        </keep-alive>
-      </transition>
-    </router-view>
+    <div class="app-main-route-shell">
+      <router-view v-slot="{ Component, route }">
+        <div class="app-main-route-content">
+          <keep-alive :include="tagsViewStore.cachedViews">
+            <component
+              :is="Component"
+              v-if="!route.meta.link"
+              :key="route.path"
+              @vue:mounted="finishRouteLoading(route.fullPath)"
+              @vue:activated="finishRouteLoading(route.fullPath)"
+            />
+          </keep-alive>
+        </div>
+        <route-loading-fallback v-if="shouldRenderRouteFallback(route.meta.link)" />
+      </router-view>
+    </div>
     <iframe-toggle />
   </section>
 </template>
 
 <script setup name="AppMain" lang="ts">
-import animateConfig from '@/animate';
-import { useSettingsStore } from '@/store/modules/settings';
+import { useAppStore } from '@/store/modules/app';
 import { useTagsViewStore } from '@/store/modules/tagsView';
 import IframeToggle from './IframeToggle/index.vue';
+import RouteLoadingFallback from './RouteLoadingFallback.vue';
 
 const route = useRoute();
+const appStore = useAppStore();
 const tagsViewStore = useTagsViewStore();
-
-// 随机动画集合
-const animate = ref<string>('');
-watch(
-  () => useSettingsStore().animationEnable,
-  (val: boolean) => {
-    if (val) {
-      animate.value = animateConfig.animateList[Math.floor(Math.random() * animateConfig.animateList.length)] as string;
-    } else {
-      animate.value = animateConfig.defaultAnimate as string;
-    }
-  },
-  { immediate: true }
-);
 
 watchEffect(() => {
   addIframe();
@@ -41,13 +37,31 @@ watchEffect(() => {
 function addIframe() {
   if (route.meta.link) {
     useTagsViewStore().addIframeView(route);
+    appStore.clearNavigationIntent('iframe-route');
+    appStore.finishRouteLoading();
   }
+}
+
+function shouldRenderRouteFallback(link: unknown): boolean {
+  return Boolean(appStore.routeLoading.visible && !link);
+}
+
+function finishRouteLoading(fullPath: string) {
+  if (appStore.routeLoading.targetFullPath && appStore.routeLoading.targetFullPath !== fullPath) {
+    return;
+  }
+  appStore.clearNavigationIntent('route-ready');
+  appStore.finishRouteLoading();
 }
 </script>
 
 <style lang="scss" scoped>
 .app-main {
-  min-height: 100vh;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  height: calc(100vh - var(--app-header-height) - var(--app-tags-height));
+  min-height: calc(100vh - var(--app-header-height) - var(--app-tags-height));
   width: 100%;
   position: relative;
   overflow: hidden;
@@ -63,17 +77,35 @@ function addIframe() {
 }
 
 .app-main.with-fixed-header {
+  height: 100vh;
+  min-height: 100vh;
   padding-top: calc(var(--app-header-height) + 16px);
-  min-height: calc(100vh - var(--app-header-height));
 }
 
 .app-main.with-fixed-header.with-tags-view {
-  min-height: calc(100vh - var(--app-header-height) - var(--app-tags-height));
+  height: 100vh;
+  min-height: 100vh;
   padding-top: calc(var(--app-header-height) + var(--app-tags-height) + 16px);
+}
+
+.app-main-route-shell {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+}
+
+.app-main-route-content {
+  display: flex;
+  flex: 1 1 auto;
+  height: 100%;
+  min-height: 0;
+  width: 100%;
 }
 </style>
 <style lang="scss">
-// fix css style bug in open el-dialog
+// 修复打开 el-dialog 时固定头部的滚动条补偿样式。
 .el-popup-parent--hidden {
   .fixed-header {
     padding-right: 6px;

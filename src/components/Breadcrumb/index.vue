@@ -13,11 +13,14 @@
 
 <script setup lang="ts">
 import { RouteLocationMatched } from 'vue-router';
+import { useAppStore } from '@/store/modules/app';
 import { usePermissionStore } from '@/store/modules/permission';
 import { useAppI18n } from '@/utils/i18n';
+import { markNavigationIntent } from '@/utils/navigationIntent';
 
 const route = useRoute();
 const router = useRouter();
+const appStore = useAppStore();
 const permissionStore = usePermissionStore();
 const { translateRouteTitle } = useAppI18n();
 const levelList = ref<RouteLocationMatched[]>([]);
@@ -25,17 +28,20 @@ const levelList = ref<RouteLocationMatched[]>([]);
 const getBreadcrumb = () => {
   // only show routes with meta.title
   let matched = [];
-  const pathNum = findPathNum(route.path);
+  const effectiveRoute = appStore.effectiveRoute;
+  const routePath = effectiveRoute?.path || route.path;
+  const routeMatched = effectiveRoute?.matched?.length ? effectiveRoute.matched : route.matched;
+  const pathNum = findPathNum(routePath);
   // multi-level menu
   if (pathNum > 2) {
     const reg = /\/\w+/gi;
-    const pathList = route.path.match(reg).map((item, index) => {
+    const pathList = (routePath.match(reg) || []).map((item, index) => {
       if (index !== 0) item = item.slice(1);
       return item;
     });
     getMatched(pathList, permissionStore.defaultRoutes, matched);
   } else {
-    matched = route.matched.filter(item => item.meta && item.meta.title);
+    matched = routeMatched.filter(item => item.meta && item.meta.title);
   }
   // 判断是否为首页
   if (!isDashboard(matched[0])) {
@@ -66,7 +72,9 @@ const isDashboard = (route: RouteLocationMatched) => {
 };
 const handleLink = item => {
   const { redirect, path } = item;
-  redirect ? router.push(redirect) : router.push(path);
+  const target = redirect || path;
+  markNavigationIntent(target);
+  router.push(target);
 };
 
 watchEffect(() => {

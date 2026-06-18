@@ -1,10 +1,17 @@
 <template>
-  <component :is="type" v-bind="linkProps()">
+  <component
+    :is="type"
+    v-bind="linkProps()"
+    @pointerdown="handlePointerNavigation"
+    @click.capture="handleClickNavigation"
+  >
     <slot />
   </component>
 </template>
 
 <script setup lang="ts">
+import type { RouteLocationRaw } from 'vue-router';
+import { markNavigationIntent, navigateAfterVisualFeedback } from '@/utils/navigationIntent';
 import { isExternal } from '@/utils/validate';
 
 const props = defineProps({
@@ -36,5 +43,24 @@ function linkProps() {
   return {
     to: props.to
   };
+}
+
+function shouldHandlePrimaryNavigation(event: PointerEvent | MouseEvent): boolean {
+  return !isExt.value && event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
+}
+
+function handlePointerNavigation(event: PointerEvent): void {
+  if (!shouldHandlePrimaryNavigation(event)) {
+    return;
+  }
+  markNavigationIntent(props.to as RouteLocationRaw);
+}
+
+function handleClickNavigation(event: MouseEvent): void {
+  if (!shouldHandlePrimaryNavigation(event)) {
+    return;
+  }
+  event.preventDefault();
+  navigateAfterVisualFeedback(props.to as RouteLocationRaw, false);
 }
 </script>

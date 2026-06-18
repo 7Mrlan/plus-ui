@@ -52,21 +52,19 @@ import type { UploadFile, UploadRawFile, UploadUserFile } from 'element-plus';
 import modal from '@/plugins/modal';
 import { propTypes } from '@/utils/propTypes';
 import { globalHeaders } from '@/utils/request';
-
-interface CommonUploadResponse {
-  code: number;
-  msg?: string;
-  fileName?: string;
-  url?: string;
-}
+import type { CommonUploadResponse, UploadExtraData } from '@/utils/upload';
+import {
+  buildUploadUrl,
+  normalizeUploadExtraData,
+  resolveCommonUploadPath,
+  stripUploadBaseUrls,
+  toUploadDisplayUrl,
+  UPLOAD_FILE_PATH
+} from '@/utils/upload';
 
 interface FileListItem extends UploadUserFile {
   storedPath: string;
 }
-
-type UploadExtraPrimitive = string | number | boolean;
-type UploadExtraValue = UploadExtraPrimitive | null | undefined | UploadExtraValue[] | { [key: string]: UploadExtraValue };
-type UploadExtraData = Record<string, UploadExtraValue>;
 
 const props = defineProps({
   modelValue: {
@@ -83,7 +81,7 @@ const props = defineProps({
   isShowTip: propTypes.bool.def(true),
   // 禁用组件（仅查看文件）
   disabled: propTypes.bool.def(false),
-  // 上传附加表单数据，复杂值会序列化为 JSON 字符串。
+  // 上传附加请求参数，复杂值会序列化为 JSON 字符串。
   uploadExtraData: {
     type: Object as PropType<UploadExtraData>,
     default: undefined
@@ -95,7 +93,7 @@ const number = ref(0);
 const uploadList = ref<FileListItem[]>([]);
 
 const baseUrl = import.meta.env.VITE_APP_BASE_API;
-const uploadFileUrl = ref(`${baseUrl}/common/upload`);
+const displayBaseUrl = import.meta.env.VITE_APP_BASE_URL || baseUrl;
 const headers = computed(() => globalHeaders());
 
 const fileList = ref<FileListItem[]>([]);
@@ -103,31 +101,9 @@ const showTip = computed(() => props.isShowTip && (props.fileType || props.fileS
 
 const fileUploadRef = ref<ElUploadInstance>();
 
-/** 将上传附加字段转换为 Element Plus 可提交的表单数据。 */
-const uploadData = computed<Record<string, UploadExtraPrimitive>>(() => {
-  const extraData = props.uploadExtraData;
-  if (!extraData) {
-    return {};
-  }
-  return Object.entries(extraData).reduce<Record<string, UploadExtraPrimitive>>((result, [key, value]) => {
-    const formattedValue = formatUploadExtraValue(value);
-    if (formattedValue !== undefined) {
-      result[key] = formattedValue;
-    }
-    return result;
-  }, {});
-});
-
-/** 序列化上传附加字段，避免对象值以 [object Object] 形式提交。 */
-const formatUploadExtraValue = (value: UploadExtraValue): UploadExtraPrimitive | undefined => {
-  if (value === undefined || value === null) {
-    return undefined;
-  }
-  if (Array.isArray(value) || typeof value === 'object') {
-    return JSON.stringify(value);
-  }
-  return value;
-};
+/** 将上传附加字段转换为 Element Plus 可提交的参数。 */
+const uploadData = computed(() => normalizeUploadExtraData(props.uploadExtraData));
+const uploadFileUrl = computed(() => buildUploadUrl(baseUrl, UPLOAD_FILE_PATH, uploadData.value));
 
 // 监听 fileType 变化，更新 fileAccept
 const fileAccept = computed(() => props.fileType.map(type => `.${type}`).join(','));
@@ -289,31 +265,21 @@ const normalizeModelValue = (value: unknown): FileListItem[] => {
  * 解析 RuoYi.Net 上传响应中的持久化文件路径。
  */
 const resolveUploadedPath = (res: CommonUploadResponse): string => {
-  const fileName = res.fileName || res.url;
-  if (!fileName) {
-    throw new Error('/common/upload 响应缺少 fileName/url');
-  }
-  return stripBaseUrl(fileName);
+  return stripBaseUrl(resolveCommonUploadPath(res, UPLOAD_FILE_PATH));
 };
 
 /**
  * 将后端文件路径转换为浏览器可访问地址。
  */
 const toDisplayUrl = (path: string): string => {
-  if (/^(https?:)?\/\//.test(path) || path.startsWith('data:') || path.startsWith('blob:')) {
-    return path;
-  }
-  return `${baseUrl}${path.startsWith('/') ? path : `/${path}`}`;
+  return toUploadDisplayUrl(displayBaseUrl, path);
 };
 
 /**
  * 存储表单值时去掉当前 API 前缀，保持与 RuoYi.Net Vue 端一致的相对路径。
  */
 const stripBaseUrl = (url: string): string => {
-  if (url.startsWith(baseUrl)) {
-    return url.slice(baseUrl.length);
-  }
-  return url;
+  return stripUploadBaseUrls([displayBaseUrl, baseUrl], url);
 };
 
 // 对象转成指定字符串分隔

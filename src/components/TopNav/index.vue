@@ -379,12 +379,12 @@ html.dark .mix-topnav-popper .el-menu--popup .el-sub-menu__title {
 
 html.dark .mix-topnav-popper .el-menu--popup .el-menu-item:hover,
 html.dark .mix-topnav-popper .el-menu--popup .el-sub-menu__title:hover {
-  background: rgba(96, 165, 250, 0.14) !important;
+  background: rgba(52, 113, 247, 0.14) !important;
 }
 
 html.dark .mix-topnav-popper .el-menu--popup .el-menu-item.is-active,
 html.dark .mix-topnav-popper .el-menu--popup .el-sub-menu.is-active > .el-sub-menu__title {
-  background: linear-gradient(180deg, rgba(37, 99, 235, 0.28), rgba(59, 130, 246, 0.18)) !important;
-  box-shadow: inset 0 0 0 1px rgba(96, 165, 250, 0.16);
+  background: linear-gradient(180deg, rgba(52, 113, 247, 0.28), rgba(52, 113, 247, 0.18)) !important;
+  box-shadow: inset 0 0 0 1px rgba(52, 113, 247, 0.16);
 }
 </style>

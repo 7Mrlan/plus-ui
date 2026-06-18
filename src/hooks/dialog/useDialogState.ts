@@ -6,6 +6,7 @@ export function useDialogState(initialTitle = '') {
     visible: false,
     title: initialTitle
   });
+  const dialogLoading = ref(false);
 
   const openDialog = (title?: string) => {
     if (title !== undefined) {
@@ -26,11 +27,25 @@ export function useDialogState(initialTitle = '') {
     dialog.title = title;
   };
 
+  /**
+   * 执行弹窗内部异步任务，并在任务期间显示局部加载态。
+   */
+  const withDialogLoading = async <T>(task: () => Promise<T>): Promise<T> => {
+    dialogLoading.value = true;
+    try {
+      return await task();
+    } finally {
+      dialogLoading.value = false;
+    }
+  };
+
   return {
     dialog,
+    dialogLoading,
     openDialog,
     closeDialog,
     toggleDialog,
-    setTitle
+    setTitle,
+    withDialogLoading
   };
 }

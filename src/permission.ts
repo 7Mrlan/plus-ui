@@ -2,10 +2,12 @@ import { to as tos } from 'await-to-js';
 import { ElMessage } from 'element-plus/es';
 import * as NProgressModule from 'nprogress';
 import 'nprogress/nprogress.css';
+import { useAppStore } from '@/store/modules/app';
 import { usePermissionStore } from '@/store/modules/permission';
 import { useSettingsStore } from '@/store/modules/settings';
 import { useUserStore } from '@/store/modules/user';
 import { getToken } from '@/utils/auth';
+import { markNavigationIntent } from '@/utils/navigationIntent';
 import { isHandledRequestError, resetReloginState } from '@/utils/request';
 import { isPathMatch } from '@/utils/validate';
 import router from './router';
@@ -19,8 +21,30 @@ const isWhiteList = (path: string) => {
   return whiteList.some(pattern => isPathMatch(pattern, path));
 };
 
-router.beforeEach(async (to, from) => {
+const finishRouteFeedbackAfterPaint = (fullPath: string): void => {
+  const finish = () => {
+    const appStore = useAppStore();
+    if (appStore.routeLoading.targetFullPath && appStore.routeLoading.targetFullPath !== fullPath) {
+      return;
+    }
+    appStore.clearNavigationIntent('route-confirmed');
+    appStore.finishRouteLoading();
+  };
+
+  if (typeof requestAnimationFrame !== 'function') {
+    setTimeout(finish, 0);
+    return;
+  }
+  requestAnimationFrame(() => {
+    setTimeout(finish, 0);
+  });
+};
+
+router.beforeEach(async to => {
   NProgress.start();
+  if (!isWhiteList(to.path) && !to.meta.link) {
+    markNavigationIntent({ path: to.path, query: to.query, hash: to.hash });
+  }
   if (getToken()) {
     to.meta.title && useSettingsStore().setTitle(to.meta.title as string);
     /* has token*/
@@ -31,7 +55,7 @@ router.beforeEach(async (to, from) => {
       return true;
     } else {
       if (useUserStore().roles.length === 0) {
-        // 判断当前用户是否已拉取完user_info信息
+        // 判断当前用户是否已拉取完 user_info 信息
         const [err] = await tos(useUserStore().getInfo());
         if (err) {
           const handledError = isHandledRequestError(err);
@@ -45,7 +69,7 @@ router.beforeEach(async (to, from) => {
           return { path: '/' };
         } else {
           await usePermissionStore().generateRoutes();
-          // hack方法 确保addRoutes已完成
+          // 确保 addRoute 完成后重新进入目标路由
           return {
             path: to.path,
             replace: true,
@@ -60,18 +84,36 @@ router.beforeEach(async (to, from) => {
       }
     }
   } else {
-    // 没有token
+    // 没有 token 时，白名单直接进入，其余重定向登录页
     if (isWhiteList(to.path)) {
-      // 在免登录白名单，直接进入
       return true;
     } else {
       const redirect = encodeURIComponent(to.fullPath || '/');
       NProgress.done();
-      return `/login?redirect=${redirect}`; // 否则全部重定向到登录页
+      return `/login?redirect=${redirect}`;
     }
   }
 });
 
-router.afterEach(() => {
+router.afterEach((to, _from, failure) => {
   NProgress.done();
+  const appStore = useAppStore();
+  if (failure) {
+    appStore.clearNavigationIntent('navigation-failure');
+    appStore.finishRouteLoading();
+    return;
+  }
+  if (isWhiteList(to.path) || to.meta.link) {
+    appStore.clearNavigationIntent('route-without-app-content');
+    appStore.finishRouteLoading();
+    return;
+  }
+  finishRouteFeedbackAfterPaint(to.fullPath || to.path);
+});
+
+router.onError(() => {
+  NProgress.done();
+  const appStore = useAppStore();
+  appStore.clearNavigationIntent('navigation-error');
+  appStore.finishRouteLoading();
 });

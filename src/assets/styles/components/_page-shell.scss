@@ -1,4 +1,4 @@
-/* Shared vertical page shell spacing helpers. */
+﻿/* Shared vertical page shell spacing helpers. */
 
 .p-2 {
   display: flex;
@@ -17,6 +17,84 @@
 .p-2 > div,
 .p-2 > section {
   margin-bottom: 0 !important;
+}
+
+/* 表格页按路由视口分配高度，搜索和工具栏自然占位，表体吃剩余空间。 */
+.app-main-route-content > .p-2:has(.table-panel) {
+  flex: 1 1 auto;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.p-2:has(.table-panel) > .search-wrap {
+  flex: 0 0 auto;
+}
+
+.p-2:has(.table-panel) > .el-row {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.p-2:has(.table-panel) > .el-row > .el-col {
+  min-height: 0;
+}
+
+.table-panel {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.table-panel > .el-card__header {
+  flex: 0 0 auto;
+}
+
+.table-panel > .el-card__body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.table-panel .data-table,
+.table-panel .dict-table-wrap {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.table-panel .dict-table-wrap {
+  display: flex;
+  min-width: 0;
+}
+
+.table-panel .el-table.data-table {
+  height: 100%;
+}
+
+.table-panel .el-table.data-table .el-table__inner-wrapper {
+  height: 100%;
+  min-height: 0;
+}
+
+.table-panel .el-table.data-table .el-table__body-wrapper {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.table-panel .hyn-table.data-table,
+.table-panel .hyn-virtual-tree-table.data-table {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+
+.table-panel .pagination-container {
+  flex: 0 0 auto;
 }
 
 // --- CRUD / 树表页用混入（在 .vue 内 @use 后 @include） ---

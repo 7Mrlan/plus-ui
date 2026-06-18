@@ -1,4 +1,4 @@
-<template>
+﻿<template>
   <div class="p-2 app-container system-dept-page">
     <div class="search-wrap">
       <el-card shadow="hover" class="search-panel" :class="{ 'is-collapsed': !showSearch }">
@@ -44,70 +44,77 @@
             <el-button v-hasPermi="['system:dept:add']" type="primary" plain icon="Plus" @click="handleAdd()">
               新增
             </el-button>
-            <el-button type="info" plain icon="Sort" @click="handleToggleExpandAll">展开/折叠</el-button>
+            <el-button
+              type="info"
+              plain
+              icon="Sort"
+              :loading="expanding"
+              :disabled="loading || expanding || deptList.length === 0"
+              @click="handleToggleRootLevel"
+            >
+              {{ expandToggleText }}
+            </el-button>
+            <span v-if="expanding" class="table-inline-status">{{ expandBusyText }}</span>
             <right-toolbar v-model:show-search="showSearch" :search="false" @query-table="getList"></right-toolbar>
           </div>
         </div>
       </template>
 
-      <el-table
-        ref="deptTableRef"
-        v-loading="loading"
-        class="data-table"
-        :data="deptList"
-        row-key="deptId"
-        border
-        :tree-props="{ children: 'children', hasChildren: 'hasChildren' }"
-        :default-expand-all="isExpandAll"
+      <hyn-virtual-tree-table
+        :rows="visibleDeptRows"
+        :columns="deptTableColumns"
+        :loading="isInitialTableLoading"
+        :busy="expanding"
+        :busy-text="expandBusyText"
+        :progress="expandProgress"
+        empty-text="暂无部门数据"
+        @toggle-row="handleToggleDeptRow"
       >
-        <el-table-column prop="deptName" label="部门名称" width="260"></el-table-column>
-        <el-table-column prop="orderNum" align="center" label="排序" width="200"></el-table-column>
-        <el-table-column prop="status" align="center" label="状态" width="100">
-          <template #default="scope">
-            <dict-tag :options="sys_normal_disable" :value="scope.row.status" />
-          </template>
-        </el-table-column>
-        <el-table-column label="创建时间" align="center" prop="createTime" width="200">
-          <template #default="scope">
-            <span>{{ parseTime(scope.row.createTime) }}</span>
-          </template>
-        </el-table-column>
-        <el-table-column fixed="right" align="center" label="操作">
-          <template #default="scope">
-            <el-tooltip content="修改" placement="top">
-              <el-button
-                v-hasPermi="['system:dept:edit']"
-                link
-                type="primary"
-                icon="Edit"
-                @click="handleUpdate(scope.row)"
-              />
-            </el-tooltip>
-            <el-tooltip content="新增" placement="top">
-              <el-button
-                v-hasPermi="['system:dept:add']"
-                link
-                type="primary"
-                icon="Plus"
-                @click="handleAdd(scope.row)"
-              />
-            </el-tooltip>
-            <el-tooltip content="删除" placement="top">
-              <el-button
-                v-hasPermi="['system:dept:remove']"
-                link
-                type="primary"
-                icon="Delete"
-                @click="handleDelete(scope.row)"
-              />
-            </el-tooltip>
-          </template>
-        </el-table-column>
-      </el-table>
+        <template #status="{ row }">
+          <dict-tag :options="sys_normal_disable" :value="row.status" />
+        </template>
+        <template #createTime="{ row }">
+          <span>{{ parseTime(row.createTime) }}</span>
+        </template>
+        <template #action="{ row }">
+          <div class="dept-action-buttons">
+            <button
+              v-hasPermi="['system:dept:edit']"
+              class="table-icon-action"
+              type="button"
+              title="修改"
+              aria-label="修改"
+              @click.stop="handleUpdate(row)"
+            >
+              <Edit aria-hidden="true" />
+            </button>
+            <button
+              v-hasPermi="['system:dept:add']"
+              class="table-icon-action"
+              type="button"
+              title="新增"
+              aria-label="新增"
+              @click.stop="handleAdd(row)"
+            >
+              <Plus aria-hidden="true" />
+            </button>
+            <button
+              v-hasPermi="['system:dept:remove']"
+              class="table-icon-action"
+              type="button"
+              title="删除"
+              aria-label="删除"
+              @click.stop="handleDelete(row)"
+            >
+              <Delete aria-hidden="true" />
+            </button>
+          </div>
+        </template>
+      </hyn-virtual-tree-table>
     </el-card>
 
     <el-dialog v-model="dialog.visible" :title="dialog.title" destroy-on-close append-to-body width="600px">
-      <el-form ref="deptFormRef" :model="form" :rules="rules" label-width="80px">
+      <el-form ref="deptFormRef" v-loading="dialogLoading" :model="form" :rules="rules" label-width="80px">
         <el-row>
           <el-col v-if="form.parentId !== 0" :span="24">
             <el-form-item label="上级部门" prop="parentId">
@@ -159,7 +166,7 @@
       </el-form>
       <template #footer>
         <div class="dialog-footer">
-          <el-button type="primary" @click="submitForm">确 定</el-button>
+          <el-button type="primary" :disabled="dialogLoading" @click="submitForm">确 定</el-button>
           <el-button @click="cancel">取 消</el-button>
         </div>
       </template>
@@ -168,13 +175,16 @@
 </template>
 
 <script setup name="Dept" lang="ts">
+import { Delete, Edit, Plus } from '@element-plus/icons-vue';
 import { listDept, getDept, delDept, addDept, updateDept, listDeptExcludeChild } from '@/api/system/dept';
 import { DeptForm, DeptQuery, DeptVO } from '@/api/system/dept/types';
+import HynVirtualTreeTable from '@/components/HynVirtualTreeTable/index.vue';
+import type { HynVirtualTreeTableColumn } from '@/components/HynVirtualTreeTable/types';
 import { useLoading } from '@/hooks/async/useLoading';
 import { useDialogState } from '@/hooks/dialog/useDialogState';
 import { useSearchReset } from '@/hooks/form/useSearchReset';
 import { useSearchToggle } from '@/hooks/form/useSearchToggle';
-import { useTreeTableExpand } from '@/hooks/tree/useTreeTableExpand';
+import { useHynVirtualTreeTable } from '@/hooks/table/useHynVirtualTreeTable';
 import modal from '@/plugins/modal';
 import { useDict } from '@/utils/dict';
 import { handleTree, parseTime } from '@/utils/platform';
@@ -185,20 +195,58 @@ interface DeptOptionsType {
   children: DeptOptionsType[];
 }
 
-const { sys_normal_disable } = toRefs<any>(useDict('sys_normal_disable'));
+const { sys_normal_disable } = toRefs(useDict('sys_normal_disable'));
 
 const deptList = ref<DeptVO[]>([]);
-const { loading, withLoading } = useLoading(true);
+const { loading, setLoading } = useLoading(true);
 const { showSearch } = useSearchToggle();
 const deptOptions = ref<DeptOptionsType[]>([]);
+const isInitialTableLoading = computed(() => loading.value && deptList.value.length === 0);
+let listRequestId = 0;
+let hasCleanedCurrentLeave = false;
 
-const deptTableRef = ref<ElTableInstance>();
 const queryFormRef = ref<ElFormInstance>();
 const deptFormRef = ref<ElFormInstance>();
-const { isExpandAll, handleToggleExpandAll } = useTreeTableExpand<DeptVO>({
-  tableRef: deptTableRef,
-  data: deptList
-});
+const deptTableColumns: HynVirtualTreeTableColumn<DeptVO>[] = [
+  {
+    key: 'deptName',
+    title: '部门名称',
+    field: 'deptName',
+    minWidth: 280,
+    tree: true
+  },
+  {
+    key: 'orderNum',
+    title: '排序',
+    field: 'orderNum',
+    width: 200,
+    align: 'center'
+  },
+  {
+    key: 'status',
+    title: '状态',
+    field: 'status',
+    width: 100,
+    align: 'center',
+    slot: 'status'
+  },
+  {
+    key: 'createTime',
+    title: '创建时间',
+    field: 'createTime',
+    width: 200,
+    align: 'center',
+    slot: 'createTime'
+  },
+  {
+    key: 'action',
+    title: '操作',
+    width: 150,
+    align: 'center',
+    sticky: 'right',
+    slot: 'action'
+  }
+];
 
 const initFormData: DeptForm = {
   deptId: undefined,
@@ -241,17 +289,83 @@ const initData: PageData<DeptForm, DeptQuery> = {
 const data = reactive<PageData<DeptForm, DeptQuery>>(initData);
 
 const { queryParams, form, rules } = toRefs<PageData<DeptForm, DeptQuery>>(data);
-const { dialog, openDialog, closeDialog, setTitle } = useDialogState();
+const { dialog, dialogLoading, openDialog, closeDialog, setTitle, withDialogLoading } = useDialogState();
+const {
+  expanding,
+  expandProgress,
+  visibleRows: visibleDeptRows,
+  rootLevelExpanded,
+  expandBusyText,
+  setRows: setDeptRows,
+  toggleRow: handleToggleDeptRow,
+  toggleRootLevel: handleToggleRootLevel,
+  cancelPendingExpand
+} = useHynVirtualTreeTable<DeptVO>(deptList, {
+  getRowKey: row => row.deptId,
+  getParentKey: row => row.parentId,
+  batchSize: 64
+});
+const expandToggleText = computed(() => (rootLevelExpanded.value ? '收起全部' : '展开一级'));
 
-/** 查询菜单列表 */
-const getList = async () => {
-  await withLoading(async () => {
-    const res = await listDept(queryParams.value);
-    const data = handleTree<DeptVO>(res.data, 'deptId');
-    if (data) {
-      deptList.value = data;
+const waitForNextPaint = (): Promise<void> => {
+  return new Promise(resolve => {
+    if (typeof requestAnimationFrame !== 'function') {
+      setTimeout(resolve, 0);
+      return;
     }
+    requestAnimationFrame(() => {
+      setTimeout(resolve, 0);
+    });
   });
+};
+
+/** 取消部门列表的未完成回写。 */
+const cancelPendingListResult = (): void => {
+  listRequestId++;
+};
+
+/** 停止列表 loading，避免离场后缓存页再次激活时停留在加载态。 */
+const stopListLoading = (): void => {
+  setLoading(false);
+};
+
+/** 延后一帧停止 loading，避免路由离开守卫同步触发表格布局更新。 */
+const stopListLoadingAfterPaint = (): void => {
+  void waitForNextPaint().then(() => {
+    stopListLoading();
+  });
+};
+
+/** 统一处理部门页离场清理，避免 deactivated 与路由守卫重复触发表格布局。 */
+const cleanupDeptTableOnLeave = (stopAfterPaint: boolean): void => {
+  if (hasCleanedCurrentLeave) {
+    return;
+  }
+  hasCleanedCurrentLeave = true;
+  cancelPendingListResult();
+  cancelPendingExpand();
+  if (stopAfterPaint) {
+    stopListLoadingAfterPaint();
+    return;
+  }
+  stopListLoading();
+};
+
+/** 查询部门列表。 */
+const getList = async () => {
+  const requestId = ++listRequestId;
+  setLoading(true);
+  try {
+    const res = await listDept(queryParams.value);
+    if (requestId !== listRequestId) {
+      return;
+    }
+    setDeptRows(res.data ?? []);
+  } finally {
+    if (requestId === listRequestId) {
+      setLoading(false);
+    }
+  }
 };
 
 /** 取消按钮 */
@@ -280,26 +394,26 @@ const { resetQuery } = useSearchReset({
 /** 新增按钮操作 */
 const handleAdd = async (row?: Partial<DeptVO>) => {
   reset();
-  const res = await listDept();
-  const data = handleTree<DeptOptionsType>(res.data, 'deptId');
-  if (data) {
-    deptOptions.value = data;
-    if (row && row.deptId) {
-      form.value.parentId = row?.deptId;
-    }
-    setTitle('添加部门');
-    openDialog();
+  if (row?.deptId) {
+    form.value.parentId = row.deptId;
   }
+  setTitle('添加部门');
+  openDialog();
+  await withDialogLoading(async () => {
+    const res = await listDept();
+    deptOptions.value = handleTree<DeptOptionsType>(res.data, 'deptId') ?? [];
+  });
 };
 
 /** 修改按钮操作 */
 const handleUpdate = async (row: Partial<DeptVO>) => {
   reset();
-  const res = await getDept(row.deptId);
-  form.value = res.data;
-  const response = await listDeptExcludeChild(row.deptId);
-  const data = handleTree<DeptOptionsType>(response.data, 'deptId');
-  if (data) {
+  setTitle('修改部门');
+  openDialog();
+  await withDialogLoading(async () => {
+    const [res, response] = await Promise.all([getDept(row.deptId), listDeptExcludeChild(row.deptId)]);
+    form.value = res.data;
+    const data = handleTree<DeptOptionsType>(response.data, 'deptId') ?? [];
     deptOptions.value = data;
     if (data.length === 0) {
       const noResultsOptions: DeptOptionsType = {
@@ -309,9 +423,7 @@ const handleUpdate = async (row: Partial<DeptVO>) => {
       };
       deptOptions.value.push(noResultsOptions);
     }
-  }
-  setTitle('修改部门');
-  openDialog();
+  });
 };
 /** 提交按钮 */
 const submitForm = () => {
@@ -333,7 +445,27 @@ const handleDelete = async (row: Partial<DeptVO>) => {
 };
 
 onMounted(() => {
+  hasCleanedCurrentLeave = false;
   getList();
+});
+
+onActivated(() => {
+  hasCleanedCurrentLeave = false;
+  if (!loading.value && deptList.value.length === 0) {
+    getList();
+  }
+});
+
+onDeactivated(() => {
+  cleanupDeptTableOnLeave(false);
+});
+
+onBeforeRouteLeave(() => {
+  cleanupDeptTableOnLeave(true);
+});
+
+onBeforeUnmount(() => {
+  cleanupDeptTableOnLeave(false);
 });
 </script>
 
@@ -341,4 +473,48 @@ onMounted(() => {
 @use '@/assets/styles/components/page-shell' as pageShell;
 
 @include pageShell.table-crud-page;
+
+.table-inline-status {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  color: var(--el-text-color-secondary);
+  font-size: 13px;
+}
+
+.dept-action-buttons {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.table-icon-action {
+  display: inline-flex;
+  width: 32px;
+  height: 32px;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  border-radius: var(--app-radius-md);
+  background: var(--app-accent-subtle);
+  color: var(--el-color-primary);
+  cursor: pointer;
+  transition:
+    background-color 0.12s ease,
+    color 0.12s ease,
+    transform 0.12s ease;
+}
+
+.table-icon-action:hover {
+  background: var(--el-color-primary-light-9);
+  color: var(--el-color-primary);
+  transform: translateY(-1px);
+}
+
+.table-icon-action svg {
+  width: 16px;
+  height: 16px;
+}
 </style>

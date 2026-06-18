@@ -1,4 +1,4 @@
-<template>
+﻿<template>
   <div class="p-2 page-shell ${moduleName}-${businessName}-page">
     <div class="search-wrap">
       <el-card shadow="hover" class="search-panel" :class="{ 'is-collapsed': !showSearch }">
@@ -99,7 +99,7 @@
           </div>
           <div class="toolbar-actions">
             <el-button type="primary" plain icon="Plus" @click="handleAdd()" v-hasPermi="['${moduleName}:${businessName}:add']">新增</el-button>
-            <el-button type="info" plain icon="Sort" @click="handleToggleExpandAll">展开/折叠</el-button>
+            <el-button type="info" plain icon="Sort" :loading="expanding" @click="handleToggleRootLevel">{{ expandToggleText }}</el-button>
 #if($enableExport)
             <el-button type="warning" plain icon="Download" @click="handleExport" v-hasPermi="['${moduleName}:${businessName}:export']">导出</el-button>
 #end
@@ -107,22 +107,22 @@
           </div>
         </div>
       </template>
-      <el-table
-        ref="${businessName}TableRef"
-        v-loading="loading"
-        class="data-table"
-        :data="${businessName}List"
-        row-key="${treeCode}"
-        border
-        :default-expand-all="isExpandAll"
-        :tree-props="{ children: 'children', hasChildren: 'hasChildren' }"
-      >
 #set($firstTreeListField = "")
 #foreach($tempColumn in $columns)
 #if(!$tempColumn.pk && $tempColumn.list && "" != $tempColumn.javaField && $firstTreeListField == "")
 #set($firstTreeListField = $tempColumn.javaField)
 #end
 #end
+      <hyn-virtual-tree-table
+        :rows="visible${BusinessName}Rows"
+        :columns="${businessName}TableColumns"
+        :loading="loading && ${businessName}List.length === 0"
+        :busy="expanding"
+        :busy-text="expandBusyText"
+        :progress="expandProgress"
+        empty-text="暂无${functionName}数据"
+        @toggle-row="handleToggle${BusinessName}Row"
+      >
 #foreach($column in $columns)
 #set($javaField=$column.javaField)
 #set($parentheseIndex=$column.columnComment.indexOf("（"))
@@ -133,148 +133,123 @@
 #end
 #if($column.pk)
 #elseif($enableStatus && $statusField == $javaField)
-#if($javaField == $firstTreeListField)
-        <el-table-column label="${comment}" prop="${javaField}">
-#else
-        <el-table-column label="${comment}" align="center" prop="${javaField}">
-#end
-          <template #default="scope">
-            <el-switch
-              v-model="scope.row.${javaField}"
+        <template #${javaField}="{ row }">
+          <el-switch
+              v-model="row.${javaField}"
               :active-value="${statusField}ActiveValue"
               :inactive-value="${statusField}InactiveValue"
-              @change="handleStatusChange(scope.row)"
+              @change="handleStatusChange(row)"
             />
-          </template>
-        </el-table-column>
+        </template>
 #elseif($enableSort && $sortField == $javaField)
-#if($javaField == $firstTreeListField)
-        <el-table-column label="${comment}" prop="${javaField}" width="160">
-#else
-        <el-table-column label="${comment}" align="center" prop="${javaField}" width="160">
-#end
-          <template #default="scope">
+        <template #${javaField}="{ row }">
 #if($column.javaType == "LocalDateTime")
-            <el-date-picker
-              v-model="scope.row.${javaField}"
-              type="datetime"
-              value-format="YYYY-MM-DD HH:mm:ss"
-              placeholder="选择${comment}"
-              @change="handleSortChange(scope.row)"
-            />
+          <el-date-picker
+            v-model="row.${javaField}"
+            type="datetime"
+            value-format="YYYY-MM-DD HH:mm:ss"
+            placeholder="选择${comment}"
+            @change="handleSortChange(row)"
+          />
 #else
-            <el-input-number v-model="scope.row.${javaField}" controls-position="right" :min="0" @change="handleSortChange(scope.row)" />
+          <el-input-number v-model="row.${javaField}" controls-position="right" :min="0" @change="handleSortChange(row)" />
 #end
-          </template>
-        </el-table-column>
+        </template>
 #elseif($column.list && $column.htmlType == "switch")
-#if($javaField == $firstTreeListField)
-        <el-table-column label="${comment}" prop="${javaField}" width="120">
-#else
-        <el-table-column label="${comment}" align="center" prop="${javaField}" width="120">
-#end
-          <template #default="scope">
-            <el-switch
-              v-model="scope.row.${javaField}"
+        <template #${javaField}="{ row }">
+          <el-switch
+            v-model="row.${javaField}"
 #if($column.javaType == "Boolean")
-              :active-value="true"
-              :inactive-value="false"
+            :active-value="true"
+            :inactive-value="false"
 #elseif($column.javaType == "Integer" || $column.javaType == "Long")
-              :active-value="0"
-              :inactive-value="1"
+            :active-value="0"
+            :inactive-value="1"
 #else
-              active-value="0"
-              inactive-value="1"
+            active-value="0"
+            inactive-value="1"
 #end
-              disabled
-            />
-          </template>
-        </el-table-column>
+            disabled
+          />
+        </template>
 #elseif($column.list && $column.htmlType == "datetime")
-#if($javaField == $firstTreeListField)
-        <el-table-column label="${comment}" prop="${javaField}" width="180" :show-overflow-tooltip="true">
-#else
-        <el-table-column label="${comment}" align="center" prop="${javaField}" width="180" :show-overflow-tooltip="true">
-#end
-          <template #default="scope">
-            <span>{{ parseTime(scope.row.${javaField}, '{y}-{m}-{d}') }}</span>
-          </template>
-        </el-table-column>
+        <template #${javaField}="{ row }">
+          <span>{{ parseTime(row.${javaField}, '{y}-{m}-{d}') }}</span>
+        </template>
 #elseif($column.list && $column.htmlType == "imageUpload")
-#if($javaField == $firstTreeListField)
-        <el-table-column label="${comment}" prop="${javaField}Url" width="100">
-#else
-        <el-table-column label="${comment}" align="center" prop="${javaField}Url" width="100">
-#end
-          <template #default="scope">
-            <image-preview :src="scope.row.${javaField}Url" :width="50" :height="50"/>
-          </template>
-        </el-table-column>
+        <template #${javaField}="{ row }">
+          <image-preview :src="row.${javaField}Url" :width="50" :height="50"/>
+        </template>
 #elseif($column.list && $column.dictColumn)
-#if($javaField == $firstTreeListField)
-        <el-table-column label="${comment}" prop="${javaField}">
-#else
-        <el-table-column label="${comment}" align="center" prop="${javaField}">
-#end
-          <template #default="scope">
+        <template #${javaField}="{ row }">
 #if($column.htmlType == "checkbox")
-            <dict-tag :options="${column.dictType}" :value="scope.row.${javaField} ? scope.row.${javaField}.split(',') : []"/>
+          <dict-tag :options="${column.dictType}" :value="row.${javaField} ? row.${javaField}.split(',') : []"/>
 #else
-            <dict-tag :options="${column.dictType}" :value="scope.row.${javaField}"/>
+          <dict-tag :options="${column.dictType}" :value="row.${javaField}"/>
 #end
-          </template>
-        </el-table-column>
-#elseif($column.list && "" != $javaField)
-#if($javaField == $firstTreeListField)
-        <el-table-column label="${comment}" prop="${javaField}" :show-overflow-tooltip="true" />
-#else
-        <el-table-column label="${comment}" align="center" prop="${javaField}" :show-overflow-tooltip="true" />
-#end
+        </template>
 #end
 #end
 #if($enableStatus && !$statusColumn.list)
-        <el-table-column label="${statusColumn.columnComment}" align="center" prop="${statusField}">
-          <template #default="scope">
-            <el-switch
-              v-model="scope.row.${statusField}"
-              :active-value="${statusField}ActiveValue"
-              :inactive-value="${statusField}InactiveValue"
-              @change="handleStatusChange(scope.row)"
-            />
-          </template>
-        </el-table-column>
+        <template #${statusField}="{ row }">
+          <el-switch
+            v-model="row.${statusField}"
+            :active-value="${statusField}ActiveValue"
+            :inactive-value="${statusField}InactiveValue"
+            @change="handleStatusChange(row)"
+          />
+        </template>
 #end
 #if($enableSort && !$sortColumn.list)
-        <el-table-column label="${sortColumn.columnComment}" align="center" prop="${sortField}" width="160">
-          <template #default="scope">
+        <template #${sortField}="{ row }">
 #if($sortColumn.javaType == "LocalDateTime")
-            <el-date-picker
-              v-model="scope.row.${sortField}"
-              type="datetime"
-              value-format="YYYY-MM-DD HH:mm:ss"
-              placeholder="选择${sortColumn.columnComment}"
-              @change="handleSortChange(scope.row)"
-            />
+          <el-date-picker
+            v-model="row.${sortField}"
+            type="datetime"
+            value-format="YYYY-MM-DD HH:mm:ss"
+            placeholder="选择${sortColumn.columnComment}"
+            @change="handleSortChange(row)"
+          />
 #else
-            <el-input-number v-model="scope.row.${sortField}" controls-position="right" :min="0" @change="handleSortChange(scope.row)" />
+          <el-input-number v-model="row.${sortField}" controls-position="right" :min="0" @change="handleSortChange(row)" />
 #end
-          </template>
-        </el-table-column>
+        </template>
 #end
-        <el-table-column label="操作" align="center" class-name="small-padding fixed-width">
-          <template #default="scope">
-            <el-tooltip content="修改" placement="top">
-              <el-button link type="primary" icon="Edit" @click="handleUpdate(scope.row)" v-hasPermi="['${moduleName}:${businessName}:edit']" />
-            </el-tooltip>
-            <el-tooltip content="新增" placement="top">
-              <el-button link type="primary" icon="Plus" @click="handleAdd(scope.row)" v-hasPermi="['${moduleName}:${businessName}:add']" />
-            </el-tooltip>
-            <el-tooltip content="删除" placement="top">
-              <el-button link type="primary" icon="Delete" @click="handleDelete(scope.row)" v-hasPermi="['${moduleName}:${businessName}:remove']" />
-            </el-tooltip>
-          </template>
-        </el-table-column>
-      </el-table>
+        <template #action="{ row }">
+          <div class="table-row-actions">
+            <button
+              v-hasPermi="['${moduleName}:${businessName}:edit']"
+              class="table-icon-action"
+              type="button"
+              title="修改"
+              aria-label="修改"
+              @click.stop="handleUpdate(row)"
+            >
+              <Edit aria-hidden="true" />
+            </button>
+            <button
+              v-hasPermi="['${moduleName}:${businessName}:add']"
+              class="table-icon-action"
+              type="button"
+              title="新增"
+              aria-label="新增"
+              @click.stop="handleAdd(row)"
+            >
+              <Plus aria-hidden="true" />
+            </button>
+            <button
+              v-hasPermi="['${moduleName}:${businessName}:remove']"
+              class="table-icon-action"
+              type="button"
+              title="删除"
+              aria-label="删除"
+              @click.stop="handleDelete(row)"
+            >
+              <Delete aria-hidden="true" />
+            </button>
+          </div>
+        </template>
+      </hyn-virtual-tree-table>
     </el-card>
     <!-- 添加或修改${functionName}对话框 -->
     <el-dialog :title="dialog.title" v-model="dialog.visible" width="500px" append-to-body>
@@ -428,6 +403,7 @@
 #end
 #end
 <script setup name="${BusinessName}" lang="ts">
+import { Delete, Edit, Plus } from '@element-plus/icons-vue';
 import {
   add${BusinessName},
 #if($enableStatus)
@@ -442,6 +418,8 @@ import {
   update${BusinessName}
 } from '@/api/${moduleName}/${businessName}';
 import { ${BusinessName}Form, ${BusinessName}Query, ${BusinessName}VO } from '@/api/${moduleName}/${businessName}/types';
+import HynVirtualTreeTable from '@/components/HynVirtualTreeTable/index.vue';
+import type { HynVirtualTreeTableColumn } from '@/components/HynVirtualTreeTable/types';
 import { useLoading } from '@/hooks/async/useLoading';
 import { useFormDialog } from '@/hooks/dialog/useFormDialog';
 #if($needAddDateRange)
@@ -449,12 +427,12 @@ import { useDateRangeQuery } from '@/hooks/form/useDateRangeQuery';
 #end
 import { useSearchReset } from '@/hooks/form/useSearchReset';
 import { useSearchToggle } from '@/hooks/form/useSearchToggle';
-import { useTreeTableExpand } from '@/hooks/tree/useTreeTableExpand';
+import { useHynVirtualTreeTable } from '@/hooks/table/useHynVirtualTreeTable';
 #if(${dicts} != '')
 import { useDict } from '@/utils/dict';
 #end
 import modal from '@/plugins/modal';
-import { handleTree } from '@/utils/platform';
+import { handleTree, parseTime } from '@/utils/platform';
 #if($enableExport)
 import { download as requestDownload } from '@/utils/request';
 #end
@@ -484,11 +462,111 @@ const { loading, setLoading, withLoading } = useLoading();
 
 const queryFormRef = ref<ElFormInstance>();
 const ${businessName}FormRef = ref<ElFormInstance>();
-const ${businessName}TableRef = ref<ElTableInstance>();
-const { isExpandAll, handleToggleExpandAll } = useTreeTableExpand<${BusinessName}VO>({
-  tableRef: ${businessName}TableRef,
-  data: ${businessName}List
+#set($firstTreeListField = "")
+#foreach($tempColumn in $columns)
+#if(!$tempColumn.pk && $tempColumn.list && "" != $tempColumn.javaField && $firstTreeListField == "")
+#set($firstTreeListField = $tempColumn.javaField)
+#end
+#end
+const ${businessName}TableColumns: HynVirtualTreeTableColumn<${BusinessName}VO>[] = [
+#foreach($column in $columns)
+#set($javaField=$column.javaField)
+#set($parentheseIndex=$column.columnComment.indexOf("（"))
+#if($parentheseIndex != -1)
+#set($comment=$column.columnComment.substring(0, $parentheseIndex))
+#else
+#set($comment=$column.columnComment)
+#end
+#if(!$column.pk && $column.list && "" != $javaField)
+  {
+    key: '${javaField}',
+    title: '${comment}',
+    field: '${javaField}',
+#if($javaField == $firstTreeListField)
+    minWidth: 280,
+    tree: true,
+#elseif($enableStatus && $statusField == $javaField)
+    width: 100,
+    align: 'center',
+#elseif($enableSort && $sortField == $javaField)
+    width: 160,
+    align: 'center',
+#elseif($column.htmlType == "switch")
+    width: 120,
+    align: 'center',
+#elseif($column.htmlType == "datetime")
+    width: 180,
+    align: 'center',
+#elseif($column.htmlType == "imageUpload")
+    width: 100,
+    align: 'center',
+#elseif($column.dictColumn)
+    width: 120,
+    align: 'center',
+#else
+    minWidth: 160,
+    align: 'center',
+#end
+#if($enableStatus && $statusField == $javaField)
+    slot: '${javaField}',
+#elseif($enableSort && $sortField == $javaField)
+    slot: '${javaField}',
+#elseif($column.htmlType == "switch")
+    slot: '${javaField}',
+#elseif($column.htmlType == "datetime")
+    slot: '${javaField}',
+#elseif($column.htmlType == "imageUpload")
+    slot: '${javaField}',
+#elseif($column.dictColumn)
+    slot: '${javaField}',
+#end
+  },
+#end
+#end
+#if($enableStatus && !$statusColumn.list)
+  {
+    key: '${statusField}',
+    title: '${statusColumn.columnComment}',
+    field: '${statusField}',
+    width: 100,
+    align: 'center',
+    slot: '${statusField}',
+  },
+#end
+#if($enableSort && !$sortColumn.list)
+  {
+    key: '${sortField}',
+    title: '${sortColumn.columnComment}',
+    field: '${sortField}',
+    width: 160,
+    align: 'center',
+    slot: '${sortField}',
+  },
+#end
+  {
+    key: 'action',
+    title: '操作',
+    width: 150,
+    align: 'center',
+    sticky: 'right',
+    slot: 'action',
+  }
+];
+const {
+  expanding,
+  expandProgress,
+  visibleRows: visible${BusinessName}Rows,
+  rootLevelExpanded,
+  expandBusyText,
+  setRows: set${BusinessName}Rows,
+  toggleRow: handleToggle${BusinessName}Row,
+  toggleRootLevel: handleToggleRootLevel
+} = useHynVirtualTreeTable<${BusinessName}VO>(${businessName}List, {
+  getRowKey: row => row.${treeCode},
+  getParentKey: row => row.${treeParentCode},
+  batchSize: 64
 });
+const expandToggleText = computed(() => (rootLevelExpanded.value ? '收起全部' : '展开一级'));
 
 #foreach ($column in $columns)
 #if($column.htmlType == "datetime" && $column.queryType == "BETWEEN")
@@ -574,10 +652,7 @@ const getList = async () => {
 #else
     const res = await list${BusinessName}(queryParams.value);
 #end
-    const data = handleTree<${BusinessName}VO>(res.data, '${treeCode}', '${treeParentCode}');
-    if (data) {
-      ${businessName}List.value = data;
-    }
+    set${BusinessName}Rows(res.data ?? []);
   });
 };
 
@@ -728,3 +803,45 @@ onMounted(() => {
   getList();
 });
 </script>
+
+<style lang="scss" scoped>
+@use '@/assets/styles/components/page-shell' as pageShell;
+
+@include pageShell.table-crud-page;
+
+.table-row-actions {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.table-icon-action {
+  display: inline-flex;
+  width: 32px;
+  height: 32px;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  border-radius: var(--app-radius-md);
+  background: var(--app-accent-subtle);
+  color: var(--el-color-primary);
+  cursor: pointer;
+  transition:
+    background-color 0.12s ease,
+    color 0.12s ease,
+    transform 0.12s ease;
+}
+
+.table-icon-action:hover {
+  background: var(--el-color-primary-light-9);
+  color: var(--el-color-primary);
+  transform: translateY(-1px);
+}
+
+.table-icon-action svg {
+  width: 16px;
+  height: 16px;
+}
+</style>

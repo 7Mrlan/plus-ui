@@ -310,9 +310,11 @@ onMounted(() => {
   z-index: 0;
   opacity: 0;
   pointer-events: none;
+  overflow-x: hidden;
+  overflow-y: auto;
   transform: translateZ(0);
   will-change: opacity;
-  contain: paint;
+  contain: layout style;
 }
 
 .login-account-layer.is-active {

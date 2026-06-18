@@ -4,16 +4,14 @@
  * 图片 URL 使用静态 import（Vite 编译期解析为 hash URL），确保模块缓存命中。
  */
 import { ref, readonly } from 'vue';
-import successImageUrl from '@/assets/login/design-bind-sucess.png';
-import bindingImageUrl from '@/assets/login/design-bind.png';
 import accountImageUrl from '@/assets/login/image.png@3x.png';
 import type { LoginStage } from '../types';
 
 /** 各阶段对应的登录页装饰图资源。 */
 const stageImageUrls: Record<Exclude<LoginStage, 'scan'>, string> = {
   account: accountImageUrl,
-  binding: bindingImageUrl,
-  success: successImageUrl
+  binding: accountImageUrl,
+  success: accountImageUrl
 };
 
 interface ImagePreloadFailure {

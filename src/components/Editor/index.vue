@@ -20,13 +20,15 @@ import { Editor as WangEditor, Toolbar as EditorToolbar } from '@wangeditor-next
 import modal from '@/plugins/modal';
 import { propTypes } from '@/utils/propTypes';
 import { globalHeaders } from '@/utils/request';
-
-interface CommonUploadResponse {
-  code: number;
-  msg?: string;
-  fileName?: string;
-  url?: string;
-}
+import type { CommonUploadResponse } from '@/utils/upload';
+import {
+  buildUploadUrl,
+  resolveCommonUploadPath,
+  stripUploadBaseUrls,
+  toUploadDisplayUrl,
+  UPLOAD_FILE_PATH,
+  UPLOAD_IMAGE_PATH
+} from '@/utils/upload';
 
 interface CommonUploadResult {
   url: string;
@@ -56,7 +58,9 @@ const editorRef = shallowRef<IDomEditor>();
 const content = ref('');
 
 const baseUrl = import.meta.env.VITE_APP_BASE_API;
-const uploadUrl = `${baseUrl}/common/upload`;
+const displayBaseUrl = import.meta.env.VITE_APP_BASE_URL || baseUrl;
+const uploadImageUrl = buildUploadUrl(baseUrl, UPLOAD_IMAGE_PATH, {});
+const uploadFileUrl = buildUploadUrl(baseUrl, UPLOAD_FILE_PATH, {});
 
 const styles = computed(() => {
   const style: Record<string, string> = {};
@@ -86,13 +90,13 @@ const toolbarConfig = computed<Partial<IToolbarConfig>>(() => {
 /* ==================== RuoYi.Net 上传 ==================== */
 
 /**
- * 将编辑器内的图片或视频上传到 RuoYi.Net 通用上传接口。
+ * 将编辑器内的图片或视频上传到后端通用上传接口。
  */
-const uploadToCommon = async (file: File): Promise<CommonUploadResult> => {
+const uploadToCommon = async (file: File, url: string, uploadPath: string): Promise<CommonUploadResult> => {
   const formData = new FormData();
   formData.append('file', file);
 
-  const res = await fetch(uploadUrl, {
+  const res = await fetch(url, {
     method: 'POST',
     headers: globalHeaders(),
     body: formData
@@ -100,38 +104,15 @@ const uploadToCommon = async (file: File): Promise<CommonUploadResult> => {
   const data = (await res.json()) as CommonUploadResponse;
 
   if (!res.ok || data.code !== 200) {
-    throw new Error(data.msg || `上传失败：${res.status}`);
+    throw new Error(data.msg || `上传失败：url=${url}, status=${res.status}`);
   }
 
-  const fileName = data.fileName || data.url;
-  if (!fileName) {
-    throw new Error('上传响应缺少 fileName/url');
-  }
+  const fileName = resolveCommonUploadPath(data, uploadPath);
 
   return {
-    fileName: stripBaseUrl(fileName),
-    url: toDisplayUrl(fileName)
+    fileName: stripUploadBaseUrls([displayBaseUrl, baseUrl], fileName),
+    url: toUploadDisplayUrl(displayBaseUrl, fileName)
   };
-};
-
-/**
- * 将后端返回的文件路径转换为编辑器可访问地址。
- */
-const toDisplayUrl = (path: string): string => {
-  if (/^(https?:)?\/\//.test(path) || path.startsWith('data:') || path.startsWith('blob:')) {
-    return path;
-  }
-  return `${baseUrl}${path.startsWith('/') ? path : `/${path}`}`;
-};
-
-/**
- * 去掉当前 API 前缀，保留与 RuoYi.Net 上传响应一致的文件路径。
- */
-const stripBaseUrl = (url: string): string => {
-  if (url.startsWith(baseUrl)) {
-    return url.slice(baseUrl.length);
-  }
-  return url;
 };
 
 /* ==================== 文件校验 ==================== */
@@ -206,7 +187,7 @@ const getUploadImageMenuConfig = () => {
 
       modal.loading('正在上传图片，请稍候...');
       try {
-        const result = await uploadToCommon(file);
+        const result = await uploadToCommon(file, uploadImageUrl, UPLOAD_IMAGE_PATH);
         insertFn(result.url, file.name, result.url);
       } catch (error) {
         console.warn('图片上传失败', error);
@@ -225,7 +206,7 @@ const getUploadVideoMenuConfig = () => ({
 
     modal.loading('正在上传视频，请稍候...');
     try {
-      const result = await uploadToCommon(file);
+      const result = await uploadToCommon(file, uploadFileUrl, UPLOAD_FILE_PATH);
       insertFn(result.url);
     } catch (error) {
       console.warn('视频上传失败', error);

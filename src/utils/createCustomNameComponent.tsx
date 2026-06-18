@@ -9,25 +9,19 @@ interface Options {
   name?: string;
 }
 
-export function createCustomNameComponent(loader: () => Promise<any>, options: Options = {}): () => Promise<Component> {
+export type PreloadableComponentLoader = (() => Promise<Component>) & {
+  preload: () => Promise<Component>;
+  isResolved: () => boolean;
+  componentName: string;
+};
+
+export function createCustomNameComponent(loader: () => Promise<any>, options: Options = {}): PreloadableComponentLoader {
   const { name } = options;
   let component: Component | null = null;
   let wrappedComponent: Component | null = null;
+  let pendingLoad: Promise<Component> | null = null;
 
-  const load = async () => {
-    try {
-      const { default: loadedComponent } = await loader();
-      component = loadedComponent;
-    } catch (error) {
-      console.error(`Cannot resolve component ${name}, error:`, error);
-    }
-  };
-
-  return async () => {
-    if (!component) {
-      await load();
-    }
-
+  const createWrappedComponent = (): Component => {
     if (!wrappedComponent) {
       wrappedComponent = defineComponent({
         name,
@@ -36,7 +30,37 @@ export function createCustomNameComponent(loader: () => Promise<any>, options: O
         }
       });
     }
-
-    return Promise.resolve(wrappedComponent);
+    return wrappedComponent;
   };
+
+  const load = async (): Promise<Component> => {
+    try {
+      const { default: loadedComponent } = await loader();
+      component = loadedComponent;
+      return createWrappedComponent();
+    } catch (error) {
+      console.error(`Cannot resolve component ${name}, error:`, error);
+      throw error;
+    }
+  };
+
+  const preload = async (): Promise<Component> => {
+    if (!component) {
+      pendingLoad = pendingLoad ?? load().finally(() => {
+        pendingLoad = null;
+      });
+      return pendingLoad;
+    }
+    return createWrappedComponent();
+  };
+
+  const asyncLoader = (async () => {
+    return preload();
+  }) as PreloadableComponentLoader;
+
+  asyncLoader.preload = preload;
+  asyncLoader.isResolved = () => Boolean(component && wrappedComponent);
+  asyncLoader.componentName = name ?? '';
+
+  return asyncLoader;
 }
