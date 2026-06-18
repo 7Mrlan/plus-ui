@@ -8,6 +8,9 @@
 import type { RouteLocationNormalized } from 'vue-router';
 
 const tagAndTagSpacing = 4;
+type LegacyWheelEvent = WheelEvent & {
+  wheelDelta?: number;
+};
 
 const emits = defineEmits(['scroll', 'updateArrows']);
 const scrollContainerRef = ref<ElScrollbarInstance>();
@@ -71,7 +74,7 @@ const isTagFullyVisible = (element: HTMLElement, scrollWrapper: HTMLElement): bo
 };
 
 const handleScroll = (e: WheelEvent) => {
-  const eventDelta = (e as any).wheelDelta || -e.deltaY * 40;
+  const eventDelta = (e as LegacyWheelEvent).wheelDelta ?? -e.deltaY * 40;
   const scrollWrapper = getScrollWrapper();
   if (!scrollWrapper) {
     return;
@@ -88,7 +91,7 @@ const moveToTarget = (currentTag: RouteLocationNormalized) => {
   }
 
   const tagKey = currentTag.fullPath || currentTag.path;
-  const tagListDom = Array.from(document.querySelectorAll('.tags-view-item')) as HTMLElement[];
+  const tagListDom = Array.from(scrollWrapper.querySelectorAll<HTMLElement>('.tags-view-item'));
   const currentIndex = tagListDom.findIndex(item => item.dataset.tagKey === tagKey);
   if (currentIndex === -1) {
     return;

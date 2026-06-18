@@ -27,6 +27,7 @@
     "@element-plus/icons-vue": "2.3.2",
     "@highlightjs/vue-plugin": "2.1.2",
     "@iconify/vue": "^5.0.1",
+    "@tanstack/vue-virtual": "3.13.29",
     "@vueuse/core": "14.3.0",
     "@wangeditor-next/editor": "5.7.10",
     "@wangeditor-next/editor-for-vue": "5.1.14",

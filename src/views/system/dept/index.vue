@@ -49,72 +49,68 @@
               plain
               icon="Sort"
               :loading="expanding"
-              :disabled="loading || expanding"
-              @click="handleToggleExpandAll"
+              :disabled="loading || expanding || deptList.length === 0"
+              @click="handleToggleRootLevel"
             >
-              展开/折叠
+              {{ expandToggleText }}
             </el-button>
-            <span v-if="expanding" class="table-inline-status">正在展开/收起...</span>
+            <span v-if="expanding" class="table-inline-status">{{ expandBusyText }}</span>
             <right-toolbar v-model:show-search="showSearch" :search="false" @query-table="getList"></right-toolbar>
           </div>
         </div>
       </template>
 
-      <el-table
-        ref="deptTableRef"
-        v-loading="isInitialTableLoading"
-        element-loading-text="加载中..."
-        class="data-table"
-        :data="deptList"
-        row-key="deptId"
-        border
-        :tree-props="{ children: 'children', hasChildren: 'hasChildren' }"
-        :default-expand-all="false"
+      <virtual-tree-table
+        :rows="visibleDeptRows"
+        :columns="deptTableColumns"
+        :loading="isInitialTableLoading"
+        :busy="expanding"
+        :busy-text="expandBusyText"
+        :progress="expandProgress"
+        empty-text="暂无部门数据"
+        @toggle-row="handleToggleDeptRow"
       >
-        <el-table-column prop="deptName" label="部门名称" width="260"></el-table-column>
-        <el-table-column prop="orderNum" align="center" label="排序" width="200"></el-table-column>
-        <el-table-column prop="status" align="center" label="状态" width="100">
-          <template #default="scope">
-            <dict-tag :options="sys_normal_disable" :value="scope.row.status" />
-          </template>
-        </el-table-column>
-        <el-table-column label="创建时间" align="center" prop="createTime" width="200">
-          <template #default="scope">
-            <span>{{ parseTime(scope.row.createTime) }}</span>
-          </template>
-        </el-table-column>
-        <el-table-column fixed="right" align="center" label="操作">
-          <template #default="scope">
-            <el-tooltip content="修改" placement="top">
-              <el-button
-                v-hasPermi="['system:dept:edit']"
-                link
-                type="primary"
-                icon="Edit"
-                @click="handleUpdate(scope.row)"
-              />
-            </el-tooltip>
-            <el-tooltip content="新增" placement="top">
-              <el-button
-                v-hasPermi="['system:dept:add']"
-                link
-                type="primary"
-                icon="Plus"
-                @click="handleAdd(scope.row)"
-              />
-            </el-tooltip>
-            <el-tooltip content="删除" placement="top">
-              <el-button
-                v-hasPermi="['system:dept:remove']"
-                link
-                type="primary"
-                icon="Delete"
-                @click="handleDelete(scope.row)"
-              />
-            </el-tooltip>
-          </template>
-        </el-table-column>
-      </el-table>
+        <template #status="{ row }">
+          <dict-tag :options="sys_normal_disable" :value="row.status" />
+        </template>
+        <template #createTime="{ row }">
+          <span>{{ parseTime(row.createTime) }}</span>
+        </template>
+        <template #action="{ row }">
+          <div class="dept-action-buttons">
+            <button
+              v-hasPermi="['system:dept:edit']"
+              class="table-icon-action"
+              type="button"
+              title="修改"
+              aria-label="修改"
+              @click.stop="handleUpdate(row)"
+            >
+              <Edit aria-hidden="true" />
+            </button>
+            <button
+              v-hasPermi="['system:dept:add']"
+              class="table-icon-action"
+              type="button"
+              title="新增"
+              aria-label="新增"
+              @click.stop="handleAdd(row)"
+            >
+              <Plus aria-hidden="true" />
+            </button>
+            <button
+              v-hasPermi="['system:dept:remove']"
+              class="table-icon-action"
+              type="button"
+              title="删除"
+              aria-label="删除"
+              @click.stop="handleDelete(row)"
+            >
+              <Delete aria-hidden="true" />
+            </button>
+          </div>
+        </template>
+      </virtual-tree-table>
     </el-card>
 
     <el-dialog v-model="dialog.visible" :title="dialog.title" destroy-on-close append-to-body width="600px">
@@ -179,16 +175,20 @@
 </template>
 
 <script setup name="Dept" lang="ts">
+import { Delete, Edit, Plus } from '@element-plus/icons-vue';
 import { listDept, getDept, delDept, addDept, updateDept, listDeptExcludeChild } from '@/api/system/dept';
 import { DeptForm, DeptQuery, DeptVO } from '@/api/system/dept/types';
+import VirtualTreeTable from '@/components/VirtualTreeTable/index.vue';
+import type { VirtualTreeTableColumn, VirtualTreeTableRow } from '@/components/VirtualTreeTable/types';
 import { useLoading } from '@/hooks/async/useLoading';
 import { useDialogState } from '@/hooks/dialog/useDialogState';
 import { useSearchReset } from '@/hooks/form/useSearchReset';
 import { useSearchToggle } from '@/hooks/form/useSearchToggle';
-import { useTreeTableExpand } from '@/hooks/tree/useTreeTableExpand';
 import modal from '@/plugins/modal';
 import { useDict } from '@/utils/dict';
 import { handleTree, parseTime } from '@/utils/platform';
+
+type DeptRowKey = string;
 
 interface DeptOptionsType {
   deptId: number | string;
@@ -196,25 +196,69 @@ interface DeptOptionsType {
   children: DeptOptionsType[];
 }
 
-const { sys_normal_disable } = toRefs<any>(useDict('sys_normal_disable'));
+interface DeptTreeIndex {
+  rootRows: DeptVO[];
+  rowByKey: Map<DeptRowKey, DeptVO>;
+  childrenByParentKey: Map<DeptRowKey, DeptVO[]>;
+}
+
+const { sys_normal_disable } = toRefs(useDict('sys_normal_disable'));
 
 const deptList = ref<DeptVO[]>([]);
+const expandedDeptKeys = shallowRef<Set<DeptRowKey>>(new Set<DeptRowKey>());
 const { loading, setLoading } = useLoading(true);
 const { showSearch } = useSearchToggle();
 const deptOptions = ref<DeptOptionsType[]>([]);
 const isInitialTableLoading = computed(() => loading.value && deptList.value.length === 0);
+const expanding = ref(false);
+const expandProgress = ref(0);
+const expandProgressLabel = ref('');
 let listRequestId = 0;
+let expandTaskId = 0;
+let hasCleanedCurrentLeave = false;
 
-const deptTableRef = ref<ElTableInstance>();
 const queryFormRef = ref<ElFormInstance>();
 const deptFormRef = ref<ElFormInstance>();
-const { isExpandAll, expanding, cancelExpand, setExpandAll, handleToggleExpandAll } = useTreeTableExpand<DeptVO>({
-  tableRef: deptTableRef,
-  data: deptList,
-  initialExpandAll: false,
-  chunkSize: 30,
-  frameBudgetMs: 5
-});
+const deptTableColumns: VirtualTreeTableColumn<DeptVO>[] = [
+  {
+    key: 'deptName',
+    title: '部门名称',
+    field: 'deptName',
+    minWidth: 280,
+    tree: true
+  },
+  {
+    key: 'orderNum',
+    title: '排序',
+    field: 'orderNum',
+    width: 200,
+    align: 'center'
+  },
+  {
+    key: 'status',
+    title: '状态',
+    field: 'status',
+    width: 100,
+    align: 'center',
+    slot: 'status'
+  },
+  {
+    key: 'createTime',
+    title: '创建时间',
+    field: 'createTime',
+    width: 200,
+    align: 'center',
+    slot: 'createTime'
+  },
+  {
+    key: 'action',
+    title: '操作',
+    width: 150,
+    align: 'center',
+    sticky: 'right',
+    slot: 'action'
+  }
+];
 
 const initFormData: DeptForm = {
   deptId: undefined,
@@ -259,6 +303,106 @@ const data = reactive<PageData<DeptForm, DeptQuery>>(initData);
 const { queryParams, form, rules } = toRefs<PageData<DeptForm, DeptQuery>>(data);
 const { dialog, dialogLoading, openDialog, closeDialog, setTitle, withDialogLoading } = useDialogState();
 
+const deptTreeIndex = computed<DeptTreeIndex>(() => buildDeptTreeIndex(deptList.value));
+const visibleDeptRows = computed<VirtualTreeTableRow<DeptVO>[]>(() =>
+  flattenVisibleDeptRows(deptTreeIndex.value, expandedDeptKeys.value)
+);
+const rootLevelExpanded = computed(() => areRootRowsExpanded(deptTreeIndex.value, expandedDeptKeys.value));
+const expandToggleText = computed(() => (rootLevelExpanded.value ? '收起全部' : '展开一级'));
+const expandBusyText = computed(() => {
+  if (!expanding.value) {
+    return '';
+  }
+  return `${expandProgressLabel.value} ${Math.round(expandProgress.value * 100)}%`;
+});
+
+const toDeptKey = (value: number | string | undefined | null): DeptRowKey => {
+  return value === undefined || value === null ? '' : String(value);
+};
+
+const buildDeptTreeIndex = (rows: DeptVO[]): DeptTreeIndex => {
+  const rowByKey = new Map<DeptRowKey, DeptVO>();
+  const childrenByParentKey = new Map<DeptRowKey, DeptVO[]>();
+  const rootRows: DeptVO[] = [];
+
+  rows.forEach(row => {
+    rowByKey.set(toDeptKey(row.deptId), row);
+  });
+
+  rows.forEach(row => {
+    const parentKey = toDeptKey(row.parentId);
+    if (!parentKey || parentKey === '0' || !rowByKey.has(parentKey)) {
+      rootRows.push(row);
+      return;
+    }
+    const children = childrenByParentKey.get(parentKey) ?? [];
+    children.push(row);
+    childrenByParentKey.set(parentKey, children);
+  });
+
+  return {
+    rootRows,
+    rowByKey,
+    childrenByParentKey
+  };
+};
+
+const flattenVisibleDeptRows = (
+  treeIndex: DeptTreeIndex,
+  expandedKeys: ReadonlySet<DeptRowKey>
+): VirtualTreeTableRow<DeptVO>[] => {
+  const visibleRows: VirtualTreeTableRow<DeptVO>[] = [];
+  const appendRows = (rows: DeptVO[], depth: number): void => {
+    rows.forEach(row => {
+      const key = toDeptKey(row.deptId);
+      const children = treeIndex.childrenByParentKey.get(key) ?? [];
+      const expanded = expandedKeys.has(key);
+      visibleRows.push({
+        key,
+        row,
+        depth,
+        hasChildren: children.length > 0,
+        expanded
+      });
+      if (expanded && children.length > 0) {
+        appendRows(children, depth + 1);
+      }
+    });
+  };
+  appendRows(treeIndex.rootRows, 0);
+  return visibleRows;
+};
+
+const getExpandableRootKeys = (treeIndex: DeptTreeIndex): DeptRowKey[] => {
+  return treeIndex.rootRows
+    .map(row => toDeptKey(row.deptId))
+    .filter(key => (treeIndex.childrenByParentKey.get(key)?.length ?? 0) > 0);
+};
+
+const areRootRowsExpanded = (treeIndex: DeptTreeIndex, expandedKeys: ReadonlySet<DeptRowKey>): boolean => {
+  const rootKeys = getExpandableRootKeys(treeIndex);
+  return rootKeys.length > 0 && rootKeys.every(key => expandedKeys.has(key));
+};
+
+const filterExpandedKeys = (
+  expandedKeys: ReadonlySet<DeptRowKey>,
+  treeIndex: DeptTreeIndex
+): Set<DeptRowKey> => {
+  const nextKeys = new Set<DeptRowKey>();
+  expandedKeys.forEach(key => {
+    if (treeIndex.rowByKey.has(key) && (treeIndex.childrenByParentKey.get(key)?.length ?? 0) > 0) {
+      nextKeys.add(key);
+    }
+  });
+  return nextKeys;
+};
+
+const setDeptRows = (rows: DeptVO[]): void => {
+  const nextIndex = buildDeptTreeIndex(rows);
+  deptList.value = rows;
+  expandedDeptKeys.value = filterExpandedKeys(expandedDeptKeys.value, nextIndex);
+};
+
 const waitForNextPaint = (): Promise<void> => {
   return new Promise(resolve => {
     if (typeof requestAnimationFrame !== 'function') {
@@ -271,10 +415,17 @@ const waitForNextPaint = (): Promise<void> => {
   });
 };
 
-/** 取消部门列表的未完成回写和树表展开任务。 */
+/** 取消部门列表的未完成回写。 */
 const cancelPendingListResult = (): void => {
   listRequestId++;
-  cancelExpand();
+};
+
+/** 取消未完成的展开任务。 */
+const cancelPendingExpand = (): void => {
+  expandTaskId++;
+  expanding.value = false;
+  expandProgress.value = 0;
+  expandProgressLabel.value = '';
 };
 
 /** 停止列表 loading，避免离场后缓存页再次激活时停留在加载态。 */
@@ -289,6 +440,95 @@ const stopListLoadingAfterPaint = (): void => {
   });
 };
 
+/** 统一处理部门页离场清理，避免 deactivated 与路由守卫重复触发表格布局。 */
+const cleanupDeptTableOnLeave = (stopAfterPaint: boolean): void => {
+  if (hasCleanedCurrentLeave) {
+    return;
+  }
+  hasCleanedCurrentLeave = true;
+  cancelPendingListResult();
+  cancelPendingExpand();
+  if (stopAfterPaint) {
+    stopListLoadingAfterPaint();
+    return;
+  }
+  stopListLoading();
+};
+
+const publishExpandBatch = async (
+  taskId: number,
+  nextKeys: Set<DeptRowKey>,
+  targetKeys: DeptRowKey[],
+  endIndex: number
+): Promise<boolean> => {
+  if (taskId !== expandTaskId) {
+    return false;
+  }
+  expandedDeptKeys.value = new Set(nextKeys);
+  expandProgress.value = targetKeys.length === 0 ? 1 : endIndex / targetKeys.length;
+  await waitForNextPaint();
+  return taskId === expandTaskId;
+};
+
+/** 分帧展开根部门，避免一次性展开很多根节点阻塞菜单切换。 */
+const expandRootLevel = async (): Promise<void> => {
+  const rootKeys = getExpandableRootKeys(deptTreeIndex.value);
+  const nextKeys = new Set<DeptRowKey>(expandedDeptKeys.value);
+  const taskId = ++expandTaskId;
+  const batchSize = 64;
+  expanding.value = true;
+  expandProgress.value = 0;
+  expandProgressLabel.value = '正在展开一级';
+  try {
+    if (rootKeys.length === 0) {
+      expandProgress.value = 1;
+      return;
+    }
+    for (let index = 0; index < rootKeys.length; index += batchSize) {
+      const currentKeys = rootKeys.slice(index, index + batchSize);
+      currentKeys.forEach(key => {
+        nextKeys.add(key);
+      });
+      const endIndex = Math.min(index + batchSize, rootKeys.length);
+      const active = await publishExpandBatch(taskId, nextKeys, rootKeys, endIndex);
+      if (!active) {
+        return;
+      }
+    }
+  } finally {
+    if (taskId === expandTaskId) {
+      expanding.value = false;
+      expandProgress.value = 0;
+      expandProgressLabel.value = '';
+    }
+  }
+};
+
+/** 展开一级或收起全部部门。 */
+const handleToggleRootLevel = async (): Promise<void> => {
+  if (expanding.value) {
+    return;
+  }
+  if (rootLevelExpanded.value) {
+    cancelPendingExpand();
+    expandedDeptKeys.value = new Set<DeptRowKey>();
+    return;
+  }
+  await expandRootLevel();
+};
+
+/** 展开或收起单个部门节点。 */
+const handleToggleDeptRow = (treeRow: VirtualTreeTableRow<DeptVO>): void => {
+  const nextKeys = new Set<DeptRowKey>(expandedDeptKeys.value);
+  const key = toDeptKey(treeRow.row.deptId);
+  if (treeRow.expanded) {
+    nextKeys.delete(key);
+  } else {
+    nextKeys.add(key);
+  }
+  expandedDeptKeys.value = nextKeys;
+};
+
 /** 查询部门列表。 */
 const getList = async () => {
   const requestId = ++listRequestId;
@@ -298,21 +538,10 @@ const getList = async () => {
     if (requestId !== listRequestId) {
       return;
     }
-    deptList.value = handleTree<DeptVO>(res.data, 'deptId') ?? [];
+    setDeptRows(res.data ?? []);
   } finally {
     if (requestId === listRequestId) {
       setLoading(false);
-    }
-  }
-
-  if (requestId !== listRequestId) {
-    return;
-  }
-  if (isExpandAll.value) {
-    await nextTick();
-    await waitForNextPaint();
-    if (requestId === listRequestId) {
-      void setExpandAll(true);
     }
   }
 };
@@ -394,28 +623,27 @@ const handleDelete = async (row: Partial<DeptVO>) => {
 };
 
 onMounted(() => {
+  hasCleanedCurrentLeave = false;
   getList();
 });
 
 onActivated(() => {
+  hasCleanedCurrentLeave = false;
   if (!loading.value && deptList.value.length === 0) {
     getList();
   }
 });
 
 onDeactivated(() => {
-  cancelPendingListResult();
-  stopListLoading();
+  cleanupDeptTableOnLeave(false);
 });
 
 onBeforeRouteLeave(() => {
-  cancelPendingListResult();
-  stopListLoadingAfterPaint();
+  cleanupDeptTableOnLeave(true);
 });
 
 onBeforeUnmount(() => {
-  cancelPendingListResult();
-  stopListLoading();
+  cleanupDeptTableOnLeave(false);
 });
 </script>
 
@@ -430,5 +658,41 @@ onBeforeUnmount(() => {
   min-height: 32px;
   color: var(--el-text-color-secondary);
   font-size: 13px;
+}
+
+.dept-action-buttons {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.table-icon-action {
+  display: inline-flex;
+  width: 32px;
+  height: 32px;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  border-radius: var(--app-radius-md);
+  background: var(--app-accent-subtle);
+  color: var(--el-color-primary);
+  cursor: pointer;
+  transition:
+    background-color 0.12s ease,
+    color 0.12s ease,
+    transform 0.12s ease;
+}
+
+.table-icon-action:hover {
+  background: var(--el-color-primary-light-9);
+  color: var(--el-color-primary);
+  transform: translateY(-1px);
+}
+
+.table-icon-action svg {
+  width: 16px;
+  height: 16px;
 }
 </style>

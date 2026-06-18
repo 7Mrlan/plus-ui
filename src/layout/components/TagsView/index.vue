@@ -174,6 +174,9 @@ const visitedViews = computed(() => {
   }
   return [...storedVisitedViews.value, pendingRouteTag.value];
 });
+const visitedViewKeys = computed(() => {
+  return visitedViews.value.map(tag => tag.fullPath || tag.path).join('|');
+});
 const routes = computed(() => permissionStore.getRoutes());
 const tagsIcon = computed(() => settingsStore.tagsIcon);
 const activePath = computed(() => appStore.effectiveActivePath || route.path);
@@ -203,15 +206,11 @@ watch(visible, value => {
   }
 });
 
-watch(
-  visitedViews,
-  () => {
-    nextTick(() => {
-      updateArrowState();
-    });
-  },
-  { deep: true }
-);
+watch(visitedViewKeys, () => {
+  nextTick(() => {
+    updateArrowState();
+  });
+});
 
 const isActive = (currentRoute: RouteLocationNormalized): boolean => {
   const tagFullPath = currentRoute.fullPath || currentRoute.path;
