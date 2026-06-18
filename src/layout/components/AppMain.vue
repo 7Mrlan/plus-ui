@@ -60,6 +60,7 @@ function finishRouteLoading(fullPath: string) {
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
+  height: calc(100vh - var(--app-header-height) - var(--app-tags-height));
   min-height: calc(100vh - var(--app-header-height) - var(--app-tags-height));
   width: 100%;
   position: relative;
@@ -76,11 +77,13 @@ function finishRouteLoading(fullPath: string) {
 }
 
 .app-main.with-fixed-header {
+  height: 100vh;
   min-height: 100vh;
   padding-top: calc(var(--app-header-height) + 16px);
 }
 
 .app-main.with-fixed-header.with-tags-view {
+  height: 100vh;
   min-height: 100vh;
   padding-top: calc(var(--app-header-height) + var(--app-tags-height) + 16px);
 }
@@ -94,7 +97,9 @@ function finishRouteLoading(fullPath: string) {
 }
 
 .app-main-route-content {
+  display: flex;
   flex: 1 1 auto;
+  height: 100%;
   min-height: 0;
   width: 100%;
 }

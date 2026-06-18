@@ -1,4 +1,4 @@
-/* Reusable scoped mixins for selector dialogs backed by cards and vxe tables. */
+/* Reusable scoped mixins for selector dialogs backed by cards and App data tables. */
 
 /* 为多个根选择器统一设置 gap */
 @mixin shell-gap($selectors...) {
@@ -49,36 +49,10 @@
   }
 }
 
-/* vxe 表格圆角与表头色，与全局表格 token 一致 */
+/* 选择器表格圆角，与全局表格 token 一致 */
 @mixin selector-table {
   .selector-table {
     border-radius: var(--app-radius-base);
     overflow: hidden;
-  }
-
-  .selector-table :deep(.vxe-table--render-default) {
-    border-radius: var(--app-radius-base);
-    color: var(--app-text-title);
-  }
-
-  .selector-table :deep(.vxe-header--column) {
-    background: var(--tableHeaderBg);
-    color: var(--tableHeaderTextColor);
-    font-weight: 600;
-    height: var(--app-table-row-height);
-  }
-
-  .selector-table :deep(.vxe-body--column),
-  .selector-table :deep(.vxe-header--column) {
-    border-color: var(--app-surface-border);
-    font-size: var(--app-font-size-base);
-    line-height: var(--app-line-height-base);
-    padding-top: 7px;
-    padding-bottom: 7px;
-  }
-
-  .selector-table :deep(.vxe-body--row.row--hover),
-  .selector-table :deep(.vxe-body--row:hover) {
-    background-color: var(--app-surface-muted);
   }
 }

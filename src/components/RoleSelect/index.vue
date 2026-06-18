@@ -1,4 +1,4 @@
-<template>
+﻿<template>
   <div>
     <el-dialog
       v-model="dialog.visible"
@@ -34,7 +34,7 @@
 
                 <el-form-item>
                   <el-button type="primary" icon="Search" @click="handleQuery">搜索</el-button>
-                  <el-button icon="Refresh" @click="resetQuery">重置</el-button>
+                  <el-button icon="Refresh" @click="() => resetQuery(true)">重置</el-button>
                 </el-form-item>
               </el-form>
             </el-card>
@@ -55,36 +55,26 @@
             </div>
           </template>
 
-          <vxe-table
-            ref="tableRef"
+          <hyn-table
             class="selector-table"
-            height="400px"
-            border
-            show-overflow
-            :data="roleList"
+            :rows="roleRows"
+            :columns="roleTableColumns"
+            :row-key="getRoleRowKey"
+            :selected-row-keys="selectedRoleKeys"
             :loading="loading"
-            :row-config="{ keyField: 'roleId' }"
-            :checkbox-config="{ reserve: true, checkRowKeys: defaultSelectRoleIds }"
-            highlight-current-row
-            @checkbox-all="handleCheckboxAll"
-            @checkbox-change="handleCheckboxChange"
+            :multiple="prop.multiple"
+            selection
+            empty-text="暂无角色数据"
+            @selection-change="handleRoleSelectionChange"
+            @select-all-change="handleRoleSelectAllChange"
           >
-            <vxe-column type="checkbox" width="50" align="center" />
-            <vxe-column v-if="false" key="roleId" label="角色编号" />
-            <vxe-column field="roleName" title="角色名称" />
-            <vxe-column field="roleKey" title="权限字符" />
-            <vxe-column field="roleSort" title="显示顺序" width="100" />
-            <vxe-column title="状态" align="center" width="100">
-              <template #default="scope">
-                <dict-tag :options="sys_normal_disable" :value="scope.row.status"></dict-tag>
-              </template>
-            </vxe-column>
-            <vxe-column field="createTime" title="创建时间" align="center">
-              <template #default="scope">
-                <span>{{ parseTime(scope.row.createTime) }}</span>
-              </template>
-            </vxe-column>
-          </vxe-table>
+            <template #status="{ row }">
+              <dict-tag :options="sys_normal_disable" :value="row.status"></dict-tag>
+            </template>
+            <template #createTime="{ row }">
+              <span>{{ parseTime(row.createTime) }}</span>
+            </template>
+          </hyn-table>
 
           <pagination
             v-if="total > 0"
@@ -104,10 +94,16 @@
 </template>
 
 <script setup lang="ts">
-import { VxeTableInstance } from 'vxe-table';
 import animateConfig from '@/animate';
 import api from '@/api/system/role';
 import { RoleVO, RoleQuery } from '@/api/system/role/types';
+import HynTable from '@/components/HynTable/index.vue';
+import type {
+  HynTableColumn,
+  HynTableKey,
+  HynTableSelectAllChange,
+  HynTableSelectionChange
+} from '@/components/HynTable/types';
 import { useDialogState } from '@/hooks/dialog/useDialogState';
 import { useDateRangeQuery } from '@/hooks/form/useDateRangeQuery';
 import { useDict } from '@/utils/dict';
@@ -127,7 +123,7 @@ const emit = defineEmits(['update:modelValue', 'confirmCallBack']);
 
 const { sys_normal_disable } = toRefs(useDict('sys_normal_disable'));
 
-const roleList = ref<RoleVO[]>();
+const roleList = ref<RoleVO[]>([]);
 const loading = ref(true);
 const showSearch = ref(true);
 const total = ref(0);
@@ -137,7 +133,43 @@ const selectRoleList = ref<RoleVO[]>([]);
 const { dialog, openDialog, closeDialog } = useDialogState('角色选择');
 
 const queryFormRef = ref<ElFormInstance>();
-const tableRef = ref<VxeTableInstance<RoleVO>>();
+const roleTableColumns: HynTableColumn<RoleVO>[] = [
+  {
+    key: 'roleName',
+    title: '角色名称',
+    field: 'roleName',
+    minWidth: 180
+  },
+  {
+    key: 'roleKey',
+    title: '权限字符',
+    field: 'roleKey',
+    minWidth: 180
+  },
+  {
+    key: 'roleSort',
+    title: '显示顺序',
+    field: 'roleSort',
+    width: 100,
+    align: 'center'
+  },
+  {
+    key: 'status',
+    title: '状态',
+    field: 'status',
+    width: 100,
+    align: 'center',
+    slot: 'status'
+  },
+  {
+    key: 'createTime',
+    title: '创建时间',
+    field: 'createTime',
+    minWidth: 180,
+    align: 'center',
+    slot: 'createTime'
+  }
+];
 
 const queryParams = ref<RoleQuery>({
   pageNum: 1,
@@ -148,6 +180,8 @@ const queryParams = ref<RoleQuery>({
 });
 
 const defaultSelectRoleIds = computed(() => computedIds(prop.data));
+const roleRows = computed(() => roleList.value);
+const selectedRoleKeys = computed<HynTableKey[]>(() => selectRoleList.value.map(role => role.roleId));
 
 const confirm = () => {
   emit('update:modelValue', selectRoleList.value);
@@ -156,6 +190,9 @@ const confirm = () => {
 };
 
 const computedIds = (data: PropType['data']): string[] => {
+  if (data === '' || data === null || data === undefined) {
+    return [];
+  }
   if (data instanceof Array) {
     return data.map(item => String(item));
   } else if (typeof data === 'string') {
@@ -171,20 +208,18 @@ const computedIds = (data: PropType['data']): string[] => {
 /**
  * 查询角色列表
  */
-const getList = () => {
+const getList = async (): Promise<void> => {
   loading.value = true;
-  api.listRole(applyDateRange(queryParams.value)).then(res => {
-    roleList.value = res.data?.rows;
-    total.value = res.data?.total;
+  try {
+    const res = await api.listRole(applyDateRange(queryParams.value));
+    roleList.value = res.data?.rows ?? [];
+    total.value = res.data?.total ?? 0;
+  } finally {
     loading.value = false;
-  });
+  }
 };
 const pageList = async () => {
   await getList();
-  const roles = roleList.value.filter(item => {
-    return selectRoleList.value.some(role => role.roleId === item.roleId);
-  });
-  await tableRef.value.setCheckboxRow(roles, true);
 };
 /**
  * 搜索按钮操作
@@ -195,33 +230,41 @@ const handleQuery = () => {
 };
 
 /** 重置 */
-const resetQuery = () => {
+const resetQuery = (refresh: boolean): void => {
   resetDateRange();
   queryFormRef.value?.resetFields();
-  handleQuery();
+  if (refresh) {
+    handleQuery();
+  }
 };
 
-const handleCheckboxChange = checked => {
-  if (!prop.multiple && checked.checked) {
-    tableRef.value.setCheckboxRow(selectRoleList.value, false);
-    selectRoleList.value = [];
-  }
-  const row = checked.row;
-  if (checked.checked) {
+const getRoleRowKey = (row: RoleVO): HynTableKey => {
+  return row.roleId;
+};
+
+const addSelectedRole = (row: RoleVO): void => {
+  if (!selectRoleList.value.some(item => item.roleId === row.roleId)) {
     selectRoleList.value.push(row);
-  } else {
-    selectRoleList.value = selectRoleList.value.filter(item => {
-      return item.roleId !== row.roleId;
-    });
   }
 };
-const handleCheckboxAll = checked => {
+
+const handleRoleSelectionChange = (payload: HynTableSelectionChange<RoleVO>): void => {
+  if (!prop.multiple) {
+    selectRoleList.value = payload.selected ? [payload.row] : [];
+    return;
+  }
+  if (payload.selected) {
+    addSelectedRole(payload.row);
+    return;
+  }
+  selectRoleList.value = selectRoleList.value.filter(item => item.roleId !== payload.row.roleId);
+};
+
+const handleRoleSelectAllChange = (payload: HynTableSelectAllChange<RoleVO>): void => {
   const rows = roleList.value;
-  if (checked.checked) {
+  if (payload.selected) {
     rows.forEach(row => {
-      if (!selectRoleList.value.some(item => item.roleId === row.roleId)) {
-        selectRoleList.value.push(row);
-      }
+      addSelectedRole(row);
     });
   } else {
     selectRoleList.value = selectRoleList.value.filter(item => {
@@ -232,11 +275,10 @@ const handleCheckboxAll = checked => {
 
 const handleCloseTag = (user: RoleVO) => {
   const roleId = user.roleId;
-  // 使用split删除用户
   const index = selectRoleList.value.findIndex(item => item.roleId === roleId);
-  const rows = selectRoleList.value[index];
-  tableRef.value?.setCheckboxRow(rows, false);
-  selectRoleList.value.splice(index, 1);
+  if (index !== -1) {
+    selectRoleList.value.splice(index, 1);
+  }
 };
 /**
  * 初始化选中数据
@@ -245,12 +287,6 @@ const initSelectRole = async () => {
   if (defaultSelectRoleIds.value.length > 0) {
     const responses = await Promise.all(defaultSelectRoleIds.value.map(roleId => api.getRole(roleId)));
     selectRoleList.value = responses.map(response => response.data).filter((role): role is RoleVO => Boolean(role));
-    const users = roleList.value.filter(item => {
-      return defaultSelectRoleIds.value.map(roleId => String(roleId)).includes(String(item.roleId));
-    });
-    await nextTick(() => {
-      tableRef.value.setCheckboxRow(users, true);
-    });
   }
 };
 const close = () => {
@@ -258,13 +294,12 @@ const close = () => {
 };
 watch(
   () => dialog.visible,
-  (newValue: boolean) => {
+  async (newValue: boolean) => {
     if (newValue) {
-      initSelectRole();
+      await getList();
+      await initSelectRole();
     } else {
-      tableRef.value.clearCheckboxReserve();
-      tableRef.value.clearCheckboxRow();
-      resetQuery();
+      resetQuery(false);
       selectRoleList.value = [];
     }
   }

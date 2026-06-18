@@ -1,10 +1,8 @@
 import HighLight from '@highlightjs/vue-plugin';
 import { ElDialog } from 'element-plus';
 import { createApp } from 'vue';
-import VXETable from 'vxe-table';
 import 'virtual:uno.css';
 import 'element-plus/theme-chalk/dark/css-vars.css';
-import 'vxe-table/lib/style.css';
 import '@/assets/styles/index.scss';
 import 'highlight.js/styles/atom-one-dark.css';
 import 'highlight.js/lib/common';
@@ -19,10 +17,6 @@ import './permission';
 import router from './router';
 import store from './store';
 
-VXETable.setConfig({
-  zIndex: 999999
-});
-
 ElDialog.props.closeOnClickModal.default = false;
 
 const app = createApp(App);
@@ -33,7 +27,6 @@ app.use(ElementIcons);
 app.use(router);
 app.use(store);
 app.use(i18n);
-app.use(VXETable);
 app.use(plugins);
 directive(app);
 

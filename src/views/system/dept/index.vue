@@ -1,4 +1,4 @@
-<template>
+﻿<template>
   <div class="p-2 app-container system-dept-page">
     <div class="search-wrap">
       <el-card shadow="hover" class="search-panel" :class="{ 'is-collapsed': !showSearch }">
@@ -60,7 +60,7 @@
         </div>
       </template>
 
-      <virtual-tree-table
+      <hyn-virtual-tree-table
         :rows="visibleDeptRows"
         :columns="deptTableColumns"
         :loading="isInitialTableLoading"
@@ -110,7 +110,7 @@
             </button>
           </div>
         </template>
-      </virtual-tree-table>
+      </hyn-virtual-tree-table>
     </el-card>
 
     <el-dialog v-model="dialog.visible" :title="dialog.title" destroy-on-close append-to-body width="600px">
@@ -178,17 +178,16 @@
 import { Delete, Edit, Plus } from '@element-plus/icons-vue';
 import { listDept, getDept, delDept, addDept, updateDept, listDeptExcludeChild } from '@/api/system/dept';
 import { DeptForm, DeptQuery, DeptVO } from '@/api/system/dept/types';
-import VirtualTreeTable from '@/components/VirtualTreeTable/index.vue';
-import type { VirtualTreeTableColumn, VirtualTreeTableRow } from '@/components/VirtualTreeTable/types';
+import HynVirtualTreeTable from '@/components/HynVirtualTreeTable/index.vue';
+import type { HynVirtualTreeTableColumn } from '@/components/HynVirtualTreeTable/types';
 import { useLoading } from '@/hooks/async/useLoading';
 import { useDialogState } from '@/hooks/dialog/useDialogState';
 import { useSearchReset } from '@/hooks/form/useSearchReset';
 import { useSearchToggle } from '@/hooks/form/useSearchToggle';
+import { useHynVirtualTreeTable } from '@/hooks/table/useHynVirtualTreeTable';
 import modal from '@/plugins/modal';
 import { useDict } from '@/utils/dict';
 import { handleTree, parseTime } from '@/utils/platform';
-
-type DeptRowKey = string;
 
 interface DeptOptionsType {
   deptId: number | string;
@@ -196,30 +195,19 @@ interface DeptOptionsType {
   children: DeptOptionsType[];
 }
 
-interface DeptTreeIndex {
-  rootRows: DeptVO[];
-  rowByKey: Map<DeptRowKey, DeptVO>;
-  childrenByParentKey: Map<DeptRowKey, DeptVO[]>;
-}
-
 const { sys_normal_disable } = toRefs(useDict('sys_normal_disable'));
 
 const deptList = ref<DeptVO[]>([]);
-const expandedDeptKeys = shallowRef<Set<DeptRowKey>>(new Set<DeptRowKey>());
 const { loading, setLoading } = useLoading(true);
 const { showSearch } = useSearchToggle();
 const deptOptions = ref<DeptOptionsType[]>([]);
 const isInitialTableLoading = computed(() => loading.value && deptList.value.length === 0);
-const expanding = ref(false);
-const expandProgress = ref(0);
-const expandProgressLabel = ref('');
 let listRequestId = 0;
-let expandTaskId = 0;
 let hasCleanedCurrentLeave = false;
 
 const queryFormRef = ref<ElFormInstance>();
 const deptFormRef = ref<ElFormInstance>();
-const deptTableColumns: VirtualTreeTableColumn<DeptVO>[] = [
+const deptTableColumns: HynVirtualTreeTableColumn<DeptVO>[] = [
   {
     key: 'deptName',
     title: '部门名称',
@@ -302,106 +290,22 @@ const data = reactive<PageData<DeptForm, DeptQuery>>(initData);
 
 const { queryParams, form, rules } = toRefs<PageData<DeptForm, DeptQuery>>(data);
 const { dialog, dialogLoading, openDialog, closeDialog, setTitle, withDialogLoading } = useDialogState();
-
-const deptTreeIndex = computed<DeptTreeIndex>(() => buildDeptTreeIndex(deptList.value));
-const visibleDeptRows = computed<VirtualTreeTableRow<DeptVO>[]>(() =>
-  flattenVisibleDeptRows(deptTreeIndex.value, expandedDeptKeys.value)
-);
-const rootLevelExpanded = computed(() => areRootRowsExpanded(deptTreeIndex.value, expandedDeptKeys.value));
-const expandToggleText = computed(() => (rootLevelExpanded.value ? '收起全部' : '展开一级'));
-const expandBusyText = computed(() => {
-  if (!expanding.value) {
-    return '';
-  }
-  return `${expandProgressLabel.value} ${Math.round(expandProgress.value * 100)}%`;
+const {
+  expanding,
+  expandProgress,
+  visibleRows: visibleDeptRows,
+  rootLevelExpanded,
+  expandBusyText,
+  setRows: setDeptRows,
+  toggleRow: handleToggleDeptRow,
+  toggleRootLevel: handleToggleRootLevel,
+  cancelPendingExpand
+} = useHynVirtualTreeTable<DeptVO>(deptList, {
+  getRowKey: row => row.deptId,
+  getParentKey: row => row.parentId,
+  batchSize: 64
 });
-
-const toDeptKey = (value: number | string | undefined | null): DeptRowKey => {
-  return value === undefined || value === null ? '' : String(value);
-};
-
-const buildDeptTreeIndex = (rows: DeptVO[]): DeptTreeIndex => {
-  const rowByKey = new Map<DeptRowKey, DeptVO>();
-  const childrenByParentKey = new Map<DeptRowKey, DeptVO[]>();
-  const rootRows: DeptVO[] = [];
-
-  rows.forEach(row => {
-    rowByKey.set(toDeptKey(row.deptId), row);
-  });
-
-  rows.forEach(row => {
-    const parentKey = toDeptKey(row.parentId);
-    if (!parentKey || parentKey === '0' || !rowByKey.has(parentKey)) {
-      rootRows.push(row);
-      return;
-    }
-    const children = childrenByParentKey.get(parentKey) ?? [];
-    children.push(row);
-    childrenByParentKey.set(parentKey, children);
-  });
-
-  return {
-    rootRows,
-    rowByKey,
-    childrenByParentKey
-  };
-};
-
-const flattenVisibleDeptRows = (
-  treeIndex: DeptTreeIndex,
-  expandedKeys: ReadonlySet<DeptRowKey>
-): VirtualTreeTableRow<DeptVO>[] => {
-  const visibleRows: VirtualTreeTableRow<DeptVO>[] = [];
-  const appendRows = (rows: DeptVO[], depth: number): void => {
-    rows.forEach(row => {
-      const key = toDeptKey(row.deptId);
-      const children = treeIndex.childrenByParentKey.get(key) ?? [];
-      const expanded = expandedKeys.has(key);
-      visibleRows.push({
-        key,
-        row,
-        depth,
-        hasChildren: children.length > 0,
-        expanded
-      });
-      if (expanded && children.length > 0) {
-        appendRows(children, depth + 1);
-      }
-    });
-  };
-  appendRows(treeIndex.rootRows, 0);
-  return visibleRows;
-};
-
-const getExpandableRootKeys = (treeIndex: DeptTreeIndex): DeptRowKey[] => {
-  return treeIndex.rootRows
-    .map(row => toDeptKey(row.deptId))
-    .filter(key => (treeIndex.childrenByParentKey.get(key)?.length ?? 0) > 0);
-};
-
-const areRootRowsExpanded = (treeIndex: DeptTreeIndex, expandedKeys: ReadonlySet<DeptRowKey>): boolean => {
-  const rootKeys = getExpandableRootKeys(treeIndex);
-  return rootKeys.length > 0 && rootKeys.every(key => expandedKeys.has(key));
-};
-
-const filterExpandedKeys = (
-  expandedKeys: ReadonlySet<DeptRowKey>,
-  treeIndex: DeptTreeIndex
-): Set<DeptRowKey> => {
-  const nextKeys = new Set<DeptRowKey>();
-  expandedKeys.forEach(key => {
-    if (treeIndex.rowByKey.has(key) && (treeIndex.childrenByParentKey.get(key)?.length ?? 0) > 0) {
-      nextKeys.add(key);
-    }
-  });
-  return nextKeys;
-};
-
-const setDeptRows = (rows: DeptVO[]): void => {
-  const nextIndex = buildDeptTreeIndex(rows);
-  deptList.value = rows;
-  expandedDeptKeys.value = filterExpandedKeys(expandedDeptKeys.value, nextIndex);
-};
+const expandToggleText = computed(() => (rootLevelExpanded.value ? '收起全部' : '展开一级'));
 
 const waitForNextPaint = (): Promise<void> => {
   return new Promise(resolve => {
@@ -418,14 +322,6 @@ const waitForNextPaint = (): Promise<void> => {
 /** 取消部门列表的未完成回写。 */
 const cancelPendingListResult = (): void => {
   listRequestId++;
-};
-
-/** 取消未完成的展开任务。 */
-const cancelPendingExpand = (): void => {
-  expandTaskId++;
-  expanding.value = false;
-  expandProgress.value = 0;
-  expandProgressLabel.value = '';
 };
 
 /** 停止列表 loading，避免离场后缓存页再次激活时停留在加载态。 */
@@ -453,80 +349,6 @@ const cleanupDeptTableOnLeave = (stopAfterPaint: boolean): void => {
     return;
   }
   stopListLoading();
-};
-
-const publishExpandBatch = async (
-  taskId: number,
-  nextKeys: Set<DeptRowKey>,
-  targetKeys: DeptRowKey[],
-  endIndex: number
-): Promise<boolean> => {
-  if (taskId !== expandTaskId) {
-    return false;
-  }
-  expandedDeptKeys.value = new Set(nextKeys);
-  expandProgress.value = targetKeys.length === 0 ? 1 : endIndex / targetKeys.length;
-  await waitForNextPaint();
-  return taskId === expandTaskId;
-};
-
-/** 分帧展开根部门，避免一次性展开很多根节点阻塞菜单切换。 */
-const expandRootLevel = async (): Promise<void> => {
-  const rootKeys = getExpandableRootKeys(deptTreeIndex.value);
-  const nextKeys = new Set<DeptRowKey>(expandedDeptKeys.value);
-  const taskId = ++expandTaskId;
-  const batchSize = 64;
-  expanding.value = true;
-  expandProgress.value = 0;
-  expandProgressLabel.value = '正在展开一级';
-  try {
-    if (rootKeys.length === 0) {
-      expandProgress.value = 1;
-      return;
-    }
-    for (let index = 0; index < rootKeys.length; index += batchSize) {
-      const currentKeys = rootKeys.slice(index, index + batchSize);
-      currentKeys.forEach(key => {
-        nextKeys.add(key);
-      });
-      const endIndex = Math.min(index + batchSize, rootKeys.length);
-      const active = await publishExpandBatch(taskId, nextKeys, rootKeys, endIndex);
-      if (!active) {
-        return;
-      }
-    }
-  } finally {
-    if (taskId === expandTaskId) {
-      expanding.value = false;
-      expandProgress.value = 0;
-      expandProgressLabel.value = '';
-    }
-  }
-};
-
-/** 展开一级或收起全部部门。 */
-const handleToggleRootLevel = async (): Promise<void> => {
-  if (expanding.value) {
-    return;
-  }
-  if (rootLevelExpanded.value) {
-    cancelPendingExpand();
-    expandedDeptKeys.value = new Set<DeptRowKey>();
-    return;
-  }
-  await expandRootLevel();
-};
-
-/** 展开或收起单个部门节点。 */
-const handleToggleDeptRow = (treeRow: VirtualTreeTableRow<DeptVO>): void => {
-  const nextKeys = new Set<DeptRowKey>(expandedDeptKeys.value);
-  const key = toDeptKey(treeRow.row.deptId);
-  if (treeRow.expanded) {
-    nextKeys.delete(key);
-  } else {
-    nextKeys.add(key);
-  }
-  expandedDeptKeys.value = nextKeys;
 };
 
 /** 查询部门列表。 */

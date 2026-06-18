@@ -1,4 +1,4 @@
-<template>
+﻿<template>
   <div>
     <el-dialog
       v-model="dialog.visible"
@@ -61,7 +61,7 @@
             class="tree-content-col"
             :class="{ 'is-tree-collapsed': treeCollapsed }"
           >
-            <div class="p-2user-select-main">
+            <div class="p-2 user-select-main">
               <transition
                 :enter-active-class="animateConfig.searchAnimate.enter"
                 :leave-active-class="animateConfig.searchAnimate.leave"
@@ -108,42 +108,26 @@
                   </div>
                 </template>
 
-                <vxe-table
-                  ref="tableRef"
+                <hyn-table
                   class="selector-table"
-                  height="400px"
-                  border
-                  show-overflow
-                  :data="userList"
+                  :rows="userRows"
+                  :columns="userTableColumns"
+                  :row-key="getUserRowKey"
+                  :selected-row-keys="selectedUserKeys"
                   :loading="loading"
-                  :row-config="{ keyField: 'userId', isHover: true }"
-                  :checkbox-config="{
-                    reserve: true,
-                    trigger: 'row',
-                    highlight: true,
-                    showHeader: prop.multiple
-                  }"
-                  @checkbox-all="handleCheckboxAll"
-                  @checkbox-change="handleCheckboxChange"
+                  :multiple="prop.multiple"
+                  selection
+                  empty-text="暂无用户数据"
+                  @selection-change="handleUserSelectionChange"
+                  @select-all-change="handleUserSelectAllChange"
                 >
-                  <vxe-column type="checkbox" width="50" align="center" />
-                  <vxe-column key="userId" title="用户编号" align="center" field="userId" />
-                  <vxe-column key="userName" title="用户名称" align="center" field="userName" />
-                  <vxe-column key="nickName" title="用户昵称" align="center" field="nickName" />
-                  <vxe-column key="deptName" title="部门" align="center" field="deptName" />
-                  <vxe-column key="phonenumber" title="手机号码" align="center" field="phonenumber" width="120" />
-                  <vxe-column key="status" title="状态" align="center">
-                    <template #default="scope">
-                      <dict-tag :options="sys_normal_disable" :value="scope.row.status"></dict-tag>
-                    </template>
-                  </vxe-column>
-
-                  <vxe-column title="创建时间" align="center" width="160">
-                    <template #default="scope">
-                      <span>{{ scope.row.createTime }}</span>
-                    </template>
-                  </vxe-column>
-                </vxe-table>
+                  <template #status="{ row }">
+                    <dict-tag :options="sys_normal_disable" :value="row.status"></dict-tag>
+                  </template>
+                  <template #createTime="{ row }">
+                    <span>{{ row.createTime }}</span>
+                  </template>
+                </hyn-table>
 
                 <pagination
                   v-show="total > 0"
@@ -167,11 +151,17 @@
 </template>
 
 <script setup lang="ts">
-import { VxeTableInstance } from 'vxe-table';
 import animateConfig from '@/animate';
 import { DeptTreeVO, DeptVO } from '@/api/system/dept/types';
 import api from '@/api/system/user';
 import { UserQuery, UserVO } from '@/api/system/user/types';
+import HynTable from '@/components/HynTable/index.vue';
+import type {
+  HynTableColumn,
+  HynTableKey,
+  HynTableSelectAllChange,
+  HynTableSelectionChange
+} from '@/components/HynTable/types';
 import { useDialogState } from '@/hooks/dialog/useDialogState';
 import { useDateRangeQuery } from '@/hooks/form/useDateRangeQuery';
 import { useDict } from '@/utils/dict';
@@ -192,7 +182,7 @@ const emit = defineEmits(['update:modelValue', 'confirmCallBack']);
 
 const { sys_normal_disable } = toRefs(useDict('sys_normal_disable'));
 
-const userList = ref<UserVO[]>();
+const userList = ref<UserVO[]>([]);
 const loading = ref(true);
 const showSearch = ref(true);
 const total = ref(0);
@@ -204,11 +194,63 @@ const selectUserList = ref<UserVO[]>([]);
 
 const deptTreeRef = ref<ElTreeInstance>();
 const queryFormRef = ref<ElFormInstance>();
-const tableRef = ref<VxeTableInstance<UserVO>>();
 const deptTreeProps = {
   label: 'label',
   children: 'children'
 };
+const userTableColumns: HynTableColumn<UserVO>[] = [
+  {
+    key: 'userId',
+    title: '用户编号',
+    field: 'userId',
+    width: 100,
+    align: 'center'
+  },
+  {
+    key: 'userName',
+    title: '用户名称',
+    field: 'userName',
+    minWidth: 140,
+    align: 'center'
+  },
+  {
+    key: 'nickName',
+    title: '用户昵称',
+    field: 'nickName',
+    minWidth: 140,
+    align: 'center'
+  },
+  {
+    key: 'deptName',
+    title: '部门',
+    field: 'deptName',
+    minWidth: 150,
+    align: 'center'
+  },
+  {
+    key: 'phonenumber',
+    title: '手机号码',
+    field: 'phonenumber',
+    width: 120,
+    align: 'center'
+  },
+  {
+    key: 'status',
+    title: '状态',
+    field: 'status',
+    width: 100,
+    align: 'center',
+    slot: 'status'
+  },
+  {
+    key: 'createTime',
+    title: '创建时间',
+    field: 'createTime',
+    width: 160,
+    align: 'center',
+    slot: 'createTime'
+  }
+];
 
 const { dialog, openDialog, closeDialog } = useDialogState('用户选择');
 
@@ -224,6 +266,8 @@ const queryParams = ref<UserQuery>({
 });
 
 const defaultSelectUserIds = computed(() => computedIds(prop.data));
+const userRows = computed(() => userList.value);
+const selectedUserKeys = computed<HynTableKey[]>(() => selectUserList.value.map(user => user.userId));
 
 /** 根据名称筛选部门树 */
 watchEffect(
@@ -273,18 +317,17 @@ const getTreeSelect = async () => {
 const getList = async () => {
   loading.value = true;
   queryParams.value.userIds = prop.userIds;
-  const res = await api.listUser(applyDateRange(queryParams.value));
-  loading.value = false;
-  userList.value = res.data?.rows;
-  total.value = res.data?.total;
+  try {
+    const res = await api.listUser(applyDateRange(queryParams.value));
+    userList.value = res.data?.rows ?? [];
+    total.value = res.data?.total ?? 0;
+  } finally {
+    loading.value = false;
+  }
 };
 
 const pageList = async () => {
   await getList();
-  const users = userList.value.filter(item => {
-    return selectUserList.value.some(user => user.userId === item.userId);
-  });
-  await tableRef.value.setCheckboxRow(users, true);
 };
 
 /** 节点单击事件 */
@@ -308,27 +351,33 @@ const resetQuery = (refresh = true) => {
   refresh && handleQuery();
 };
 
-const handleCheckboxChange = checked => {
-  if (!prop.multiple && checked.checked) {
-    tableRef.value.setCheckboxRow(selectUserList.value, false);
-    selectUserList.value = [];
-  }
-  const row = checked.row;
-  if (checked.checked) {
+const getUserRowKey = (row: UserVO): HynTableKey => {
+  return row.userId;
+};
+
+const addSelectedUser = (row: UserVO): void => {
+  if (!selectUserList.value.some(item => item.userId === row.userId)) {
     selectUserList.value.push(row);
-  } else {
-    selectUserList.value = selectUserList.value.filter(item => {
-      return item.userId !== row.userId;
-    });
   }
 };
-const handleCheckboxAll = checked => {
+
+const handleUserSelectionChange = (payload: HynTableSelectionChange<UserVO>): void => {
+  if (!prop.multiple) {
+    selectUserList.value = payload.selected ? [payload.row] : [];
+    return;
+  }
+  if (payload.selected) {
+    addSelectedUser(payload.row);
+    return;
+  }
+  selectUserList.value = selectUserList.value.filter(item => item.userId !== payload.row.userId);
+};
+
+const handleUserSelectAllChange = (payload: HynTableSelectAllChange<UserVO>): void => {
   const rows = userList.value;
-  if (checked.checked) {
+  if (payload.selected) {
     rows.forEach(row => {
-      if (!selectUserList.value.some(item => item.userId === row.userId)) {
-        selectUserList.value.push(row);
-      }
+      addSelectedUser(row);
     });
   } else {
     selectUserList.value = selectUserList.value.filter(item => {
@@ -339,11 +388,10 @@ const handleCheckboxAll = checked => {
 
 const handleCloseTag = (user: UserVO) => {
   const userId = user.userId;
-  // 使用split删除用户
   const index = selectUserList.value.findIndex(item => item.userId === userId);
-  const rows = selectUserList.value[index];
-  tableRef.value?.setCheckboxRow(rows, false);
-  selectUserList.value.splice(index, 1);
+  if (index !== -1) {
+    selectUserList.value.splice(index, 1);
+  }
 };
 
 const initSelectUser = async () => {
@@ -352,12 +400,6 @@ const initSelectUser = async () => {
     selectUserList.value = responses
       .map(response => response.data ?? response.user)
       .filter((user): user is UserVO => Boolean(user));
-    const users = userList.value.filter(item => {
-      return defaultSelectUserIds.value.includes(String(item.userId));
-    });
-    await nextTick(() => {
-      tableRef.value.setCheckboxRow(users, true);
-    });
   }
 };
 const close = () => {
@@ -372,8 +414,6 @@ watch(
       await getList(); // 初始化列表数据
       await initSelectUser();
     } else {
-      tableRef.value.clearCheckboxReserve();
-      tableRef.value.clearCheckboxRow();
       resetQuery(false);
       selectUserList.value = [];
     }
