@@ -2,6 +2,7 @@ export interface DictDataQuery extends PageQuery {
   dictName: string;
   dictType: string;
   dictLabel: string;
+  status: string;
 }
 
 export interface DictDataVO extends BaseEntity {
@@ -9,8 +10,9 @@ export interface DictDataVO extends BaseEntity {
   dictLabel: string;
   dictValue: string;
   cssClass: string;
-  listClass: ElTagType;
+  listClass: ElTagType | 'default' | '';
   dictSort: number;
+  status?: string;
   remark: string;
 }
 
@@ -20,7 +22,8 @@ export interface DictDataForm {
   dictLabel: string;
   dictValue: string;
   cssClass: string;
-  listClass: ElTagType;
+  listClass: ElTagType | 'default' | '';
   dictSort: number;
+  status: string;
   remark: string;
 }

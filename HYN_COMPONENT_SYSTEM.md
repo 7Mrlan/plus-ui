@@ -76,8 +76,42 @@ HYN 表格的核心是虚拟化：页面只渲染视口附近几十行 DOM，而
 - 渲染成本稳定：行数增长不会线性增加 DOM 数量。
 - 离场更轻：菜单切换时不需要销毁大量行、tooltip、按钮和固定列 DOM。
 - 样式完全受控：可以统一公司表格高度、内部滚动、sticky 操作列、骨架屏和暗色模式。
+- 操作区更一致：标准操作列使用 `columns.actions` 配置，HYN 内部基于 Element Plus `ElTooltip + ElButton` 二开，tooltip 默认 teleport 到 body，不会被虚拟滚动容器裁剪。
 - AI 更容易生成：业务页只声明列、rowKey、slot 和事件，不再堆大量 `el-table-column`。
 - 可扩展成平台组件：后续可以在 HYN 内统一列配置、列显隐、服务端排序、虚拟选择、性能预算。
+
+## HYN 表格操作区规范
+
+标准新增、修改、删除、详情、字典数据等行操作必须优先写在列配置的 `actions` 中：
+
+```ts
+const tableColumns = computed<HynTableColumn<UserVO>[]>(() => [
+  { key: 'userName', title: '用户名称', field: 'userName', minWidth: 160 },
+  {
+    key: 'action',
+    title: '操作',
+    align: 'center',
+    sticky: 'right',
+    actions: [
+      { key: 'edit', label: '修改', icon: Edit, permissions: ['system:user:edit'], onClick: handleUpdate },
+      { key: 'delete', label: '删除', icon: Delete, type: 'danger', permissions: ['system:user:remove'], onClick: handleDelete }
+    ]
+  }
+]);
+```
+
+`actions` 字段说明：
+
+- `key`：操作唯一标识，用于渲染 key。
+- `label`：tooltip 文案，同时作为无障碍名称。
+- `icon`：Element Plus 图标组件或兼容图标名。
+- `type`：`primary | success | warning | danger | info`，删除默认使用 `danger`。
+- `permissions`：RuoYi 权限字符串数组，HYN 内部使用 `checkPermi` 判断，业务页不再写 `v-hasPermi`。
+- `visible(row)`：行级可见性控制。
+- `disabled(row)`：行级禁用控制；禁用按钮仍可显示 tooltip。
+- `onClick(row)`：点击回调。
+
+只有复杂组合操作、下拉菜单、二次确认前置内容或整块自定义交互，才使用 `slot: 'action'` 自定义操作列。普通业务页禁止重复手写 `hyn-table__actions`、`hyn-table__action-button` 或 CSS 伪 tooltip。
 
 ## 高性能的代价和边界
 
@@ -167,6 +201,7 @@ const { visibleRows, toggleRow } = useHynVirtualTreeTable<DeptVO>(deptRows, {
 - 任何新页面若命中大数据表格或树表语义，优先生成 HYN 组件。
 - 禁止为大树继续生成 `el-table tree-props + default-expand-all`。
 - 业务页不应手写树索引、展开状态、可见行扁平化算法，应使用 `useHynVirtualTreeTable`。
+- 标准操作区必须生成 `columns.actions`，不要在业务模板中手写图标按钮和 tooltip；复杂操作区才允许使用 action slot。
 - Swagger/OpenAPI 存在 `hasChildren`、`leaf`、`childCount`、`childrenCount`、`isParent` 等字段，且存在按父节点查询接口时，AI 应优先生成懒加载配置。
 - 如果 Swagger 只有全量列表接口，没有按父节点查询接口，则使用全量虚拟化模式，并在交付说明里提示后端懒加载接口会进一步降低传输和内存成本。
 - HYN 组件的变更必须同步更新本文件、系统内组件文档页、`frontend-crud-coding` skill、`gen` 模板和真实参考页面。
