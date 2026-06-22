@@ -57,8 +57,8 @@ html.dark {
 
 // 去掉表格右侧和底部边框，使用单元的变宽
 .el-table--fit {
-  border-bottom: 0;
-  border-right: 0;
+  border-right: 1px solid var(--app-surface-border);
+  border-bottom: 1px solid var(--app-surface-border);
 }
 
 // --- 表格内操作列：固定宽按钮、下拉链接色 ---

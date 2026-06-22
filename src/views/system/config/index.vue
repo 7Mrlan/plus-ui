@@ -100,52 +100,20 @@
         </div>
       </template>
 
-      <el-table
-        v-loading="loading"
-        border
-        class="data-table"
-        :data="configList"
-        @selection-change="handleSelectionChange"
+      <hyn-table
+        v-model:selected-row-keys="selectedRowKeys"
+        :rows="configList"
+        :columns="configTableColumns"
+        :row-key="getConfigRowKey"
+        :loading="loading"
+        selection
+        empty-text="暂无参数数据"
+        @selection-change="handleConfigSelectionChange"
       >
-        <el-table-column type="selection" width="55" align="center" />
-        <el-table-column v-if="false" label="参数主键" align="center" prop="configId" />
-        <el-table-column label="参数名称" align="center" prop="configName" :show-overflow-tooltip="true" />
-        <el-table-column label="参数键名" align="center" prop="configKey" :show-overflow-tooltip="true" />
-        <el-table-column label="参数键值" align="center" prop="configValue" :show-overflow-tooltip="true" />
-        <el-table-column label="系统内置" align="center" prop="configType">
-          <template #default="scope">
-            <dict-tag :options="sys_yes_no" :value="scope.row.configType" />
-          </template>
-        </el-table-column>
-        <el-table-column label="备注" align="center" prop="remark" :show-overflow-tooltip="true" />
-        <el-table-column label="创建时间" align="center" prop="createTime" width="180">
-          <template #default="scope">
-            <span>{{ parseTime(scope.row.createTime) }}</span>
-          </template>
-        </el-table-column>
-        <el-table-column label="操作" align="center" width="150" class-name="small-padding fixed-width">
-          <template #default="scope">
-            <el-tooltip content="修改" placement="top">
-              <el-button
-                v-hasPermi="['system:config:edit']"
-                link
-                type="primary"
-                icon="Edit"
-                @click="handleUpdate(scope.row)"
-              ></el-button>
-            </el-tooltip>
-            <el-tooltip content="删除" placement="top">
-              <el-button
-                v-hasPermi="['system:config:remove']"
-                link
-                type="primary"
-                icon="Delete"
-                @click="handleDelete(scope.row)"
-              ></el-button>
-            </el-tooltip>
-          </template>
-        </el-table-column>
-      </el-table>
+        <template #configType="{ row }">
+          <dict-tag :options="sys_yes_no" :value="row.configType" />
+        </template>
+      </hyn-table>
       <pagination
         v-show="total > 0"
         v-model:page="queryParams.pageNum"
@@ -156,8 +124,16 @@
     </el-card>
 
     <!-- 添加或修改参数配置对话框 -->
-    <el-dialog v-model="dialog.visible" :title="dialog.title" width="500px" append-to-body>
-      <el-form ref="configFormRef" :model="form" :rules="rules" label-width="80px" class="dialog-form">
+    <hyn-dialog
+      v-model="dialog.visible"
+      :title="dialog.title"
+      width="500px"
+      :confirm-loading="dialogLoading"
+      @confirm="submitForm"
+      @cancel="cancel"
+      @closed="resetForm"
+    >
+      <el-form ref="configFormRef" v-loading="dialogLoading" :model="form" :rules="rules" label-width="80px" class="dialog-form">
         <el-form-item label="参数名称" prop="configName">
           <el-input v-model="form.configName" placeholder="请输入参数名称" />
         </el-form-item>
@@ -176,19 +152,17 @@
           <el-input v-model="form.remark" type="textarea" placeholder="请输入内容" />
         </el-form-item>
       </el-form>
-      <template #footer>
-        <div class="dialog-footer">
-          <el-button type="primary" @click="submitForm">确 定</el-button>
-          <el-button @click="cancel">取 消</el-button>
-        </div>
-      </template>
-    </el-dialog>
+    </hyn-dialog>
   </div>
 </template>
 
 <script setup name="Config" lang="ts">
+import { Delete, Edit } from '@element-plus/icons-vue';
 import { listConfig, getConfig, delConfig, addConfig, updateConfig, refreshCache } from '@/api/system/config';
 import { ConfigForm, ConfigQuery, ConfigVO } from '@/api/system/config/types';
+import HynDialog from '@/components/HynDialog/index.vue';
+import HynTable from '@/components/HynTable/index.vue';
+import type { HynTableColumn, HynTableKey, HynTableSelectionChange } from '@/components/HynTable/types';
 import { useLoading } from '@/hooks/async/useLoading';
 import { useFormDialog } from '@/hooks/dialog/useFormDialog';
 import { useDateRangeQuery } from '@/hooks/form/useDateRangeQuery';
@@ -198,7 +172,6 @@ import { useTableSelection } from '@/hooks/table/useTableSelection';
 import modal from '@/plugins/modal';
 import { useDict } from '@/utils/dict';
 import { download as requestDownload } from '@/utils/request';
-import { parseTime } from '@/utils/platform';
 
 const { sys_yes_no } = toRefs<any>(useDict('sys_yes_no'));
 
@@ -206,6 +179,7 @@ const configList = ref<ConfigVO[]>([]);
 const { loading, withLoading } = useLoading(true);
 const { showSearch } = useSearchToggle();
 const { ids, single, multiple, handleSelectionChange } = useTableSelection<ConfigVO>(item => item.configId);
+const selectedRowKeys = ref<HynTableKey[]>([]);
 const total = ref(0);
 const { dateRange, applyDateRange, resetDateRange } = useDateRangeQuery();
 
@@ -236,11 +210,42 @@ const data = reactive<PageData<ConfigForm, ConfigQuery>>({
 });
 
 const { queryParams, form, rules } = toRefs(data);
-const { dialog, resetForm, openDialog, showDialog, closeDialog } = useFormDialog({
+const { dialog, dialogLoading, resetForm, openDialog, showDialog, closeDialog, withDialogLoading } = useFormDialog({
   form,
   formRef: configFormRef,
   initialFormData: initFormData
 });
+const configTableColumns = computed<HynTableColumn<ConfigVO>[]>(() => [
+  { key: 'configName', label: '参数名称', prop: 'configName', minWidth: 180 },
+  { key: 'configKey', label: '参数键名', prop: 'configKey', minWidth: 180 },
+  { key: 'configValue', label: '参数键值', prop: 'configValue', minWidth: 180 },
+  { key: 'configType', label: '系统内置', prop: 'configType', width: 110, slot: 'configType' },
+  { key: 'remark', label: '备注', prop: 'remark', minWidth: 180 },
+  { key: 'createTime', label: '创建时间', prop: 'createTime', type: 'date', width: 180 },
+  {
+    key: 'action',
+    label: '操作',
+    align: 'center',
+    fixed: 'right',
+    actions: [
+      {
+        key: 'edit',
+        label: '修改',
+        icon: Edit,
+        permissions: ['system:config:edit'],
+        onClick: handleUpdate
+      },
+      {
+        key: 'delete',
+        label: '删除',
+        icon: Delete,
+        type: 'danger',
+        permissions: ['system:config:remove'],
+        onClick: handleDelete
+      }
+    ]
+  }
+]);
 const { resetQuery } = useSearchReset({
   queryFormRef,
   queryParams,
@@ -279,15 +284,19 @@ const handleAdd = () => {
 const handleUpdate = async (row?: Partial<ConfigVO>) => {
   resetForm();
   const configId = row?.configId || ids.value[0];
-  const res = await getConfig(configId);
-  Object.assign(form.value, res.data);
   showDialog('修改参数');
+  await withDialogLoading(async () => {
+    const res = await getConfig(configId);
+    Object.assign(form.value, res.data);
+  });
 };
 /** 提交按钮 */
 const submitForm = () => {
   configFormRef.value?.validate(async (valid: boolean) => {
     if (valid) {
-      form.value.configId ? await updateConfig(form.value) : await addConfig(form.value);
+      await withDialogLoading(async () => {
+        form.value.configId ? await updateConfig(form.value) : await addConfig(form.value);
+      });
       modal.msgSuccess('操作成功');
       closeDialog();
       await getList();
@@ -316,6 +325,14 @@ const handleExport = () => {
 const handleRefreshCache = async () => {
   await refreshCache();
   modal.msgSuccess('刷新缓存成功');
+};
+
+/** 返回参数列表稳定主键，供 HynTable 维护选择和行复用。 */
+const getConfigRowKey = (row: ConfigVO): HynTableKey => row.configId;
+
+/** 同步 HynTable 选择结果到批量按钮状态。 */
+const handleConfigSelectionChange = (payload: HynTableSelectionChange<ConfigVO>): void => {
+  handleSelectionChange(payload.selectedRows);
 };
 
 onMounted(() => {

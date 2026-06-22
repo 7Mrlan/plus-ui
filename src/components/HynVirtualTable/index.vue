@@ -1,7 +1,8 @@
-﻿<template>
+<template>
   <div
     class="hyn-table data-table"
     :class="{ 'is-horizontal-overflow': hasHorizontalOverflow }"
+    :style="tableStyle"
     role="grid"
     :aria-busy="loading"
   >
@@ -237,6 +238,12 @@ const headerStyle = computed<CSSProperties>(() => ({
   width: props.fit ? '100%' : tableMinWidth.value,
   height: `${props.headerHeight}px`
 }));
+const tableStyle = computed<CSSProperties>(
+  () =>
+    ({
+      '--hyn-table-header-height': `${props.headerHeight}px`
+    }) as CSSProperties
+);
 const selectableRows = computed(() => props.rows.filter(row => !isRowDisabled(row)));
 const selectableRowKeys = computed(() => selectableRows.value.map(row => String(props.rowKey(row))));
 const allVisibleRowsSelected = computed(
@@ -525,6 +532,11 @@ defineExpose({
   flex: 1 1 auto;
   min-height: 0;
   overflow: auto;
+  background: linear-gradient(
+    180deg,
+    var(--tableHeaderBg) 0 var(--hyn-table-header-height),
+    var(--el-bg-color) var(--hyn-table-header-height)
+  );
   scrollbar-width: thin;
   scrollbar-color: var(--hyn-table-scrollbar-thumb) transparent;
 }

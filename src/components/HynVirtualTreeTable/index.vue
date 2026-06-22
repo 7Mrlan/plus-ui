@@ -1,7 +1,8 @@
-﻿<template>
+<template>
   <div
     class="hyn-virtual-tree-table data-table"
     :class="{ 'is-horizontal-overflow': hasHorizontalOverflow }"
+    :style="tableStyle"
     role="treegrid"
     :aria-busy="loading || busy"
   >
@@ -209,6 +210,12 @@ const headerStyle = computed<CSSProperties>(() => ({
   minWidth: tableMinWidth.value,
   height: `${props.headerHeight}px`
 }));
+const tableStyle = computed<CSSProperties>(
+  () =>
+    ({
+      '--hyn-virtual-tree-table-header-height': `${props.headerHeight}px`
+    }) as CSSProperties
+);
 const progressStyle = computed<CSSProperties>(() => ({
   transform: `scaleX(${Math.min(Math.max(props.progress, 0), 1)})`
 }));
@@ -454,6 +461,11 @@ defineExpose({
   flex: 1 1 auto;
   min-height: 0;
   overflow: auto;
+  background: linear-gradient(
+    180deg,
+    var(--tableHeaderBg) 0 var(--hyn-virtual-tree-table-header-height),
+    var(--el-bg-color) var(--hyn-virtual-tree-table-header-height)
+  );
   scrollbar-gutter: stable;
   scrollbar-width: thin;
   scrollbar-color: var(--hyn-virtual-tree-table-scrollbar-thumb) transparent;
