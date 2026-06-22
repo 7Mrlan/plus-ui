@@ -36,10 +36,6 @@
     </button>
     <div class="right-menu flex align-center">
       <template v-if="appStore.device !== 'mobile'">
-        <el-tooltip content="Github" effect="dark" placement="bottom">
-          <project-git id="project-git" class="right-menu-item hover-effect" />
-        </el-tooltip>
-
         <el-tooltip :content="$t('navbar.document')" effect="dark" placement="bottom">
           <project-doc id="project-doc" class="right-menu-item hover-effect" />
         </el-tooltip>
