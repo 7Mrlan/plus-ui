@@ -88,7 +88,7 @@
       <div class="hyn-doc-section__heading">
         <span class="hyn-doc-kicker">Picker Sample</span>
         <h2>弹窗实体选择</h2>
-        <p>弹窗选择复用 HynTable，适合授权用户、跨页多选、列表搜索后确认。</p>
+        <p>弹窗选择复用 HynVirtualTable，适合授权用户、跨页多选、列表搜索后确认。</p>
       </div>
       <el-button type="primary" plain @click="pickerVisible = true">打开实体选择弹窗</el-button>
       <hyn-entity-picker

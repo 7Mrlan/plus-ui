@@ -14,7 +14,9 @@ HYN 不是 Element Plus 的替代品。普通按钮、输入框、表单项、�
 
 ## 当前组件
 
-- `HynTable` / `<hyn-table>`：高数据量平铺列表、授权弹窗、日志、审计、用户、角色等可能超过几百行的场景。
+- `HynTable` / `<hyn-table>`：普通分页 CRUD 默认表格，底层使用 Element Plus Table，统一列配置、溢出 tooltip、操作列、选择和视觉协议。
+- `HynDialog` / `<hyn-dialog>`：普通新增、编辑、详情和确认类弹窗，底层使用 Element Plus Dialog，统一 footer、loading、关闭和滚动行为。
+- `HynVirtualTable` / `<hyn-virtual-table>`：高数据量平铺列表、授权弹窗、日志、审计、用户、角色等可能超过几百行的场景。
 - `HynVirtualTreeTable` / `<hyn-virtual-tree-table>`：部门、组织、区域、分类、权限、目录、机构等可能增长到几百或几千节点的树表。
 - `useHynVirtualTreeTable`：树表可见行、展开状态和懒加载状态管理。
 - `HynRemoteSelect`：表单内远程实体选择，适合用户、角色、岗位、应用、租户等多选和稳定回显。
@@ -22,9 +24,9 @@ HYN 不是 Element Plus 的替代品。普通按钮、输入框、表单项、�
 
 ## 选型规则
 
-- 小数据标准 CRUD 默认继续使用 Element Plus Table；不要全局把 `gen/index.vue.vm` 改成 HYN。
-- 大数据平铺表优先使用 `HynTable`，标准行操作优先写在 `columns.actions`。
-- `HynTable` 必须继承 `el-table.data-table` 的视觉协议：字体、行高、hover/current 背景、checkbox、溢出 tooltip 和 `width/minWidth` 列宽语义不能退化；性能优化只替换渲染内核，不另起一套视觉。
+- 普通分页 CRUD 默认使用 `HynTable` 和 `HynDialog`，不要在新模板里继续堆裸 `el-table-column` 或裸 `el-dialog`。
+- 大数据平铺表优先使用 `HynVirtualTable`，标准行操作优先写在 `columns.actions`。
+- `HynTable`、`HynVirtualTable` 和 `HynVirtualTreeTable` 必须共享 `data-table` 视觉协议：字体、行高、hover/current 背景、checkbox、溢出 tooltip、空态、loading 和操作列按钮不能退化。
 - 返回数组并包含 `id/parentId`、`treeCode/treeParentCode`、`children` 等树关系字段时，优先使用 `HynVirtualTreeTable`。
 - Swagger/OpenAPI 同时提供子节点标记和按父节点查询接口时，优先配置 `useHynVirtualTreeTable.lazy`。
 - 用户、角色、岗位、部门、应用、租户、接口权限、负责人等实体多选、远程搜索、分页回显或跨页选择，优先使用 `HynRemoteSelect` 或 `HynEntityPicker`。
@@ -47,13 +49,13 @@ HYN 组件文档使用前端本地隐藏路由，不依赖后端菜单。
 
 新增全局 HYN 组件必须满足：
 
-- 命中虚拟化、大实体选择、懒加载树、流式/日志列表、复杂焦点或可访问性交互等高成本场景。
+- 命中普通 CRUD 标准化、虚拟化、大实体选择、懒加载树、流式/日志列表、复杂焦点或可访问性交互等高成本场景。
 - 提供严格类型的 props、emits、slots、expose。
 - 明确适用场景和不适用场景。
 - 补系统内组件文档页，并在 `$frontend-crud-coding` 的 HYN reference 中增加 AI 可复用示例。
 - 有验证方式；涉及 UI 的组件必须做本地浏览器或 Playwright 截图/DOM 自查。
 
-暂不封装 `HynButton`、`HynInput`、普通 `HynFormItem`、普通卡片、普通视觉容器，除非真实业务复杂度证明它们不再只是视觉薄壳。
+暂不封装 `HynButton`、`HynInput`、普通 `HynFormItem`、普通卡片、普通视觉容器，除非真实业务复杂度证明它们不再只是视觉薄壳。普通表单控件继续使用 Element Plus，普通表单弹窗只通过 `HynDialog + el-form` 统一外层行为。
 
 ## 事实依据
 

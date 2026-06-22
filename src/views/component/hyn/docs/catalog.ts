@@ -9,19 +9,35 @@ export interface HynComponentDocEntry {
 
 export const hynComponentDocEntries: HynComponentDocEntry[] = [
   {
-    slug: 'virtual-tree-table',
-    title: 'HynVirtualTreeTable',
-    caption: '部门、组织、区域、分类、权限等大树默认方案',
+    slug: 'table',
+    title: 'HynTable',
+    caption: '普通分页 CRUD 默认表格，统一列配置、tooltip 和操作列',
     category: 'Data Display',
     order: 10,
     status: 'stable'
   },
   {
-    slug: 'table',
-    title: 'HynTable',
-    caption: '大数据平铺列表、选择器、日志和审计表',
-    category: 'Data Display',
+    slug: 'dialog',
+    title: 'HynDialog',
+    caption: '普通新增、编辑、详情弹窗默认入口，底层复用 el-dialog',
+    category: 'Feedback',
     order: 20,
+    status: 'stable'
+  },
+  {
+    slug: 'virtual-table',
+    title: 'HynVirtualTable',
+    caption: '大数据平铺列表、授权弹窗、日志和审计表',
+    category: 'Data Display',
+    order: 30,
+    status: 'stable'
+  },
+  {
+    slug: 'virtual-tree-table',
+    title: 'HynVirtualTreeTable',
+    caption: '部门、组织、区域、分类、权限等大树默认方案',
+    category: 'Data Display',
+    order: 40,
     status: 'stable'
   },
   {
@@ -29,7 +45,7 @@ export const hynComponentDocEntries: HynComponentDocEntry[] = [
     title: 'HynEntityPicker',
     caption: '远程实体选择、虚拟下拉和弹窗表格选择',
     category: 'Data Entry',
-    order: 30,
+    order: 50,
     status: 'preview'
   }
 ];

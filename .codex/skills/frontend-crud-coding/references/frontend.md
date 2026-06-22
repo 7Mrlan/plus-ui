@@ -5,7 +5,7 @@
 - 当前目标目录下最近似页面、API、types。
 - 适配 RuoYi.Net 后端时，先读 `ruoyi-net-api-contract.md`，再对照本地 `D:\code\RuoYi.Net\ruoyi-ui\src\api\**` 的具体接口。
 - 标准单表：`src/views/system/post/index.vue`、`src/views/system/notice/index.vue`、`src/api/system/post/*`。
-- HYN 高性能组件：先读 `hyn-components.md`，再看 `src/views/system/dept/index.vue`、`src/views/system/user/index.vue`、`src/views/system/role/selectUser.vue`、`src/components/HynTable`、`src/components/HynVirtualTreeTable`、`src/components/HynEntityPicker`、`src/components/HynRemoteSelect`。
+- HYN 公司级组件：先读 `hyn-components.md`，再看 `src/views/system/post/index.vue`、`src/views/system/dept/index.vue`、`src/views/system/user/index.vue`、`src/views/system/role/selectUser.vue`、`src/components/HynTable`、`src/components/HynDialog`、`src/components/HynVirtualTable`、`src/components/HynVirtualTreeTable`、`src/components/HynEntityPicker`、`src/components/HynRemoteSelect`。
 - 小型树表：`src/views/system/menu/index.vue`。
 - 复杂系统页：`src/views/system/user/index.vue`、`src/views/system/role/index.vue`、`src/views/system/post/index.vue`、`src/views/system/config/index.vue`。
 - 工具页：`src/views/tool/gen/*`、`src/api/tool/gen/*`。
@@ -36,7 +36,7 @@
 - 不要从 `axios` 引入 `AxiosPromise`。
 - 列表分页接口通常返回 `AxiosPromise<PageResult<XxxVO>>`。
 - 树表列表接口通常返回 `AxiosPromise<XxxVO[]>`。
-- 高数据量平铺表、树表、实体选择和 HYN 组件封装先读 `hyn-components.md`；小数据标准 CRUD 保持 Element Plus 表格。
+- 普通分页 CRUD 默认使用 `HynTable` 和 `HynDialog`；高数据量平铺表、树表、实体选择和 HYN 组件封装先读 `hyn-components.md`。
 - 详情接口返回 `AxiosPromise<XxxVO>`；复杂详情返回单独的 `InfoVO`。
 - 标准函数命名：
   `listXxx` -> `GET /<module>/<business>/list`
@@ -79,10 +79,10 @@
   搜索卡片 `search-panel`
   表格卡片 `table-panel`
   工具栏 `toolbar-shell`
-  表格 `data-table`
+  表格 `HynTable` + `data-table`
   `right-toolbar`
   `pagination`
-  新增/编辑 `el-dialog`
+  新增/编辑 `HynDialog + el-form`
 - 搜索区通过 `useSearchToggle` 控制 `showSearch`，头部点击切换。
 - 列表 loading 通过 `useLoading(true)` 和 `withLoading`。
 - 选择状态通过 `useTableSelection<XxxVO>(item => item.id)` 返回 `ids`、`single`、`multiple`、`handleSelectionChange`。

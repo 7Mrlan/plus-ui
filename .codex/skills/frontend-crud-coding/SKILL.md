@@ -13,7 +13,8 @@ description: 在当前 plus-ui-new 前端项目中按真实 Vue 3 + TypeScript +
 2. 按“文档读取规则”读取必要 reference，不一次性展开所有资料。
 3. 阅读目标目录下最近似的真实代码：
    - 标准单表优先看 `src/views/system/post/index.vue`、`src/views/system/notice/index.vue`。
-   - 高数据量树表优先看 `src/views/system/dept/index.vue`、`src/components/HynVirtualTreeTable/index.vue`、`src/hooks/table/useHynVirtualTreeTable.ts`。
+   - 普通标准单表优先看 `src/views/system/post/index.vue`、`src/components/HynTable/index.vue`、`src/components/HynDialog/index.vue`。
+   - 高数据量平铺表和树表优先看 `src/components/HynVirtualTable/index.vue`、`src/views/system/dept/index.vue`、`src/components/HynVirtualTreeTable/index.vue`、`src/hooks/table/useHynVirtualTreeTable.ts`。
    - 小型菜单类树表可参考 `src/views/system/menu/index.vue`，但不得把 Element 树表作为部门、组织、区域、分类、权限等大树默认方案。
    - 系统复杂页优先看 `src/views/system/user/index.vue`、`system/role`、`system/post`、`system/config`。
    - 工具页优先看 `src/views/tool/gen/*` 和 RuoYi.Net generator 契约。
@@ -93,9 +94,9 @@ description: 在当前 plus-ui-new 前端项目中按真实 Vue 3 + TypeScript +
 
 以 `gen/index.vue.vm`、`gen/api.ts.vm`、`gen/types.ts.vm`、`src/views/system/post/index.vue` 和 `src/views/system/notice/index.vue` 为主要起点，补齐列表、搜索、分页、新增、编辑、删除、导出、权限、类型和验证。
 
-### 2. 高性能表格和树表
+### 2. HYN 表格和树表
 
-命中高数据量平铺表、树表、懒加载树或大树选择时，读取 `references/hyn-components.md`。实现起点优先看 `src/views/system/dept/index.vue`、`src/components/HynTable`、`src/components/HynVirtualTreeTable` 和 `src/hooks/table/useHynVirtualTreeTable.ts`。标准小数据 CRUD 保持 Element Plus 表格，不全局替换 `gen/index.vue.vm`。
+普通分页 CRUD 默认使用 `HynTable` 和 `HynDialog`。命中高数据量平铺表、树表、懒加载树或大树选择时，读取 `references/hyn-components.md`。高数据量实现起点优先看 `src/components/HynVirtualTable`、`src/views/system/dept/index.vue`、`src/components/HynVirtualTreeTable` 和 `src/hooks/table/useHynVirtualTreeTable.ts`。
 
 ### 3. 实体选择字段
 

@@ -68,7 +68,7 @@
         </div>
       </template>
 
-      <hyn-table
+      <hyn-virtual-table
         v-model:selected-row-keys="selectedRowKeys"
         :rows="dataList"
         :columns="tableColumns"
@@ -92,7 +92,7 @@
         <template #createTime="{ row }">
           <span>{{ parseTime(row.createTime) }}</span>
         </template>
-      </hyn-table>
+      </hyn-virtual-table>
 
       <pagination
         v-show="total > 0"
@@ -152,13 +152,13 @@ import { listData, getData, delData, addData, updateData } from '@/api/system/di
 import type { DictDataForm, DictDataQuery, DictDataVO } from '@/api/system/dict/data/types';
 import { getType } from '@/api/system/dict/type';
 import type { DictTypeVO } from '@/api/system/dict/type/types';
-import HynTable from '@/components/HynTable/index.vue';
+import HynVirtualTable from '@/components/HynVirtualTable/index.vue';
 import type {
-  HynTableColumn,
-  HynTableKey,
-  HynTableSelectAllChange,
-  HynTableSelectionChange
-} from '@/components/HynTable/types';
+  HynVirtualTableColumn,
+  HynVirtualTableKey,
+  HynVirtualTableSelectAllChange,
+  HynVirtualTableSelectionChange
+} from '@/components/HynVirtualTable/types';
 import { useSearchReset } from '@/hooks/form/useSearchReset';
 import { useSearchToggle } from '@/hooks/form/useSearchToggle';
 import modal from '@/plugins/modal';
@@ -183,7 +183,7 @@ const total = ref(0);
 const ids = ref<Array<string | number>>([]);
 const single = ref(true);
 const multiple = ref(true);
-const selectedRowKeys = ref<HynTableKey[]>([]);
+const selectedRowKeys = ref<HynVirtualTableKey[]>([]);
 const { showSearch } = useSearchToggle();
 
 const dictDataFormRef = ref<ElFormInstance>();
@@ -203,7 +203,7 @@ const listClassOptions: ListClassOption[] = [
   { value: 'danger', label: '危险(danger)' }
 ];
 
-const tableColumns = computed<HynTableColumn<DictDataVO>[]>(() => [
+const tableColumns = computed<HynVirtualTableColumn<DictDataVO>[]>(() => [
   { key: 'dictCode', title: '字典编码', field: 'dictCode', width: 110, align: 'center' },
   { key: 'dictLabel', title: '字典标签', field: 'dictLabel', minWidth: 150, align: 'center', slot: 'dictLabel' },
   { key: 'dictValue', title: '字典键值', field: 'dictValue', minWidth: 140, align: 'center' },
@@ -292,7 +292,7 @@ const resolveRouteDictId = (): string => {
 };
 
 /** 同步 HYN 表格选择状态，用于顶部按钮禁用态和批量操作。 */
-const syncSelection = (nextKeys: HynTableKey[]): void => {
+const syncSelection = (nextKeys: HynVirtualTableKey[]): void => {
   ids.value = nextKeys;
   single.value = nextKeys.length !== 1;
   multiple.value = nextKeys.length === 0;
@@ -350,7 +350,7 @@ const handleQuery = (): void => {
 };
 
 /** 读取 HYN 表格行主键。 */
-const getRowKey = (row: DictDataVO): HynTableKey => {
+const getRowKey = (row: DictDataVO): HynVirtualTableKey => {
   return row.dictCode;
 };
 
@@ -370,12 +370,12 @@ const resolveDictTagType = (row: DictDataVO): ElTagType => {
 };
 
 /** 处理单行勾选变化。 */
-const handleHynSelectionChange = (payload: HynTableSelectionChange<DictDataVO>): void => {
+const handleHynSelectionChange = (payload: HynVirtualTableSelectionChange<DictDataVO>): void => {
   syncSelection(payload.selectedRowKeys);
 };
 
 /** 处理当前页全选变化。 */
-const handleHynSelectAllChange = (payload: HynTableSelectAllChange<DictDataVO>): void => {
+const handleHynSelectAllChange = (payload: HynVirtualTableSelectAllChange<DictDataVO>): void => {
   syncSelection(payload.selectedRowKeys);
 };
 

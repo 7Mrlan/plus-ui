@@ -100,6 +100,21 @@
 
     <section class="hyn-doc-section">
       <div class="hyn-doc-section__heading">
+        <span class="hyn-doc-kicker">Visual Contract</span>
+        <h2>表格视觉契约</h2>
+        <p>HynVirtualTreeTable 必须和 HynTable、HynVirtualTable 保持一致的用户可见表格体验。</p>
+      </div>
+      <div class="hyn-doc-grid">
+        <article v-for="item in visualRules" :key="item.title" class="hyn-doc-card">
+          <span class="hyn-doc-kicker">{{ item.kind }}</span>
+          <h2>{{ item.title }}</h2>
+          <p>{{ item.description }}</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="hyn-doc-section">
+      <div class="hyn-doc-section__heading">
         <span class="hyn-doc-kicker">Lazy Loading</span>
         <h2>懒加载配置</h2>
         <p>懒加载解决的是接口传输体和前端内存，不只是减少 DOM。不传 lazy 时保持全量模式。</p>
@@ -188,6 +203,12 @@ interface DocApiRow {
   description: string;
 }
 
+interface DocVisualRule {
+  kind: string;
+  title: string;
+  description: string;
+}
+
 const metrics: DocMetric[] = [
   { label: '真实 DOM', value: '视口 + overscan', note: '展开节点数量不会线性增加 DOM。' },
   { label: '展开状态', value: 'Set', note: '展开 key 独立维护，离场成本低。' },
@@ -264,6 +285,13 @@ const lazyApiRows: DocApiRow[] = [
   { name: 'loadedKeys', type: 'Set<string>', description: 'hook 内部维护，节点加载成功后记录，避免重复请求同一父节点。' },
   { name: 'loadingKeys', type: 'Set<string>', description: 'hook 内部维护，当前正在加载的节点显示行内转圈状态。' },
   { name: 'loadErrorByKey', type: 'Map<string, string>', description: 'hook 内部维护，加载失败会显示“加载失败”，完整错误在 title 中。' }
+];
+
+const visualRules: DocVisualRule[] = [
+  { kind: 'Rows', title: '统一行高', description: '普通表、虚拟表和虚拟树表行高、字体、hover、current 背景保持一致。' },
+  { kind: 'Actions', title: '统一操作列', description: '树表操作按钮继续复用 HynTableActionCell，不在页面内手写按钮尺寸和 tooltip。' },
+  { kind: 'Fixed', title: '固定列不透底', description: '横向滚动时 sticky 操作列必须有稳定背景，并继承 hover 与选中态。' },
+  { kind: 'Tooltip', title: '省略有提示', description: '树主列和普通文本列被省略时要保留 tooltip 策略，未溢出内容不弹无意义提示。' }
 ];
 
 const expandToggleText = computed(() => (rootLevelExpanded.value ? '收起全部' : '展开一级'));

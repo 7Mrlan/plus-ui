@@ -36,15 +36,25 @@ export function getUploadDisplayBaseUrl(): string {
   return removeApiPathSuffix(import.meta.env.VITE_APP_BASE_URL || import.meta.env.VITE_APP_BASE_API);
 }
 
+/** 按长度倒序插入候选前缀，避免依赖 ES2023 toSorted 或原地 sort。 */
+function insertUploadBaseUrlByLengthDesc(candidates: string[], candidate: string): string[] {
+  const insertIndex = candidates.findIndex(current => candidate.length > current.length);
+  if (insertIndex === -1) {
+    return [...candidates, candidate];
+  }
+  return [...candidates.slice(0, insertIndex), candidate, ...candidates.slice(insertIndex)];
+}
+
 /** 生成可用于剥离完整地址的候选前缀，兼容历史保存的 API 地址和静态资源地址。 */
 export function getUploadBaseUrlCandidates(baseUrls: string[]): string[] {
-  return Array.from(
+  const normalizedCandidates = Array.from(
     new Set(
       [...baseUrls, getUploadDisplayBaseUrl(), ...baseUrls.map(baseUrl => removeApiPathSuffix(baseUrl))]
         .map(baseUrl => normalizeUploadBaseUrl(baseUrl))
         .filter(Boolean)
     )
-  ).sort((current, next) => next.length - current.length);
+  );
+  return normalizedCandidates.reduce<string[]>(insertUploadBaseUrlByLengthDesc, []);
 }
 
 /** 序列化上传附加参数，避免对象值以 [object Object] 形式提交。 */

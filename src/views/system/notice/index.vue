@@ -77,58 +77,23 @@
         </div>
       </template>
 
-      <el-table
-        v-loading="loading"
-        border
-        class="data-table"
-        :data="noticeList"
-        @selection-change="handleSelectionChange"
+      <hyn-table
+        v-model:selected-row-keys="selectedRowKeys"
+        :rows="noticeList"
+        :columns="noticeTableColumns"
+        :row-key="getNoticeRowKey"
+        :loading="loading"
+        selection
+        empty-text="暂无公告数据"
+        @selection-change="handleNoticeSelectionChange"
       >
-        <el-table-column type="selection" width="55" align="center" />
-        <el-table-column v-if="false" label="序号" align="center" prop="noticeId" width="100" />
-        <el-table-column label="公告标题" align="center" prop="noticeTitle" :show-overflow-tooltip="true" />
-        <el-table-column label="公告类型" align="center" prop="noticeType" width="100">
-          <template #default="scope">
-            <dict-tag :options="sys_notice_type" :value="scope.row.noticeType" />
-          </template>
-        </el-table-column>
-        <el-table-column label="状态" align="center" prop="status" width="100">
-          <template #default="scope">
-            <dict-tag :options="sys_notice_status" :value="scope.row.status" />
-          </template>
-        </el-table-column>
-        <el-table-column label="创建者" align="center" prop="createByName" width="100" />
-        <el-table-column label="创建时间" align="center" prop="createTime" width="100">
-          <template #default="scope">
-            <span>{{ parseTime(scope.row.createTime, '{y}-{m}-{d}') }}</span>
-          </template>
-        </el-table-column>
-        <el-table-column label="操作" align="center" class-name="small-padding fixed-width">
-          <template #default="scope">
-            <el-tooltip content="详情" placement="top">
-              <el-button link type="primary" icon="View" @click="handleDetail(scope.row)"></el-button>
-            </el-tooltip>
-            <el-tooltip content="修改" placement="top">
-              <el-button
-                v-hasPermi="['system:notice:edit']"
-                link
-                type="primary"
-                icon="Edit"
-                @click="handleUpdate(scope.row)"
-              ></el-button>
-            </el-tooltip>
-            <el-tooltip content="删除" placement="top">
-              <el-button
-                v-hasPermi="['system:notice:remove']"
-                link
-                type="primary"
-                icon="Delete"
-                @click="handleDelete(scope.row)"
-              ></el-button>
-            </el-tooltip>
-          </template>
-        </el-table-column>
-      </el-table>
+        <template #noticeType="{ row }">
+          <dict-tag :options="sys_notice_type" :value="row.noticeType" />
+        </template>
+        <template #status="{ row }">
+          <dict-tag :options="sys_notice_status" :value="row.status" />
+        </template>
+      </hyn-table>
 
       <pagination
         v-show="total > 0"
@@ -139,15 +104,24 @@
       />
     </el-card>
     <!-- 添加或修改公告对话框 -->
-    <el-dialog
+    <hyn-dialog
       v-model="dialog.visible"
       :title="dialog.title"
       width="780px"
-      append-to-body
       destroy-on-close
-      @closed="handleDialogClosed"
+      :confirm-loading="dialogLoading"
+      @confirm="submitForm"
+      @cancel="cancel"
+      @closed="resetForm"
     >
-      <el-form ref="noticeFormRef" :model="form" :rules="rules" label-width="80px" class="dialog-form">
+      <el-form
+        ref="noticeFormRef"
+        v-loading="dialogLoading"
+        :model="form"
+        :rules="rules"
+        label-width="80px"
+        class="dialog-form"
+      >
         <el-row :gutter="16">
           <el-col :span="12">
             <el-form-item label="公告标题" prop="noticeTitle">
@@ -182,19 +156,13 @@
           </el-col>
         </el-row>
       </el-form>
-      <template #footer>
-        <div class="dialog-footer">
-          <el-button type="primary" @click="submitForm">确 定</el-button>
-          <el-button @click="cancel">取 消</el-button>
-        </div>
-      </template>
-    </el-dialog>
+    </hyn-dialog>
 
-    <el-dialog
+    <hyn-dialog
       v-model="detailDialog.visible"
-      title="公告详情"
+      :title="detailDialog.title"
       width="820px"
-      append-to-body
+      :show-footer="false"
       @closed="handleDetailDialogClosed"
     >
       <div class="notice-detail">
@@ -222,14 +190,18 @@
         <el-divider />
         <div class="notice-detail__content" v-html="safeNoticeContent"></div>
       </div>
-    </el-dialog>
+    </hyn-dialog>
   </div>
 </template>
 
 <script setup name="Notice" lang="ts">
+import { Delete, Edit, View } from '@element-plus/icons-vue';
 import { useRoute, useRouter } from 'vue-router';
 import { listNotice, getNotice, delNotice, addNotice, updateNotice } from '@/api/system/notice';
 import { NoticeForm, NoticeQuery, NoticeVO } from '@/api/system/notice/types';
+import HynDialog from '@/components/HynDialog/index.vue';
+import HynTable from '@/components/HynTable/index.vue';
+import type { HynTableColumn, HynTableKey, HynTableSelectionChange } from '@/components/HynTable/types';
 import { useLoading } from '@/hooks/async/useLoading';
 import { useDialogState } from '@/hooks/dialog/useDialogState';
 import { useFormDialog } from '@/hooks/dialog/useFormDialog';
@@ -248,6 +220,7 @@ const router = useRouter();
 const noticeList = ref<NoticeVO[]>([]);
 const { loading, withLoading } = useLoading(true);
 const { showSearch } = useSearchToggle();
+const selectedRowKeys = ref<HynTableKey[]>([]);
 const total = ref(0);
 
 const queryFormRef = ref<ElFormInstance>();
@@ -286,10 +259,12 @@ const { queryParams, form, rules } = toRefs(data);
 const { ids, single, multiple, handleSelectionChange } = useTableSelection<NoticeVO>(item => item.noticeId);
 const {
   dialog,
-  resetForm: reset,
+  dialogLoading,
+  resetForm,
   openDialog,
   showDialog,
-  closeDialog
+  closeDialog,
+  withDialogLoading
 } = useFormDialog({
   form,
   formRef: noticeFormRef,
@@ -300,6 +275,42 @@ const {
   openDialog: openDetailDialog,
   closeDialog: closeDetailDialog
 } = useDialogState('公告详情');
+const noticeTableColumns = computed<HynTableColumn<NoticeVO>[]>(() => [
+  { key: 'noticeTitle', label: '公告标题', prop: 'noticeTitle', minWidth: 180 },
+  { key: 'noticeType', label: '公告类型', prop: 'noticeType', width: 110, slot: 'noticeType' },
+  { key: 'status', label: '状态', prop: 'status', width: 100, slot: 'status' },
+  { key: 'createByName', label: '创建者', prop: 'createByName', minWidth: 120 },
+  { key: 'createTime', label: '创建时间', prop: 'createTime', type: 'date', dateFormat: '{y}-{m}-{d}', width: 160 },
+  {
+    key: 'action',
+    label: '操作',
+    align: 'center',
+    fixed: 'right',
+    actions: [
+      {
+        key: 'detail',
+        label: '详情',
+        icon: View,
+        onClick: handleDetail
+      },
+      {
+        key: 'edit',
+        label: '修改',
+        icon: Edit,
+        permissions: ['system:notice:edit'],
+        onClick: handleUpdate
+      },
+      {
+        key: 'delete',
+        label: '删除',
+        icon: Delete,
+        type: 'danger',
+        permissions: ['system:notice:remove'],
+        onClick: handleDelete
+      }
+    ]
+  }
+]);
 
 /** 查询公告列表 */
 const getList = async () => {
@@ -312,10 +323,6 @@ const getList = async () => {
 /** 取消按钮 */
 const cancel = () => {
   closeDialog();
-};
-/** 对话框关闭后重置 */
-const handleDialogClosed = () => {
-  reset();
 };
 /** 搜索按钮操作 */
 const handleQuery = () => {
@@ -336,11 +343,13 @@ const handleAdd = () => {
 };
 /**修改按钮操作 */
 const handleUpdate = async (row?: Partial<NoticeVO>) => {
-  reset();
+  resetForm();
   const noticeId = row?.noticeId || ids.value[0];
-  const { data } = await getNotice(noticeId);
-  Object.assign(form.value, data);
   showDialog('修改公告');
+  await withDialogLoading(async () => {
+    const { data } = await getNotice(noticeId);
+    Object.assign(form.value, data);
+  });
 };
 /** 详情按钮操作 */
 const handleDetail = async (row: Partial<NoticeVO>) => {
@@ -371,7 +380,9 @@ const handleDetailDialogClosed = async () => {
 const submitForm = () => {
   noticeFormRef.value?.validate(async (valid: boolean) => {
     if (valid) {
-      form.value.noticeId ? await updateNotice(form.value) : await addNotice(form.value);
+      await withDialogLoading(async () => {
+        form.value.noticeId ? await updateNotice(form.value) : await addNotice(form.value);
+      });
       modal.msgSuccess('操作成功');
       closeDialog();
       await getList();
@@ -385,6 +396,14 @@ const handleDelete = async (row?: Partial<NoticeVO>) => {
   await delNotice(noticeIds);
   await getList();
   modal.msgSuccess('删除成功');
+};
+
+/** 返回公告列表稳定主键，供 HynTable 维护选择和行复用。 */
+const getNoticeRowKey = (row: NoticeVO): HynTableKey => row.noticeId;
+
+/** 同步 HynTable 选择结果到批量按钮状态。 */
+const handleNoticeSelectionChange = (payload: HynTableSelectionChange<NoticeVO>): void => {
+  handleSelectionChange(payload.selectedRows);
 };
 
 onMounted(() => {

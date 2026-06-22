@@ -5,13 +5,14 @@
         <span class="hyn-doc-kicker">Data Display</span>
         <h1>HynTable</h1>
         <p>
-          面向大数据平铺列表、用户/角色选择器、日志和审计表。它不是为了替换所有 Element Plus Table，
-          而是在客户可感知的大数据场景里稳定 DOM 数量和离场成本。
+          面向普通分页 CRUD 的公司级表格入口，底层使用 Element Plus Table。业务页只维护行数据、列配置、slot
+          和分页，把文本溢出 tooltip、时间列宽度、操作按钮权限和表格视觉协议沉淀到组件内部。
         </p>
         <div class="hyn-doc-pill-row">
-          <span>虚拟滚动</span>
-          <span>轻量列配置</span>
-          <span>选择器友好</span>
+          <span>普通 CRUD</span>
+          <span>默认 tooltip</span>
+          <span>统一操作列</span>
+          <span>Element Plus 内核</span>
         </div>
       </div>
       <div class="hyn-doc-grid">
@@ -26,15 +27,26 @@
     <section class="hyn-doc-section">
       <div class="hyn-doc-section__heading">
         <span class="hyn-doc-kicker">Live Sample</span>
-        <h2>运行示例</h2>
-        <p>示例数据很少，但组件路径和大数据表一致。真实大数据时 DOM 行数仍由视口决定。</p>
+        <h2>普通表格示例</h2>
+        <p>
+          文本列和时间列默认开启真实溢出 tooltip。状态列使用 slot，操作列复用统一按钮尺寸、hover、权限和禁用态。
+        </p>
       </div>
       <div class="hyn-doc-demo-frame">
-        <hyn-table :rows="tableRows" :columns="tableColumns" :row-key="getDemoRowKey" empty-text="暂无组件数据">
-          <template #type="{ row }">
-            <span class="hyn-doc-status" :class="row.type === '核心' ? 'is-success' : 'is-info'">{{ row.type }}</span>
+        <hyn-table
+          v-model:selected-row-keys="selectedRowKeys"
+          :rows="tableRows"
+          :columns="tableColumns"
+          :row-key="getDemoRowKey"
+          selection
+          empty-text="暂无组件数据"
+          @selection-change="handleSelectionChange"
+        >
+          <template #status="{ row }">
+            <span class="hyn-doc-status" :class="row.status === '启用' ? 'is-success' : 'is-muted'">{{ row.status }}</span>
           </template>
         </hyn-table>
+        <p class="hyn-doc-muted">当前已选 {{ selectedRowCount }} 行。</p>
       </div>
     </section>
 
@@ -42,12 +54,15 @@
       <div class="hyn-doc-section__heading">
         <span class="hyn-doc-kicker">How-to</span>
         <h2>基础用法</h2>
-        <p>业务页声明 rows、columns 和 row-key，复杂单元格通过 slot 实现。</p>
+        <p>普通业务页声明 `HynTableColumn&lt;VO&gt;[]`，复杂展示列用 slot，标准修改/删除按钮放在 `actions`。</p>
       </div>
       <div class="hyn-doc-two-column">
         <article class="hyn-doc-card">
-          <h2>使用建议</h2>
-          <p>高频切换、大数据、选择器弹窗、日志审计页优先使用 HynTable。普通小数据 CRUD 可以继续用 Element Plus Table。</p>
+          <h2>适用边界</h2>
+          <p>
+            普通分页 CRUD、生成器新页面、少量数据维护页默认使用 HynTable。日志、授权弹窗、几百行以上平铺列表应使用
+            HynVirtualTable；树表继续使用 HynVirtualTreeTable。
+          </p>
         </article>
         <div class="hyn-doc-code">
           <div class="hyn-doc-code__bar">Vue Template</div>
@@ -60,7 +75,7 @@
       <div class="hyn-doc-section__heading">
         <span class="hyn-doc-kicker">Reference</span>
         <h2>字段说明</h2>
-        <p>当前 HynTable 保持最小可用 API，后续排序、筛选、列配置会在 HYN 内统一扩展。</p>
+        <p>首期 API 保持小而稳定，优先覆盖普通 CRUD 真实高频用法。</p>
       </div>
       <div class="hyn-doc-api-table" role="table" aria-label="HynTable API">
         <div class="hyn-doc-api-table__row is-head" role="row">
@@ -78,12 +93,12 @@
 
     <section class="hyn-doc-section">
       <div class="hyn-doc-section__heading">
-        <span class="hyn-doc-kicker">Comparison</span>
-        <h2>相比 Element Plus Table</h2>
-        <p>HynTable 的价值在于高数据量和高频交互，不应为了“统一”替换低风险稳定页面。</p>
+        <span class="hyn-doc-kicker">Visual Contract</span>
+        <h2>表格视觉契约</h2>
+        <p>HynTable、HynVirtualTable 和 HynVirtualTreeTable 的用户可见表格体验必须一致。</p>
       </div>
       <div class="hyn-doc-grid">
-        <article v-for="item in comparisons" :key="item.title" class="hyn-doc-card">
+        <article v-for="item in visualRules" :key="item.title" class="hyn-doc-card">
           <span class="hyn-doc-kicker">{{ item.kind }}</span>
           <h2>{{ item.title }}</h2>
           <p>{{ item.description }}</p>
@@ -95,14 +110,16 @@
 
 <script setup name="HynTableDoc" lang="ts">
 import HynTable from '@/components/HynTable/index.vue';
-import type { HynTableColumn, HynTableKey } from '@/components/HynTable/types';
+import type { HynTableColumn, HynTableKey, HynTableSelectionChange } from '@/components/HynTable/types';
 import { Delete, Edit } from '@element-plus/icons-vue';
 
 interface DemoTableRow {
   id: number;
   name: string;
-  type: '核心' | '过渡';
-  scenario: string;
+  code: string;
+  status: '启用' | '停用';
+  createTime: string;
+  remark: string;
 }
 
 interface DocMetric {
@@ -117,45 +134,69 @@ interface DocApiRow {
   description: string;
 }
 
-interface ComparisonItem {
+interface VisualRule {
   kind: string;
   title: string;
   description: string;
 }
 
+const selectedRowKeys = ref<HynTableKey[]>([]);
+const selectedRowCount = ref(0);
+
 const metrics: DocMetric[] = [
-  { label: 'DOM 成本', value: '稳定', note: '行数增长不线性增加 DOM。' },
-  { label: '渲染方式', value: 'Virtual', note: '基于 TanStack Virtual。' },
-  { label: '适用场景', value: '大数据', note: '选择器、日志、审计、用户列表。' }
+  { label: '默认入口', value: 'CRUD', note: '普通分页列表默认使用，不再手写大量 el-table-column。' },
+  { label: 'Tooltip', value: 'Auto', note: '文本列和时间列默认按真实溢出触发 tooltip。' },
+  { label: '操作列', value: 'Unified', note: '按钮尺寸、tooltip、权限判断和禁用态统一。' }
 ];
 
-const tableRows = ref<DemoTableRow[]>(
-  Array.from({ length: 72 }, (_, index) => ({
-    id: index + 1,
-    name: index % 2 === 0 ? 'HYN 表格底座' : 'Element Plus 保留场景',
-    type: index % 2 === 0 ? '核心' : '过渡',
-    scenario: index % 2 === 0 ? '大数据、选择器、日志、审计' : '小数据 CRUD、基础控件、历史稳定页面'
-  }))
-);
+const tableRows: DemoTableRow[] = [
+  {
+    id: 1,
+    name: '标准岗位维护',
+    code: 'POST_ADMIN',
+    status: '启用',
+    createTime: '2026-06-22 09:30:00',
+    remark: '这是一段用于验证文本溢出后才出现 tooltip 的较长备注内容。'
+  },
+  {
+    id: 2,
+    name: '普通公告配置',
+    code: 'NOTICE_EDITOR',
+    status: '启用',
+    createTime: '2026-06-20 18:45:12',
+    remark: '短备注'
+  },
+  {
+    id: 3,
+    name: '历史数据归档',
+    code: 'ARCHIVE_VIEWER',
+    status: '停用',
+    createTime: '2026-05-11 12:00:00',
+    remark: '时间列即使被固定宽度截断，也必须保留 tooltip 策略。'
+  }
+];
 
 const tableColumns: HynTableColumn<DemoTableRow>[] = [
-  { key: 'id', title: '编号', field: 'id', width: 90, align: 'center' },
-  { key: 'name', title: '组件路线', field: 'name', minWidth: 180 },
-  { key: 'type', title: '定位', field: 'type', width: 120, align: 'center', slot: 'type' },
-  { key: 'scenario', title: '适用场景', field: 'scenario', minWidth: 280 },
+  { key: 'id', label: '编号', prop: 'id', width: 90 },
+  { key: 'name', label: '名称', prop: 'name', minWidth: 160 },
+  { key: 'code', label: '编码', prop: 'code', minWidth: 150 },
+  { key: 'status', label: '状态', prop: 'status', width: 100, slot: 'status' },
+  { key: 'createTime', label: '创建时间', prop: 'createTime', type: 'date' },
+  { key: 'remark', label: '备注', prop: 'remark', minWidth: 240 },
   {
     key: 'action',
-    title: '操作',
+    label: '操作',
     align: 'center',
-    sticky: 'right',
+    fixed: 'right',
     actions: [
-      { key: 'edit', label: '修改', icon: Edit, permissions: ['system:user:edit'], onClick: row => handleDemoAction(row) },
+      { key: 'edit', label: '修改', icon: Edit, permissions: ['system:post:edit'], onClick: row => handleDemoAction(row) },
       {
         key: 'delete',
         label: '删除',
         icon: Delete,
         type: 'danger',
-        permissions: ['system:user:remove'],
+        disabled: row => row.status === '停用',
+        permissions: ['system:post:remove'],
         onClick: row => handleDemoAction(row)
       }
     ]
@@ -163,52 +204,55 @@ const tableColumns: HynTableColumn<DemoTableRow>[] = [
 ];
 
 const tableApiRows: DocApiRow[] = [
-  { name: 'rows', type: 'TRow[]', description: '表格原始行数组。大数据时 DOM 仍只渲染视口附近行。' },
-  { name: 'columns', type: 'HynTableColumn[]', description: '列配置，包含 key、title、field、width、slot 等。' },
-  { name: 'columns[].width', type: 'number', description: '固定列宽，对齐 el-table-column width。' },
-  { name: 'columns[].minWidth', type: 'number', description: '最小列宽，默认 fit 时参与剩余宽度分配；总最小宽度超过容器才出现横向滚动。' },
-  { name: 'columns[].actions', type: 'HynTableAction[]', description: '推荐的标准操作区配置，组件内置 Element Plus Tooltip/Button 和权限判断。' },
-  { name: 'columns[].actionCount', type: 'number', description: '操作列按钮数量，HYN 自动计算列宽，避免页面手写固定宽度。' },
-  { name: 'rowKey', type: '(row) => string | number', description: '返回稳定行主键，用于虚拟行复用和选择状态。' },
-  { name: 'rowDisabled', type: '(row) => boolean', description: '禁用行选择，全选会跳过禁用行，适合实体选择中不可选状态。' },
-  { name: 'fit', type: 'boolean', description: '默认开启，列宽计算对齐 Element Plus Table；关闭后按列宽总和渲染。' },
-  { name: 'currentRowKey', type: 'string | number | null', description: '当前业务上下文行高亮，例如字典类型点击后高亮当前字典。' },
-  { name: 'loading', type: 'boolean', description: '加载态。' },
-  { name: 'emptyText', type: 'string', description: '空数据文本。' },
-  { name: 'rowHeight', type: 'number', description: '虚拟行预估高度，默认与视觉行高保持一致。' },
-  { name: 'overscan', type: 'number', description: '视口外额外渲染行数，越大滚动越稳但 DOM 越多。' }
+  { name: 'rows', type: 'TRow[]', description: '当前页行数据，普通分页由业务页继续配合 pagination 使用。' },
+  { name: 'columns', type: 'HynTableColumn<TRow>[]', description: '列配置，使用 label、prop、type、slot、formatter、actions 表达展示逻辑。' },
+  { name: 'rowKey', type: '(row) => string | number', description: '稳定行主键，用于选择状态、当前行和 Element Plus reserve-selection。' },
+  { name: 'selectedRowKeys', type: 'string[] | number[]', description: '受控选择主键，可通过 v-model:selected-row-keys 使用。' },
+  { name: 'showSelection / selection', type: 'boolean', description: '开启复选列，selection 是模板里更短的别名。' },
+  { name: 'currentRowKey', type: 'string | number | null', description: '当前业务上下文行高亮。' },
+  { name: 'height', type: 'string | number', description: '需要内部滚动时传入固定高度；普通页面可不传。' },
+  { name: 'columns[].type', type: `'text' | 'date' | 'index' | 'actions'`, description: '日期列默认稳定宽度并继承 tooltip，操作列复用统一 action cell。' },
+  { name: 'columns[].tooltip', type: 'boolean', description: '文本列默认开启；slot 列如需单行省略 tooltip，应显式传 true。' },
+  { name: 'actions', type: 'HynTableAction<TRow>[]', description: '可作为 props 追加右侧操作列，也可写在 columns 中。' }
 ];
 
-const comparisons: ComparisonItem[] = [
-  { kind: 'Performance', title: '大数据更稳', description: 'HynTable 不随总行数线性创建 DOM，适合客户可感知的大表。' },
-  { kind: 'Visual', title: '继承 Element 视觉协议', description: '字体、行高、hover、checkbox、tooltip 和列宽计算必须对齐 el-table.data-table。' },
-  { kind: 'Maintainability', title: '业务更轻', description: '业务页只维护列配置和 slot，复杂表格能力沉淀到 HYN。' },
-  { kind: 'Boundary', title: '不盲目替换', description: '小数据 CRUD、历史稳定页面、Element Plus 复杂特性依赖页面可以继续保留。' }
+const visualRules: VisualRule[] = [
+  { kind: 'Row', title: '行高和 hover', description: '普通表、虚拟表、树表必须使用相同字号、行高、hover 和 current row 颜色。' },
+  { kind: 'Tooltip', title: '真实溢出', description: '被省略内容必须有 tooltip，未溢出内容不应弹出无意义 tooltip。' },
+  { kind: 'Actions', title: '统一按钮', description: '操作列必须复用 HynTableActionCell，按钮尺寸、间距、权限、禁用态一致。' },
+  { kind: 'Fixed', title: '固定列背景', description: '横向滚动时固定操作列背景不能透底，边框和阴影必须保持稳定。' },
+  { kind: 'Empty', title: '空态和 loading', description: '空数据、loading、分页位置跟现有 data-table 视觉协议一致。' },
+  { kind: 'Slot', title: 'slot 不破坏协议', description: '自定义列要继承单元格内边距、单行省略和 tooltip 策略。' }
 ];
 
 const tableTemplateExample = `<hyn-table
-  :rows="userRows"
-  :columns="userColumns"
-  :row-key="row => row.userId"
+  v-model:selected-row-keys="selectedRowKeys"
+  :rows="postList"
+  :columns="postTableColumns"
+  :row-key="getPostRowKey"
   :loading="loading"
-  empty-text="暂无用户数据"
+  selection
+  empty-text="暂无岗位数据"
+  @selection-change="handlePostSelectionChange"
 >
   <template #status="{ row }">
     <dict-tag :options="sys_normal_disable" :value="row.status" />
   </template>
 </hyn-table>
 
-const userColumns = computed<HynTableColumn<UserVO>[]>(() => [
-  { key: 'userName', title: '用户名称', field: 'userName', minWidth: 160 },
-  { key: 'status', title: '状态', field: 'status', width: 100, align: 'center', slot: 'status' },
+const postTableColumns = computed<HynTableColumn<PostVO>[]>(() => [
+  { key: 'postCode', label: '岗位编码', prop: 'postCode', minWidth: 150 },
+  { key: 'postName', label: '岗位名称', prop: 'postName', minWidth: 150 },
+  { key: 'status', label: '状态', prop: 'status', width: 100, slot: 'status' },
+  { key: 'createTime', label: '创建时间', prop: 'createTime', type: 'date' },
   {
     key: 'action',
-    title: '操作',
+    label: '操作',
     align: 'center',
-    sticky: 'right',
+    fixed: 'right',
     actions: [
-      { key: 'edit', label: '修改', icon: Edit, permissions: ['system:user:edit'], onClick: handleUpdate },
-      { key: 'delete', label: '删除', icon: Delete, type: 'danger', permissions: ['system:user:remove'], onClick: handleDelete }
+      { key: 'edit', label: '修改', icon: Edit, permissions: ['system:post:edit'], onClick: handleUpdate },
+      { key: 'delete', label: '删除', icon: Delete, type: 'danger', permissions: ['system:post:remove'], onClick: handleDelete }
     ]
   }
 ]);`;
@@ -217,6 +261,11 @@ const getDemoRowKey = (row: DemoTableRow): HynTableKey => {
   return row.id;
 };
 
-/** 文档演示操作只保留点击闭环，真实业务页在 onClick 中调用弹窗或接口。 */
-const handleDemoAction = (_row: DemoTableRow): void => {};
+/** 同步文档示例选择数量，验证 v-model:selected-row-keys 与 selection-change 闭环。 */
+function handleSelectionChange(payload: HynTableSelectionChange<DemoTableRow>): void {
+  selectedRowCount.value = payload.selectedRowKeys.length;
+}
+
+/** 文档示例只保留点击闭环，真实业务页在 onClick 中调用弹窗或接口。 */
+function handleDemoAction(_row: DemoTableRow): void {}
 </script>
