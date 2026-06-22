@@ -87,76 +87,26 @@
         </div>
       </template>
 
-      <el-table
-        border
-        class="data-table"
-        v-loading="loading"
-        :data="roleList"
-        @selection-change="handleSelectionChange"
+      <hyn-table
+        v-model:selected-row-keys="selectedRowKeys"
+        :rows="roleList"
+        :columns="roleTableColumns"
+        :row-key="getRoleRowKey"
+        :loading="loading"
+        selection
+        empty-text="暂无角色数据"
+        @selection-change="handleRoleSelectionChange"
       >
-        <el-table-column type="selection" width="55" align="center" />
-        <el-table-column v-if="false" label="角色编号" prop="roleId" width="120" />
-        <el-table-column label="角色名称" prop="roleName" :show-overflow-tooltip="true" width="150" />
-        <el-table-column label="权限字符" prop="roleKey" :show-overflow-tooltip="true" width="200" />
-        <el-table-column label="显示顺序" prop="roleSort" width="100" />
-        <el-table-column label="状态" align="center" width="100">
-          <template #default="scope">
-            <el-switch
-              v-model="scope.row.status"
-              active-value="0"
-              inactive-value="1"
-              :disabled="isProtectedAdminRole(scope.row)"
-              @change="handleStatusChange(scope.row)"
-            ></el-switch>
-          </template>
-        </el-table-column>
-        <el-table-column label="创建时间" align="center" prop="createTime">
-          <template #default="scope">
-            <span>{{ parseTime(scope.row.createTime) }}</span>
-          </template>
-        </el-table-column>
-
-        <el-table-column fixed="right" label="操作" width="180">
-          <template #default="scope">
-            <el-tooltip v-if="!isProtectedAdminRole(scope.row)" content="修改" placement="top">
-              <el-button
-                v-hasPermi="['system:role:edit']"
-                link
-                type="primary"
-                icon="Edit"
-                @click="handleUpdate(scope.row)"
-              ></el-button>
-            </el-tooltip>
-            <el-tooltip v-if="!isProtectedAdminRole(scope.row)" content="删除" placement="top">
-              <el-button
-                v-hasPermi="['system:role:remove']"
-                link
-                type="primary"
-                icon="Delete"
-                @click="handleDelete(scope.row)"
-              ></el-button>
-            </el-tooltip>
-            <el-tooltip v-if="!isProtectedAdminRole(scope.row)" content="分配权限" placement="top">
-              <el-button
-                v-hasPermi="['system:role:edit']"
-                link
-                type="primary"
-                icon="CircleCheck"
-                @click="handleDataScope(scope.row)"
-              ></el-button>
-            </el-tooltip>
-            <el-tooltip v-if="!isProtectedAdminRole(scope.row)" content="分配用户" placement="top">
-              <el-button
-                v-hasPermi="['system:role:edit']"
-                link
-                type="primary"
-                icon="User"
-                @click="handleAuthUser(scope.row)"
-              ></el-button>
-            </el-tooltip>
-          </template>
-        </el-table-column>
-      </el-table>
+        <template #status="{ row }">
+          <el-switch
+            v-model="row.status"
+            active-value="0"
+            inactive-value="1"
+            :disabled="isProtectedAdminRole(row)"
+            @change="handleStatusChange(row)"
+          ></el-switch>
+        </template>
+      </hyn-table>
 
       <pagination
         v-if="total > 0"
@@ -167,7 +117,15 @@
       />
     </el-card>
 
-    <el-dialog v-model="dialog.visible" :title="dialog.title" width="720px" append-to-body>
+    <hyn-dialog
+      v-model="dialog.visible"
+      :title="dialog.title"
+      width="720px"
+      :confirm-loading="dialogLoading"
+      @confirm="submitForm"
+      @cancel="cancel"
+      @closed="reset"
+    >
       <el-form
         ref="roleFormRef"
         v-loading="dialogLoading"
@@ -216,16 +174,18 @@
           </el-col>
         </el-row>
       </el-form>
-      <template #footer>
-        <div class="dialog-footer">
-          <el-button type="primary" :disabled="dialogLoading" @click="submitForm">确 定</el-button>
-          <el-button @click="cancel">取 消</el-button>
-        </div>
-      </template>
-    </el-dialog>
+    </hyn-dialog>
 
     <!-- 分配角色权限对话框 -->
-    <el-dialog v-model="openDataScope" :title="dialog.title" width="760px" append-to-body>
+    <hyn-dialog
+      v-model="openDataScope"
+      :title="dialog.title"
+      width="760px"
+      :confirm-loading="permissionLoading"
+      @confirm="submitDataScope"
+      @cancel="cancelDataScope"
+      @closed="cancelDataScope"
+    >
       <el-form
         ref="dataScopeRef"
         v-loading="permissionLoading"
@@ -332,17 +292,12 @@
           </el-tab-pane>
         </el-tabs>
       </el-form>
-      <template #footer>
-        <div class="dialog-footer">
-          <el-button type="primary" @click="submitDataScope">确 定</el-button>
-          <el-button @click="cancelDataScope">取 消</el-button>
-        </div>
-      </template>
-    </el-dialog>
+    </hyn-dialog>
   </div>
 </template>
 
 <script setup name="Role" lang="ts">
+import { CircleCheck, Delete, Edit, User as UserIcon } from '@element-plus/icons-vue';
 import { useRouter } from 'vue-router';
 import { roleMenuTreeselect } from '@/api/system/menu';
 import { MenuTreeOption, RoleMenuButtonOption, RoleMenuTree } from '@/api/system/menu/types';
@@ -357,6 +312,9 @@ import {
   deptTreeSelect
 } from '@/api/system/role';
 import { RoleVO, RoleForm, RoleQuery, DeptTreeOption, RoleDeptTree } from '@/api/system/role/types';
+import HynDialog from '@/components/HynDialog/index.vue';
+import HynTable from '@/components/HynTable/index.vue';
+import type { HynTableColumn, HynTableKey, HynTableSelectionChange } from '@/components/HynTable/types';
 import { MenuTypeEnum } from '@/enums/MenuTypeEnum';
 import { useLoading } from '@/hooks/async/useLoading';
 import { useDialogState } from '@/hooks/dialog/useDialogState';
@@ -387,7 +345,7 @@ interface RoleMenuPermissionMeta {
   menuButtonIdsMap: Map<string, Array<string | number>>;
 }
 
-const roleList = ref<RoleVO[]>();
+const roleList = ref<RoleVO[]>([]);
 const { loading, withLoading } = useLoading(true);
 const { showSearch } = useSearchToggle();
 const total = ref(0);
@@ -833,6 +791,64 @@ const data = reactive<PageData<RoleForm, RoleQuery>>({
 const { form, queryParams, rules } = toRefs(data);
 const { ids, selectedRows, single, handleSelectionChange } = useTableSelection<RoleVO>(item => item.roleId);
 const { dialog, dialogLoading, openDialog, closeDialog, setTitle, withDialogLoading } = useDialogState();
+const selectedRowKeys = ref<HynTableKey[]>([]);
+
+const roleTableColumns = computed<HynTableColumn<RoleVO>[]>(() => [
+  { key: 'roleName', label: '角色名称', prop: 'roleName', minWidth: 180 },
+  { key: 'roleKey', label: '权限字符', prop: 'roleKey', minWidth: 220 },
+  { key: 'roleSort', label: '显示顺序', prop: 'roleSort', width: 100 },
+  { key: 'status', label: '状态', prop: 'status', width: 100, slot: 'status' },
+  { key: 'createTime', label: '创建时间', prop: 'createTime', type: 'date', width: 180 },
+  {
+    key: 'action',
+    label: '操作',
+    align: 'center',
+    fixed: 'right',
+    actions: [
+      {
+        key: 'edit',
+        label: '修改',
+        icon: Edit,
+        permissions: ['system:role:edit'],
+        visible: row => !isProtectedAdminRole(row),
+        onClick: handleUpdate
+      },
+      {
+        key: 'delete',
+        label: '删除',
+        icon: Delete,
+        type: 'danger',
+        permissions: ['system:role:remove'],
+        visible: row => !isProtectedAdminRole(row),
+        onClick: handleDelete
+      },
+      {
+        key: 'dataScope',
+        label: '分配权限',
+        icon: CircleCheck,
+        permissions: ['system:role:edit'],
+        visible: row => !isProtectedAdminRole(row),
+        onClick: handleDataScope
+      },
+      {
+        key: 'authUser',
+        label: '分配用户',
+        icon: UserIcon,
+        permissions: ['system:role:edit'],
+        visible: row => !isProtectedAdminRole(row),
+        onClick: handleAuthUser
+      }
+    ]
+  }
+]);
+
+/** 返回角色列表稳定主键，供 HynTable 维护选择和行复用。 */
+const getRoleRowKey = (row: RoleVO): HynTableKey => row.roleId;
+
+/** 同步 HynTable 选择结果到批量按钮状态和受保护角色判断。 */
+const handleRoleSelectionChange = (payload: HynTableSelectionChange<RoleVO>): void => {
+  handleSelectionChange(payload.selectedRows);
+};
 
 /** 获取当前行或表格选中的目标角色。 */
 const getTargetRoleRows = (row: Partial<RoleVO> | undefined): Array<Partial<RoleVO>> => {
@@ -859,8 +875,8 @@ const hasSelectedProtectedAdminRole = computed((): boolean => {
 const getList = () => {
   withLoading(async () => {
     const res = await listRole(applyDateRange(queryParams.value));
-    roleList.value = res.data?.rows;
-    total.value = res.data?.total;
+    roleList.value = res.data?.rows ?? [];
+    total.value = res.data?.total ?? 0;
   });
 };
 
@@ -1050,7 +1066,9 @@ const getMenuAllCheckedKeys = (): any => {
 const submitForm = () => {
   roleFormRef.value?.validate(async (valid: boolean) => {
     if (valid) {
-      form.value.roleId ? await updateRole(form.value) : await addRole(form.value);
+      await withDialogLoading(async () => {
+        form.value.roleId ? await updateRole(form.value) : await addRole(form.value);
+      });
       modal.msgSuccess('操作成功');
       closeDialog();
       getList();

@@ -143,113 +143,31 @@
             </div>
           </template>
 
-          <el-table
-            v-loading="loading"
-            border
-            class="data-table"
-            :data="userList"
-            @selection-change="handleSelectionChange"
+          <hyn-table
+            v-model:selected-row-keys="selectedRowKeys"
+            :rows="userList"
+            :columns="userTableColumns"
+            :row-key="getUserRowKey"
+            :loading="loading"
+            selection
+            empty-text="暂无用户数据"
+            @selection-change="handleUserSelectionChange"
           >
-            <el-table-column type="selection" width="50" align="center" />
-            <el-table-column v-if="columns[0].visible" key="userId" label="用户编号" align="center" prop="userId" />
-            <el-table-column
-              v-if="columns[1].visible"
-              key="userName"
-              label="用户名称"
-              align="center"
-              :show-overflow-tooltip="true"
-            >
-              <template #default="scope">
-                <el-link type="primary" underline="never" @click="handleViewDetail(scope.row)">
-                  {{ scope.row.userName }}
-                </el-link>
-              </template>
-            </el-table-column>
-            <el-table-column
-              v-if="columns[2].visible"
-              key="nickName"
-              label="用户昵称"
-              align="center"
-              prop="nickName"
-              :show-overflow-tooltip="true"
-            />
-            <el-table-column
-              v-if="columns[3].visible"
-              key="deptName"
-              label="部门"
-              align="center"
-              prop="deptName"
-              :show-overflow-tooltip="true"
-            />
-            <el-table-column
-              v-if="columns[4].visible"
-              key="phonenumber"
-              label="手机号码"
-              align="center"
-              prop="phonenumber"
-              width="120"
-            />
-            <el-table-column v-if="columns[5].visible" key="status" label="状态" align="center">
-              <template #default="scope">
-                <el-switch
-                  v-model="scope.row.status"
-                  active-value="0"
-                  inactive-value="1"
-                  :disabled="isProtectedAdminUser(scope.row)"
-                  @change="handleStatusChange(scope.row)"
-                ></el-switch>
-              </template>
-            </el-table-column>
-
-            <el-table-column v-if="columns[6].visible" label="创建时间" align="center" prop="createTime" width="160">
-              <template #default="scope">
-                <span>{{ scope.row.createTime }}</span>
-              </template>
-            </el-table-column>
-
-            <el-table-column label="操作" fixed="right" width="180" class-name="small-padding fixed-width">
-              <template #default="scope">
-                <el-tooltip v-if="!isProtectedAdminUser(scope.row)" content="修改" placement="top">
-                  <el-button
-                    v-hasPermi="['system:user:edit']"
-                    link
-                    type="primary"
-                    icon="Edit"
-                    @click="handleUpdate(scope.row)"
-                  ></el-button>
-                </el-tooltip>
-                <el-tooltip v-if="!isProtectedAdminUser(scope.row)" content="删除" placement="top">
-                  <el-button
-                    v-hasPermi="['system:user:remove']"
-                    link
-                    type="primary"
-                    icon="Delete"
-                    @click="handleDelete(scope.row)"
-                  ></el-button>
-                </el-tooltip>
-
-                <el-tooltip v-if="!isProtectedAdminUser(scope.row)" content="重置密码" placement="top">
-                  <el-button
-                    v-hasPermi="['system:user:resetPwd']"
-                    link
-                    type="primary"
-                    icon="Key"
-                    @click="handleResetPwd(scope.row)"
-                  ></el-button>
-                </el-tooltip>
-
-                <el-tooltip v-if="!isProtectedAdminUser(scope.row)" content="分配角色" placement="top">
-                  <el-button
-                    v-hasPermi="['system:user:edit']"
-                    link
-                    type="primary"
-                    icon="CircleCheck"
-                    @click="handleAuthRole(scope.row)"
-                  ></el-button>
-                </el-tooltip>
-              </template>
-            </el-table-column>
-          </el-table>
+            <template #userName="{ row }">
+              <el-link type="primary" underline="never" @click="handleViewDetail(row)">
+                {{ row.userName }}
+              </el-link>
+            </template>
+            <template #status="{ row }">
+              <el-switch
+                v-model="row.status"
+                active-value="0"
+                inactive-value="1"
+                :disabled="isProtectedAdminUser(row)"
+                @change="handleStatusChange(row)"
+              ></el-switch>
+            </template>
+          </hyn-table>
 
           <pagination
             v-show="total > 0"
@@ -263,13 +181,14 @@
     </el-row>
 
     <!-- 添加或修改用户配置对话框 -->
-    <el-dialog
-      ref="formDialogRef"
+    <hyn-dialog
       v-model="dialog.visible"
       :title="dialog.title"
       width="600px"
-      append-to-body
-      @close="closeDialog"
+      :confirm-loading="dialogLoading"
+      @confirm="submitForm"
+      @cancel="cancel"
+      @closed="closeDialog"
     >
       <el-form ref="userFormRef" v-loading="dialogLoading" :model="form" :rules="rules" label-width="80px" class="dialog-form">
         <el-row :gutter="16">
@@ -378,16 +297,17 @@
           </el-col>
         </el-row>
       </el-form>
-      <template #footer>
-        <div class="dialog-footer">
-          <el-button type="primary" :disabled="dialogLoading" @click="submitForm">确 定</el-button>
-          <el-button @click="cancel()">取 消</el-button>
-        </div>
-      </template>
-    </el-dialog>
+    </hyn-dialog>
 
     <!-- 用户导入对话框 -->
-    <el-dialog v-model="upload.open" :title="upload.title" width="400px" append-to-body>
+    <hyn-dialog
+      v-model="upload.open"
+      :title="upload.title"
+      width="400px"
+      :confirm-loading="upload.isUploading"
+      @confirm="submitFileForm"
+      @cancel="upload.open = false"
+    >
       <el-upload
         ref="uploadRef"
         :limit="1"
@@ -425,13 +345,7 @@
           </div>
         </template>
       </el-upload>
-      <template #footer>
-        <div class="dialog-footer">
-          <el-button type="primary" @click="submitFileForm">确 定</el-button>
-          <el-button @click="upload.open = false">取 消</el-button>
-        </div>
-      </template>
-    </el-dialog>
+    </hyn-dialog>
 
     <!-- 用户详情抽屉 -->
     <user-view-drawer ref="userViewRef" />
@@ -440,6 +354,7 @@
 
 <script setup name="User" lang="ts">
 import { to } from 'await-to-js';
+import { CircleCheck, Delete, Edit, Key as KeyIcon } from '@element-plus/icons-vue';
 import { useRouter } from 'vue-router';
 import { getConfigKey } from '@/api/system/config';
 import { DeptTreeVO } from '@/api/system/dept/types';
@@ -447,9 +362,12 @@ import { PostVO } from '@/api/system/post/types';
 import { RoleVO } from '@/api/system/role/types';
 import api from '@/api/system/user';
 import { UserDetailResponse, UserForm, UserQuery, UserVO } from '@/api/system/user/types';
+import HynDialog from '@/components/HynDialog/index.vue';
+import HynTable from '@/components/HynTable/index.vue';
 import HynRemoteSelect from '@/components/HynRemoteSelect/index.vue';
 import TreePanel from '@/components/TreePanel/index.vue';
 import { postEntityAdapter, roleEntityAdapter } from '@/components/HynEntityPicker/adapters/system';
+import type { HynTableColumn, HynTableKey, HynTableSelectionChange } from '@/components/HynTable/types';
 import { useLoading } from '@/hooks/async/useLoading';
 import { useDialogState } from '@/hooks/dialog/useDialogState';
 import { useDateRangeQuery } from '@/hooks/form/useDateRangeQuery';
@@ -467,7 +385,7 @@ import UserViewDrawer from './view.vue';
 
 const router = useRouter();
 const { sys_normal_disable, sys_user_sex } = toRefs(useDict('sys_normal_disable', 'sys_user_sex'));
-const userList = ref<UserVO[]>();
+const userList = ref<UserVO[]>([]);
 const { loading, withLoading } = useLoading(true);
 const { showSearch } = useSearchToggle();
 const total = ref(0);
@@ -508,7 +426,6 @@ const treePanelRef = ref<InstanceType<typeof TreePanel>>();
 const queryFormRef = ref<ElFormInstance>();
 const userFormRef = ref<ElFormInstance>();
 const uploadRef = ref<ElUploadInstance>();
-const formDialogRef = ref<ElDialogInstance>();
 const userViewRef = ref<InstanceType<typeof UserViewDrawer>>();
 
 interface ResolvedUserInfo {
@@ -644,6 +561,7 @@ const data = reactive<PageData<UserForm, UserQuery>>(initData);
 
 const { queryParams, form, rules } = toRefs<PageData<UserForm, UserQuery>>(data);
 const { ids, single, multiple, handleSelectionChange } = useTableSelection<UserVO>(item => item.userId);
+const selectedRowKeys = ref<HynTableKey[]>([]);
 const {
   dialog,
   dialogLoading,
@@ -653,13 +571,87 @@ const {
   withDialogLoading
 } = useDialogState();
 const selectedProtectedAdminUser = computed(() => includesProtectedAdminUser(ids.value));
+const userTableColumns = computed<HynTableColumn<UserVO>[]>(() => {
+  const result: HynTableColumn<UserVO>[] = [];
+  if (columns.value[0].visible) {
+    result.push({ key: 'userId', label: '用户编号', prop: 'userId', width: 100 });
+  }
+  if (columns.value[1].visible) {
+    result.push({ key: 'userName', label: '用户名称', prop: 'userName', minWidth: 140, slot: 'userName', tooltip: true });
+  }
+  if (columns.value[2].visible) {
+    result.push({ key: 'nickName', label: '用户昵称', prop: 'nickName', minWidth: 140 });
+  }
+  if (columns.value[3].visible) {
+    result.push({ key: 'deptName', label: '部门', prop: 'deptName', minWidth: 140 });
+  }
+  if (columns.value[4].visible) {
+    result.push({ key: 'phonenumber', label: '手机号码', prop: 'phonenumber', width: 120 });
+  }
+  if (columns.value[5].visible) {
+    result.push({ key: 'status', label: '状态', prop: 'status', width: 100, slot: 'status' });
+  }
+  if (columns.value[6].visible) {
+    result.push({ key: 'createTime', label: '创建时间', prop: 'createTime', type: 'date', width: 180 });
+  }
+  result.push({
+    key: 'action',
+    label: '操作',
+    align: 'center',
+    fixed: 'right',
+    actions: [
+      {
+        key: 'edit',
+        label: '修改',
+        icon: Edit,
+        permissions: ['system:user:edit'],
+        visible: row => !isProtectedAdminUser(row),
+        onClick: handleUpdate
+      },
+      {
+        key: 'delete',
+        label: '删除',
+        icon: Delete,
+        type: 'danger',
+        permissions: ['system:user:remove'],
+        visible: row => !isProtectedAdminUser(row),
+        onClick: handleDelete
+      },
+      {
+        key: 'resetPwd',
+        label: '重置密码',
+        icon: KeyIcon,
+        permissions: ['system:user:resetPwd'],
+        visible: row => !isProtectedAdminUser(row),
+        onClick: handleResetPwd
+      },
+      {
+        key: 'authRole',
+        label: '分配角色',
+        icon: CircleCheck,
+        permissions: ['system:user:edit'],
+        visible: row => !isProtectedAdminUser(row),
+        onClick: handleAuthRole
+      }
+    ]
+  });
+  return result;
+});
+
+/** 返回用户列表稳定主键，供 HynTable 维护选择和行复用。 */
+const getUserRowKey = (row: UserVO): HynTableKey => row.userId;
+
+/** 同步 HynTable 选择结果到批量按钮状态。 */
+const handleUserSelectionChange = (payload: HynTableSelectionChange<UserVO>): void => {
+  handleSelectionChange(payload.selectedRows);
+};
 
 /** 查询用户列表 */
 const getList = async () => {
   await withLoading(async () => {
     const res = await api.listUser(applyDateRange(queryParams.value));
-    userList.value = res.data?.rows;
-    total.value = res.data?.total;
+    userList.value = res.data?.rows ?? [];
+    total.value = res.data?.total ?? 0;
   });
 };
 
@@ -898,9 +890,13 @@ const submitForm = () => {
           form.value.deptId = null;
           form.value.postIds = null;
         }
-        await api.updateUser(form.value);
+        await withDialogLoading(async () => {
+          await api.updateUser(form.value);
+        });
       } else {
-        await api.addUser(form.value);
+        await withDialogLoading(async () => {
+          await api.addUser(form.value);
+        });
       }
       modal.msgSuccess('操作成功');
       closeUserDialog();

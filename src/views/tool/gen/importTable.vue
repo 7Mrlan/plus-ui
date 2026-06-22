@@ -1,6 +1,6 @@
 <template>
   <!-- 导入表 -->
-  <el-dialog v-model="visible" title="导入表" width="1100px" top="5vh" append-to-body>
+  <hyn-dialog v-model="visible" title="导入表" width="1100px" top="5vh" @confirm="handleImportTable" @cancel="closeDialog">
     <el-form ref="queryFormRef" :model="queryParams" :inline="true">
       <el-form-item label="表名称" prop="tableName">
         <el-input v-model="queryParams.tableName" placeholder="请输入表名称" clearable @keyup.enter="handleQuery" />
@@ -14,20 +14,18 @@
       </el-form-item>
     </el-form>
     <el-row>
-      <el-table
+      <hyn-table
         ref="tableRef"
-        border
-        :data="dbTableList"
+        v-model:selected-row-keys="selectedRowKeys"
+        :rows="dbTableList"
+        :columns="importTableColumns"
+        :row-key="getDbTableRowKey"
         height="260px"
+        selection
+        empty-text="暂无可导入表"
         @row-click="clickRow"
         @selection-change="handleSelectionChange"
-      >
-        <el-table-column type="selection" width="55"></el-table-column>
-        <el-table-column prop="tableName" label="表名称" :show-overflow-tooltip="true"></el-table-column>
-        <el-table-column prop="tableComment" label="表描述" :show-overflow-tooltip="true"></el-table-column>
-        <el-table-column prop="createTime" label="创建时间"></el-table-column>
-        <el-table-column prop="updateTime" label="更新时间"></el-table-column>
-      </el-table>
+      />
       <pagination
         v-show="total > 0"
         v-model:page="queryParams.pageNum"
@@ -36,26 +34,29 @@
         @pagination="getList"
       />
     </el-row>
-    <template #footer>
-      <div class="dialog-footer">
-        <el-button type="primary" @click="handleImportTable">确 定</el-button>
-        <el-button @click="visible = false">取 消</el-button>
-      </div>
-    </template>
-  </el-dialog>
+  </hyn-dialog>
 </template>
 
 <script setup lang="ts">
 import { listDbTable, importTable } from '@/api/tool/gen';
 import { DbTableQuery, DbTableVO } from '@/api/tool/gen/types';
+import HynDialog from '@/components/HynDialog/index.vue';
+import HynTable from '@/components/HynTable/index.vue';
+import type {
+  HynTableColumn,
+  HynTableExpose,
+  HynTableKey,
+  HynTableSelectionChange
+} from '@/components/HynTable/types';
 import modal from '@/plugins/modal';
 
 const total = ref(0);
 const visible = ref(false);
 const tables = ref<Array<string>>([]);
 const dbTableList = ref<Array<DbTableVO>>([]);
+const selectedRowKeys = ref<HynTableKey[]>([]);
 
-const tableRef = ref<ElTableInstance>();
+const tableRef = ref<HynTableExpose>();
 const queryFormRef = ref<ElFormInstance>();
 
 const queryParams = reactive<DbTableQuery>({
@@ -66,20 +67,34 @@ const queryParams = reactive<DbTableQuery>({
 });
 
 const emit = defineEmits(['ok']);
+const importTableColumns: HynTableColumn<DbTableVO>[] = [
+  { key: 'tableName', label: '表名称', prop: 'tableName', minWidth: 180 },
+  { key: 'tableComment', label: '表描述', prop: 'tableComment', minWidth: 180 },
+  { key: 'createTime', label: '创建时间', prop: 'createTime', type: 'date', width: 180 },
+  { key: 'updateTime', label: '更新时间', prop: 'updateTime', type: 'date', width: 180 }
+];
 
 /** 查询参数列表 */
 const show = () => {
   getList();
   visible.value = true;
 };
+/** 关闭导入弹窗。 */
+const closeDialog = () => {
+  visible.value = false;
+};
+
+/** 返回数据库表稳定主键，供 HynTable 维护选择状态。 */
+const getDbTableRowKey = (row: DbTableVO): HynTableKey => row.tableName;
+
 /** 单击选择行 */
 const clickRow = (row: DbTableVO) => {
   // ele bug
   tableRef.value?.toggleRowSelection(row, false);
 };
 /** 多选框选中数据 */
-const handleSelectionChange = (selection: DbTableVO[]) => {
-  tables.value = selection.map(item => item.tableName);
+const handleSelectionChange = (payload: HynTableSelectionChange<DbTableVO>) => {
+  tables.value = payload.selectedRows.map(item => item.tableName);
 };
 /** 查询表数据 */
 const getList = async () => {
@@ -109,7 +124,7 @@ const handleImportTable = async () => {
   });
   modal.msgSuccess(res.msg ?? '');
   if (res.code === 200) {
-    visible.value = false;
+    closeDialog();
     emit('ok');
   }
 };

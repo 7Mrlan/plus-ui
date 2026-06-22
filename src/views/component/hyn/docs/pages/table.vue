@@ -211,7 +211,11 @@ const tableApiRows: DocApiRow[] = [
   { name: 'showSelection / selection', type: 'boolean', description: '开启复选列，selection 是模板里更短的别名。' },
   { name: 'currentRowKey', type: 'string | number | null', description: '当前业务上下文行高亮。' },
   { name: 'height', type: 'string | number', description: '需要内部滚动时传入固定高度；普通页面可不传。' },
+  { name: 'maxHeight', type: 'string | number', description: '需要保持最大高度但不固定空白高度时使用，适合内联编辑表或弹窗表格。' },
+  { name: 'defaultSort', type: `{ prop: string; order: 'ascending' | 'descending' | null }`, description: '后端排序列表的默认排序状态，可配合 useTableSortQuery 使用。' },
   { name: 'columns[].type', type: `'text' | 'date' | 'index' | 'actions'`, description: '日期列默认稳定宽度并继承 tooltip，操作列复用统一 action cell。' },
+  { name: 'columns[].sortable', type: `boolean | 'custom'`, description: '透传 Element Plus 排序能力；后端排序使用 sortable: custom。' },
+  { name: 'columns[].sortOrders', type: 'HynTableSortOrder[]', description: '自定义排序顺序，配合 sortable 使用。' },
   { name: 'columns[].tooltip', type: 'boolean', description: '文本列默认开启；slot 列如需单行省略 tooltip，应显式传 true。' },
   { name: 'actions', type: 'HynTableAction<TRow>[]', description: '可作为 props 追加右侧操作列，也可写在 columns 中。' }
 ];

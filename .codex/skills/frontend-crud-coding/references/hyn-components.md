@@ -17,11 +17,13 @@
 ## HynTable 生成规则
 
 - 普通业务页只声明 `rows`、`columns`、`rowKey`、slot、选择事件和分页。
-- `HynTableColumn` 使用 `label/prop/type/width/minWidth/slot/tooltip/formatter/actions`，不要再堆 `el-table-column`。
+- `HynTableColumn` 使用 `label/prop/type/width/minWidth/slot/tooltip/formatter/sortable/sortOrders/actions`，不要再堆 `el-table-column`。
 - 文本列默认开启溢出省略和 tooltip；时间列默认用 `type: 'date'` 或稳定宽度，不能出现截断后无 tooltip。
 - 标准操作列优先使用 `columns.actions` 或 `actions` prop，权限写在 `permissions` 数组，由 HYN 内部使用 `checkPermi` 判断。
 - 字典、状态开关、图片、复杂组合列使用 slot；slot 如果单行省略，必须显式 `tooltip: true` 或自行保证 tooltip。
 - 选择状态用 `v-model:selected-row-keys` 和 `@selection-change`，再同步到 `useTableSelection`，不要直接复用 `el-table` 的 selection 数组事件。
+- 后端排序列表继续使用 `:default-sort`、列级 `sortable: 'custom'`、`sortOrders` 和 `@sort-change`，并复用 `useTableSortQuery`；迁移时不能丢掉重置后恢复默认排序的行为。
+- 需要固定最大高度的内联编辑表或弹窗表格使用 `maxHeight`，不要因为迁移成 `HynTable` 改变原页面滚动边界。
 
 ## HynDialog 生成规则
 
@@ -29,6 +31,7 @@
 - 提交按钮 loading 用 `confirmLoading`，提交动作走 `@confirm`，取消动作走 `@cancel`。
 - 表单主体继续用 Element Plus 控件和 `.dialog-form`，不要新增 `HynInput`、`HynButton`、普通 `HynFormItem`。
 - 关闭后需要重置表单时用 `@closed="reset"` 或现有页面清理函数。
+- 宽预览、日志详情等普通弹窗需要控制距离顶部时使用 `top`，需要控制遮罩点击关闭时使用 `closeOnClickModal`，不要回退裸 `el-dialog`。
 - 复杂实体选择继续用 `HynEntityPicker`，不要塞进 `HynDialog`。
 
 ## HynVirtualTable 生成规则

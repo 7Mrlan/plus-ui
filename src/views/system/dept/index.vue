@@ -79,7 +79,16 @@
       </hyn-virtual-tree-table>
     </el-card>
 
-    <el-dialog v-model="dialog.visible" :title="dialog.title" destroy-on-close append-to-body width="600px">
+    <hyn-dialog
+      v-model="dialog.visible"
+      :title="dialog.title"
+      width="600px"
+      destroy-on-close
+      :confirm-loading="dialogLoading"
+      @confirm="submitForm"
+      @cancel="cancel"
+      @closed="reset"
+    >
       <el-form ref="deptFormRef" v-loading="dialogLoading" :model="form" :rules="rules" label-width="80px" class="dialog-form">
         <el-row :gutter="16">
           <el-col v-if="form.parentId !== 0" :span="24">
@@ -130,13 +139,7 @@
           </el-col>
         </el-row>
       </el-form>
-      <template #footer>
-        <div class="dialog-footer">
-          <el-button type="primary" :disabled="dialogLoading" @click="submitForm">确 定</el-button>
-          <el-button @click="cancel">取 消</el-button>
-        </div>
-      </template>
-    </el-dialog>
+    </hyn-dialog>
   </div>
 </template>
 
@@ -144,6 +147,7 @@
 import { Delete, Edit, Plus } from '@element-plus/icons-vue';
 import { listDept, getDept, delDept, addDept, updateDept, listDeptExcludeChild } from '@/api/system/dept';
 import { DeptForm, DeptQuery, DeptVO } from '@/api/system/dept/types';
+import HynDialog from '@/components/HynDialog/index.vue';
 import HynVirtualTreeTable from '@/components/HynVirtualTreeTable/index.vue';
 import type { HynVirtualTreeTableColumn } from '@/components/HynVirtualTreeTable/types';
 import { useLoading } from '@/hooks/async/useLoading';

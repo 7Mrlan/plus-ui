@@ -7,21 +7,24 @@
     :data="rows"
     :row-key="getElementRowKey"
     :height="height"
+    :max-height="maxHeight"
     :highlight-current-row="currentRowKey !== null"
     :row-class-name="getRowClassName"
     :empty-text="emptyText"
+    :default-sort="defaultSort"
     @selection-change="handleSelectionChange"
+    @sort-change="handleSortChange"
     @row-click="row => emit('row-click', row)"
   >
     <el-table-column
-      v-if="selectionEnabled"
+      v-if="columnsReady && selectionEnabled"
       type="selection"
       width="55"
       align="center"
       reserve-selection
     />
     <el-table-column
-      v-for="column in displayColumns"
+      v-for="column in visibleColumns"
       :key="column.key"
       :label="column.label"
       :prop="column.prop"
@@ -30,22 +33,37 @@
       :min-width="column.minWidth"
       :align="column.align ?? 'center'"
       :fixed="column.fixed"
+      :sortable="column.sortable"
+      :sort-orders="column.sortOrders"
       :show-overflow-tooltip="false"
       :class-name="getColumnClassName(column)"
     >
       <template #default="scope">
-        <HynTableActionCell
-          v-if="column.actions !== undefined"
-          :row="scope.row"
-          :actions="column.actions"
-        />
-        <span v-else-if="column.type === 'index'">{{ scope.$index + 1 }}</span>
-        <HynTableOverflowCell
-          v-else-if="shouldWrapOverflowTooltip(column)"
-          :content="formatCellValue(scope.row, column, scope.$index)"
-        >
+        <template v-if="isRealTableCellScope(scope)">
+          <HynTableActionCell
+            v-if="column.actions !== undefined"
+            :row="scope.row"
+            :actions="column.actions"
+          />
+          <span v-else-if="column.type === 'index'">{{ scope.$index + 1 }}</span>
+          <HynTableOverflowCell
+            v-else-if="shouldWrapOverflowTooltip(column)"
+            :content="formatCellValue(scope.row, column, scope.$index)"
+          >
+            <slot
+              v-if="column.slot"
+              :name="getSlotName(column)"
+              :row="scope.row"
+              :row-index="scope.$index"
+              :value="resolveColumnValue(scope.row, column)"
+              :column="column"
+            >
+              {{ formatCellValue(scope.row, column, scope.$index) }}
+            </slot>
+            <span v-else>{{ formatCellValue(scope.row, column, scope.$index) }}</span>
+          </HynTableOverflowCell>
           <slot
-            v-if="column.slot"
+            v-else-if="column.slot"
             :name="getSlotName(column)"
             :row="scope.row"
             :row-index="scope.$index"
@@ -55,29 +73,27 @@
             {{ formatCellValue(scope.row, column, scope.$index) }}
           </slot>
           <span v-else>{{ formatCellValue(scope.row, column, scope.$index) }}</span>
-        </HynTableOverflowCell>
-        <slot
-          v-else-if="column.slot"
-          :name="getSlotName(column)"
-          :row="scope.row"
-          :row-index="scope.$index"
-          :value="resolveColumnValue(scope.row, column)"
-          :column="column"
-        >
-          {{ formatCellValue(scope.row, column, scope.$index) }}
-        </slot>
-        <span v-else>{{ formatCellValue(scope.row, column, scope.$index) }}</span>
+        </template>
       </template>
     </el-table-column>
   </el-table>
 </template>
 
 <script setup lang="ts" generic="TRow">
-import { computed, ref, watch } from 'vue';
+import { computed, nextTick, onActivated, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { parseTime } from '@/utils/platform';
 import HynTableActionCell from './HynTableActionCell.vue';
 import HynTableOverflowCell from './HynTableOverflowCell.vue';
-import type { HynTableColumn, HynTableKey, HynTableSelectionChange, HynTableSlotScope } from './types';
+import type {
+  HynTableColumn,
+  HynTableKey,
+  HynTableResolvedSortOrder,
+  HynTableSelectionChange,
+  HynTableSlotScope,
+  HynTableSortChange,
+  HynTableSortOrder,
+  HynTableSortState
+} from './types';
 
 const props = withDefaults(
   defineProps<{
@@ -90,6 +106,8 @@ const props = withDefaults(
     loading?: boolean;
     emptyText?: string;
     height?: string | number;
+    maxHeight?: string | number;
+    defaultSort?: HynTableSortState;
     showSelection?: boolean;
     selection?: boolean;
   }>(),
@@ -100,6 +118,8 @@ const props = withDefaults(
     loading: false,
     emptyText: '暂无数据',
     height: undefined,
+    maxHeight: undefined,
+    defaultSort: undefined,
     showSelection: false,
     selection: false
   }
@@ -108,12 +128,29 @@ const props = withDefaults(
 const emit = defineEmits<{
   'update:selectedRowKeys': [selectedRowKeys: HynTableKey[]];
   'selection-change': [payload: HynTableSelectionChange<TRow>];
+  'sort-change': [payload: HynTableSortChange<TRow>];
   'row-click': [row: TRow];
 }>();
 
 defineSlots<Record<string, (props: HynTableSlotScope<TRow>) => unknown>>();
 
+interface HynElementTableCellScope<TRow> {
+  row: TRow;
+  $index: number;
+}
+
+interface HynElementTableSortChange<TRow> {
+  column?: unknown;
+  prop: string;
+  order: HynTableSortOrder;
+  row?: TRow;
+}
+
 const tableRef = ref<ElTableInstance>();
+const columnsReady = ref(false);
+let resizeObserver: ResizeObserver | null = null;
+let layoutFrameId: number | null = null;
+let layoutTimeoutId: ReturnType<typeof setTimeout> | null = null;
 const actionButtonSize = 28;
 const actionButtonGap = 8;
 const actionColumnPadding = 32;
@@ -137,6 +174,7 @@ const displayColumns = computed(() => {
     } satisfies HynTableColumn<TRow>
   ];
 });
+const visibleColumns = computed(() => (columnsReady.value ? displayColumns.value : []));
 
 watch(
   () => [props.rows, props.selectedRowKeys] as const,
@@ -146,20 +184,107 @@ watch(
   { flush: 'post', deep: false }
 );
 
-/** 根据外部选中主键同步 Element Plus 表格选择态。 */
+watch(
+  () => [props.rows, props.columns, props.height, props.maxHeight] as const,
+  () => {
+    scheduleTableLayout();
+  },
+  { flush: 'post', deep: false }
+);
+
+onMounted(() => {
+  observeTableResize();
+  enableColumnsAfterTableMounted();
+});
+
+onActivated(() => {
+  scheduleTableLayout();
+});
+
+onBeforeUnmount(() => {
+  resizeObserver?.disconnect();
+  resizeObserver = null;
+  cancelScheduledTableLayout();
+});
+
+/** 读取 Element Plus 表格根元素，用于监听容器尺寸变化。 */
+function getTableElement(): HTMLElement | null {
+  const element = tableRef.value?.$el;
+  return element instanceof HTMLElement ? element : null;
+}
+
+/** 监听表格容器尺寸变化，避免缓存页恢复或侧栏收缩后列宽沿用旧布局。 */
+function observeTableResize(): void {
+  const element = getTableElement();
+  if (!element || typeof ResizeObserver === 'undefined') {
+    return;
+  }
+  resizeObserver = new ResizeObserver(() => {
+    scheduleTableLayout();
+  });
+  resizeObserver.observe(element);
+}
+
+/** 等 Element Plus 表格 hiddenColumns 容器挂载完成后再渲染列，避免动态列过早注册失败。 */
+function enableColumnsAfterTableMounted(): void {
+  void nextTick(() => {
+    columnsReady.value = true;
+    void nextTick(() => {
+      syncSelection();
+      scheduleTableLayout();
+    });
+  });
+}
+
+/** 取消已排队的布局计算，避免组件卸载后仍触发表格 doLayout。 */
+function cancelScheduledTableLayout(): void {
+  if (layoutFrameId !== null && typeof cancelAnimationFrame === 'function') {
+    cancelAnimationFrame(layoutFrameId);
+    layoutFrameId = null;
+  }
+  if (layoutTimeoutId !== null) {
+    clearTimeout(layoutTimeoutId);
+    layoutTimeoutId = null;
+  }
+}
+
+/** 延后一帧触发布局计算，等待父容器宽度、列配置和数据都完成渲染。 */
+function scheduleTableLayout(): void {
+  cancelScheduledTableLayout();
+  const runLayout = (): void => {
+    layoutFrameId = null;
+    layoutTimeoutId = null;
+    void nextTick(() => {
+      tableRef.value?.doLayout();
+    });
+  };
+  if (typeof requestAnimationFrame !== 'function') {
+    layoutTimeoutId = setTimeout(runLayout, 0);
+    return;
+  }
+  layoutFrameId = requestAnimationFrame(runLayout);
+}
+
+/** 根据外部选中主键同步 Element Plus 表格选择态，并在同步后校准列宽。 */
 function syncSelection(): void {
   const table = tableRef.value;
-  if (!table || !selectionEnabled.value) {
+  if (!table || !selectionEnabled.value || !columnsReady.value) {
     return;
   }
   props.rows.forEach(row => {
     table.toggleRowSelection(row, selectedKeySet.value.has(String(props.rowKey(row))));
   });
+  scheduleTableLayout();
 }
 
 /** 将 HYN 对外支持的数字或字符串主键转换为 Element Plus Table 需要的稳定字符串主键。 */
 function getElementRowKey(row: TRow): string {
   return String(props.rowKey(row));
+}
+
+/** 过滤 Element Plus 注册列时传入的虚拟 scope，避免业务 slot 内开关等组件误触发副作用。 */
+function isRealTableCellScope(scope: HynElementTableCellScope<TRow>): boolean {
+  return scope.$index >= 0 && scope.row !== null && scope.row !== undefined;
 }
 
 /** 解析列对应的 Element Plus 原生列类型。 */
@@ -254,9 +379,20 @@ function handleSelectionChange(selectedRows: TRow[]): void {
   });
 }
 
+/** 将 Element Plus 排序事件透出，业务页仍可沿用后端排序查询 hook。 */
+function handleSortChange(payload: HynElementTableSortChange<TRow>): void {
+  emit('sort-change', {
+    column: payload.column,
+    prop: payload.prop,
+    order: payload.order,
+    row: payload.row
+  });
+}
+
 defineExpose({
   clearSelection: () => tableRef.value?.clearSelection(),
-  toggleRowSelection: (row: unknown, selected?: boolean) => tableRef.value?.toggleRowSelection(row, selected)
+  toggleRowSelection: (row: unknown, selected?: boolean) => tableRef.value?.toggleRowSelection(row, selected),
+  sort: (prop: string, order: HynTableResolvedSortOrder) => tableRef.value?.sort(prop, order)
 });
 </script>
 

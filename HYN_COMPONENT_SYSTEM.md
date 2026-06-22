@@ -14,8 +14,8 @@ HYN 不是 Element Plus 的替代品。普通按钮、输入框、表单项、�
 
 ## 当前组件
 
-- `HynTable` / `<hyn-table>`：普通分页 CRUD 默认表格，底层使用 Element Plus Table，统一列配置、溢出 tooltip、操作列、选择和视觉协议。
-- `HynDialog` / `<hyn-dialog>`：普通新增、编辑、详情和确认类弹窗，底层使用 Element Plus Dialog，统一 footer、loading、关闭和滚动行为。
+- `HynTable` / `<hyn-table>`：普通分页 CRUD 默认表格，底层使用 Element Plus Table，统一列配置、溢出 tooltip、操作列、选择、后端排序和视觉协议。
+- `HynDialog` / `<hyn-dialog>`：普通新增、编辑、详情和确认类弹窗，底层使用 Element Plus Dialog，统一 footer、loading、关闭、定位和滚动行为。
 - `HynVirtualTable` / `<hyn-virtual-table>`：高数据量平铺列表、授权弹窗、日志、审计、用户、角色等可能超过几百行的场景。
 - `HynVirtualTreeTable` / `<hyn-virtual-tree-table>`：部门、组织、区域、分类、权限、目录、机构等可能增长到几百或几千节点的树表。
 - `useHynVirtualTreeTable`：树表可见行、展开状态和懒加载状态管理。

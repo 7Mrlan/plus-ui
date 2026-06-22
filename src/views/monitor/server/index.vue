@@ -25,11 +25,12 @@
               <div class="table-heading"><h3>内存</h3></div>
             </div>
           </template>
-          <el-table border class="data-table" :data="memoryRows">
-            <el-table-column label="属性" prop="label" />
-            <el-table-column label="内存" prop="mem" />
-            <el-table-column label="CLR" prop="clr" />
-          </el-table>
+          <hyn-table
+            :rows="memoryRows"
+            :columns="memoryTableColumns"
+            :row-key="getMemoryRowKey"
+            empty-text="暂无内存数据"
+          />
         </el-card>
       </el-col>
 
@@ -75,19 +76,16 @@
               <div class="table-heading"><h3>磁盘状态</h3></div>
             </div>
           </template>
-          <el-table border class="data-table" :data="server.sysFiles ?? []">
-            <el-table-column label="盘符路径" prop="dirName" />
-            <el-table-column label="文件系统" prop="sysTypeName" />
-            <el-table-column label="盘符类型" prop="typeName" />
-            <el-table-column label="总大小" prop="total" />
-            <el-table-column label="可用大小" prop="free" />
-            <el-table-column label="已用大小" prop="used" />
-            <el-table-column label="已用百分比" prop="usage">
-              <template #default="scope">
-                <span :class="{ 'text-danger': scope.row.usage > 80 }">{{ scope.row.usage }}%</span>
-              </template>
-            </el-table-column>
-          </el-table>
+          <hyn-table
+            :rows="diskRows"
+            :columns="diskTableColumns"
+            :row-key="getDiskRowKey"
+            empty-text="暂无磁盘数据"
+          >
+            <template #usage="{ row }">
+              <span :class="{ 'text-danger': row.usage > 80 }">{{ row.usage }}%</span>
+            </template>
+          </hyn-table>
         </el-card>
       </el-col>
     </el-row>
@@ -96,7 +94,15 @@
 
 <script setup name="Server" lang="ts">
 import { getServer } from '@/api/monitor/server';
-import type { ServerMetricValue, ServerVO } from '@/api/monitor/server/types';
+import type { ServerMetricValue, ServerVO, SysFileInfo } from '@/api/monitor/server/types';
+import HynTable from '@/components/HynTable/index.vue';
+import type { HynTableColumn, HynTableKey } from '@/components/HynTable/types';
+
+interface MemoryRow {
+  label: string;
+  mem: string;
+  clr: string;
+}
 
 const loading = ref(false);
 const server = ref<ServerVO>({});
@@ -118,7 +124,7 @@ const formatPercent = (value?: ServerMetricValue): string => {
   return formatMetric(value, '%');
 };
 
-const memoryRows = computed(() => [
+const memoryRows = computed<MemoryRow[]>(() => [
   {
     label: '总内存',
     mem: server.value.mem ? formatMetric(server.value.mem.total, 'G') : '-',
@@ -140,6 +146,27 @@ const memoryRows = computed(() => [
     clr: server.value.clr ? formatPercent(server.value.clr.usage) : '-'
   }
 ]);
+const diskRows = computed<SysFileInfo[]>(() => server.value.sysFiles ?? []);
+const memoryTableColumns: HynTableColumn<MemoryRow>[] = [
+  { key: 'label', label: '属性', prop: 'label', minWidth: 120 },
+  { key: 'mem', label: '内存', prop: 'mem', minWidth: 120 },
+  { key: 'clr', label: 'CLR', prop: 'clr', minWidth: 120 }
+];
+const diskTableColumns: HynTableColumn<SysFileInfo>[] = [
+  { key: 'dirName', label: '盘符路径', prop: 'dirName', minWidth: 180 },
+  { key: 'sysTypeName', label: '文件系统', prop: 'sysTypeName', minWidth: 130 },
+  { key: 'typeName', label: '盘符类型', prop: 'typeName', minWidth: 120 },
+  { key: 'total', label: '总大小', prop: 'total', width: 110 },
+  { key: 'free', label: '可用大小', prop: 'free', width: 110 },
+  { key: 'used', label: '已用大小', prop: 'used', width: 110 },
+  { key: 'usage', label: '已用百分比', prop: 'usage', width: 120, slot: 'usage' }
+];
+
+/** 返回内存表稳定主键。 */
+const getMemoryRowKey = (row: MemoryRow): HynTableKey => row.label;
+
+/** 返回磁盘表稳定主键。 */
+const getDiskRowKey = (row: SysFileInfo): HynTableKey => row.dirName;
 
 const getList = async () => {
   loading.value = true;

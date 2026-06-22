@@ -92,49 +92,23 @@
         </div>
       </template>
 
-      <el-table
+      <hyn-table
         ref="loginInfoTableRef"
-        v-loading="loading"
-        :data="loginInfoList"
-        class="data-table"
+        v-model:selected-row-keys="selectedRowKeys"
+        :rows="loginInfoList"
+        :columns="loginInfoTableColumns"
+        :row-key="getLoginInfoRowKey"
+        :loading="loading"
         :default-sort="defaultSort"
-        border
+        selection
+        empty-text="暂无登录日志数据"
         @selection-change="handleSelectionChange"
         @sort-change="handleSortChange"
       >
-        <el-table-column type="selection" width="55" align="center" />
-        <el-table-column label="访问编号" align="center" prop="infoId" />
-        <el-table-column
-          label="用户名称"
-          align="center"
-          prop="userName"
-          :show-overflow-tooltip="true"
-          sortable="custom"
-          :sort-orders="['descending', 'ascending']"
-        />
-        <el-table-column label="地址" align="center" prop="ipaddr" :show-overflow-tooltip="true" />
-        <el-table-column label="登录地点" align="center" prop="loginLocation" :show-overflow-tooltip="true" />
-        <el-table-column label="操作系统" align="center" prop="os" :show-overflow-tooltip="true" />
-        <el-table-column label="浏览器" align="center" prop="browser" :show-overflow-tooltip="true" />
-        <el-table-column label="登录状态" align="center" prop="status">
-          <template #default="scope">
-            <dict-tag :options="sys_common_status" :value="scope.row.status" />
-          </template>
-        </el-table-column>
-        <el-table-column label="描述" align="center" prop="msg" :show-overflow-tooltip="true" />
-        <el-table-column
-          label="访问时间"
-          align="center"
-          prop="loginTime"
-          sortable="custom"
-          :sort-orders="['descending', 'ascending']"
-          width="180"
-        >
-          <template #default="scope">
-            <span>{{ parseTime(scope.row.loginTime) }}</span>
-          </template>
-        </el-table-column>
-      </el-table>
+        <template #status="{ row }">
+          <dict-tag :options="sys_common_status" :value="row.status" />
+        </template>
+      </hyn-table>
 
       <pagination
         v-show="total > 0"
@@ -150,6 +124,13 @@
 <script setup name="LoginInfo" lang="ts">
 import { list, delLoginInfo, cleanLoginInfo, unlockLoginInfo } from '@/api/monitor/logininfor';
 import { LoginInfoQuery, LoginInfoVO } from '@/api/monitor/logininfor/types';
+import HynTable from '@/components/HynTable/index.vue';
+import type {
+  HynTableColumn,
+  HynTableExpose,
+  HynTableKey,
+  HynTableSelectionChange
+} from '@/components/HynTable/types';
 import { useLoading } from '@/hooks/async/useLoading';
 import { useDateRangeQuery } from '@/hooks/form/useDateRangeQuery';
 import { useSearchReset } from '@/hooks/form/useSearchReset';
@@ -159,7 +140,6 @@ import { useTableSortQuery } from '@/hooks/table/useTableSortQuery';
 import modal from '@/plugins/modal';
 import { useDict } from '@/utils/dict';
 import { download as requestDownload } from '@/utils/request';
-import { parseTime } from '@/utils/platform';
 
 const { sys_common_status } = toRefs<any>(useDict('sys_common_status'));
 
@@ -170,7 +150,8 @@ const total = ref(0);
 const { dateRange, applyDateRange, resetDateRange } = useDateRangeQuery();
 
 const queryFormRef = ref<ElFormInstance>();
-const loginInfoTableRef = ref<ElTableInstance>();
+const loginInfoTableRef = ref<HynTableExpose>();
+const selectedRowKeys = ref<HynTableKey[]>([]);
 // 查询参数
 const queryParams = ref<LoginInfoQuery>({
   pageNum: 1,
@@ -189,6 +170,32 @@ const {
   handleSelectionChange: handleTableSelectionChange
 } = useTableSelection<LoginInfoVO>(item => item.infoId);
 const selectName = computed(() => selectedRows.value.map(item => item.userName));
+const loginInfoTableColumns = computed<HynTableColumn<LoginInfoVO>[]>(() => [
+  { key: 'infoId', label: '访问编号', prop: 'infoId', width: 100 },
+  {
+    key: 'userName',
+    label: '用户名称',
+    prop: 'userName',
+    minWidth: 140,
+    sortable: 'custom',
+    sortOrders: ['descending', 'ascending']
+  },
+  { key: 'ipaddr', label: '地址', prop: 'ipaddr', minWidth: 140 },
+  { key: 'loginLocation', label: '登录地点', prop: 'loginLocation', minWidth: 140 },
+  { key: 'os', label: '操作系统', prop: 'os', minWidth: 130 },
+  { key: 'browser', label: '浏览器', prop: 'browser', minWidth: 130 },
+  { key: 'status', label: '登录状态', prop: 'status', width: 100, slot: 'status' },
+  { key: 'msg', label: '描述', prop: 'msg', minWidth: 180 },
+  {
+    key: 'loginTime',
+    label: '访问时间',
+    prop: 'loginTime',
+    type: 'date',
+    width: 180,
+    sortable: 'custom',
+    sortOrders: ['descending', 'ascending']
+  }
+]);
 
 /** 查询登录日志列表 */
 const getList = async () => {
@@ -220,8 +227,13 @@ const { resetQuery } = useSearchReset({
     resetSort();
   }
 });
-const handleSelectionChange = (selection: LoginInfoVO[]) => {
-  handleTableSelectionChange(selection);
+
+/** 返回登录日志稳定主键，供 HynTable 维护选择状态。 */
+const getLoginInfoRowKey = (row: LoginInfoVO): HynTableKey => row.infoId;
+
+/** 同步 HynTable 选择结果到批量删除和解锁按钮状态。 */
+const handleSelectionChange = (payload: HynTableSelectionChange<LoginInfoVO>): void => {
+  handleTableSelectionChange(payload.selectedRows);
 };
 /** 删除按钮操作 */
 const handleDelete = async (row?: LoginInfoVO) => {

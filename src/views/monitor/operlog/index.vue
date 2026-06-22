@@ -96,79 +96,26 @@
         </div>
       </template>
 
-      <el-table
+      <hyn-table
         ref="operLogTableRef"
-        v-loading="loading"
-        :data="operlogList"
-        class="data-table"
-        border
+        v-model:selected-row-keys="selectedRowKeys"
+        :rows="operlogList"
+        :columns="operLogTableColumns"
+        :row-key="getOperLogRowKey"
+        :loading="loading"
         :default-sort="defaultSort"
+        selection
+        empty-text="暂无操作日志数据"
         @selection-change="handleSelectionChange"
         @sort-change="handleSortChange"
       >
-        <el-table-column type="selection" width="50" align="center" />
-        <el-table-column label="日志编号" align="center" prop="operId" />
-        <el-table-column label="系统模块" align="center" prop="title" :show-overflow-tooltip="true" />
-        <el-table-column label="操作类型" align="center" prop="businessType">
-          <template #default="scope">
-            <dict-tag :options="sys_oper_type" :value="scope.row.businessType" />
-          </template>
-        </el-table-column>
-        <el-table-column
-          label="操作人员"
-          align="center"
-          width="110"
-          prop="operName"
-          :show-overflow-tooltip="true"
-          sortable="custom"
-          :sort-orders="['descending', 'ascending']"
-        />
-        <el-table-column label="部门" align="center" prop="deptName" width="130" :show-overflow-tooltip="true" />
-        <el-table-column label="操作地址" align="center" prop="operIp" width="130" :show-overflow-tooltip="true" />
-        <el-table-column label="操作状态" align="center" prop="status">
-          <template #default="scope">
-            <dict-tag :options="sys_common_status" :value="scope.row.status" />
-          </template>
-        </el-table-column>
-        <el-table-column
-          label="操作日期"
-          align="center"
-          prop="operTime"
-          width="180"
-          sortable="custom"
-          :sort-orders="['descending', 'ascending']"
-        >
-          <template #default="scope">
-            <span>{{ parseTime(scope.row.operTime) }}</span>
-          </template>
-        </el-table-column>
-        <el-table-column
-          label="消耗时间"
-          align="center"
-          prop="costTime"
-          width="110"
-          :show-overflow-tooltip="true"
-          sortable="custom"
-          :sort-orders="['descending', 'ascending']"
-        >
-          <template #default="scope">
-            <span>{{ scope.row.costTime }}毫秒</span>
-          </template>
-        </el-table-column>
-        <el-table-column label="操作" fixed="right" align="center" class-name="small-padding fixed-width">
-          <template #default="scope">
-            <el-tooltip content="详细" placement="top">
-              <el-button
-                v-hasPermi="['monitor:operlog:query']"
-                link
-                type="primary"
-                icon="View"
-                @click="handleView(scope.row)"
-              ></el-button>
-            </el-tooltip>
-          </template>
-        </el-table-column>
-      </el-table>
+        <template #businessType="{ row }">
+          <dict-tag :options="sys_oper_type" :value="row.businessType" />
+        </template>
+        <template #status="{ row }">
+          <dict-tag :options="sys_common_status" :value="row.status" />
+        </template>
+      </hyn-table>
 
       <pagination
         v-show="total > 0"
@@ -184,8 +131,16 @@
 </template>
 
 <script setup name="Operlog" lang="ts">
+import { View } from '@element-plus/icons-vue';
 import { list, delOperlog, cleanOperlog } from '@/api/monitor/operlog';
 import { OperLogForm, OperLogQuery, OperLogVO } from '@/api/monitor/operlog/types';
+import HynTable from '@/components/HynTable/index.vue';
+import type {
+  HynTableColumn,
+  HynTableExpose,
+  HynTableKey,
+  HynTableSelectionChange
+} from '@/components/HynTable/types';
 import { useLoading } from '@/hooks/async/useLoading';
 import { useDateRangeQuery } from '@/hooks/form/useDateRangeQuery';
 import { useSearchReset } from '@/hooks/form/useSearchReset';
@@ -195,7 +150,6 @@ import { useTableSortQuery } from '@/hooks/table/useTableSortQuery';
 import modal from '@/plugins/modal';
 import { useDict } from '@/utils/dict';
 import { download as requestDownload } from '@/utils/request';
-import { parseTime } from '@/utils/platform';
 import OperInfoDialog from './operInfoDialog.vue';
 
 const { sys_oper_type, sys_common_status } = toRefs<any>(useDict('sys_oper_type', 'sys_common_status'));
@@ -206,8 +160,9 @@ const { showSearch } = useSearchToggle();
 const total = ref(0);
 const { dateRange, applyDateRange, resetDateRange } = useDateRangeQuery();
 
-const operLogTableRef = ref<ElTableInstance>();
+const operLogTableRef = ref<HynTableExpose>();
 const queryFormRef = ref<ElFormInstance>();
+const selectedRowKeys = ref<HynTableKey[]>([]);
 
 const data = reactive<PageData<OperLogForm, OperLogQuery>>({
   form: {
@@ -250,6 +205,55 @@ const {
   multiple,
   handleSelectionChange: handleTableSelectionChange
 } = useTableSelection<OperLogVO>(item => item.operId);
+const operLogTableColumns = computed<HynTableColumn<OperLogVO>[]>(() => [
+  { key: 'operId', label: '日志编号', prop: 'operId', width: 100 },
+  { key: 'title', label: '系统模块', prop: 'title', minWidth: 140 },
+  { key: 'businessType', label: '操作类型', prop: 'businessType', width: 110, slot: 'businessType' },
+  {
+    key: 'operName',
+    label: '操作人员',
+    prop: 'operName',
+    width: 110,
+    sortable: 'custom',
+    sortOrders: ['descending', 'ascending']
+  },
+  { key: 'deptName', label: '部门', prop: 'deptName', width: 130 },
+  { key: 'operIp', label: '操作地址', prop: 'operIp', width: 130 },
+  { key: 'status', label: '操作状态', prop: 'status', width: 100, slot: 'status' },
+  {
+    key: 'operTime',
+    label: '操作日期',
+    prop: 'operTime',
+    type: 'date',
+    width: 180,
+    sortable: 'custom',
+    sortOrders: ['descending', 'ascending']
+  },
+  {
+    key: 'costTime',
+    label: '消耗时间',
+    prop: 'costTime',
+    width: 110,
+    sortable: 'custom',
+    sortOrders: ['descending', 'ascending'],
+    formatter: ({ value }) => `${value ?? ''}毫秒`
+  },
+  {
+    key: 'action',
+    label: '操作',
+    align: 'center',
+    fixed: 'right',
+    actions: [
+      {
+        key: 'view',
+        label: '详细',
+        icon: View,
+        permissions: ['monitor:operlog:query'],
+        onClick: handleView
+      }
+    ]
+  }
+]);
 
 /** 查询登录日志 */
 const getList = async () => {
@@ -281,14 +285,18 @@ const { resetQuery } = useSearchReset({
     resetSort();
   }
 });
-const handleSelectionChange = (selection: OperLogVO[]) => {
-  handleTableSelectionChange(selection);
-};
-
 const operInfoDialogRef = ref<InstanceType<typeof OperInfoDialog>>();
 /** 详细按钮操作 */
 const handleView = (row: Partial<OperLogVO>) => {
   operInfoDialogRef.value.openDialog(row as OperLogForm);
+};
+
+/** 返回操作日志稳定主键，供 HynTable 维护选择状态。 */
+const getOperLogRowKey = (row: OperLogVO): HynTableKey => row.operId;
+
+/** 同步 HynTable 选择结果到批量删除按钮状态。 */
+const handleSelectionChange = (payload: HynTableSelectionChange<OperLogVO>): void => {
+  handleTableSelectionChange(payload.selectedRows);
 };
 
 /** 删除按钮操作 */

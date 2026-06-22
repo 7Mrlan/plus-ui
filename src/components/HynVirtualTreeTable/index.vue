@@ -208,6 +208,7 @@ const totalSize = computed(() => `${rowVirtualizer.value.getTotalSize()}px`);
 const tableMinWidth = computed(() => `${props.columns.reduce((total, column) => total + getColumnBaseWidth(column), 0)}px`);
 const headerStyle = computed<CSSProperties>(() => ({
   minWidth: tableMinWidth.value,
+  width: '100%',
   height: `${props.headerHeight}px`
 }));
 const tableStyle = computed<CSSProperties>(

@@ -57,6 +57,7 @@ export interface MenuVO extends BaseEntity {
   menuId: string | number;
   menuName: string;
   orderNum: number;
+  perms?: string;
   path: string;
   component: string;
   query?: string;

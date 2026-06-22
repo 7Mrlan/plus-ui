@@ -75,71 +75,28 @@
         </div>
       </template>
 
-      <el-table v-loading="loading" border class="data-table" :data="jobList" @selection-change="handleSelectionChange">
-        <el-table-column type="selection" width="55" align="center" />
-        <el-table-column label="任务编号" width="100" align="center" prop="jobId" />
-        <el-table-column label="任务名称" align="center" prop="jobName" :show-overflow-tooltip="true" />
-        <el-table-column label="任务组名" align="center" prop="jobGroup">
-          <template #default="scope">
-            <dict-tag :options="sys_job_group" :value="scope.row.jobGroup" />
-          </template>
-        </el-table-column>
-        <el-table-column label="调用目标字符串" align="center" prop="invokeTarget" :show-overflow-tooltip="true" />
-        <el-table-column label="cron执行表达式" align="center" prop="cronExpression" :show-overflow-tooltip="true" />
-        <el-table-column label="状态" align="center">
-          <template #default="scope">
-            <el-switch
-              v-model="scope.row.status"
-              active-value="0"
-              inactive-value="1"
-              @change="handleStatusChange(scope.row)"
-            ></el-switch>
-          </template>
-        </el-table-column>
-        <el-table-column label="操作" align="center" width="220" class-name="small-padding fixed-width">
-          <template #default="scope">
-            <el-tooltip content="修改" placement="top">
-              <el-button
-                v-hasPermi="['monitor:job:edit']"
-                link
-                type="primary"
-                icon="Edit"
-                @click="handleUpdate(scope.row)"
-              />
-            </el-tooltip>
-            <el-tooltip content="删除" placement="top">
-              <el-button
-                v-hasPermi="['monitor:job:remove']"
-                link
-                type="primary"
-                icon="Delete"
-                @click="handleDelete(scope.row)"
-              />
-            </el-tooltip>
-            <el-tooltip content="执行一次" placement="top">
-              <el-button
-                v-hasPermi="['monitor:job:changeStatus']"
-                link
-                type="primary"
-                icon="CaretRight"
-                @click="handleRun(scope.row)"
-              />
-            </el-tooltip>
-            <el-tooltip content="详情" placement="top">
-              <el-button v-hasPermi="['monitor:job:query']" link type="primary" icon="View" @click="handleView(scope.row)" />
-            </el-tooltip>
-            <el-tooltip content="日志" placement="top">
-              <el-button
-                v-hasPermi="['monitor:job:query']"
-                link
-                type="primary"
-                icon="Tickets"
-                @click="openJobLog(scope.row)"
-              />
-            </el-tooltip>
-          </template>
-        </el-table-column>
-      </el-table>
+      <hyn-table
+        v-model:selected-row-keys="selectedJobRowKeys"
+        :rows="jobList"
+        :columns="jobTableColumns"
+        :row-key="getJobRowKey"
+        :loading="loading"
+        selection
+        empty-text="暂无定时任务数据"
+        @selection-change="handleSelectionChange"
+      >
+        <template #jobGroup="{ row }">
+          <dict-tag :options="sys_job_group" :value="row.jobGroup" />
+        </template>
+        <template #status="{ row }">
+          <el-switch
+            v-model="row.status"
+            active-value="0"
+            inactive-value="1"
+            @change="handleStatusChange(row)"
+          ></el-switch>
+        </template>
+      </hyn-table>
 
       <pagination
         v-show="total > 0"
@@ -150,7 +107,14 @@
       />
     </el-card>
 
-    <el-dialog v-model="dialog.visible" :title="dialog.title" width="760px" append-to-body>
+    <hyn-dialog
+      v-model="dialog.visible"
+      :title="dialog.title"
+      width="760px"
+      @confirm="submitForm"
+      @cancel="cancel"
+      @closed="resetForm"
+    >
       <el-form ref="jobFormRef" :model="form" :rules="rules" label-width="120px" class="dialog-form">
         <el-row :gutter="16">
           <el-col :span="12">
@@ -203,15 +167,9 @@
           </el-col>
         </el-row>
       </el-form>
-      <template #footer>
-        <div class="dialog-footer">
-          <el-button type="primary" @click="submitForm">确 定</el-button>
-          <el-button @click="cancel">取 消</el-button>
-        </div>
-      </template>
-    </el-dialog>
+    </hyn-dialog>
 
-    <el-dialog v-model="viewDialog.visible" title="任务详细" width="700px" append-to-body>
+    <hyn-dialog v-model="viewDialog.visible" title="任务详细" width="700px" :show-footer="false">
       <el-descriptions :column="2" border>
         <el-descriptions-item label="任务编号">{{ viewForm.jobId }}</el-descriptions-item>
         <el-descriptions-item label="任务名称">{{ viewForm.jobName }}</el-descriptions-item>
@@ -227,9 +185,9 @@
         </el-descriptions-item>
         <el-descriptions-item label="是否并发">{{ viewForm.concurrent === '0' ? '允许' : '禁止' }}</el-descriptions-item>
       </el-descriptions>
-    </el-dialog>
+    </hyn-dialog>
 
-    <el-dialog v-model="logDialog.visible" title="调度日志" width="90%" top="5vh" append-to-body>
+    <hyn-dialog v-model="logDialog.visible" title="调度日志" width="90%" top="5vh" :show-footer="false">
       <el-form ref="logQueryFormRef" :model="logQueryParams" :inline="true" class="query-form">
         <el-form-item label="任务名称" prop="jobName">
           <el-input v-model="logQueryParams.jobName" placeholder="请输入任务名称" clearable @keyup.enter="getJobLogList" />
@@ -260,31 +218,23 @@
           导出
         </el-button>
       </div>
-      <el-table v-loading="logLoading" border class="data-table" :data="jobLogList" @selection-change="handleLogSelectionChange">
-        <el-table-column type="selection" width="55" align="center" />
-        <el-table-column label="日志编号" width="90" align="center" prop="jobLogId" />
-        <el-table-column label="任务名称" align="center" prop="jobName" :show-overflow-tooltip="true" />
-        <el-table-column label="任务组名" align="center" prop="jobGroup">
-          <template #default="scope">
-            <dict-tag :options="sys_job_group" :value="scope.row.jobGroup" />
-          </template>
-        </el-table-column>
-        <el-table-column label="调用目标字符串" align="center" prop="invokeTarget" :show-overflow-tooltip="true" />
-        <el-table-column label="日志信息" align="center" prop="jobMessage" :show-overflow-tooltip="true" />
-        <el-table-column label="执行状态" align="center" prop="status">
-          <template #default="scope">
-            <dict-tag :options="sys_common_status" :value="scope.row.status" />
-          </template>
-        </el-table-column>
-        <el-table-column label="执行时间" align="center" prop="createTime" width="180" />
-        <el-table-column label="操作" align="center" width="90" class-name="small-padding fixed-width">
-          <template #default="scope">
-            <el-tooltip content="详细" placement="top">
-              <el-button link type="primary" icon="View" @click="handleLogView(scope.row)" />
-            </el-tooltip>
-          </template>
-        </el-table-column>
-      </el-table>
+      <hyn-table
+        v-model:selected-row-keys="selectedLogRowKeys"
+        :rows="jobLogList"
+        :columns="jobLogTableColumns"
+        :row-key="getJobLogRowKey"
+        :loading="logLoading"
+        selection
+        empty-text="暂无调度日志数据"
+        @selection-change="handleLogSelectionChange"
+      >
+        <template #jobGroup="{ row }">
+          <dict-tag :options="sys_job_group" :value="row.jobGroup" />
+        </template>
+        <template #status="{ row }">
+          <dict-tag :options="sys_common_status" :value="row.status" />
+        </template>
+      </hyn-table>
       <pagination
         v-show="logTotal > 0"
         v-model:page="logQueryParams.pageNum"
@@ -292,9 +242,9 @@
         :total="logTotal"
         @pagination="getJobLogList"
       />
-    </el-dialog>
+    </hyn-dialog>
 
-    <el-dialog v-model="logViewDialog.visible" title="调度日志详细" width="700px" append-to-body>
+    <hyn-dialog v-model="logViewDialog.visible" title="调度日志详细" width="700px" :show-footer="false">
       <el-descriptions :column="2" border>
         <el-descriptions-item label="日志序号">{{ logForm.jobLogId }}</el-descriptions-item>
         <el-descriptions-item label="任务名称">{{ logForm.jobName }}</el-descriptions-item>
@@ -309,15 +259,19 @@
           {{ logForm.exceptionInfo }}
         </el-descriptions-item>
       </el-descriptions>
-    </el-dialog>
+    </hyn-dialog>
   </div>
 </template>
 
 <script setup name="Job" lang="ts">
+import { CaretRight, Delete, Edit, Tickets, View } from '@element-plus/icons-vue';
 import { addJob, changeJobStatus, delJob, getJob, listJob, runJob, updateJob } from '@/api/monitor/job';
 import type { JobForm, JobQuery, JobVO } from '@/api/monitor/job/types';
 import { cleanJobLog, delJobLog, listJobLog } from '@/api/monitor/jobLog';
 import type { JobLogQuery, JobLogVO } from '@/api/monitor/jobLog/types';
+import HynDialog from '@/components/HynDialog/index.vue';
+import HynTable from '@/components/HynTable/index.vue';
+import type { HynTableColumn, HynTableKey, HynTableSelectionChange } from '@/components/HynTable/types';
 import { useLoading } from '@/hooks/async/useLoading';
 import { useFormDialog } from '@/hooks/dialog/useFormDialog';
 import { useDialogState } from '@/hooks/dialog/useDialogState';
@@ -339,7 +293,13 @@ const { showSearch } = useSearchToggle();
 const total = ref(0);
 const queryFormRef = ref<ElFormInstance>();
 const jobFormRef = ref<ElFormInstance>();
-const { ids, single, multiple, handleSelectionChange } = useTableSelection<JobVO>(item => item.jobId);
+const {
+  ids,
+  single,
+  multiple,
+  handleSelectionChange: handleJobSelectionChange
+} = useTableSelection<JobVO>(item => item.jobId);
+const selectedJobRowKeys = ref<HynTableKey[]>([]);
 
 const initFormData: JobForm = {
   jobId: undefined,
@@ -400,8 +360,100 @@ const logQueryParams = ref<JobLogQuery>({
 const {
   ids: logIds,
   multiple: logMultiple,
-  handleSelectionChange: handleLogSelectionChange
+  handleSelectionChange: handleJobLogSelectionChange
 } = useTableSelection<JobLogVO>(item => item.jobLogId);
+const selectedLogRowKeys = ref<HynTableKey[]>([]);
+const jobTableColumns = computed<HynTableColumn<JobVO>[]>(() => [
+  { key: 'jobId', label: '任务编号', prop: 'jobId', width: 100 },
+  { key: 'jobName', label: '任务名称', prop: 'jobName', minWidth: 150 },
+  { key: 'jobGroup', label: '任务组名', prop: 'jobGroup', width: 120, slot: 'jobGroup' },
+  { key: 'invokeTarget', label: '调用目标字符串', prop: 'invokeTarget', minWidth: 220 },
+  { key: 'cronExpression', label: 'cron执行表达式', prop: 'cronExpression', minWidth: 160 },
+  { key: 'status', label: '状态', prop: 'status', width: 90, slot: 'status' },
+  {
+    key: 'action',
+    label: '操作',
+    align: 'center',
+    fixed: 'right',
+    actions: [
+      {
+        key: 'edit',
+        label: '修改',
+        icon: Edit,
+        permissions: ['monitor:job:edit'],
+        onClick: handleUpdate
+      },
+      {
+        key: 'delete',
+        label: '删除',
+        icon: Delete,
+        type: 'danger',
+        permissions: ['monitor:job:remove'],
+        onClick: handleDelete
+      },
+      {
+        key: 'run',
+        label: '执行一次',
+        icon: CaretRight,
+        permissions: ['monitor:job:changeStatus'],
+        onClick: handleRun
+      },
+      {
+        key: 'view',
+        label: '详情',
+        icon: View,
+        permissions: ['monitor:job:query'],
+        onClick: handleView
+      },
+      {
+        key: 'log',
+        label: '日志',
+        icon: Tickets,
+        permissions: ['monitor:job:query'],
+        onClick: openJobLog
+      }
+    ]
+  }
+]);
+const jobLogTableColumns = computed<HynTableColumn<JobLogVO>[]>(() => [
+  { key: 'jobLogId', label: '日志编号', prop: 'jobLogId', width: 90 },
+  { key: 'jobName', label: '任务名称', prop: 'jobName', minWidth: 150 },
+  { key: 'jobGroup', label: '任务组名', prop: 'jobGroup', width: 120, slot: 'jobGroup' },
+  { key: 'invokeTarget', label: '调用目标字符串', prop: 'invokeTarget', minWidth: 220 },
+  { key: 'jobMessage', label: '日志信息', prop: 'jobMessage', minWidth: 180 },
+  { key: 'status', label: '执行状态', prop: 'status', width: 100, slot: 'status' },
+  { key: 'createTime', label: '执行时间', prop: 'createTime', type: 'date', width: 180 },
+  {
+    key: 'action',
+    label: '操作',
+    align: 'center',
+    fixed: 'right',
+    actions: [
+      {
+        key: 'view',
+        label: '详细',
+        icon: View,
+        onClick: handleLogView
+      }
+    ]
+  }
+]);
+
+/** 返回定时任务稳定主键，供 HynTable 维护选择状态。 */
+const getJobRowKey = (row: JobVO): HynTableKey => row.jobId;
+
+/** 返回调度日志稳定主键，供 HynTable 维护选择状态。 */
+const getJobLogRowKey = (row: JobLogVO): HynTableKey => row.jobLogId;
+
+/** 同步定时任务 HynTable 选择结果到批量按钮状态。 */
+const handleSelectionChange = (payload: HynTableSelectionChange<JobVO>): void => {
+  handleJobSelectionChange(payload.selectedRows);
+};
+
+/** 同步调度日志 HynTable 选择结果到批量按钮状态。 */
+const handleLogSelectionChange = (payload: HynTableSelectionChange<JobLogVO>): void => {
+  handleJobLogSelectionChange(payload.selectedRows);
+};
 
 const getList = async () => {
   await withLoading(async () => {

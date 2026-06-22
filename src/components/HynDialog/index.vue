@@ -3,7 +3,9 @@
     :model-value="modelValue"
     :title="title"
     :width="width"
+    :top="top"
     :destroy-on-close="destroyOnClose"
+    :close-on-click-modal="closeOnClickModal"
     append-to-body
     class="hyn-dialog"
     @update:model-value="value => emit('update:modelValue', value)"
@@ -29,11 +31,13 @@ const props = withDefaults(
   defineProps<HynDialogProps>(),
   {
     width: '560px',
+    top: undefined,
     confirmText: '确 定',
     cancelText: '取 消',
     confirmLoading: false,
     showFooter: true,
-    destroyOnClose: false
+    destroyOnClose: false,
+    closeOnClickModal: true
   }
 );
 

@@ -181,10 +181,12 @@ const dialogApiRows: DocApiRow[] = [
   { name: 'v-model', type: 'boolean', description: '控制弹窗显示隐藏。' },
   { name: 'title', type: 'string', description: '弹窗标题，新增、编辑、详情应使用清晰业务名。' },
   { name: 'width', type: 'string', description: '弹窗宽度，默认 560px；复杂表单由调用方显式放宽。' },
+  { name: 'top', type: 'string', description: '透传 Element Plus Dialog 顶部距离，默认沿用 Element Plus；宽预览或日志弹窗可显式使用 5vh。' },
   { name: 'confirmText / cancelText', type: 'string', description: '底部按钮文案，默认“确定 / 取消”。' },
   { name: 'confirmLoading', type: 'boolean', description: '确认按钮 loading 状态，提交期间必须由业务页控制。' },
   { name: 'showFooter', type: 'boolean', description: '详情弹窗或完全自定义 footer 时可关闭默认 footer。' },
   { name: 'destroyOnClose', type: 'boolean', description: '透传 Element Plus destroy-on-close。' },
+  { name: 'closeOnClickModal', type: 'boolean', description: '透传 Element Plus close-on-click-modal，默认保持 Element Plus 行为。' },
   { name: '@confirm / @cancel / @close', type: 'event', description: '确认、取消和关闭事件，表单提交走 confirm，清理可走 closed。' }
 ];
 

@@ -89,6 +89,24 @@ function handlePostSelectionChange(payload: HynTableSelectionChange<PostVO>): vo
 
 普通文本列和 `type: 'date'` 时间列的溢出 tooltip 由 `HynTable` 负责。slot 列如果自己做单行省略，必须在列配置里显式 `tooltip: true` 或自行保证 tooltip。
 
+后端排序列表继续使用 `HynTable`，不要回退裸 `el-table`。列配置写 `sortable: 'custom'` 和 `sortOrders`，表格透传 `:default-sort` / `@sort-change`，排序状态仍复用 `useTableSortQuery`：
+
+```vue
+<hyn-table
+  ref="tableRef"
+  :rows="logList"
+  :columns="logTableColumns"
+  :row-key="getLogRowKey"
+  :default-sort="defaultSort"
+  @sort-change="handleSortChange"
+/>
+
+const logTableColumns = computed<HynTableColumn<LogVO>[]>(() => [
+  { key: 'operName', label: '操作人员', prop: 'operName', sortable: 'custom', sortOrders: ['descending', 'ascending'] },
+  { key: 'operTime', label: '操作日期', prop: 'operTime', type: 'date', sortable: 'custom', sortOrders: ['descending', 'ascending'] }
+]);
+```
+
 ## 案例 1.1：新增高数据量平铺表
 
 ### 用户提问示例

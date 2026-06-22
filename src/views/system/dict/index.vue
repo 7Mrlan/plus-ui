@@ -107,7 +107,14 @@
       />
     </el-card>
 
-    <el-dialog v-model="dialog.visible" :title="dialog.title" width="500px" append-to-body>
+    <hyn-dialog
+      v-model="dialog.visible"
+      :title="dialog.title"
+      width="500px"
+      @confirm="submitForm"
+      @cancel="cancel"
+      @closed="resetForm"
+    >
       <el-form ref="dictFormRef" :model="form" :rules="rules" label-width="80px" class="dialog-form">
         <el-form-item label="字典名称" prop="dictName">
           <el-input v-model="form.dictName" placeholder="请输入字典名称" />
@@ -126,13 +133,7 @@
           <el-input v-model="form.remark" type="textarea" placeholder="请输入内容" />
         </el-form-item>
       </el-form>
-      <template #footer>
-        <div class="dialog-footer">
-          <el-button type="primary" @click="submitForm">确 定</el-button>
-          <el-button @click="cancel">取 消</el-button>
-        </div>
-      </template>
-    </el-dialog>
+    </hyn-dialog>
   </div>
 </template>
 
@@ -140,6 +141,7 @@
 import { Delete, Edit, Tickets } from '@element-plus/icons-vue';
 import { listType, getType, delType, addType, updateType, refreshCache } from '@/api/system/dict/type';
 import type { DictTypeForm, DictTypeQuery, DictTypeVO } from '@/api/system/dict/type/types';
+import HynDialog from '@/components/HynDialog/index.vue';
 import HynVirtualTable from '@/components/HynVirtualTable/index.vue';
 import type {
   HynVirtualTableColumn,

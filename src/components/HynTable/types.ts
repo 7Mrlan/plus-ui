@@ -8,6 +8,12 @@ export type HynTableColumnType = 'selection' | 'index' | 'text' | 'date' | 'acti
 
 export type HynTableActionType = 'primary' | 'success' | 'warning' | 'danger' | 'info';
 
+export type HynTableSortOrder = 'ascending' | 'descending' | null;
+
+export type HynTableResolvedSortOrder = Exclude<HynTableSortOrder, null>;
+
+export type HynTableSortable = boolean | 'custom';
+
 export interface HynTableAction<TRow> {
   key: string;
   label: string;
@@ -39,6 +45,8 @@ export interface HynTableColumn<TRow> {
   slot?: string;
   tooltip?: boolean;
   dateFormat?: string;
+  sortable?: HynTableSortable;
+  sortOrders?: HynTableSortOrder[];
   formatter?: HynTableFormatter<TRow>;
   actions?: HynTableAction<TRow>[];
 }
@@ -55,9 +63,20 @@ export interface HynTableSlotScope<TRow> {
   column: HynTableColumn<TRow>;
 }
 
+export interface HynTableSortState {
+  prop: string;
+  order: HynTableSortOrder;
+}
+
+export interface HynTableSortChange<TRow> extends HynTableSortState {
+  column?: unknown;
+  row?: TRow;
+}
+
 export interface HynTableExpose {
   clearSelection: () => void;
   toggleRowSelection: (row: unknown, selected?: boolean) => void;
+  sort: (prop: string, order: HynTableResolvedSortOrder) => void;
 }
 
 export type HynTableColumnStyle = CSSProperties;

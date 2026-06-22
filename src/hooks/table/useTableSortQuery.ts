@@ -1,16 +1,21 @@
 import type { Ref } from 'vue';
 
 type TableSortOrder = 'ascending' | 'descending' | null;
+type TableResolvedSortOrder = Exclude<TableSortOrder, null>;
 
 interface TableSortState {
   prop: string;
   order: TableSortOrder;
 }
 
-interface UseTableSortQueryOptions<T extends Record<string, any>> {
+interface SortableTableExpose {
+  sort: (prop: string, order: TableResolvedSortOrder) => void;
+}
+
+interface UseTableSortQueryOptions<T extends { orderByColumn?: string; isAsc?: string | null }> {
   queryParams: Ref<T>;
   defaultSort: TableSortState;
-  tableRef?: Ref<ElTableInstance | undefined>;
+  tableRef?: Ref<SortableTableExpose | undefined>;
   onSortChange?: () => void;
 }
 
