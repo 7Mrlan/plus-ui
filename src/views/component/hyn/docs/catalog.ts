@@ -23,6 +23,14 @@ export const hynComponentDocEntries: HynComponentDocEntry[] = [
     category: 'Data Display',
     order: 20,
     status: 'stable'
+  },
+  {
+    slug: 'entity-picker',
+    title: 'HynEntityPicker',
+    caption: '远程实体选择、虚拟下拉和弹窗表格选择',
+    category: 'Data Entry',
+    order: 30,
+    status: 'preview'
   }
 ];
 

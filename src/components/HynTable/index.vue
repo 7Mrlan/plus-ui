@@ -13,15 +13,14 @@
           :style="selectionColumnStyle"
           role="columnheader"
         >
-          <input
+          <el-checkbox
             v-if="multiple"
             class="hyn-table__checkbox"
-            type="checkbox"
-            :checked="allVisibleRowsSelected"
+            :model-value="allVisibleRowsSelected"
             :indeterminate="someVisibleRowsSelected"
-            :disabled="rows.length === 0"
+            :disabled="selectableRows.length === 0"
             aria-label="选择全部"
-            @change="handleSelectAllChange"
+            @change="checked => handleSelectAllChange(Boolean(checked))"
           />
         </div>
         <div
@@ -39,7 +38,7 @@
       <div
         v-if="loading && rows.length === 0"
         class="hyn-table__skeleton"
-        :style="{ minWidth: tableMinWidth }"
+        :style="loadingTableStyle"
       >
         <div v-for="rowIndex in skeletonRows" :key="rowIndex" class="hyn-table__row is-skeleton">
           <div v-if="selection" class="hyn-table__cell hyn-table__selection-cell" :style="selectionColumnStyle">
@@ -57,24 +56,31 @@
         </div>
       </div>
 
-      <div v-else-if="rows.length === 0" class="hyn-table__empty" :style="{ minWidth: tableMinWidth }">
+      <div v-else-if="rows.length === 0" class="hyn-table__empty" :style="loadingTableStyle">
         {{ emptyText }}
       </div>
 
       <div
         v-else
         class="hyn-table__body-spacer"
-        :style="{ height: totalSize, minWidth: tableMinWidth }"
+        :style="bodySpacerStyle"
         role="rowgroup"
       >
         <div
           v-for="virtualRow in virtualRows"
           :key="getVirtualRowKey(virtualRow.index, virtualRow.key)"
           class="hyn-table__row"
-          :class="{ 'is-selected': isRowSelected(rows[virtualRow.index]), 'is-current': isCurrentRow(rows[virtualRow.index]) }"
+          :class="{
+            'is-selected': isRowSelected(rows[virtualRow.index]),
+            'is-current': isCurrentRow(rows[virtualRow.index]),
+            'is-hovered': isHoveredRow(rows[virtualRow.index]),
+            'is-disabled': isRowDisabled(rows[virtualRow.index])
+          }"
           :style="getVirtualRowStyle(virtualRow.start, virtualRow.size)"
           role="row"
           @click="handleRowClick(rows[virtualRow.index])"
+          @mouseenter="handleRowMouseEnter(rows[virtualRow.index])"
+          @mouseleave="handleRowMouseLeave(rows[virtualRow.index])"
         >
           <template v-if="rows[virtualRow.index]">
             <div
@@ -84,12 +90,12 @@
               role="gridcell"
               @click.stop
             >
-              <input
+              <el-checkbox
                 class="hyn-table__checkbox"
-                type="checkbox"
-                :checked="isRowSelected(rows[virtualRow.index])"
+                :model-value="isRowSelected(rows[virtualRow.index])"
+                :disabled="isRowDisabled(rows[virtualRow.index])"
                 :aria-label="`选择第 ${virtualRow.index + 1} 行`"
-                @change="event => handleRowSelectionChange(rows[virtualRow.index], event)"
+                @change="checked => handleRowSelectionChange(rows[virtualRow.index], Boolean(checked))"
               />
             </div>
             <div
@@ -105,7 +111,7 @@
                 :row="rows[virtualRow.index]"
                 :actions="column.actions"
               />
-              <div v-else class="hyn-table__cell-text" :title="formatCellValue(resolveColumnValue(rows[virtualRow.index], column))">
+              <HynTableOverflowCell v-else :content="formatCellValue(resolveColumnValue(rows[virtualRow.index], column))">
                 <slot
                   :name="getSlotName(column)"
                   :row="rows[virtualRow.index]"
@@ -114,7 +120,7 @@
                 >
                   {{ formatCellValue(resolveColumnValue(rows[virtualRow.index], column)) }}
                 </slot>
-              </div>
+              </HynTableOverflowCell>
             </div>
           </template>
         </div>
@@ -127,10 +133,12 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch, type CSSProperties } from 'vue';
 import { useVirtualizer } from '@tanstack/vue-virtual';
 import HynTableActionCell from './HynTableActionCell.vue';
+import HynTableOverflowCell from './HynTableOverflowCell.vue';
 import type {
   HynTableColumn,
   HynTableColumnStyle,
   HynTableKey,
+  HynTableRowDisabled,
   HynTableSelectAllChange,
   HynTableSelectionChange,
   HynTableSlotScope
@@ -151,6 +159,8 @@ const props = withDefaults(
     selection?: boolean;
     multiple?: boolean;
     selectionWidth?: number;
+    fit?: boolean;
+    rowDisabled?: HynTableRowDisabled<TRow>;
   }>(),
   {
     selectedRowKeys: () => [],
@@ -162,7 +172,9 @@ const props = withDefaults(
     overscan: 12,
     selection: false,
     multiple: true,
-    selectionWidth: 50
+    selectionWidth: 55,
+    fit: true,
+    rowDisabled: undefined
   }
 );
 
@@ -183,6 +195,7 @@ const actionColumnMinWidth = 96;
 const skeletonRows = [0, 1, 2, 3, 4, 5, 6, 7];
 const scrollElement = ref<HTMLDivElement | null>(null);
 const hasHorizontalOverflow = ref(false);
+const hoveredRowKey = ref<string | null>(null);
 let scrollResizeObserver: ResizeObserver | null = null;
 const selectedKeySet = computed(() => new Set(props.selectedRowKeys.map(key => String(key))));
 const rowVirtualizer = useVirtualizer<HTMLDivElement, HTMLDivElement>(
@@ -196,25 +209,40 @@ const rowVirtualizer = useVirtualizer<HTMLDivElement, HTMLDivElement>(
 
 const virtualRows = computed(() => rowVirtualizer.value.getVirtualItems());
 const totalSize = computed(() => `${rowVirtualizer.value.getTotalSize()}px`);
+const fixedTableWidth = computed(() => {
+  const columnWidth = props.columns.reduce((total, column) => total + getColumnBaseWidth(column), 0);
+  return columnWidth + (props.selection ? props.selectionWidth : 0);
+});
+const tableMinWidth = computed(() => `${fixedTableWidth.value}px`);
 const selectionColumnStyle = computed<CSSProperties>(() => ({
   width: `${props.selectionWidth}px`,
   minWidth: `${props.selectionWidth}px`,
   flex: `0 0 ${props.selectionWidth}px`
 }));
-const tableMinWidth = computed(() => {
-  const columnWidth = props.columns.reduce((total, column) => total + getColumnBaseWidth(column), 0);
-  return `${columnWidth + (props.selection ? props.selectionWidth : 0)}px`;
+const loadingTableStyle = computed<CSSProperties>(() => ({
+  minWidth: tableMinWidth.value,
+  width: props.fit ? '100%' : tableMinWidth.value
+}));
+const bodySpacerStyle = computed<CSSProperties>(() => ({
+  height: totalSize.value,
+  minWidth: tableMinWidth.value,
+  width: props.fit ? '100%' : tableMinWidth.value
+}));
+const flexFillColumnCount = computed(() => {
+  return props.columns.filter(column => column.width === undefined && getActionCount(column) === undefined && column.sticky !== 'right').length;
 });
 const headerStyle = computed<CSSProperties>(() => ({
   minWidth: tableMinWidth.value,
+  width: props.fit ? '100%' : tableMinWidth.value,
   height: `${props.headerHeight}px`
 }));
-const visibleRowKeys = computed(() => props.rows.map(row => String(props.rowKey(row))));
+const selectableRows = computed(() => props.rows.filter(row => !isRowDisabled(row)));
+const selectableRowKeys = computed(() => selectableRows.value.map(row => String(props.rowKey(row))));
 const allVisibleRowsSelected = computed(
-  () => visibleRowKeys.value.length > 0 && visibleRowKeys.value.every(key => selectedKeySet.value.has(key))
+  () => selectableRowKeys.value.length > 0 && selectableRowKeys.value.every(key => selectedKeySet.value.has(key))
 );
 const someVisibleRowsSelected = computed(
-  () => visibleRowKeys.value.some(key => selectedKeySet.value.has(key)) && !allVisibleRowsSelected.value
+  () => selectableRowKeys.value.some(key => selectedKeySet.value.has(key)) && !allVisibleRowsSelected.value
 );
 
 watch(
@@ -275,6 +303,7 @@ function getColumnBaseWidth(column: HynTableColumn<TRow>): number {
 const getColumnStyle = (column: HynTableColumn<TRow>): HynTableColumnStyle => {
   const baseWidth = getColumnBaseWidth(column);
   const actionCount = getActionCount(column);
+  const canFill = props.fit && column.width === undefined && actionCount === undefined && column.sticky !== 'right';
   const style: HynTableColumnStyle = {
     minWidth: `${baseWidth}px`,
     textAlign: column.align ?? 'left'
@@ -282,6 +311,10 @@ const getColumnStyle = (column: HynTableColumn<TRow>): HynTableColumnStyle => {
   if (column.width !== undefined || actionCount !== undefined || column.sticky === 'right') {
     style.width = `${baseWidth}px`;
     style.flex = `0 0 ${baseWidth}px`;
+    return style;
+  }
+  if (canFill && flexFillColumnCount.value === 1) {
+    style.flex = `1 0 ${baseWidth}px`;
     return style;
   }
   style.flex = `1 1 ${baseWidth}px`;
@@ -326,8 +359,9 @@ const getVirtualRowKey = (index: number, fallbackKey: unknown): HynTableKey => {
 
 const getVirtualRowStyle = (start: number, size: number): CSSProperties => {
   return {
+    top: `${start}px`,
     height: `${size}px`,
-    transform: `translateY(${start}px)`
+    transform: 'none'
   };
 };
 
@@ -345,6 +379,22 @@ const isRowSelected = (row: TRow | undefined): boolean => {
   return selectedKeySet.value.has(String(props.rowKey(row)));
 };
 
+/** 判断行是否禁用，禁用行会跳过全选并阻止手动选择。 */
+const isRowDisabled = (row: TRow | undefined): boolean => {
+  if (!row || props.rowDisabled === undefined) {
+    return false;
+  }
+  return props.rowDisabled(row);
+};
+
+/** 鼠标悬停行使用显式状态兜底，避免虚拟行 transform 或外部样式导致 :hover 失效。 */
+const isHoveredRow = (row: TRow | undefined): boolean => {
+  if (!row || hoveredRowKey.value === null) {
+    return false;
+  }
+  return String(props.rowKey(row)) === hoveredRowKey.value;
+};
+
 /** 判断当前业务上下文行，用于列表页点击行后的高亮展示。 */
 const isCurrentRow = (row: TRow | undefined): boolean => {
   if (!row || props.currentRowKey === null || props.currentRowKey === undefined) {
@@ -357,8 +407,10 @@ const emitSelectedKeys = (keys: HynTableKey[]): void => {
   emit('update:selectedRowKeys', keys);
 };
 
-const handleRowSelectionChange = (row: TRow, event: Event): void => {
-  const checked = (event.target as HTMLInputElement).checked;
+const handleRowSelectionChange = (row: TRow, checked: boolean): void => {
+  if (isRowDisabled(row)) {
+    return;
+  }
   const rowKey = props.rowKey(row);
   const nextKeys = props.multiple ? [...props.selectedRowKeys] : [];
   const existingIndex = nextKeys.findIndex(key => String(key) === String(rowKey));
@@ -376,15 +428,16 @@ const handleRowSelectionChange = (row: TRow, event: Event): void => {
   });
 };
 
-const handleSelectAllChange = (event: Event): void => {
-  const checked = (event.target as HTMLInputElement).checked;
+const handleSelectAllChange = (checked: boolean): void => {
   const currentKeys = [...props.selectedRowKeys];
   const nextKeys = checked
     ? [
         ...currentKeys,
-        ...props.rows.map(row => props.rowKey(row)).filter(key => !currentKeys.some(currentKey => String(currentKey) === String(key)))
+        ...selectableRows.value
+          .map(row => props.rowKey(row))
+          .filter(key => !currentKeys.some(currentKey => String(currentKey) === String(key)))
       ]
-    : currentKeys.filter(key => !visibleRowKeys.value.includes(String(key)));
+    : currentKeys.filter(key => !selectableRowKeys.value.includes(String(key)));
   emitSelectedKeys(nextKeys);
   emit('select-all-change', {
     selected: checked,
@@ -394,7 +447,7 @@ const handleSelectAllChange = (event: Event): void => {
 };
 
 const handleRowClick = (row: TRow | undefined): void => {
-  if (!row) {
+  if (!row || isRowDisabled(row)) {
     return;
   }
   emit('row-click', row);
@@ -406,6 +459,21 @@ const measure = (): void => {
 
 const scrollToIndex = (index: number): void => {
   rowVirtualizer.value.scrollToIndex(index, { align: 'start' });
+};
+
+const handleRowMouseEnter = (row: TRow | undefined): void => {
+  if (!row || isRowDisabled(row)) {
+    hoveredRowKey.value = null;
+    return;
+  }
+  hoveredRowKey.value = String(props.rowKey(row));
+};
+
+const handleRowMouseLeave = (row: TRow | undefined): void => {
+  if (!row || hoveredRowKey.value !== String(props.rowKey(row))) {
+    return;
+  }
+  hoveredRowKey.value = null;
 };
 
 onMounted(() => {
@@ -432,8 +500,8 @@ defineExpose({
 
 <style lang="scss" scoped>
 .hyn-table {
-  --hyn-table-current-row-bg: var(--el-table-current-row-bg-color, var(--el-fill-color-light));
-  --hyn-table-row-hover-bg: var(--el-table-row-hover-bg-color, var(--el-fill-color-light));
+  --hyn-table-current-row-bg: var(--el-table-current-row-bg-color, var(--el-color-primary-light-9));
+  --hyn-table-row-hover-bg: var(--el-table-row-hover-bg-color, #eff6ff);
   --hyn-table-scrollbar-size: 10px;
   --hyn-table-scrollbar-thumb: transparent;
   --hyn-table-scrollbar-thumb-hover: var(--el-scrollbar-bg-color, rgb(144 147 153 / 0.34));
@@ -448,7 +516,7 @@ defineExpose({
   border: 1px solid var(--app-surface-border);
   border-radius: var(--app-radius-base);
   background: var(--el-bg-color);
-  color: var(--app-text-title);
+  color: var(--el-text-color-regular);
   overflow: hidden;
 }
 
@@ -456,7 +524,6 @@ defineExpose({
   flex: 1 1 auto;
   min-height: 0;
   overflow: auto;
-  scrollbar-gutter: stable;
   scrollbar-width: thin;
   scrollbar-color: var(--hyn-table-scrollbar-thumb) transparent;
 }
@@ -496,6 +563,7 @@ defineExpose({
   font-size: var(--app-font-size-base);
   font-weight: 500;
   border-bottom: 1px solid var(--app-surface-border);
+  box-sizing: border-box;
 }
 
 .hyn-table__header-cell,
@@ -547,7 +615,6 @@ defineExpose({
 
 .hyn-table__row {
   position: absolute;
-  top: 0;
   left: 0;
   display: flex;
   width: 100%;
@@ -555,25 +622,43 @@ defineExpose({
   border-bottom: 1px solid var(--app-surface-border);
   background: var(--el-bg-color);
   transition: background-color 0.12s ease;
-  will-change: transform;
 }
 
-.hyn-table__row.is-selected,
 .hyn-table__row.is-current {
-  background: var(--hyn-table-current-row-bg);
+  background-color: var(--hyn-table-current-row-bg);
 }
 
-.hyn-table__row.is-selected .hyn-table__cell.is-sticky-right,
+.hyn-table__row.is-current .hyn-table__cell {
+  background-color: var(--hyn-table-current-row-bg) !important;
+}
+
 .hyn-table__row.is-current .hyn-table__cell.is-sticky-right {
-  background: var(--hyn-table-current-row-bg);
+  background-color: var(--hyn-table-current-row-bg) !important;
 }
 
-.hyn-table__row:hover {
-  background: var(--hyn-table-row-hover-bg);
+.hyn-table__row:hover,
+.hyn-table__row.is-hovered {
+  background-color: var(--hyn-table-row-hover-bg);
 }
 
-.hyn-table__row:hover .hyn-table__cell.is-sticky-right {
-  background: var(--hyn-table-row-hover-bg);
+.hyn-table__row:hover .hyn-table__cell,
+.hyn-table__row.is-hovered .hyn-table__cell {
+  background-color: var(--hyn-table-row-hover-bg) !important;
+}
+
+.hyn-table__row:hover .hyn-table__cell.is-sticky-right,
+.hyn-table__row.is-hovered .hyn-table__cell.is-sticky-right {
+  background-color: var(--hyn-table-row-hover-bg) !important;
+}
+
+.hyn-table__row.is-disabled {
+  color: var(--el-text-color-disabled);
+  cursor: not-allowed;
+}
+
+.hyn-table__row.is-disabled:hover,
+.hyn-table__row.is-disabled:hover .hyn-table__cell {
+  background-color: var(--el-bg-color) !important;
 }
 
 .hyn-table__body-spacer {
@@ -583,6 +668,7 @@ defineExpose({
 
 .hyn-table__cell-text {
   display: block;
+  width: 100%;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -598,11 +684,15 @@ defineExpose({
 }
 
 .hyn-table__checkbox {
-  width: 16px;
-  height: 16px;
-  margin: 0;
-  cursor: pointer;
-  accent-color: var(--el-color-primary);
+  height: var(--app-control-height);
+  min-height: var(--app-control-height);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.hyn-table__checkbox :deep(.el-checkbox__label) {
+  display: none;
 }
 
 .hyn-table__empty {

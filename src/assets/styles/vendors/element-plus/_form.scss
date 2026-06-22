@@ -38,6 +38,11 @@
   width: 308px;
 }
 
+.el-form:not(.el-form--inline) .el-select,
+.el-form:not(.el-form--inline) .el-tree-select {
+  width: 100%;
+}
+
 .el-input__wrapper,
 .el-select__wrapper,
 .el-date-editor,
@@ -63,6 +68,49 @@
   min-height: var(--app-control-height);
   color: var(--app-text-title);
   background: var(--app-surface-bg);
+}
+
+.el-form:not(.el-form--inline) .el-select__wrapper {
+  overflow: hidden;
+}
+
+.el-form:not(.el-form--inline) .el-select__selection {
+  min-width: 0;
+  flex-wrap: nowrap;
+  overflow: hidden;
+}
+
+.el-form:not(.el-form--inline) .el-select__selected-item {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.el-form:not(.el-form--inline) .el-select__wrapper .el-tag {
+  display: inline-flex;
+  max-width: min(112px, calc(100% - 32px));
+  align-items: center;
+  height: 22px;
+  line-height: 22px;
+}
+
+.el-form:not(.el-form--inline) .el-select__wrapper .el-tag__content,
+.el-form:not(.el-form--inline) .el-select__wrapper .el-select__tags-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.el-form:not(.el-form--inline) .el-select__wrapper .el-tag__close {
+  position: static;
+  display: inline-flex;
+  width: 14px;
+  min-width: 14px;
+  height: 14px;
+  align-items: center;
+  justify-content: center;
+  margin-left: 4px;
+  visibility: visible;
 }
 
 .el-textarea__inner {

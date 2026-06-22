@@ -347,28 +347,26 @@
         <el-row>
           <el-col :span="12" v-if="form.userId == null || form.userId != useUserStore().userId">
             <el-form-item label="岗位">
-              <el-select v-model="form.postIds" multiple placeholder="请选择">
-                <el-option
-                  v-for="item in postOptions"
-                  :key="item.postId"
-                  :label="item.postName"
-                  :value="item.postId"
-                  :disabled="item.status == '1'"
-                ></el-option>
-              </el-select>
+              <hyn-remote-select
+                v-model="form.postIds"
+                :adapter="postEntityAdapter"
+                search-param="postName"
+                :page-size="50"
+                multiple
+                placeholder="请选择岗位"
+              />
             </el-form-item>
           </el-col>
           <el-col :span="12" v-if="form.userId == null || form.userId != useUserStore().userId">
             <el-form-item label="角色" prop="roleIds">
-              <el-select v-model="form.roleIds" filterable multiple placeholder="请选择">
-                <el-option
-                  v-for="item in roleOptions"
-                  :key="item.roleId"
-                  :label="item.roleName"
-                  :value="item.roleId"
-                  :disabled="item.status == '1'"
-                ></el-option>
-              </el-select>
+              <hyn-remote-select
+                v-model="form.roleIds"
+                :adapter="roleEntityAdapter"
+                search-param="roleName"
+                :page-size="50"
+                multiple
+                placeholder="请选择角色"
+              />
             </el-form-item>
           </el-col>
         </el-row>
@@ -449,7 +447,9 @@ import { PostVO } from '@/api/system/post/types';
 import { RoleVO } from '@/api/system/role/types';
 import api from '@/api/system/user';
 import { UserDetailResponse, UserForm, UserQuery, UserVO } from '@/api/system/user/types';
+import HynRemoteSelect from '@/components/HynRemoteSelect/index.vue';
 import TreePanel from '@/components/TreePanel/index.vue';
+import { postEntityAdapter, roleEntityAdapter } from '@/components/HynEntityPicker/adapters/system';
 import { useLoading } from '@/hooks/async/useLoading';
 import { useDialogState } from '@/hooks/dialog/useDialogState';
 import { useDateRangeQuery } from '@/hooks/form/useDateRangeQuery';

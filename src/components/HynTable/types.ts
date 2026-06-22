@@ -21,7 +21,9 @@ export interface HynTableColumn<TRow> {
   key: string;
   title: string;
   field?: Extract<keyof TRow, string>;
+  /** 固定列宽，效果接近 el-table-column width。 */
   width?: number;
+  /** 最小列宽，fit 模式下会参与剩余宽度分配，效果接近 el-table-column min-width。 */
   minWidth?: number;
   align?: HynTableAlign;
   sticky?: 'right';
@@ -31,6 +33,8 @@ export interface HynTableColumn<TRow> {
   /** 操作列按钮数量，HYN 会据此计算稳定列宽，避免业务页手写宽度。 */
   actionCount?: number;
 }
+
+export type HynTableRowDisabled<TRow> = (row: TRow) => boolean;
 
 export interface HynTableSelectionChange<TRow> {
   row: TRow;

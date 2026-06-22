@@ -9,10 +9,35 @@
   }
 }
 
-/* 卡片区域撑满弹窗 */
+/* 卡片区域撑满弹窗，并统一选择弹窗内的面板视觉 token。 */
 @mixin card-shell {
   .selector-card {
     height: 100%;
+    border-color: var(--app-surface-border);
+    background: var(--app-surface-bg);
+    box-shadow: var(--app-shadow-sm);
+  }
+
+  .selector-card.is-hover-shadow:hover {
+    box-shadow: var(--app-shadow-md);
+  }
+
+  .selector-card :deep(.el-card__body) {
+    padding: 14px 16px !important;
+  }
+
+  .selector-card :deep(.el-input__wrapper:hover),
+  .selector-card :deep(.el-select__wrapper:hover),
+  .selector-card :deep(.el-date-editor:hover),
+  .selector-card :deep(.el-range-editor:hover) {
+    box-shadow: 0 0 0 1px var(--el-border-color-hover, var(--app-surface-border)) inset;
+  }
+
+  .selector-card :deep(.el-input__wrapper.is-focus),
+  .selector-card :deep(.el-select__wrapper.is-focus),
+  .selector-card :deep(.el-date-editor.is-focus),
+  .selector-card :deep(.el-range-editor.is-focus) {
+    box-shadow: 0 0 0 1px var(--app-accent-strong) inset;
   }
 }
 
@@ -52,6 +77,8 @@
 /* 选择器表格圆角，与全局表格 token 一致 */
 @mixin selector-table {
   .selector-table {
+    --hyn-table-current-row-bg: var(--el-table-current-row-bg-color, var(--el-color-primary-light-9));
+    --hyn-table-row-hover-bg: var(--el-table-row-hover-bg-color, #eff6ff);
     border-radius: var(--app-radius-base);
     overflow: hidden;
   }

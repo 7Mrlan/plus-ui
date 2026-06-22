@@ -20,6 +20,7 @@ Keep it short. Put long framework notes in `.codex/skills/frontend-crud-coding/r
 - Source code lives mainly in `src/views`, `src/api`, `src/components`, `src/utils`, `src/plugins`, `src/router`, `src/store`, and `src/hooks`.
 - The project-local frontend skill is `.codex/skills/frontend-crud-coding`.
 - Prefer `$frontend-crud-coding` for frontend work in this repo. Its main references are `.codex/skills/frontend-crud-coding/references/frontend.md` and `.codex/skills/frontend-crud-coding/references/examples.md`.
+- HYN component summary lives in `HYN_COMPONENT_SYSTEM.md`; detailed AI coding rules live in `.codex/skills/frontend-crud-coding/references/hyn-components.md` and should be loaded only for HYN, large-data table/tree, entity picker, or HYN component work.
 - For backend API contract discovery, prefer `$swagger-skill` when a Swagger/OpenAPI URL or exported JSON is available. If the skill is missing locally, install it with `skillhub install swagger-skill --dir .codex/skills`.
 - Local official 6.X docs mirror entry: `.codex/skills/frontend-crud-coding/references/official-plus-ui-docs.md`.
 - Do not restore the old 5.X `.agents/skills/frontend-crud-coding` or 5.X local docs mirror into this branch.

@@ -151,26 +151,32 @@
     </section>
 
     <el-dialog v-model="dialog.visible" :title="dialog.title" width="760px" append-to-body>
-      <el-form ref="applicationFormRef" :model="form" :rules="rules" label-width="118px">
+      <el-form ref="applicationFormRef" :model="form" :rules="rules" label-width="118px" autocomplete="off">
         <el-row :gutter="16">
           <el-col v-if="isEditMode" :span="12">
             <el-form-item label="应用ID">
-              <el-input :model-value="String(form.appId)" disabled />
+              <el-input :model-value="String(form.appId)" name="ssoApplicationAppId" disabled autocomplete="off" />
             </el-form-item>
           </el-col>
           <el-col :span="12">
             <el-form-item label="AppKey" prop="appKey">
-              <el-input v-model="form.appKey" disabled placeholder="系统生成后展示" />
+              <el-input v-model="form.appKey" name="ssoApplicationAppKey" disabled autocomplete="off" placeholder="系统生成后展示" />
             </el-form-item>
           </el-col>
           <el-col :span="12">
             <el-form-item label="应用名称" prop="appName">
-              <el-input v-model="form.appName" placeholder="请输入应用名称" />
+              <el-input v-model="form.appName" name="ssoApplicationAppName" autocomplete="off" placeholder="请输入应用名称" />
             </el-form-item>
           </el-col>
           <el-col :span="12">
             <el-form-item label="应用密钥" prop="appSecret">
-              <el-input v-model="form.appSecret" disabled show-password placeholder="系统生成后展示" />
+              <el-input
+                :model-value="formatApplicationSecretDisplay(form.appSecret)"
+                name="ssoApplicationAppSecret"
+                disabled
+                autocomplete="off"
+                placeholder="系统生成后展示"
+              />
             </el-form-item>
           </el-col>
           <el-col :span="12">
@@ -196,12 +202,17 @@
           </el-col>
           <el-col :span="24">
             <el-form-item label="回调地址" prop="callbackUrl">
-              <el-input v-model="form.callbackUrl" placeholder="请输入授权回调地址" />
+              <el-input v-model="form.callbackUrl" name="ssoApplicationCallbackUrl" autocomplete="off" placeholder="请输入授权回调地址" />
             </el-form-item>
           </el-col>
           <el-col :span="24">
             <el-form-item label="离职回调地址" prop="resignationCallbackUrl">
-              <el-input v-model="form.resignationCallbackUrl" placeholder="请输入离职回调地址" />
+              <el-input
+                v-model="form.resignationCallbackUrl"
+                name="ssoApplicationResignationCallbackUrl"
+                autocomplete="off"
+                placeholder="请输入离职回调地址"
+              />
             </el-form-item>
           </el-col>
           <el-col :span="24">
@@ -416,6 +427,14 @@ function getStatusTagType(status: string | undefined): ApplicationStatusTagType 
 /** 获取应用状态标签的设计稿颜色类名。 */
 function getStatusTagClass(status: string | undefined): string {
   return applicationStatusOptions.find(item => item.value === status)?.className || 'is-unknown';
+}
+
+/** 将应用密钥展示为固定掩码，避免只读业务字段被浏览器识别成登录密码框。 */
+function formatApplicationSecretDisplay(appSecret: string | undefined): string {
+  if (!appSecret) {
+    return '';
+  }
+  return '********';
 }
 
 /** 生成无图标应用的头像文字。 */
