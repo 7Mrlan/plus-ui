@@ -165,9 +165,13 @@ const tableColumns: HynTableColumn<DemoTableRow>[] = [
 const tableApiRows: DocApiRow[] = [
   { name: 'rows', type: 'TRow[]', description: '表格原始行数组。大数据时 DOM 仍只渲染视口附近行。' },
   { name: 'columns', type: 'HynTableColumn[]', description: '列配置，包含 key、title、field、width、slot 等。' },
+  { name: 'columns[].width', type: 'number', description: '固定列宽，对齐 el-table-column width。' },
+  { name: 'columns[].minWidth', type: 'number', description: '最小列宽，默认 fit 时参与剩余宽度分配；总最小宽度超过容器才出现横向滚动。' },
   { name: 'columns[].actions', type: 'HynTableAction[]', description: '推荐的标准操作区配置，组件内置 Element Plus Tooltip/Button 和权限判断。' },
   { name: 'columns[].actionCount', type: 'number', description: '操作列按钮数量，HYN 自动计算列宽，避免页面手写固定宽度。' },
   { name: 'rowKey', type: '(row) => string | number', description: '返回稳定行主键，用于虚拟行复用和选择状态。' },
+  { name: 'rowDisabled', type: '(row) => boolean', description: '禁用行选择，全选会跳过禁用行，适合实体选择中不可选状态。' },
+  { name: 'fit', type: 'boolean', description: '默认开启，列宽计算对齐 Element Plus Table；关闭后按列宽总和渲染。' },
   { name: 'currentRowKey', type: 'string | number | null', description: '当前业务上下文行高亮，例如字典类型点击后高亮当前字典。' },
   { name: 'loading', type: 'boolean', description: '加载态。' },
   { name: 'emptyText', type: 'string', description: '空数据文本。' },
@@ -177,6 +181,7 @@ const tableApiRows: DocApiRow[] = [
 
 const comparisons: ComparisonItem[] = [
   { kind: 'Performance', title: '大数据更稳', description: 'HynTable 不随总行数线性创建 DOM，适合客户可感知的大表。' },
+  { kind: 'Visual', title: '继承 Element 视觉协议', description: '字体、行高、hover、checkbox、tooltip 和列宽计算必须对齐 el-table.data-table。' },
   { kind: 'Maintainability', title: '业务更轻', description: '业务页只维护列配置和 slot，复杂表格能力沉淀到 HYN。' },
   { kind: 'Boundary', title: '不盲目替换', description: '小数据 CRUD、历史稳定页面、Element Plus 复杂特性依赖页面可以继续保留。' }
 ];

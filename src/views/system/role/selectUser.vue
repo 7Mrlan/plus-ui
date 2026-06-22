@@ -46,12 +46,12 @@ const visible = ref(false);
 const selectedUserIds = ref<HynEntityKey[]>([]);
 
 const userColumns: HynEntityPickerColumn<UserVO>[] = [
-  { key: 'userName', title: '用户名称', field: 'userName', minWidth: 150 },
-  { key: 'nickName', title: '用户昵称', field: 'nickName', minWidth: 150 },
-  { key: 'email', title: '邮箱', field: 'email', minWidth: 180 },
-  { key: 'phonenumber', title: '手机', field: 'phonenumber', minWidth: 140 },
-  { key: 'status', title: '状态', field: 'status', width: 100, align: 'center', slot: 'status' },
-  { key: 'createTime', title: '创建时间', field: 'createTime', minWidth: 170, align: 'center', slot: 'createTime' }
+  { key: 'userName', title: '用户名称', field: 'userName', minWidth: 96 },
+  { key: 'nickName', title: '用户昵称', field: 'nickName', minWidth: 92 },
+  { key: 'email', title: '邮箱', field: 'email', minWidth: 112 },
+  { key: 'phonenumber', title: '手机', field: 'phonenumber', minWidth: 72 },
+  { key: 'status', title: '状态', field: 'status', width: 74, align: 'center', slot: 'status' },
+  { key: 'createTime', title: '创建时间', field: 'createTime', width: 180, align: 'center', slot: 'createTime' }
 ];
 
 const searchFields: HynEntitySearchField<UserQuery>[] = [
@@ -105,4 +105,3 @@ defineExpose({
   show
 });
 </script>
-

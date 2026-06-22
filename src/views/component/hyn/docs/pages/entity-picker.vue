@@ -104,6 +104,26 @@
 
     <section class="hyn-doc-section">
       <div class="hyn-doc-section__heading">
+        <span class="hyn-doc-kicker">Visual Contract</span>
+        <h2>选择弹窗视觉契约</h2>
+        <p>实体选择器只沉淀数据和交互复杂度，外观必须继承系统表单、面板和表格 token。</p>
+      </div>
+      <div class="hyn-doc-api-table" role="table" aria-label="选择弹窗视觉契约">
+        <div class="hyn-doc-api-table__row is-head" role="row">
+          <span>对象</span>
+          <span>规则</span>
+          <span>说明</span>
+        </div>
+        <div v-for="item in visualRows" :key="item.name" class="hyn-doc-api-table__row" role="row">
+          <code>{{ item.name }}</code>
+          <span>{{ item.type }}</span>
+          <p>{{ item.description }}</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="hyn-doc-section">
+      <div class="hyn-doc-section__heading">
         <span class="hyn-doc-kicker">Reference</span>
         <h2>适用边界</h2>
         <p>这个组件只服务实体数据选择，不替换状态、性别、公告类型等小枚举下拉。</p>
@@ -234,6 +254,12 @@ const apiRows: ApiRow[] = [
   { name: 'searchFields', type: 'HynEntitySearchField[]', description: '弹窗搜索区字段，不包含树筛选。' }
 ];
 
+const visualRows: ApiRow[] = [
+  { name: 'selector-dialog', type: '必须复用', description: '选择弹窗统一从公共 mixin 继承面板、表单 hover/focus 和表格 hover token。' },
+  { name: 'dialogWidth', type: '中等宽度', description: '默认贴近授权弹窗尺寸，只有树选择或复杂双栏布局才由调用方显式放宽。' },
+  { name: 'showSelectedTags', type: '默认关闭', description: '表格选择默认依赖复选框和统计文案表达已选项，避免选择后出现额外标签块。' }
+];
+
 /** 生成指定数量的基准实体行。 */
 function createBenchmarkRows(size: number): DemoEntityRow[] {
   return Array.from({ length: size }, (_, index) => ({
@@ -288,4 +314,3 @@ onMounted(() => {
   handleSizeChange();
 });
 </script>
-

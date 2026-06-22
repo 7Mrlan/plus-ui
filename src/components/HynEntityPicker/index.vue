@@ -2,15 +2,15 @@
   <el-dialog
     :model-value="visible"
     :title="title"
-    width="80%"
-    top="5vh"
+    :width="dialogWidth"
+    :top="dialogTop"
     append-to-body
     class="hyn-entity-picker-dialog"
     @update:model-value="value => emit('update:visible', value)"
     @closed="handleClosed"
   >
     <div class="p-2 hyn-entity-picker">
-      <el-card shadow="hover" class="search-panel hyn-entity-picker__card">
+      <el-card shadow="hover" class="search-panel selector-card hyn-entity-picker__search-card">
         <el-form ref="queryFormRef" :model="queryParams" :inline="true" class="query-form">
           <el-form-item v-for="field in searchFields" :key="field.key" :label="field.label" :prop="field.key">
             <el-input
@@ -28,8 +28,8 @@
         </el-form>
       </el-card>
 
-      <el-card shadow="hover" class="table-panel hyn-entity-picker__card">
-        <template #header>
+      <el-card shadow="hover" class="table-panel selector-card hyn-entity-picker__table-card">
+        <template v-if="showSelectedTags" #header>
           <div class="toolbar-shell selector-header">
             <div class="table-heading">
               <h3>{{ title }}</h3>
@@ -51,6 +51,7 @@
           :selected-row-keys="selectedRowKeys"
           :loading="loading || resolving"
           :multiple="multiple"
+          :row-disabled="isRowDisabled"
           selection
           :empty-text="emptyText"
           @selection-change="handleSelectionChange"
@@ -73,8 +74,8 @@
 
     <template #footer>
       <div class="dialog-footer">
-        <el-button @click="handleCancel">取消</el-button>
         <el-button type="primary" :disabled="selectedRows.length === 0" @click="handleConfirm">确定</el-button>
+        <el-button @click="handleCancel">取消</el-button>
       </div>
     </template>
   </el-dialog>
@@ -104,12 +105,18 @@ const props = withDefaults(
     searchFields: HynEntitySearchField<TQuery>[];
     pageSize?: number;
     emptyText?: string;
+    dialogWidth?: string;
+    dialogTop?: string;
+    showSelectedTags?: boolean;
   }>(),
   {
     modelValue: undefined,
     multiple: true,
     pageSize: 10,
-    emptyText: '暂无数据'
+    emptyText: '暂无数据',
+    dialogWidth: 'min(800px, calc(100vw - 32px))',
+    dialogTop: '15vh',
+    showSelectedTags: false
   }
 );
 
@@ -208,6 +215,11 @@ function handleSelectAllChange(payload: HynTableSelectAllChange<TRow>): void {
   payload.rows.forEach(row => setRowSelected(row, payload.selected));
 }
 
+/** 透传实体适配器的禁用规则，保持远程下拉和弹窗选择语义一致。 */
+function isRowDisabled(row: TRow): boolean {
+  return props.adapter.getDisabled?.(row) ?? false;
+}
+
 /** 取消选择弹窗。 */
 function handleCancel(): void {
   emit('cancel');
@@ -247,11 +259,20 @@ watch(
 @include selectorDialog.selector-table;
 
 .hyn-entity-picker {
+  position: relative;
+  z-index: 1;
   display: flex;
   flex-direction: column;
+  background: var(--app-surface-bg);
 }
 
-.hyn-entity-picker__card :deep(.el-card__body) {
-  padding: 14px 16px !important;
+.hyn-entity-picker__table-card {
+  min-height: 270px;
+}
+
+@media (max-height: 720px) {
+  .hyn-entity-picker__table-card {
+    min-height: 250px;
+  }
 }
 </style>

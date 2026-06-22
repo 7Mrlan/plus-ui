@@ -24,6 +24,7 @@ HYN 不是 Element Plus 的替代品。普通按钮、输入框、表单项、�
 
 - 小数据标准 CRUD 默认继续使用 Element Plus Table；不要全局把 `gen/index.vue.vm` 改成 HYN。
 - 大数据平铺表优先使用 `HynTable`，标准行操作优先写在 `columns.actions`。
+- `HynTable` 必须继承 `el-table.data-table` 的视觉协议：字体、行高、hover/current 背景、checkbox、溢出 tooltip 和 `width/minWidth` 列宽语义不能退化；性能优化只替换渲染内核，不另起一套视觉。
 - 返回数组并包含 `id/parentId`、`treeCode/treeParentCode`、`children` 等树关系字段时，优先使用 `HynVirtualTreeTable`。
 - Swagger/OpenAPI 同时提供子节点标记和按父节点查询接口时，优先配置 `useHynVirtualTreeTable.lazy`。
 - 用户、角色、岗位、部门、应用、租户、接口权限、负责人等实体多选、远程搜索、分页回显或跨页选择，优先使用 `HynRemoteSelect` 或 `HynEntityPicker`。
