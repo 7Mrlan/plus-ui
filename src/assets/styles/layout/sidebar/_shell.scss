@@ -56,12 +56,14 @@
 
     .el-scrollbar.theme-light {
       --side-menu-text: var(--app-text-body);
-      --side-menu-hover-bg: var(--app-accent-subtle);
-      --side-menu-hover-text: var(--app-accent-strong);
-      --side-menu-active-bg: var(--app-accent-strong);
-      --side-menu-active-text: #ffffff;
-      --side-menu-active-border: var(--app-accent-strong);
-      --side-menu-active-line: transparent;
+      --side-menu-hover-bg: #eff6ff;
+      --side-menu-hover-text: #1e3a8a;
+      --side-menu-active-bg: #eff6ff;
+      --side-menu-active-text: #1e40af;
+      --side-menu-active-border: transparent;
+      --side-menu-active-line: #1e40af;
+      --side-menu-active-line-offset: 10px;
+      --side-menu-item-radius: 8px;
     }
 
     .el-scrollbar.theme-dark {
@@ -72,6 +74,8 @@
       --side-menu-active-text: #ffffff;
       --side-menu-active-border: rgba(52, 113, 247, 0.24);
       --side-menu-active-line: #3471f7;
+      --side-menu-active-line-offset: 10px;
+      --side-menu-item-radius: 8px;
     }
 
     .is-horizontal {
@@ -81,7 +85,7 @@
     .el-menu a {
       display: inline-block;
       width: 100%;
-      overflow: hidden;
+      overflow: visible;
     }
 
     .svg-icon {

@@ -2,10 +2,10 @@
   <div class="sidebar-logo-container" :class="{ collapse: collapse }">
     <transition :enter-active-class="animateConfig.logoAnimate.enter" mode="out-in">
       <router-link v-if="collapse" key="collapse" class="sidebar-logo-link" to="/">
-        <span class="sidebar-logo-mark">S</span>
+        <img :src="logoMark" class="sidebar-logo-mark" :alt="logoAlt" />
       </router-link>
       <router-link v-else key="expand" class="sidebar-logo-link" to="/">
-        <span class="sidebar-logo-mark">S</span>
+        <img :src="logoMark" class="sidebar-logo-mark" :alt="logoAlt" />
         <h1 class="sidebar-title">
           {{ title }}
         </h1>
@@ -16,6 +16,7 @@
 
 <script setup lang="ts">
 import animateConfig from '@/animate';
+import logoMark from '@/assets/logo/hynn-logo-mark.png';
 
 defineProps({
   collapse: {
@@ -24,6 +25,7 @@ defineProps({
   }
 });
 
+const logoAlt = '恒翼能';
 const title = 'SSO统一认证';
 </script>
 
@@ -55,45 +57,38 @@ const title = 'SSO统一认证';
     align-items: center;
     justify-content: flex-start;
     gap: 10px;
-    padding: 0 20px;
+    padding: 0 12px;
     border-radius: 0;
     background: transparent;
     border: 0;
     box-sizing: border-box;
+  }
 
-    & .sidebar-logo-mark {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      width: 32px;
-      height: 32px;
-      flex-shrink: 0;
-      border-radius: var(--app-radius-md);
-      background: var(--app-accent-strong);
-      color: #ffffff;
-      font-size: 22px;
-      font-weight: 700;
-      line-height: 1;
-    }
+  & .sidebar-logo-mark {
+    display: block;
+    width: 42px;
+    height: 42px;
+    flex-shrink: 0;
+    object-fit: contain;
+  }
 
-    & .sidebar-title {
-      display: inline-block;
-      margin: 0;
-      color: var(--app-text-title);
-      font-weight: 600;
-      line-height: 1;
-      font-size: 16px;
-      letter-spacing: 0;
-      font-family:
-        'Source Han Sans CN',
-        'Microsoft YaHei',
-        'PingFang SC',
-        sans-serif;
-      vertical-align: middle;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
+  & .sidebar-title {
+    display: inline-block;
+    min-width: 0;
+    margin: 0;
+    color: var(--app-text-title);
+    font-weight: 600;
+    line-height: 1;
+    font-size: 16px;
+    letter-spacing: 0;
+    font-family:
+      'Source Han Sans CN',
+      'Microsoft YaHei',
+      'PingFang SC',
+      sans-serif;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   &.collapse {
@@ -103,7 +98,7 @@ const title = 'SSO统一认证';
     }
 
     .sidebar-logo-mark {
-      margin-right: 0;
+      margin: 0;
     }
 
     .sidebar-title {

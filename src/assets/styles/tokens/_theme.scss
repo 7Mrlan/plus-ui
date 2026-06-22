@@ -37,8 +37,12 @@
 
   --brder-color: #e8e8e8;
 
-  --tags-view-active-bg: var(--el-color-primary);
-  --tags-view-active-border-color: var(--el-color-primary);
+  --tags-view-active-bg: #eff6ff;
+  --tags-view-active-border-color: #dbeafe;
+  --tags-view-active-text: #1e40af;
+  --tags-view-active-dot: #1e40af;
+  --tags-view-active-close-hover-bg: #dbeafe;
+  --tags-view-active-close-hover-border: #bfdbfe;
 
   // --- App shell, shape, depth, surfaces, accent, and text ---
   --app-radius-sm: 2px;

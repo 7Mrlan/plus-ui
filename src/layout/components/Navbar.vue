@@ -36,10 +36,6 @@
     </button>
     <div class="right-menu flex align-center">
       <template v-if="appStore.device !== 'mobile'">
-        <el-tooltip content="Github" effect="dark" placement="bottom">
-          <project-git id="project-git" class="right-menu-item hover-effect" />
-        </el-tooltip>
-
         <el-tooltip :content="$t('navbar.document')" effect="dark" placement="bottom">
           <project-doc id="project-doc" class="right-menu-item hover-effect" />
         </el-tooltip>
@@ -88,7 +84,7 @@
 <script setup lang="ts">
 import type { ElMessageBoxOptions } from 'element-plus';
 import { CaretBottom } from '@element-plus/icons-vue';
-import appLogo from '@/assets/logo/logo.png';
+import appLogo from '@/assets/logo/hynn-logo-mark.png';
 import { NavTypeEnum } from '@/enums/NavTypeEnum';
 import tab from '@/plugins/tab';
 import router from '@/router';
