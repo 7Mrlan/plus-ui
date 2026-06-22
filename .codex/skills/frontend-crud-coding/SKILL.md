@@ -30,6 +30,7 @@ description: 在当前 plus-ui-new 前端项目中按真实 Vue 3 + TypeScript +
 
 - 前端 API、types、页面、hooks、样式和验证规则，先读 [references/frontend.md](references/frontend.md)。
 - 不确定任务边界、需要标准用例或提问方式时，再读 [references/examples.md](references/examples.md)。
+- 命中高数据量表格、树表、实体选择、HYN 组件封装或 HYN 替换旧组件时，读取 [references/hyn-components.md](references/hyn-components.md)。
 - 日常 CRUD 字段、API、types、页面布局调整和常规 hooks 使用，通常只需要 `frontend.md`、附近真实源码和必要的 `gen/*.vm` 模板。
 - 只有在 `frontend.md` 与当前源码不足以确定框架细节、用户要求官方/事实依据、或任务会修改/排查共享框架行为时，再读 [references/official-plus-ui-docs.md](references/official-plus-ui-docs.md) 和 `references/plus-ui-docs/6.X/` 下匹配主题的具体文档。
 - 官方文档触发场景包括：路由/菜单/页签缓存、权限或角色显隐、请求/下载/加密/重复提交、组件 props/events、字典、参数、图标、异常处理、内容复制，以及共享 hooks/组件/工具的行为边界。
@@ -92,28 +93,23 @@ description: 在当前 plus-ui-new 前端项目中按真实 Vue 3 + TypeScript +
 
 以 `gen/index.vue.vm`、`gen/api.ts.vm`、`gen/types.ts.vm`、`src/views/system/post/index.vue` 和 `src/views/system/notice/index.vue` 为主要起点，补齐列表、搜索、分页、新增、编辑、删除、导出、权限、类型和验证。
 
-### 2. 高性能树表 CRUD
+### 2. 高性能表格和树表
 
-以 `src/views/system/dept/index.vue`、`src/components/HynVirtualTreeTable/index.vue`、`src/hooks/table/useHynVirtualTreeTable.ts` 为主要起点。列表接口通常返回数组而不是 `PageResult`，页面使用 `HynVirtualTreeTable` / `<hyn-virtual-tree-table>` 与 `useHynVirtualTreeTable`，`Query` 通常不继承 `PageQuery`。高数据量平铺表使用 `HynTable` / `<hyn-table>`。
+命中高数据量平铺表、树表、懒加载树或大树选择时，读取 `references/hyn-components.md`。实现起点优先看 `src/views/system/dept/index.vue`、`src/components/HynTable`、`src/components/HynVirtualTreeTable` 和 `src/hooks/table/useHynVirtualTreeTable.ts`。标准小数据 CRUD 保持 Element Plus 表格，不全局替换 `gen/index.vue.vm`。
 
-Swagger/OpenAPI 或字段语义命中以下任一条件时，默认生成高性能虚拟树表，不使用 Element Plus `el-table` 树表：
+### 3. 实体选择字段
 
-- 返回数组，且存在 `id`/`parentId`、`treeCode`/`treeParentCode`、`parentId`/`children` 等树关系字段。
-- 业务名或字段语义是部门、组织、区域、分类、菜单、权限、目录、机构。
-- 用户明确提到大量节点、几百/几千数据、展开卡顿、内部滚动或高性能树。
-- Swagger/OpenAPI 同时出现 `hasChildren`、`leaf`、`childCount`、`childrenCount`、`isParent` 等子节点标记，以及按父节点查询子节点的接口时，默认为 `useHynVirtualTreeTable` 增加 `lazy` 配置。
+表单字段命中用户、角色、岗位、部门、应用、租户、接口权限、负责人等实体关系，且存在多选、远程搜索、分页回显或跨页选择需求时，读取 `references/hyn-components.md`，优先使用 `HynRemoteSelect` 或 `HynEntityPicker`。普通 `el-dialog`、`el-form`、`el-input` 和小数据字典 `el-select` 不是需要移除的老组件。
 
-只有确认是小型树、节点量稳定很少、且需要 Element Plus 内置树表特性时，才允许参考 `system/menu` 的 Element 树表写法。
-
-### 3. 强业务页面
+### 4. 强业务页面
 
 如果页面包含树筛选、导入导出、更多菜单、状态切换、角色分配、详情抽屉、复杂校验、联动选择或独立路由，优先增量修改现有页面。不要重写成简单 CRUD。
 
-### 4. 未确认后端契约的旧模块
+### 5. 未确认后端契约的旧模块
 
 不要新增或恢复旧 Plus 的 workflow、AI、OSS、demo、消息推送、客户端管理、社交绑定等模块。若用户提出相关需求，先要求或读取当前后端契约，再按新的模块边界实现。
 
-### 5. 只补 API 和 types
+### 6. 只补 API 和 types
 
 只维护 `src/api/<module>/<business>/index.ts` 与 `types.ts`，但仍要与后端路由、返回结构、当前模块导入方式和类型入口一致。
 

@@ -5,7 +5,7 @@
 - 当前目标目录下最近似页面、API、types。
 - 适配 RuoYi.Net 后端时，先读 `ruoyi-net-api-contract.md`，再对照本地 `D:\code\RuoYi.Net\ruoyi-ui\src\api\**` 的具体接口。
 - 标准单表：`src/views/system/post/index.vue`、`src/views/system/notice/index.vue`、`src/api/system/post/*`。
-- 高数据量树表：`src/views/system/dept/index.vue`、`src/components/HynVirtualTreeTable/index.vue`、`src/hooks/table/useHynVirtualTreeTable.ts`。
+- HYN 高性能组件：先读 `hyn-components.md`，再看 `src/views/system/dept/index.vue`、`src/views/system/user/index.vue`、`src/views/system/role/selectUser.vue`、`src/components/HynTable`、`src/components/HynVirtualTreeTable`、`src/components/HynEntityPicker`、`src/components/HynRemoteSelect`。
 - 小型树表：`src/views/system/menu/index.vue`。
 - 复杂系统页：`src/views/system/user/index.vue`、`src/views/system/role/index.vue`、`src/views/system/post/index.vue`、`src/views/system/config/index.vue`。
 - 工具页：`src/views/tool/gen/*`、`src/api/tool/gen/*`。
@@ -36,7 +36,7 @@
 - 不要从 `axios` 引入 `AxiosPromise`。
 - 列表分页接口通常返回 `AxiosPromise<PageResult<XxxVO>>`。
 - 树表列表接口通常返回 `AxiosPromise<XxxVO[]>`。
-- 高数据量平铺表优先使用 `HynTable` / `<hyn-table>`；高数据量树表优先使用 `HynVirtualTreeTable` / `<hyn-virtual-tree-table>` 与 `useHynVirtualTreeTable`，不要默认生成 `el-table tree-props`。
+- 高数据量平铺表、树表、实体选择和 HYN 组件封装先读 `hyn-components.md`；小数据标准 CRUD 保持 Element Plus 表格。
 - 详情接口返回 `AxiosPromise<XxxVO>`；复杂详情返回单独的 `InfoVO`。
 - 标准函数命名：
   `listXxx` -> `GET /<module>/<business>/list`
@@ -122,6 +122,9 @@
 
 - 优先复用公共组件：`right-toolbar`、`pagination`、`DictTag` / `dict-tag`、`ImageUpload` / `image-upload`、`ImagePreview` / `image-preview`、`FileUpload` / `file-upload`、`Editor` / `editor`、`TreePanel`。
 - HYN 全局组件文档使用前端本地隐藏路由 `/component/hyn`，不依赖后端菜单。文档壳位于 `src/views/component/hyn/layout.vue`，首页位于 `src/views/component/hyn/index.vue`，组件文档页放在 `src/views/component/hyn/docs/pages/*.vue`，路由由 `src/router/modules/hyn-component-docs.ts` 自动生成。
+- 普通 `el-dialog`、`el-form`、`el-input` 和小数据 `el-select` 不是需要移除的老组件；HYN 只用于 `hyn-components.md` 定义的高收益场景。
+- 实体选择、多选回显、远程搜索、跨页选择、可能增长的大树选择，按 `hyn-components.md` 的矩阵选择 `HynRemoteSelect`、`HynEntityPicker` 或树选择方向。
+- HYN 替换旧组件时，必须先阅读旧组件和底层 Element Plus/HYN 实现，并用本地浏览器或 Playwright 自查关键视觉状态；性能提升不能以视觉退化为代价。
 - 标准页面尽量使用已有页面壳类，不堆大量内联样式。
 - 复杂页面需要 scoped SCSS 时优先复用：
   `@use '@/assets/styles/components/page-shell' as pageShell;`
@@ -134,13 +137,10 @@
 - 树表列表接口通常返回数组，`Query` 通常不继承 `PageQuery`。
 - Swagger/OpenAPI 返回数组且包含 `id`/`parentId`、`treeCode`/`treeParentCode`、`parentId`/`children` 时，默认使用 `HynVirtualTreeTable` / `<hyn-virtual-tree-table>`。
 - 部门、组织、区域、分类、目录、权限等可能超过几百节点的树表，必须使用 `HynVirtualTreeTable` 与 `useHynVirtualTreeTable`。
-- 当 Swagger/OpenAPI 里存在 `hasChildren`、`leaf`、`childCount`、`childrenCount`、`isParent` 等字段，并且有按父节点查询子节点的接口时，`useHynVirtualTreeTable` 必须配置 `lazy.hasChildren` 和 `lazy.loadChildren`。
-- 没有按父节点查询接口时使用全量虚拟化模式；交付说明要提示后端懒加载接口能进一步减少传输体和前端内存。
-- 用户、角色、日志、审计、选择器等可能超过几百行的平铺表，优先使用 `HynTable` / `<hyn-table>`，普通小数据 CRUD 可继续使用 Element Plus Table。
-- 业务页只声明列、字段映射和按钮行为；树索引、展开状态、可见行计算交给 `useHynVirtualTreeTable`。
+- 懒加载、平铺大表、操作列和树选择细节统一按 `hyn-components.md`。
 - 展开按钮默认语义是“展开一级/收起全部”，禁止默认全量深度展开几千节点。
 - 只有明确是小型树且需要 Element Plus 内置树表行为时，才允许使用 `el-table tree-props`。
-- 表单中上级节点使用 `el-tree-select`。
+- 表单中上级节点只有在小型稳定树时才允许使用 `el-tree-select`；可能增长的大树选择默认使用或新增 HYN 树选择能力。
 - 新增子节点时从当前行回填 `parentId`。
 - 删除确认文案优先使用业务名称，而不是批量 ID 文案。
 
@@ -170,3 +170,5 @@
 - 不要删除日期范围 `params`、权限指令、导出、导入、树筛选、列显隐等现有能力。
 - 不要为了“更整洁”重写复杂页面的大块业务逻辑。
 - 不要在新增标准页里使用与仓库不一致的 UI 壳或状态管理方式。
+- 不要在岗位、角色、用户、部门、应用等实体多选字段上新增普通 `el-select multiple`；如果确实是固定小枚举，必须能从字典或静态选项确认不是实体关系。
+- 不要为可能增长的部门、组织、区域、分类、菜单、权限选择树新增普通 `el-tree-select`；如果暂用，必须在交付说明中写明数据量小、后端无远程/懒加载契约。

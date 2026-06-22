@@ -20,6 +20,8 @@
 
 ## 案例 2：新增树表页面
 
+HYN 细节以 `hyn-components.md` 为准，本文件只保留典型任务形态。
+
 ### 用户提问示例
 
 ```text
@@ -32,7 +34,8 @@
 - 优先判断这是树表，不生成分页 `PageResult` 页面。
 - API 列表返回 `AxiosPromise<Tree2VO[]>`。
 - `Query` 不继承 `PageQuery`。
-- 页面使用 `HynVirtualTreeTable` / `<hyn-virtual-tree-table>`、`useHynVirtualTreeTable`、列配置、slot 和 `el-tree-select`。
+- 页面使用 `HynVirtualTreeTable` / `<hyn-virtual-tree-table>`、`useHynVirtualTreeTable`、列配置和 slot。
+- 表单里的上级节点选择默认评估 HYN 树选择能力；只有确认是小型稳定树时，才允许暂用 `el-tree-select`。
 - 展开按钮使用“展开一级/收起全部”，不默认深度展开全部节点。
 - 只有明确是小型树时才参考 `system/menu` 的 Element Plus 树表写法。
 - 新增子节点时从当前行带入 `parentId`。
@@ -91,6 +94,25 @@ GET /organization/unit/children?parentId=xxx 返回当前节点子节点数组�
 - 优先阅读 `src/views/system/user/index.vue`。
 - 保留 `TreePanel`、导入弹窗、`right-toolbar` 列显隐、`UserViewDrawer`、角色分配路由、权限控制。
 - 只增量修改搜索和查询参数处理。
+
+## 案例 3.1：改造实体多选字段为 HYN
+
+### 用户提问示例
+
+```text
+使用 $frontend-crud-coding 修复 system/user 新增用户弹窗里的岗位和角色多选样式。
+要求多选标签不能撑高输入框，支持远程搜索和已选回显，保留现有用户新增/编辑流程。
+```
+
+### 期望执行方式
+
+- 判断这是实体选择场景，不重写 `el-dialog` 和 `el-form`。
+- 岗位字段使用 `HynRemoteSelect` + `postEntityAdapter`，搜索参数使用 `postName`。
+- 角色字段使用 `HynRemoteSelect` + `roleEntityAdapter`，搜索参数使用 `roleName`。
+- `HynRemoteSelect` 保持 `multiple`、`collapse-tags`、远程分页、已选 key 回显，不新增普通 `el-select multiple`。
+- 如果需要弹窗式跨页选择，优先使用 `HynEntityPicker`；已有 `UserSelect`、`RoleSelect` 可兼容保留，不确认外部使用前不要删除。
+- 如果字段是部门、组织、区域、分类、菜单、权限等选择树，默认评估或新增 HYN 树选择能力；只有确认是小型稳定上级节点选择时，才允许暂用 `el-tree-select`。
+- 静态检查 `roleIds`、`postIds` 和 `el-select multiple`，确认用户表单没有回退到旧多选写法。
 
 ## 案例 4：处理未确认后端契约的旧模块
 

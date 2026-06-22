@@ -23,7 +23,12 @@ selenium-debug.log
 
 # Local AI coding artifacts
 .claude/agents/
-.codex/skills/
+.codex/skills/*
+!.codex/skills/frontend-crud-coding/
+.codex/skills/frontend-crud-coding/*
+!.codex/skills/frontend-crud-coding/references/
+.codex/skills/frontend-crud-coding/references/*
+!.codex/skills/frontend-crud-coding/references/hyn-components.md
 .codex/upstream-sync/
 
 package-lock.json
