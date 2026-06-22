@@ -745,18 +745,18 @@ onBeforeUnmount(() => {
 
       &.active {
         background-color: var(--tags-view-active-bg);
-        color: var(--el-color-white);
+        color: var(--tags-view-active-text, var(--el-color-white));
         border-color: var(--tags-view-active-border-color);
 
         &:hover {
           background-color: var(--tags-view-active-bg);
-          color: var(--el-color-white);
+          color: var(--tags-view-active-text, var(--el-color-white));
           border-color: var(--tags-view-active-border-color);
         }
 
         &::before {
           content: '';
-          background: var(--el-color-white);
+          background: var(--tags-view-active-dot, currentColor);
           display: inline-block;
           width: 8px;
           height: 8px;
@@ -819,9 +819,9 @@ onBeforeUnmount(() => {
   }
 
   .tags-view-item.active .tags-view-close:hover {
-    color: var(--el-color-white);
-    background: rgba(255, 255, 255, 0.22);
-    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.34);
+    color: var(--tags-view-active-text, currentColor);
+    background: var(--tags-view-active-close-hover-bg, rgba(255, 255, 255, 0.22));
+    box-shadow: 0 0 0 1px var(--tags-view-active-close-hover-border, rgba(255, 255, 255, 0.34));
   }
 
   .tags-action-dropdown {

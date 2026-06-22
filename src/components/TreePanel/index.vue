@@ -27,8 +27,8 @@
           :props="mergedTreeProps as any"
           :expand-on-click-node="false"
           :filter-node-method="internalFilterNode"
+          :default-expanded-keys="defaultExpandedKeys"
           highlight-current
-          default-expand-all
           @node-click="onNodeClick"
         >
           <template #default="{ data: nodeData }">
@@ -46,6 +46,17 @@
 </template>
 
 <script setup lang="ts">
+type TreePanelNodeKey = string | number;
+type TreePanelNodeData = Record<string, unknown>;
+
+interface TreePanelNode {
+  data: TreePanelNodeData;
+  childNodes: TreePanelNode[];
+  expanded: boolean;
+  expand: (callback?: (() => void) | null, expandParent?: boolean) => void;
+  collapse: () => void;
+}
+
 const props = withDefaults(
   defineProps<{
     /** 面板标题 */
@@ -53,7 +64,7 @@ const props = withDefaults(
     /** 搜索输入框占位文字 */
     placeholder?: string;
     /** 树数据 */
-    data: any[];
+    data: TreePanelNodeData[];
     /** el-tree node-key */
     nodeKey?: string;
     /** el-tree props 配置 */
@@ -65,7 +76,7 @@ const props = withDefaults(
     /** 默认过滤字段名 (用于内置 filterNode) */
     filterField?: string;
     /** 自定义过滤方法，传入则覆盖默认 filterField 逻辑 */
-    filterNodeMethod?: (value: string, data: any) => boolean;
+    filterNodeMethod?: (value: string, data: TreePanelNodeData) => boolean;
     /** 折叠状态 (v-model:collapsed) */
     collapsed?: boolean;
   }>(),
@@ -82,7 +93,7 @@ const props = withDefaults(
 
 const emit = defineEmits<{
   'update:collapsed': [value: boolean];
-  'node-click': [data: any, node: any, component: any];
+  'node-click': [data: TreePanelNodeData, node: TreePanelNode, component: unknown];
 }>();
 
 const modelCollapsed = computed({
@@ -103,12 +114,27 @@ const mergedTreeProps = computed(() => {
   };
 });
 
-const getNodeLabel = (data: any) => {
+const getNodeKey = (data: TreePanelNodeData): TreePanelNodeKey | undefined => {
+  const key = data[props.nodeKey];
+  return typeof key === 'string' || typeof key === 'number' ? key : undefined;
+};
+
+const defaultExpandedKeys = computed<TreePanelNodeKey[]>(() => {
+  return props.data.reduce<TreePanelNodeKey[]>((keys, item) => {
+    const key = getNodeKey(item);
+    if (key !== undefined) {
+      keys.push(key);
+    }
+    return keys;
+  }, []);
+});
+
+const getNodeLabel = (data: TreePanelNodeData) => {
   const labelField = props.treeProps?.label ?? 'label';
   return data?.[labelField] ?? '';
 };
 
-const isNodeDisabled = (data: any) => {
+const isNodeDisabled = (data: TreePanelNodeData) => {
   if (!props.disabledField) {
     return false;
   }
@@ -119,12 +145,13 @@ const toggleCollapsed = () => {
   modelCollapsed.value = !modelCollapsed.value;
 };
 
-const internalFilterNode = (value: string, data: any) => {
+const internalFilterNode = (value: string, data: TreePanelNodeData) => {
   if (props.filterNodeMethod) {
     return props.filterNodeMethod(value, data);
   }
   if (!value) return true;
-  return data[props.filterField]?.indexOf(value) !== -1;
+  const fieldValue = data[props.filterField];
+  return typeof fieldValue === 'string' && fieldValue.includes(value);
 };
 
 watchEffect(
@@ -134,17 +161,33 @@ watchEffect(
   { flush: 'post' }
 );
 
-const onNodeClick = (data: any, node: any, component: any) => {
+const collapseDescendantNodes = (node: TreePanelNode): void => {
+  node.childNodes.forEach(childNode => {
+    collapseDescendantNodes(childNode);
+    childNode.collapse();
+  });
+};
+
+/** 点击部门节点时只展开当前节点的下一层，避免一次性铺开整棵深层组织树。 */
+const expandNodeNextLevel = (node: TreePanelNode): void => {
+  collapseDescendantNodes(node);
+  if (node.childNodes.length > 0 && !node.expanded) {
+    node.expand(null, false);
+  }
+};
+
+const onNodeClick = (data: TreePanelNodeData, node: TreePanelNode, component: unknown) => {
   if (isNodeDisabled(data)) {
     treeRef.value?.setCurrentKey(undefined);
     return;
   }
+  expandNodeNextLevel(node);
   emit('node-click', data, node, component);
 };
 
 const contentSpan = computed(() => (modelCollapsed.value ? 23 : 24 - props.expandedSpan));
 
-const setCurrentKey = (key: any) => treeRef.value?.setCurrentKey(key);
+const setCurrentKey = (key: TreePanelNodeKey | undefined) => treeRef.value?.setCurrentKey(key);
 
 defineExpose({
   treeRef,

@@ -442,7 +442,7 @@
 import { to } from 'await-to-js';
 import { useRouter } from 'vue-router';
 import { getConfigKey } from '@/api/system/config';
-import { DeptTreeVO, DeptVO } from '@/api/system/dept/types';
+import { DeptTreeVO } from '@/api/system/dept/types';
 import { PostVO } from '@/api/system/post/types';
 import { RoleVO } from '@/api/system/role/types';
 import api from '@/api/system/user';
@@ -685,8 +685,8 @@ const filterDisabledDept = (deptList: DeptTreeVO[]): DeptTreeVO[] => {
 };
 
 /** 节点单击事件 */
-const handleNodeClick = (data: DeptVO) => {
-  queryParams.value.deptId = data.id;
+const handleNodeClick = (data: Record<string, unknown>) => {
+  queryParams.value.deptId = typeof data.id === 'string' || typeof data.id === 'number' ? data.id : undefined;
   handleQuery();
 };
 

@@ -27,9 +27,10 @@
       justify-content: center !important;
       box-sizing: border-box;
 
-      &.is-active {
-        background-color: transparent !important;
-        color: var(--app-accent-strong) !important;
+      &.is-active,
+      &.is-optimistic-active {
+        background-color: var(--side-menu-active-bg) !important;
+        color: var(--side-menu-active-text) !important;
         box-shadow: none;
       }
 
@@ -56,11 +57,15 @@
 
     & .el-sub-menu {
       overflow: hidden;
-      border-radius: var(--app-radius-md);
+      border-radius: var(--side-menu-item-radius, var(--app-radius-md));
+
+      &.is-active {
+        overflow: visible;
+      }
 
       .el-sub-menu__title,
       .el-sub-menu__title.el-tooltip__trigger {
-        border-radius: var(--app-radius-md);
+        border-radius: var(--side-menu-item-radius, var(--app-radius-md));
         height: 44px;
         padding: 0 !important;
         display: flex;
@@ -71,8 +76,8 @@
 
       &.is-active .el-sub-menu__title,
       &.is-active .el-sub-menu__title.el-tooltip__trigger {
-        background-color: transparent !important;
-        color: var(--app-accent-strong) !important;
+        background-color: var(--side-menu-active-bg) !important;
+        color: var(--side-menu-active-text) !important;
         box-shadow: none;
       }
 
