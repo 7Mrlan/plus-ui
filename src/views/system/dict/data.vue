@@ -104,7 +104,7 @@
     </el-card>
 
     <el-dialog v-model="dialog.visible" :title="dialog.title" width="500px" append-to-body>
-      <el-form ref="dictDataFormRef" :model="form" :rules="rules" label-width="80px">
+      <el-form ref="dictDataFormRef" :model="form" :rules="rules" label-width="80px" class="dialog-form">
         <el-form-item label="字典类型">
           <el-input v-model="form.dictType" disabled />
         </el-form-item>

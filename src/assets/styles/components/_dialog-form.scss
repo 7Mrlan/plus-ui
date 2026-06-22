@@ -1,0 +1,40 @@
+/* 标准弹窗表单布局：统一 Element Plus 表单控件宽度，避免不同控件默认宽度不一致。 */
+
+.dialog-form,
+.dialog-grid-form {
+  .el-row {
+    row-gap: 0;
+  }
+
+  .el-form-item {
+    margin-bottom: 16px;
+  }
+
+  .el-form-item__content {
+    min-width: 0;
+  }
+
+  .el-input,
+  .el-select,
+  .el-tree-select,
+  .el-date-editor,
+  .el-input-number,
+  .el-cascader {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .el-textarea {
+    width: 100%;
+  }
+}
+
+@media (max-width: 640px) {
+  .dialog-form,
+  .dialog-grid-form {
+    .el-col {
+      flex: 0 0 100%;
+      max-width: 100%;
+    }
+  }
+}

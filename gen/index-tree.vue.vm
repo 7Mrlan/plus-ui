@@ -253,7 +253,7 @@
     </el-card>
     <!-- 添加或修改${functionName}对话框 -->
     <el-dialog :title="dialog.title" v-model="dialog.visible" width="500px" append-to-body>
-      <el-form ref="${businessName}FormRef" :model="form" :rules="rules" label-width="80px">
+      <el-form ref="${businessName}FormRef" :model="form" :rules="rules" label-width="80px" class="dialog-form">
 #foreach($column in $columns)
 #set($field=$column.javaField)
 #if(($column.insert || $column.edit) && !$column.pk)

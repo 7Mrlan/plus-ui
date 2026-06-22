@@ -59,7 +59,7 @@ import { propTypes } from '@/utils/propTypes';
 
 const props = defineProps({
   modelValue: propTypes.string.isRequired,
-  width: propTypes.string.def('400px')
+  width: propTypes.string.def('100%')
 });
 
 const emit = defineEmits(['update:modelValue']);

@@ -151,7 +151,7 @@
     </section>
 
     <el-dialog v-model="dialog.visible" :title="dialog.title" width="760px" append-to-body>
-      <el-form ref="applicationFormRef" :model="form" :rules="rules" label-width="118px" autocomplete="off">
+      <el-form ref="applicationFormRef" :model="form" :rules="rules" label-width="118px" autocomplete="off" class="dialog-form">
         <el-row :gutter="16">
           <el-col v-if="isEditMode" :span="12">
             <el-form-item label="应用ID">

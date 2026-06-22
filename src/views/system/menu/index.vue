@@ -120,8 +120,8 @@
     </el-card>
 
     <el-dialog v-model="dialog.visible" :title="dialog.title" destroy-on-close append-to-body width="750px">
-      <el-form ref="menuFormRef" v-loading="dialogLoading" :model="form" :rules="rules" label-width="100px">
-        <el-row>
+      <el-form ref="menuFormRef" v-loading="dialogLoading" :model="form" :rules="rules" label-width="100px" class="dialog-form">
+        <el-row :gutter="16">
           <el-col :span="24">
             <el-form-item label="上级菜单">
               <el-tree-select

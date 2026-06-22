@@ -151,8 +151,8 @@
     </el-card>
 
     <el-dialog v-model="dialog.visible" :title="dialog.title" width="760px" append-to-body>
-      <el-form ref="jobFormRef" :model="form" :rules="rules" label-width="120px">
-        <el-row>
+      <el-form ref="jobFormRef" :model="form" :rules="rules" label-width="120px" class="dialog-form">
+        <el-row :gutter="16">
           <el-col :span="12">
             <el-form-item label="任务名称" prop="jobName">
               <el-input v-model="form.jobName" placeholder="请输入任务名称" />
