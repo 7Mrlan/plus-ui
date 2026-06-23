@@ -23,6 +23,12 @@ export function normalizeUploadBaseUrl(baseUrl: string): string {
   return baseUrl.trim().replace(/\/+$/, '');
 }
 
+/** 规范化资源路径前缀，确保以单个斜杠开头且不以斜杠结尾。 */
+export function normalizeUploadPathPrefix(prefix: string): string {
+  const normalizedPrefix = prefix.trim().replace(/^\/+|\/+$/g, '');
+  return normalizedPrefix ? `/${normalizedPrefix}` : '';
+}
+
 /** API 地址带 /api 前缀时，图片和文件静态资源默认使用同源根地址。 */
 export function removeApiPathSuffix(baseUrl: string): string {
   const normalizedBaseUrl = normalizeUploadBaseUrl(baseUrl);
@@ -32,9 +38,54 @@ export function removeApiPathSuffix(baseUrl: string): string {
   return normalizedBaseUrl;
 }
 
-/** 读取图片和文件回显使用的资源服务地址。 */
-export function getUploadDisplayBaseUrl(): string {
+/** 读取上传资源所在的后端根地址，不包含 API 或静态资源前缀。 */
+export function getUploadResourceRootBaseUrl(): string {
   return removeApiPathSuffix(import.meta.env.VITE_APP_BASE_URL || import.meta.env.VITE_APP_BASE_API);
+}
+
+/** 读取图片和文件回显的静态资源路径前缀。 */
+export function getUploadStaticPrefix(): string {
+  return normalizeUploadPathPrefix(import.meta.env.VITE_APP_STATIC_PREFIX);
+}
+
+/** 判断路径是否已经带有指定前缀，避免 static 重复拼接。 */
+function hasUploadPathPrefix(path: string, prefix: string): boolean {
+  return Boolean(prefix) && (path === prefix || path.startsWith(`${prefix}/`));
+}
+
+/** 将路径转换为以单个斜杠开头的 URL 路径片段。 */
+function normalizeUploadDisplayPath(path: string): string {
+  const normalizedPath = path.trim();
+  return normalizedPath.startsWith('/') ? normalizedPath : `/${normalizedPath}`;
+}
+
+/** 将地址与路径片段安全拼接，兼容同源相对地址。 */
+function joinUploadBaseUrlPath(baseUrl: string, path: string): string {
+  const normalizedBaseUrl = normalizeUploadBaseUrl(baseUrl);
+  const normalizedPath = normalizeUploadDisplayPath(path);
+  if (!normalizedBaseUrl) {
+    return normalizedPath;
+  }
+  return `${normalizedBaseUrl}${normalizedPath}`;
+}
+
+/** 将后端根地址转换成静态资源展示地址，已带 static 前缀时不重复追加。 */
+export function toUploadStaticBaseUrl(baseUrl: string): string {
+  const resourceRootBaseUrl = removeApiPathSuffix(baseUrl);
+  const staticPrefix = getUploadStaticPrefix();
+  if (
+    !staticPrefix ||
+    hasUploadPathPrefix(resourceRootBaseUrl, staticPrefix) ||
+    resourceRootBaseUrl.endsWith(staticPrefix)
+  ) {
+    return resourceRootBaseUrl;
+  }
+  return joinUploadBaseUrlPath(resourceRootBaseUrl, staticPrefix);
+}
+
+/** 读取图片和文件回显使用的静态资源地址。 */
+export function getUploadDisplayBaseUrl(): string {
+  return toUploadStaticBaseUrl(getUploadResourceRootBaseUrl());
 }
 
 /** 按长度倒序插入候选前缀，避免依赖 ES2023 toSorted 或原地 sort。 */
@@ -48,9 +99,19 @@ function insertUploadBaseUrlByLengthDesc(candidates: string[], candidate: string
 
 /** 生成可用于剥离完整地址的候选前缀，兼容历史保存的 API 地址和静态资源地址。 */
 export function getUploadBaseUrlCandidates(baseUrls: string[]): string[] {
+  const resourceRootBaseUrl = getUploadResourceRootBaseUrl();
+  const uploadDisplayBaseUrl = getUploadDisplayBaseUrl();
+  const staticPrefix = getUploadStaticPrefix();
   const normalizedCandidates = Array.from(
     new Set(
-      [...baseUrls, getUploadDisplayBaseUrl(), ...baseUrls.map(baseUrl => removeApiPathSuffix(baseUrl))]
+      [
+        ...baseUrls,
+        ...baseUrls.map(baseUrl => removeApiPathSuffix(baseUrl)),
+        ...baseUrls.map(baseUrl => toUploadStaticBaseUrl(baseUrl)),
+        resourceRootBaseUrl,
+        uploadDisplayBaseUrl,
+        staticPrefix
+      ]
         .map(baseUrl => normalizeUploadBaseUrl(baseUrl))
         .filter(Boolean)
     )
@@ -113,8 +174,13 @@ export function toUploadDisplayUrl(baseUrl: string, path: string): string {
   if (/^(https?:)?\/\//.test(path) || path.startsWith('data:') || path.startsWith('blob:')) {
     return path;
   }
-  const normalizedBaseUrl = removeApiPathSuffix(baseUrl);
-  return `${normalizedBaseUrl}${path.startsWith('/') ? path : `/${path}`}`;
+  const uploadDisplayBaseUrl = toUploadStaticBaseUrl(baseUrl);
+  const staticPrefix = getUploadStaticPrefix();
+  const normalizedPath = normalizeUploadDisplayPath(path);
+  const displayPath = hasUploadPathPrefix(normalizedPath, staticPrefix)
+    ? normalizedPath.slice(staticPrefix.length) || '/'
+    : normalizedPath;
+  return joinUploadBaseUrlPath(uploadDisplayBaseUrl, displayPath);
 }
 
 /** 存储表单值时去掉当前后端地址前缀。 */
