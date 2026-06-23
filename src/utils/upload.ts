@@ -4,6 +4,7 @@ const API_PATH_SUFFIX = '/api';
 
 export interface CommonUploadResponse {
   code: number;
+  message?: string;
   msg?: string;
   data?: CommonUploadData;
 }

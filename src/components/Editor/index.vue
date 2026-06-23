@@ -105,7 +105,7 @@ const uploadToCommon = async (file: File, url: string, uploadPath: string): Prom
   const data = (await res.json()) as CommonUploadResponse;
 
   if (!res.ok || data.code !== 200) {
-    throw new Error(data.msg || `上传失败：url=${url}, status=${res.status}`);
+    throw new Error(data.message || data.msg || '上传失败');
   }
 
   const fileName = resolveCommonUploadPath(data, uploadPath);

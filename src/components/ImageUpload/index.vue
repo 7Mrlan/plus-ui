@@ -179,7 +179,7 @@ const handleUploadSuccess = (res: CommonUploadResponse, file: UploadFile) => {
       handleUploadFailure(file, `上传图片响应异常：${formatUploadErrorMessage(error)}`);
     }
   } else {
-    handleUploadFailure(file, res.msg || '上传图片失败');
+    handleUploadFailure(file, res.message || res.msg || '上传图片失败');
   }
 };
 

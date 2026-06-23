@@ -1,12 +1,15 @@
-export interface OAuthCodeResult<T> {
+export interface OAuthMessagePayload {
+  message?: string | null;
+  msg?: string | null;
+}
+
+export interface OAuthCodeResult<T> extends OAuthMessagePayload {
   code: number;
-  msg: string | null;
   data: T | null;
 }
 
-export interface OAuthRetResult<T> {
+export interface OAuthRetResult<T> extends OAuthMessagePayload {
   ret: number;
-  msg: string | null;
   data?: T;
 }
 
@@ -22,6 +25,11 @@ export interface OAuthTokenPayload {
 export interface DingTalkQrConfig {
   clientId: string;
   redirectUri: string;
+}
+
+export interface DingTalkQrConfigResponse extends OAuthMessagePayload {
+  clientId?: string | null;
+  redirectUri?: string | null;
 }
 
 export interface DingTalkAuthCodeRequest {

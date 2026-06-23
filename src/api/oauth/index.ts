@@ -10,6 +10,8 @@ import type {
   DingTalkOAuthToken,
   DingTalkOAuthUser,
   DingTalkQrConfig,
+  DingTalkQrConfigResponse,
+  OAuthMessagePayload,
   OAuthTokenPayload,
   OAuthCodeResult,
   OAuthRetResult
@@ -24,19 +26,18 @@ const oauthEndpoints = {
 
 const dingTalkOAuth2AuthSource = 'DINGTALK_OAUTH2';
 
-const stringifyPayload = (payload: unknown): string => {
-  try {
-    return JSON.stringify(payload ?? null);
-  } catch {
-    return '[unserializable payload]';
-  }
+/**
+ * 用户可见错误仅展示后端 message/msg；无后端文案时使用当前业务动作的简短失败提示。
+ */
+const createOAuthResponseError = (payload: OAuthMessagePayload, fallbackMessage: string): Error => {
+  return new Error(payload.message?.trim() || payload.msg?.trim() || fallbackMessage);
 };
 
-const normalizeDingTalkQrConfig = (payload: DingTalkQrConfig): DingTalkQrConfig => {
+const normalizeDingTalkQrConfig = (payload: DingTalkQrConfigResponse): DingTalkQrConfig => {
   const clientId = payload.clientId?.trim();
   const redirectUri = payload.redirectUri?.trim();
   if (!clientId || !redirectUri) {
-    throw new Error(`钉钉扫码配置接口响应缺少 clientId 或 redirectUri: response=${stringifyPayload(payload)}`);
+    throw createOAuthResponseError(payload, '钉钉扫码配置接口响应缺少必要配置');
   }
   return {
     clientId,
@@ -89,7 +90,7 @@ const normalizeDingTalkIdentity = (user: DingTalkOAuthUser): DingTalkIdentity =>
     throw new Error('钉钉扫码响应缺少 dingTalkUserId: uuid/unionId 均为空');
   }
   if (!dingTalkUsername) {
-    throw new Error(`钉钉扫码响应缺少 dingTalkUsername: dingTalkUserId=${dingTalkUserId}`);
+    throw new Error('钉钉扫码响应缺少 dingTalkUsername');
   }
   return {
     dingTalkUserId,
@@ -110,7 +111,7 @@ const normalizeDingTalkIdentity = (user: DingTalkOAuthUser): DingTalkIdentity =>
  */
 const normalizeDingTalkLoginOutcome = (response: OAuthCodeResult<DingTalkOAuthUser>): DingTalkLoginOutcome => {
   if (response.code !== 2000) {
-    throw new Error(`钉钉扫码登录失败: code=${response.code}, msg=${response.msg ?? '无错误消息'}`);
+    throw createOAuthResponseError(response, '钉钉扫码登录失败');
   }
   if (!response.data) {
     throw new Error('钉钉扫码登录失败: 响应 data 为空');
@@ -125,7 +126,7 @@ const normalizeDingTalkLoginOutcome = (response: OAuthCodeResult<DingTalkOAuthUs
 
 const assertRetSuccess = <T>(response: OAuthRetResult<T>, action: string): T => {
   if (response.ret !== 0) {
-    throw new Error(`${action}失败: ret=${response.ret}, msg=${response.msg ?? '无错误消息'}`);
+    throw createOAuthResponseError(response, `${action}失败`);
   }
   if (!response.data) {
     throw new Error(`${action}失败: 响应 data 为空`);
@@ -134,29 +135,24 @@ const assertRetSuccess = <T>(response: OAuthRetResult<T>, action: string): T => 
 };
 
 const isBindingNotFound = (response: OAuthRetResult<DingTalkBindingInfo>): boolean => {
-  return response.ret !== 0 && Boolean(response.msg?.includes('未找到绑定信息'));
+  return response.ret !== 0 && Boolean((response.message || response.msg)?.includes('未找到绑定信息'));
 };
 
 const resolveRetResponseToken = <T extends OAuthTokenPayload>(response: OAuthRetResult<T> & OAuthTokenPayload): string | undefined => {
   return resolvePayloadSystemToken(response) || resolvePayloadSystemToken(response.data);
 };
 
-const assertBindingQuerySuccess = (
-  response: OAuthRetResult<DingTalkBindingInfo> & OAuthTokenPayload,
-  dingtalkUserId: string
-): DingTalkBindingStatus => {
+const assertBindingQuerySuccess = (response: OAuthRetResult<DingTalkBindingInfo> & OAuthTokenPayload): DingTalkBindingStatus => {
   if (isBindingNotFound(response)) {
     return {
       bound: false
     };
   }
   if (response.ret !== 0) {
-    throw new Error(
-      `查询钉钉绑定信息失败: dingtalkUserId=${dingtalkUserId}, ret=${response.ret}, msg=${response.msg ?? '无错误消息'}, response=${stringifyPayload(response)}`
-    );
+    throw createOAuthResponseError(response, '查询钉钉绑定信息失败');
   }
   if (!response.data) {
-    throw new Error(`查询钉钉绑定信息失败: 响应 data 为空, dingtalkUserId=${dingtalkUserId}, response=${stringifyPayload(response)}`);
+    throw new Error('查询钉钉绑定信息失败: 响应 data 为空');
   }
   return {
     bound: true,
@@ -170,7 +166,7 @@ const assertBindingQuerySuccess = (
  */
 export async function getDingTalkQrConfig(): Promise<DingTalkQrConfig> {
   if (!dingTalkQrConfigPromise) {
-    dingTalkQrConfigPromise = oauthRequest<DingTalkQrConfig>({
+    dingTalkQrConfigPromise = oauthRequest<DingTalkQrConfigResponse>({
       url: oauthEndpoints.dingTalkQrConfig,
       method: 'get',
       params: {
@@ -213,7 +209,7 @@ export async function getDingTalkBinding(dingtalkUserId: string): Promise<DingTa
       dingtalkUserId: normalizedUserId
     }
   });
-  return assertBindingQuerySuccess(response, normalizedUserId);
+  return assertBindingQuerySuccess(response);
 }
 
 /**

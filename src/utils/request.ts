@@ -164,8 +164,10 @@ async function parseResponseErrorData(data: unknown): Promise<string | undefined
   }
 
   if (typeof data === 'object') {
-    const payload = data as Record<string, any>;
-    return payload.msg || payload.message || errorCode[payload.code] || errorCode['default'];
+    const payload = data as Record<string, unknown>;
+    const message = typeof payload.message === 'string' ? payload.message.trim() : '';
+    const msg = typeof payload.msg === 'string' ? payload.msg.trim() : '';
+    return message || msg || errorCode[String(payload.code)] || errorCode['default'];
   }
 
   return undefined;
@@ -294,7 +296,7 @@ service.interceptors.response.use(
     // 未设置状态码则默认成功状态
     const code = res.data.code || HttpStatus.SUCCESS;
     // 获取错误信息
-    const msg = res.data.msg || errorCode[code] || errorCode['default'];
+    const msg = res.data.message || res.data.msg || errorCode[code] || errorCode['default'];
     // 二进制数据则直接返回
     if (res.request.responseType === 'blob' || res.request.responseType === 'arraybuffer') {
       return res.data;
@@ -353,7 +355,7 @@ export function download(url: string, params: any, fileName: string) {
 				const resText = await blob.text();
 				const rspObj = JSON.parse(resText);
 				const errMsg =
-					errorCode[rspObj.code] || rspObj.msg || errorCode["default"];
+					rspObj.message || rspObj.msg || errorCode[rspObj.code] || errorCode["default"];
 				ElMessage.error(errMsg);
 			}
 			downloadLoadingInstance?.close();

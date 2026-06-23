@@ -581,7 +581,7 @@ async function handleUpdate(row?: Partial<ApplicationVO>): Promise<void> {
   }
   const res = await getApplication(appId);
   if (!isApplicationDetail(res.data)) {
-    throw new Error(`应用详情结构无效: appId=${appId}, response=${JSON.stringify(res.data)}`);
+    throw new Error('应用详情结构无效');
   }
   assignApplicationForm(res.data);
   if (!dialog.visible) {
