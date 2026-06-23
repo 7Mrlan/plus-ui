@@ -101,15 +101,7 @@ const isDingTalkLoginOrigin = (origin: string): boolean => {
 };
 
 const resolveFrameMessageError = (payload: DingTalkFrameMessagePayload): string => {
-  return payload.errorMsg || payload.error || payload.msg || payload.message || '钉钉未返回错误原因';
-};
-
-const stringifyFrameMessage = (data: unknown): string => {
-  try {
-    return JSON.stringify(data ?? null);
-  } catch {
-    return '[unserializable frame message]';
-  }
+  return payload.message || payload.msg || payload.errorMsg || payload.error || '钉钉未返回错误原因';
 };
 
 const clearContainer = (containerId: string): void => {
@@ -235,7 +227,7 @@ export function useDingTalkScan(containerId: string, frameSize: DingTalkFrameSiz
         if (payload.success === true) {
           try {
             if (!extractAuthCode(payload)) {
-              rejectOnce(new Error(`钉钉扫码结果缺少 authCode: message=${stringifyFrameMessage(event.data)}`));
+              rejectOnce(new Error('钉钉扫码结果缺少 authCode'));
               return;
             }
             resolveOnce(payload);
@@ -311,7 +303,7 @@ export function useDingTalkScan(containerId: string, frameSize: DingTalkFrameSiz
       const loginResult = await waitDingTalkFrameResult();
       const authCode = extractAuthCode(loginResult);
       if (!authCode) {
-        throw new Error(`钉钉扫码结果缺少 authCode: ${JSON.stringify(loginResult)}`);
+        throw new Error('钉钉扫码结果缺少 authCode');
       }
       return await authorizeAuthCode(authCode, extractAppId(loginResult));
     } catch (error) {

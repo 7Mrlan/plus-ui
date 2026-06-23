@@ -13,10 +13,150 @@
 ### 期望执行方式
 
 - 先看 `src/api/system/notice/*` 和 `src/views/system/notice/index.vue` 是否已存在。
-- 再看 `src/views/system/post/index.vue` 的标准 hooks 版 CRUD 骨架。
+- 再看 `src/views/system/post/index.vue` 的 `HynTable + HynDialog` 标准 hooks 版 CRUD 骨架。
 - 对照项目内 `gen/api.ts.vm`、`gen/types.ts.vm`、`gen/index.vue.vm`。
 - 生成或修改 `api/index.ts`、`types.ts`、`views/.../index.vue`。
 - 使用 `AxiosPromise` from `@/utils/api-types`、`PageResult` from `@/api/types`、`useLoading`、`useFormDialog`、`useSearchReset`、`useTableSelection`。
+- 普通主表使用 `HynTable`，新增/编辑弹窗使用 `HynDialog + fields`，不要再手写裸 `el-table-column` 主表、裸 `el-dialog` 表单弹窗或页面级弹窗表单 grid。
+
+### 标准表格和弹窗片段
+
+```vue
+<hyn-table
+  v-model:selected-row-keys="selectedRowKeys"
+  :rows="postList"
+  :columns="postTableColumns"
+  :row-key="getPostRowKey"
+  :loading="loading"
+  selection
+  empty-text="暂无岗位数据"
+  @selection-change="handlePostSelectionChange"
+>
+  <template #status="{ row }">
+    <dict-tag :options="sys_normal_disable" :value="row.status" />
+  </template>
+</hyn-table>
+
+<hyn-dialog
+  ref="postDialogRef"
+  v-model="dialog.visible"
+  :title="dialog.title"
+  width="500px"
+  :model="form"
+  :fields="postFormFields"
+  :rules="rules"
+  label-width="80px"
+  :form-loading="dialogLoading"
+  :confirm-loading="dialogLoading"
+  @submit="submitForm"
+  @cancel="cancel"
+  @closed="resetForm"
+/>
+</template>
+
+<script setup lang="ts">
+import HynDialog from '@/components/HynDialog/index.vue';
+import type { HynDialogField } from '@/components/HynDialog/types';
+import HynTable from '@/components/HynTable/index.vue';
+import type { HynTableColumn, HynTableKey, HynTableSelectionChange } from '@/components/HynTable/types';
+
+const selectedRowKeys = ref<HynTableKey[]>([]);
+const postDialogRef = ref<InstanceType<typeof HynDialog>>();
+
+const postFormFields = computed<HynDialogField<PostForm>[]>(() => [
+  { key: 'postCode', label: '岗位编码', prop: 'postCode', type: 'input', placeholder: '请输入岗位编码' },
+  { key: 'postName', label: '岗位名称', prop: 'postName', type: 'input', placeholder: '请输入岗位名称' },
+  { key: 'postSort', label: '岗位顺序', prop: 'postSort', type: 'number', min: 0 },
+  { key: 'status', label: '状态', prop: 'status', type: 'radio', options: sys_normal_disable.value },
+  { key: 'remark', label: '备注', prop: 'remark', type: 'textarea', placeholder: '请输入备注' }
+]);
+
+const postTableColumns = computed<HynTableColumn<PostVO>[]>(() => [
+  { key: 'postCode', label: '岗位编码', prop: 'postCode', minWidth: 150 },
+  { key: 'postName', label: '岗位名称', prop: 'postName', minWidth: 150 },
+  { key: 'status', label: '状态', prop: 'status', width: 100, slot: 'status' },
+  { key: 'createTime', label: '创建时间', prop: 'createTime', type: 'date' },
+  {
+    key: 'action',
+    label: '操作',
+    align: 'center',
+    fixed: 'right',
+    actions: [
+      { key: 'edit', label: '修改', icon: Edit, permissions: ['system:post:edit'], onClick: handleUpdate },
+      { key: 'delete', label: '删除', icon: Delete, type: 'danger', permissions: ['system:post:remove'], onClick: handleDelete }
+    ]
+  }
+]);
+
+const getPostRowKey = (row: PostVO): HynTableKey => row.postId;
+
+/** 同步 HynTable 选择结果到批量按钮状态。 */
+function handlePostSelectionChange(payload: HynTableSelectionChange<PostVO>): void {
+  handleSelectionChange(payload.selectedRows);
+}
+</script>
+```
+
+普通文本列和 `type: 'date'` 时间列的溢出 tooltip 由 `HynTable` 负责。slot 列如果自己做单行省略，必须在列配置里显式 `tooltip: true` 或自行保证 tooltip。普通弹窗表单的 label、控件宽度、数字输入框右边框、错误滚动和移动端单列由 `HynDialog` 负责，不在页面里写 `.dialog-form`。
+
+后端排序列表继续使用 `HynTable`，不要回退裸 `el-table`。列配置写 `sortable: 'custom'` 和 `sortOrders`，表格透传 `:default-sort` / `@sort-change`，排序状态仍复用 `useTableSortQuery`：
+
+```vue
+<hyn-table
+  ref="tableRef"
+  :rows="logList"
+  :columns="logTableColumns"
+  :row-key="getLogRowKey"
+  :default-sort="defaultSort"
+  @sort-change="handleSortChange"
+/>
+
+const logTableColumns = computed<HynTableColumn<LogVO>[]>(() => [
+  { key: 'operName', label: '操作人员', prop: 'operName', sortable: 'custom', sortOrders: ['descending', 'ascending'] },
+  { key: 'operTime', label: '操作日期', prop: 'operTime', type: 'date', sortable: 'custom', sortOrders: ['descending', 'ascending'] }
+]);
+```
+
+## 案例 1.1：新增高数据量平铺表
+
+### 用户提问示例
+
+```text
+使用 $frontend-crud-coding 为 system/role 授权用户弹窗改造大数据表格。
+用户数量可能超过 5000 行，要求滚动稳定、选择不卡顿，保留权限和搜索逻辑。
+```
+
+### 期望执行方式
+
+- 判断为客户可感知的大数据平铺场景，使用 `HynVirtualTable`。
+- 列类型使用 `HynVirtualTableColumn<VO>[]`，列字段使用 `title/field`，不要套普通 `HynTableColumn` 的 `label/prop`。
+- 操作列仍使用 `columns.actions`，权限写入 `permissions`，由 HYN 内部判断。
+- 不把排序、合并单元格、复杂原生 table 能力强塞进虚拟表。
+
+```vue
+<hyn-virtual-table
+  v-model:selected-row-keys="selectedUserKeys"
+  :rows="userRows"
+  :columns="userTableColumns"
+  :row-key="getUserRowKey"
+  selection
+  empty-text="暂无用户数据"
+  @selection-change="handleUserSelectionChange"
+/>
+
+<script setup lang="ts">
+import HynVirtualTable from '@/components/HynVirtualTable/index.vue';
+import type { HynVirtualTableColumn, HynVirtualTableKey } from '@/components/HynVirtualTable/types';
+
+const userTableColumns: HynVirtualTableColumn<UserVO>[] = [
+  { key: 'userName', title: '用户名称', field: 'userName', minWidth: 180 },
+  { key: 'nickName', title: '用户昵称', field: 'nickName', minWidth: 160 },
+  { key: 'status', title: '状态', field: 'status', width: 100, align: 'center', slot: 'status' }
+];
+
+const getUserRowKey = (row: UserVO): HynVirtualTableKey => row.userId;
+</script>
+```
 
 ## 案例 2：新增树表页面
 
@@ -106,7 +246,7 @@ GET /organization/unit/children?parentId=xxx 返回当前节点子节点数组�
 
 ### 期望执行方式
 
-- 判断这是实体选择场景，不重写 `el-dialog` 和 `el-form`。
+- 判断这是实体选择场景，优先改字段配置或实体选择适配器，不回退裸 `el-dialog` 或页面手写表单布局。
 - 岗位字段使用 `HynRemoteSelect` + `postEntityAdapter`，搜索参数使用 `postName`。
 - 角色字段使用 `HynRemoteSelect` + `roleEntityAdapter`，搜索参数使用 `roleName`。
 - `HynRemoteSelect` 保持 `multiple`、`collapse-tags`、远程分页、已选 key 回显，不新增普通 `el-select multiple`。

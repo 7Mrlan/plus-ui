@@ -43,7 +43,7 @@ export default {
   async printErrMsg(data: any) {
     const resText = await data.text();
     const rspObj = JSON.parse(resText);
-    const errMsg = errorCode[rspObj.code] || rspObj.msg || errorCode['default'];
+    const errMsg = rspObj.message || rspObj.msg || errorCode[rspObj.code] || errorCode['default'];
     ElMessage.error(errMsg);
   }
 };

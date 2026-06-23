@@ -12,7 +12,12 @@
         </template>
         <el-form ref="queryFormRef" :model="queryParams" :inline="true" class="query-form">
           <el-form-item label="字典标签" prop="dictLabel">
-            <el-input v-model="queryParams.dictLabel" placeholder="请输入字典标签" clearable @keyup.enter="handleQuery" />
+            <el-input
+              v-model="queryParams.dictLabel"
+              placeholder="请输入字典标签"
+              clearable
+              @keyup.enter="handleQuery"
+            />
           </el-form-item>
           <el-form-item label="状态" prop="status">
             <el-select v-model="queryParams.status" placeholder="数据状态" clearable>
@@ -68,7 +73,7 @@
         </div>
       </template>
 
-      <hyn-table
+      <hyn-virtual-table
         v-model:selected-row-keys="selectedRowKeys"
         :rows="dataList"
         :columns="tableColumns"
@@ -92,7 +97,7 @@
         <template #createTime="{ row }">
           <span>{{ parseTime(row.createTime) }}</span>
         </template>
-      </hyn-table>
+      </hyn-virtual-table>
 
       <pagination
         v-show="total > 0"
@@ -103,62 +108,37 @@
       />
     </el-card>
 
-    <el-dialog v-model="dialog.visible" :title="dialog.title" width="500px" append-to-body>
-      <el-form ref="dictDataFormRef" :model="form" :rules="rules" label-width="80px">
-        <el-form-item label="字典类型">
-          <el-input v-model="form.dictType" disabled />
-        </el-form-item>
-        <el-form-item label="数据标签" prop="dictLabel">
-          <el-input v-model="form.dictLabel" placeholder="请输入数据标签" />
-        </el-form-item>
-        <el-form-item label="数据键值" prop="dictValue">
-          <el-input v-model="form.dictValue" placeholder="请输入数据键值" />
-        </el-form-item>
-        <el-form-item label="样式属性" prop="cssClass">
-          <el-input v-model="form.cssClass" placeholder="请输入样式属性" />
-        </el-form-item>
-        <el-form-item label="显示排序" prop="dictSort">
-          <el-input-number v-model="form.dictSort" controls-position="right" :min="0" />
-        </el-form-item>
-        <el-form-item label="回显样式" prop="listClass">
-          <el-select v-model="form.listClass">
-            <el-option v-for="item in listClassOptions" :key="item.value" :label="item.label" :value="item.value" />
-          </el-select>
-        </el-form-item>
-        <el-form-item label="状态" prop="status">
-          <el-radio-group v-model="form.status">
-            <el-radio v-for="dict in sys_normal_disable" :key="dict.value" :value="dict.value">
-              {{ dict.label }}
-            </el-radio>
-          </el-radio-group>
-        </el-form-item>
-        <el-form-item label="备注" prop="remark">
-          <el-input v-model="form.remark" type="textarea" placeholder="请输入内容" />
-        </el-form-item>
-      </el-form>
-      <template #footer>
-        <div class="dialog-footer">
-          <el-button type="primary" @click="submitForm">确 定</el-button>
-          <el-button @click="cancel">取 消</el-button>
-        </div>
-      </template>
-    </el-dialog>
+    <hyn-dialog
+      ref="dictDataDialogRef"
+      v-model="dialog.visible"
+      :title="dialog.title"
+      width="500px"
+      :model="form"
+      :fields="dictDataFormFields"
+      :rules="rules"
+      label-width="80px"
+      @submit="submitForm"
+      @cancel="cancel"
+      @closed="resetForm"
+    />
   </div>
 </template>
 
 <script setup name="DictData" lang="ts">
 import { Delete, Edit } from '@element-plus/icons-vue';
-import { listData, getData, delData, addData, updateData } from '@/api/system/dict/data';
 import type { DictDataForm, DictDataQuery, DictDataVO } from '@/api/system/dict/data/types';
-import { getType } from '@/api/system/dict/type';
 import type { DictTypeVO } from '@/api/system/dict/type/types';
-import HynTable from '@/components/HynTable/index.vue';
+import type { HynDialogField } from '@/components/HynDialog/types';
 import type {
-  HynTableColumn,
-  HynTableKey,
-  HynTableSelectAllChange,
-  HynTableSelectionChange
-} from '@/components/HynTable/types';
+  HynVirtualTableColumn,
+  HynVirtualTableKey,
+  HynVirtualTableSelectAllChange,
+  HynVirtualTableSelectionChange
+} from '@/components/HynVirtualTable/types';
+import { listData, getData, delData, addData, updateData } from '@/api/system/dict/data';
+import { getType } from '@/api/system/dict/type';
+import HynDialog from '@/components/HynDialog/index.vue';
+import HynVirtualTable from '@/components/HynVirtualTable/index.vue';
 import { useSearchReset } from '@/hooks/form/useSearchReset';
 import { useSearchToggle } from '@/hooks/form/useSearchToggle';
 import modal from '@/plugins/modal';
@@ -183,10 +163,10 @@ const total = ref(0);
 const ids = ref<Array<string | number>>([]);
 const single = ref(true);
 const multiple = ref(true);
-const selectedRowKeys = ref<HynTableKey[]>([]);
+const selectedRowKeys = ref<HynVirtualTableKey[]>([]);
 const { showSearch } = useSearchToggle();
 
-const dictDataFormRef = ref<ElFormInstance>();
+const dictDataDialogRef = ref<InstanceType<typeof HynDialog>>();
 const queryFormRef = ref<ElFormInstance>();
 
 const dialog = reactive<DialogOption>({
@@ -203,7 +183,7 @@ const listClassOptions: ListClassOption[] = [
   { value: 'danger', label: '危险(danger)' }
 ];
 
-const tableColumns = computed<HynTableColumn<DictDataVO>[]>(() => [
+const tableColumns = computed<HynVirtualTableColumn<DictDataVO>[]>(() => [
   { key: 'dictCode', title: '字典编码', field: 'dictCode', width: 110, align: 'center' },
   { key: 'dictLabel', title: '字典标签', field: 'dictLabel', minWidth: 150, align: 'center', slot: 'dictLabel' },
   { key: 'dictValue', title: '字典键值', field: 'dictValue', minWidth: 140, align: 'center' },
@@ -266,6 +246,16 @@ const data = reactive<PageData<DictDataForm, DictDataQuery>>({
 });
 
 const { queryParams, form, rules } = toRefs(data);
+const dictDataFormFields = computed<HynDialogField<DictDataForm>[]>(() => [
+  { key: 'dictType', label: '字典类型', prop: 'dictType', type: 'input', disabled: true },
+  { key: 'dictLabel', label: '数据标签', prop: 'dictLabel', type: 'input', placeholder: '请输入数据标签' },
+  { key: 'dictValue', label: '数据键值', prop: 'dictValue', type: 'input', placeholder: '请输入数据键值' },
+  { key: 'cssClass', label: '样式属性', prop: 'cssClass', type: 'input', placeholder: '请输入样式属性' },
+  { key: 'dictSort', label: '显示排序', prop: 'dictSort', type: 'number', min: 0 },
+  { key: 'listClass', label: '回显样式', prop: 'listClass', type: 'select', options: listClassOptions },
+  { key: 'status', label: '状态', prop: 'status', type: 'radio', options: sys_normal_disable.value },
+  { key: 'remark', label: '备注', prop: 'remark', type: 'textarea', placeholder: '请输入内容' }
+]);
 const dictSummary = computed(() => {
   if (!dictTypeInfo.value) {
     return '正在读取字典类型';
@@ -292,7 +282,7 @@ const resolveRouteDictId = (): string => {
 };
 
 /** 同步 HYN 表格选择状态，用于顶部按钮禁用态和批量操作。 */
-const syncSelection = (nextKeys: HynTableKey[]): void => {
+const syncSelection = (nextKeys: HynVirtualTableKey[]): void => {
   ids.value = nextKeys;
   single.value = nextKeys.length !== 1;
   multiple.value = nextKeys.length === 0;
@@ -350,7 +340,7 @@ const handleQuery = (): void => {
 };
 
 /** 读取 HYN 表格行主键。 */
-const getRowKey = (row: DictDataVO): HynTableKey => {
+const getRowKey = (row: DictDataVO): HynVirtualTableKey => {
   return row.dictCode;
 };
 
@@ -370,12 +360,12 @@ const resolveDictTagType = (row: DictDataVO): ElTagType => {
 };
 
 /** 处理单行勾选变化。 */
-const handleHynSelectionChange = (payload: HynTableSelectionChange<DictDataVO>): void => {
+const handleHynSelectionChange = (payload: HynVirtualTableSelectionChange<DictDataVO>): void => {
   syncSelection(payload.selectedRowKeys);
 };
 
 /** 处理当前页全选变化。 */
-const handleHynSelectAllChange = (payload: HynTableSelectAllChange<DictDataVO>): void => {
+const handleHynSelectAllChange = (payload: HynVirtualTableSelectAllChange<DictDataVO>): void => {
   syncSelection(payload.selectedRowKeys);
 };
 
@@ -385,7 +375,7 @@ const resetForm = (): void => {
     ...initFormData,
     dictType: dictTypeInfo.value?.dictType ?? queryParams.value.dictType
   };
-  dictDataFormRef.value?.resetFields();
+  dictDataDialogRef.value?.resetFields();
 };
 
 /** 取消字典数据编辑。 */
@@ -417,17 +407,12 @@ const handleUpdate = async (row?: Partial<DictDataVO>): Promise<void> => {
 };
 
 /** 保存字典数据，成功后刷新列表和前端字典缓存。 */
-const submitForm = (): void => {
-  dictDataFormRef.value?.validate(async (valid: boolean) => {
-    if (!valid) {
-      return;
-    }
-    form.value.dictCode ? await updateData(form.value) : await addData(form.value);
-    useDictStore().removeDict(queryParams.value.dictType);
-    modal.msgSuccess('操作成功');
-    dialog.visible = false;
-    await getList();
-  });
+const submitForm = async (): Promise<void> => {
+  form.value.dictCode ? await updateData(form.value) : await addData(form.value);
+  useDictStore().removeDict(queryParams.value.dictType);
+  modal.msgSuccess('操作成功');
+  dialog.visible = false;
+  await getList();
 };
 
 /** 删除字典数据，支持单行和批量删除。 */
@@ -485,5 +470,4 @@ onMounted(() => {
 .dict-empty-cell {
   color: var(--el-text-color-placeholder);
 }
-
 </style>

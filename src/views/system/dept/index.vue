@@ -79,73 +79,33 @@
       </hyn-virtual-tree-table>
     </el-card>
 
-    <el-dialog v-model="dialog.visible" :title="dialog.title" destroy-on-close append-to-body width="600px">
-      <el-form ref="deptFormRef" v-loading="dialogLoading" :model="form" :rules="rules" label-width="80px">
-        <el-row>
-          <el-col v-if="form.parentId !== 0" :span="24">
-            <el-form-item label="上级部门" prop="parentId">
-              <el-tree-select
-                v-model="form.parentId"
-                :data="deptOptions"
-                :props="{ value: 'deptId', label: 'deptName', children: 'children' } as any"
-                value-key="deptId"
-                placeholder="选择上级部门"
-                check-strictly
-              />
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item label="部门名称" prop="deptName">
-              <el-input v-model="form.deptName" placeholder="请输入部门名称" />
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item label="显示排序" prop="orderNum">
-              <el-input-number v-model="form.orderNum" controls-position="right" :min="0" />
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item label="负责人" prop="leader">
-              <el-input v-model="form.leader" placeholder="请输入负责人" maxlength="20" />
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item label="联系电话" prop="phone">
-              <el-input v-model="form.phone" placeholder="请输入联系电话" maxlength="11" />
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item label="邮箱" prop="email">
-              <el-input v-model="form.email" placeholder="请输入邮箱" maxlength="50" />
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item label="部门状态">
-              <el-radio-group v-model="form.status">
-                <el-radio v-for="dict in sys_normal_disable" :key="dict.value" :value="dict.value">
-                  {{ dict.label }}
-                </el-radio>
-              </el-radio-group>
-            </el-form-item>
-          </el-col>
-        </el-row>
-      </el-form>
-      <template #footer>
-        <div class="dialog-footer">
-          <el-button type="primary" :disabled="dialogLoading" @click="submitForm">确 定</el-button>
-          <el-button @click="cancel">取 消</el-button>
-        </div>
-      </template>
-    </el-dialog>
+    <hyn-dialog
+      ref="deptDialogRef"
+      v-model="dialog.visible"
+      :title="dialog.title"
+      width="600px"
+      destroy-on-close
+      :model="form"
+      :fields="deptFormFields"
+      :rules="rules"
+      label-width="80px"
+      :form-loading="dialogLoading"
+      :confirm-loading="dialogLoading"
+      @submit="submitForm"
+      @cancel="cancel"
+      @closed="reset"
+    />
   </div>
 </template>
 
 <script setup name="Dept" lang="ts">
 import { Delete, Edit, Plus } from '@element-plus/icons-vue';
+import type { HynDialogField } from '@/components/HynDialog/types';
+import type { HynVirtualTreeTableColumn } from '@/components/HynVirtualTreeTable/types';
 import { listDept, getDept, delDept, addDept, updateDept, listDeptExcludeChild } from '@/api/system/dept';
 import { DeptForm, DeptQuery, DeptVO } from '@/api/system/dept/types';
+import HynDialog from '@/components/HynDialog/index.vue';
 import HynVirtualTreeTable from '@/components/HynVirtualTreeTable/index.vue';
-import type { HynVirtualTreeTableColumn } from '@/components/HynVirtualTreeTable/types';
 import { useLoading } from '@/hooks/async/useLoading';
 import { useDialogState } from '@/hooks/dialog/useDialogState';
 import { useSearchReset } from '@/hooks/form/useSearchReset';
@@ -172,7 +132,7 @@ let listRequestId = 0;
 let hasCleanedCurrentLeave = false;
 
 const queryFormRef = ref<ElFormInstance>();
-const deptFormRef = ref<ElFormInstance>();
+const deptDialogRef = ref<InstanceType<typeof HynDialog>>();
 const deptTableColumns = computed<HynVirtualTreeTableColumn<DeptVO>[]>(() => [
   {
     key: 'deptName',
@@ -278,6 +238,25 @@ const data = reactive<PageData<DeptForm, DeptQuery>>(initData);
 
 const { queryParams, form, rules } = toRefs<PageData<DeptForm, DeptQuery>>(data);
 const { dialog, dialogLoading, openDialog, closeDialog, setTitle, withDialogLoading } = useDialogState();
+const deptFormFields = computed<HynDialogField<DeptForm>[]>(() => [
+  {
+    key: 'parentId',
+    label: '上级部门',
+    prop: 'parentId',
+    type: 'treeSelect',
+    data: deptOptions.value,
+    props: { value: 'deptId', label: 'deptName', children: 'children' },
+    valueKey: 'deptId',
+    placeholder: '选择上级部门',
+    visible: model => model.parentId !== 0
+  },
+  { key: 'deptName', label: '部门名称', prop: 'deptName', type: 'input', placeholder: '请输入部门名称' },
+  { key: 'orderNum', label: '显示排序', prop: 'orderNum', type: 'number', min: 0 },
+  { key: 'leader', label: '负责人', prop: 'leader', type: 'input', placeholder: '请输入负责人', maxlength: 20 },
+  { key: 'phone', label: '联系电话', prop: 'phone', type: 'input', placeholder: '请输入联系电话', maxlength: 11 },
+  { key: 'email', label: '邮箱', prop: 'email', type: 'input', placeholder: '请输入邮箱', maxlength: 50 },
+  { key: 'status', label: '部门状态', prop: 'status', type: 'radio', options: sys_normal_disable.value }
+]);
 const {
   expanding,
   expandProgress,
@@ -364,7 +343,7 @@ const cancel = () => {
 /** 表单重置 */
 const reset = () => {
   form.value = { ...initFormData };
-  deptFormRef.value?.resetFields();
+  deptDialogRef.value?.resetFields();
 };
 
 /** 搜索按钮操作 */
@@ -414,15 +393,13 @@ const handleUpdate = async (row: Partial<DeptVO>) => {
   });
 };
 /** 提交按钮 */
-const submitForm = () => {
-  deptFormRef.value?.validate(async (valid: boolean) => {
-    if (valid) {
-      form.value.deptId ? await updateDept(form.value) : await addDept(form.value);
-      modal.msgSuccess('操作成功');
-      closeDialog();
-      await getList();
-    }
+const submitForm = async () => {
+  await withDialogLoading(async () => {
+    form.value.deptId ? await updateDept(form.value) : await addDept(form.value);
   });
+  modal.msgSuccess('操作成功');
+  closeDialog();
+  await getList();
 };
 /** 删除按钮操作 */
 const handleDelete = async (row: Partial<DeptVO>) => {
@@ -469,5 +446,4 @@ onBeforeUnmount(() => {
   color: var(--el-text-color-secondary);
   font-size: 13px;
 }
-
 </style>

@@ -212,7 +212,7 @@ const continueAfterScan = async (outcome: DingTalkLoginOutcome): Promise<void> =
   if (bindingStatus.bound) {
     const boundLoginToken = resolveBoundLoginToken(outcome, bindingStatus);
     if (!boundLoginToken) {
-      throw new Error(`钉钉账号已绑定，但后端未返回系统登录 token: dingTalkUserId=${outcome.identity.dingTalkUserId}`);
+      throw new Error('钉钉账号已绑定，但后端未返回系统登录 token');
     }
     await applySystemToken(boundLoginToken);
     return;

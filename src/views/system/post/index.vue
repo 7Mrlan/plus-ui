@@ -12,10 +12,20 @@
         </template>
         <el-form ref="queryFormRef" :model="queryParams" :inline="true" class="query-form">
           <el-form-item label="岗位编码" prop="postCode">
-            <el-input v-model="queryParams.postCode" placeholder="请输入岗位编码" clearable @keyup.enter="handleQuery" />
+            <el-input
+              v-model="queryParams.postCode"
+              placeholder="请输入岗位编码"
+              clearable
+              @keyup.enter="handleQuery"
+            />
           </el-form-item>
           <el-form-item label="岗位名称" prop="postName">
-            <el-input v-model="queryParams.postName" placeholder="请输入岗位名称" clearable @keyup.enter="handleQuery" />
+            <el-input
+              v-model="queryParams.postName"
+              placeholder="请输入岗位名称"
+              clearable
+              @keyup.enter="handleQuery"
+            />
           </el-form-item>
           <el-form-item label="状态" prop="status">
             <el-select v-model="queryParams.status" placeholder="岗位状态" clearable>
@@ -70,45 +80,20 @@
         </div>
       </template>
 
-      <el-table v-loading="loading" border class="data-table" :data="postList" @selection-change="handleSelectionChange">
-        <el-table-column type="selection" width="55" align="center" />
-        <el-table-column label="岗位编号" align="center" prop="postId" />
-        <el-table-column label="岗位编码" align="center" prop="postCode" />
-        <el-table-column label="岗位名称" align="center" prop="postName" />
-        <el-table-column label="岗位排序" align="center" prop="postSort" />
-        <el-table-column label="状态" align="center" prop="status">
-          <template #default="scope">
-            <dict-tag :options="sys_normal_disable" :value="scope.row.status" />
-          </template>
-        </el-table-column>
-        <el-table-column label="创建时间" align="center" prop="createTime" width="180">
-          <template #default="scope">
-            <span>{{ parseTime(scope.row.createTime) }}</span>
-          </template>
-        </el-table-column>
-        <el-table-column label="操作" width="180" align="center" class-name="small-padding fixed-width">
-          <template #default="scope">
-            <el-tooltip content="修改" placement="top">
-              <el-button
-                v-hasPermi="['system:post:edit']"
-                link
-                type="primary"
-                icon="Edit"
-                @click="handleUpdate(scope.row)"
-              ></el-button>
-            </el-tooltip>
-            <el-tooltip content="删除" placement="top">
-              <el-button
-                v-hasPermi="['system:post:remove']"
-                link
-                type="primary"
-                icon="Delete"
-                @click="handleDelete(scope.row)"
-              ></el-button>
-            </el-tooltip>
-          </template>
-        </el-table-column>
-      </el-table>
+      <hyn-table
+        v-model:selected-row-keys="selectedRowKeys"
+        :rows="postList"
+        :columns="postTableColumns"
+        :row-key="getPostRowKey"
+        :loading="loading"
+        selection
+        empty-text="暂无岗位数据"
+        @selection-change="handlePostSelectionChange"
+      >
+        <template #status="{ row }">
+          <dict-tag :options="sys_normal_disable" :value="row.status" />
+        </template>
+      </hyn-table>
 
       <pagination
         v-show="total > 0"
@@ -119,41 +104,32 @@
       />
     </el-card>
 
-    <el-dialog v-model="dialog.visible" :title="dialog.title" width="500px" append-to-body>
-      <el-form ref="postFormRef" v-loading="dialogLoading" :model="form" :rules="rules" label-width="80px">
-        <el-form-item label="岗位名称" prop="postName">
-          <el-input v-model="form.postName" placeholder="请输入岗位名称" />
-        </el-form-item>
-        <el-form-item label="岗位编码" prop="postCode">
-          <el-input v-model="form.postCode" placeholder="请输入编码名称" />
-        </el-form-item>
-        <el-form-item label="岗位顺序" prop="postSort">
-          <el-input-number v-model="form.postSort" controls-position="right" :min="0" />
-        </el-form-item>
-        <el-form-item label="岗位状态" prop="status">
-          <el-radio-group v-model="form.status">
-            <el-radio v-for="dict in sys_normal_disable" :key="dict.value" :value="dict.value">
-              {{ dict.label }}
-            </el-radio>
-          </el-radio-group>
-        </el-form-item>
-        <el-form-item label="备注" prop="remark">
-          <el-input v-model="form.remark" type="textarea" placeholder="请输入内容" />
-        </el-form-item>
-      </el-form>
-      <template #footer>
-        <div class="dialog-footer">
-          <el-button type="primary" :disabled="dialogLoading" @click="submitForm">确 定</el-button>
-          <el-button @click="cancel">取 消</el-button>
-        </div>
-      </template>
-    </el-dialog>
+    <hyn-dialog
+      ref="postDialogRef"
+      v-model="dialog.visible"
+      :title="dialog.title"
+      width="500px"
+      :model="form"
+      :fields="postFormFields"
+      :rules="rules"
+      label-width="80px"
+      :form-loading="dialogLoading"
+      :confirm-loading="dialogLoading"
+      @submit="submitForm"
+      @cancel="cancel"
+      @closed="resetForm"
+    />
   </div>
 </template>
 
 <script setup name="Post" lang="ts">
+import { Delete, Edit } from '@element-plus/icons-vue';
+import type { HynDialogField } from '@/components/HynDialog/types';
+import type { HynTableColumn, HynTableKey, HynTableSelectionChange } from '@/components/HynTable/types';
 import { listPost, addPost, delPost, getPost, updatePost } from '@/api/system/post';
 import { PostForm, PostQuery, PostVO } from '@/api/system/post/types';
+import HynDialog from '@/components/HynDialog/index.vue';
+import HynTable from '@/components/HynTable/index.vue';
 import { useLoading } from '@/hooks/async/useLoading';
 import { useFormDialog } from '@/hooks/dialog/useFormDialog';
 import { useSearchReset } from '@/hooks/form/useSearchReset';
@@ -162,7 +138,6 @@ import { useTableSelection } from '@/hooks/table/useTableSelection';
 import modal from '@/plugins/modal';
 import { useDict } from '@/utils/dict';
 import { download as requestDownload } from '@/utils/request';
-import { parseTime } from '@/utils/platform';
 
 const { sys_normal_disable } = toRefs<any>(useDict('sys_normal_disable'));
 
@@ -170,8 +145,9 @@ const postList = ref<PostVO[]>([]);
 const { loading, withLoading } = useLoading(true);
 const { showSearch } = useSearchToggle();
 const { ids, single, multiple, handleSelectionChange } = useTableSelection<PostVO>(item => item.postId);
+const selectedRowKeys = ref<HynTableKey[]>([]);
 const total = ref(0);
-const postFormRef = ref<ElFormInstance>();
+const postDialogRef = ref<InstanceType<typeof HynDialog>>();
 const queryFormRef = ref<ElFormInstance>();
 
 const initFormData: PostForm = {
@@ -202,9 +178,47 @@ const data = reactive<PageData<PostForm, PostQuery>>({
 const { queryParams, form, rules } = toRefs<PageData<PostForm, PostQuery>>(data);
 const { dialog, dialogLoading, resetForm, openDialog, showDialog, closeDialog, withDialogLoading } = useFormDialog({
   form,
-  formRef: postFormRef,
+  formRef: postDialogRef,
   initialFormData: initFormData
 });
+const postFormFields = computed<HynDialogField<PostForm>[]>(() => [
+  { key: 'postName', label: '岗位名称', prop: 'postName', type: 'input', placeholder: '请输入岗位名称' },
+  { key: 'postCode', label: '岗位编码', prop: 'postCode', type: 'input', placeholder: '请输入编码名称' },
+  { key: 'postSort', label: '岗位顺序', prop: 'postSort', type: 'number', min: 0 },
+  { key: 'status', label: '岗位状态', prop: 'status', type: 'radio', options: sys_normal_disable.value },
+  { key: 'remark', label: '备注', prop: 'remark', type: 'textarea', placeholder: '请输入内容' }
+]);
+const postTableColumns = computed<HynTableColumn<PostVO>[]>(() => [
+  { key: 'postId', label: '岗位编号', prop: 'postId', width: 110 },
+  { key: 'postCode', label: '岗位编码', prop: 'postCode', minWidth: 150 },
+  { key: 'postName', label: '岗位名称', prop: 'postName', minWidth: 150 },
+  { key: 'postSort', label: '岗位排序', prop: 'postSort', width: 110 },
+  { key: 'status', label: '状态', prop: 'status', width: 100, slot: 'status' },
+  { key: 'createTime', label: '创建时间', prop: 'createTime', type: 'date', width: 180 },
+  {
+    key: 'action',
+    label: '操作',
+    align: 'center',
+    fixed: 'right',
+    actions: [
+      {
+        key: 'edit',
+        label: '修改',
+        icon: Edit,
+        permissions: ['system:post:edit'],
+        onClick: handleUpdate
+      },
+      {
+        key: 'delete',
+        label: '删除',
+        icon: Delete,
+        type: 'danger',
+        permissions: ['system:post:remove'],
+        onClick: handleDelete
+      }
+    ]
+  }
+]);
 const { resetQuery } = useSearchReset({
   queryFormRef,
   queryParams,
@@ -222,9 +236,16 @@ const getList = async () => {
   });
 };
 
+/** 返回岗位列表稳定主键，供 HynTable 维护选择和行复用。 */
+const getPostRowKey = (row: PostVO): HynTableKey => row.postId;
+
+/** 同步 HynTable 选择结果到批量按钮状态。 */
+const handlePostSelectionChange = (payload: HynTableSelectionChange<PostVO>): void => {
+  handleSelectionChange(payload.selectedRows);
+};
+
 const cancel = () => {
   closeDialog();
-  resetForm();
 };
 
 const handleQuery = () => {
@@ -246,15 +267,13 @@ const handleUpdate = async (row?: Partial<PostVO>) => {
   });
 };
 
-const submitForm = () => {
-  postFormRef.value?.validate(async (valid: boolean) => {
-    if (valid) {
-      form.value.postId ? await updatePost(form.value) : await addPost(form.value);
-      modal.msgSuccess('操作成功');
-      closeDialog();
-      await getList();
-    }
+const submitForm = async () => {
+  await withDialogLoading(async () => {
+    form.value.postId ? await updatePost(form.value) : await addPost(form.value);
   });
+  modal.msgSuccess('操作成功');
+  closeDialog();
+  await getList();
 };
 
 const handleDelete = async (row?: Partial<PostVO>) => {

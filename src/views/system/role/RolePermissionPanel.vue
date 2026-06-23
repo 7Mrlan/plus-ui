@@ -1,0 +1,427 @@
+<template>
+  <el-form
+    ref="dataScopeRef"
+    v-loading="permissionLoading"
+    :model="form"
+    label-width="90px"
+    class="role-permission-panel"
+  >
+    <el-tabs v-model="permissionTabModel">
+      <el-tab-pane label="菜单权限" name="menu">
+        <el-checkbox v-model="menuExpandModel" @change="value => handleCheckedTreeExpand(value, 'menu')">
+          展开/折叠
+        </el-checkbox>
+        <el-checkbox v-model="menuNodeAllModel" @change="value => handleCheckedTreeNodeAll(value, 'menu')">
+          全选/全不选
+        </el-checkbox>
+        <el-checkbox v-model="form.menuCheckStrictly" @change="value => handleCheckedTreeConnect(value, 'menu')">
+          父子联动
+        </el-checkbox>
+        <div class="menu-tree-permission-wrap tree-border">
+          <div class="menu-tree-header" role="row">
+            <span class="menu-tree-header-name">菜单名称</span>
+            <span class="menu-tree-header-buttons">按钮权限</span>
+          </div>
+          <el-tree
+            ref="menuRef"
+            class="menu-tree-panel"
+            :data="menuOptions"
+            :indent="0"
+            show-checkbox
+            node-key="id"
+            :check-strictly="!form.menuCheckStrictly"
+            empty-text="加载中，请稍候"
+            :props="{ label: 'label', children: 'children', disabled: 'disabled' }"
+            @check="handleMenuTreeCheck"
+          >
+            <template #default="{ data, node }">
+              <div class="menu-tree-node-row">
+                <span
+                  class="menu-tree-node-label"
+                  :class="{ 'is-hidden': isMenuPermissionHidden(data), 'is-disabled': data.disabled }"
+                  :style="getMenuNodeLabelStyle(node.level)"
+                >
+                  <span>{{ data.label }}</span>
+                  <el-tooltip v-if="isMenuPermissionHidden(data)" content="隐藏" placement="top">
+                    <el-icon class="menu-visibility-icon"><Hide /></el-icon>
+                  </el-tooltip>
+                  <el-tooltip v-if="data.disabled" content="停用" placement="top">
+                    <el-icon class="menu-disabled-icon"><CircleCloseFilled /></el-icon>
+                  </el-tooltip>
+                </span>
+                <div v-if="data.buttonPermissions?.length" class="menu-tree-node-buttons" @click.stop>
+                  <el-checkbox
+                    v-for="button in data.buttonPermissions"
+                    :key="button.menuId"
+                    :model-value="isPermissionChecked(button.menuId)"
+                    :disabled="button.disabled"
+                    @change="value => handleButtonPermissionChange(data.id, button.menuId, value)"
+                    @click.stop
+                  >
+                    <span class="menu-button-label" :class="{ 'is-disabled': button.disabled }">
+                      <span>{{ button.menuName }}</span>
+                      <el-tooltip v-if="button.disabled" content="停用" placement="top">
+                        <el-icon class="menu-button-disabled-icon"><CircleCloseFilled /></el-icon>
+                      </el-tooltip>
+                    </span>
+                  </el-checkbox>
+                </div>
+              </div>
+            </template>
+          </el-tree>
+        </div>
+      </el-tab-pane>
+      <el-tab-pane label="数据权限" name="data">
+        <el-form-item label="权限范围">
+          <el-select v-model="form.dataScope" @change="dataScopeSelectChange">
+            <el-option v-for="item in dataScopeOptions" :key="item.value" :label="item.label" :value="item.value" />
+          </el-select>
+        </el-form-item>
+        <el-form-item v-show="form.dataScope === '2'" label="数据权限">
+          <el-checkbox v-model="deptExpandModel" @change="value => handleCheckedTreeExpand(value, 'dept')">
+            展开/折叠
+          </el-checkbox>
+          <el-checkbox v-model="deptNodeAllModel" @change="value => handleCheckedTreeNodeAll(value, 'dept')">
+            全选/全不选
+          </el-checkbox>
+          <el-checkbox v-model="form.deptCheckStrictly" @change="value => handleCheckedTreeConnect(value, 'dept')">
+            父子联动
+          </el-checkbox>
+          <el-tree
+            ref="deptRef"
+            class="tree-border"
+            :data="deptOptions"
+            show-checkbox
+            default-expand-all
+            node-key="id"
+            :check-strictly="!form.deptCheckStrictly"
+            empty-text="加载中，请稍候"
+            :props="{ label: 'label', children: 'children' }"
+          />
+        </el-form-item>
+      </el-tab-pane>
+    </el-tabs>
+  </el-form>
+</template>
+
+<script setup lang="ts">
+import type { CSSProperties } from 'vue';
+import { CircleCloseFilled, Hide } from '@element-plus/icons-vue';
+import type { MenuTreeOption, RoleMenuButtonOption } from '@/api/system/menu/types';
+import type { DeptTreeOption, RoleForm } from '@/api/system/role/types';
+
+interface DataScopeOption {
+  value: string;
+  label: string;
+}
+
+interface RoleMenuPermissionOption extends MenuTreeOption {
+  buttonPermissions: RoleMenuButtonOption[];
+  disabled?: boolean;
+  children?: RoleMenuPermissionOption[];
+}
+
+const props = defineProps<{
+  form: RoleForm;
+  permissionLoading: boolean;
+  permissionTab: 'data' | 'menu';
+  menuExpand: boolean;
+  menuNodeAll: boolean;
+  deptExpand: boolean;
+  deptNodeAll: boolean;
+  menuOptions: RoleMenuPermissionOption[];
+  deptOptions: DeptTreeOption[];
+  dataScopeOptions: DataScopeOption[];
+  isMenuPermissionHidden: (menu: MenuTreeOption) => boolean;
+  getMenuNodeLabelStyle: (level: number) => CSSProperties;
+  isPermissionChecked: (permissionId: string | number) => boolean;
+  handleMenuTreeCheck: () => void;
+  handleButtonPermissionChange: (
+    parentMenuId: string | number,
+    buttonMenuId: string | number,
+    checked: string | number | boolean
+  ) => void;
+  handleCheckedTreeExpand: (value: unknown, type: string) => void;
+  handleCheckedTreeNodeAll: (value: unknown, type: string) => void;
+  handleCheckedTreeConnect: (value: unknown, type: string) => void;
+  dataScopeSelectChange: (value: string) => void;
+}>();
+
+const emit = defineEmits<{
+  'update:permissionTab': [value: 'data' | 'menu'];
+  'update:menuExpand': [value: boolean];
+  'update:menuNodeAll': [value: boolean];
+  'update:deptExpand': [value: boolean];
+  'update:deptNodeAll': [value: boolean];
+}>();
+
+const dataScopeRef = ref<ElFormInstance>();
+const menuRef = ref<ElTreeInstance>();
+const deptRef = ref<ElTreeInstance>();
+
+const permissionTabModel = computed({
+  get: () => props.permissionTab,
+  set: (value: 'data' | 'menu') => {
+    emit('update:permissionTab', value);
+  }
+});
+
+const menuExpandModel = computed({
+  get: () => props.menuExpand,
+  set: (value: boolean) => {
+    emit('update:menuExpand', value);
+  }
+});
+
+const menuNodeAllModel = computed({
+  get: () => props.menuNodeAll,
+  set: (value: boolean) => {
+    emit('update:menuNodeAll', value);
+  }
+});
+
+const deptExpandModel = computed({
+  get: () => props.deptExpand,
+  set: (value: boolean) => {
+    emit('update:deptExpand', value);
+  }
+});
+
+const deptNodeAllModel = computed({
+  get: () => props.deptNodeAll,
+  set: (value: boolean) => {
+    emit('update:deptNodeAll', value);
+  }
+});
+
+/**
+ * 重置权限表单校验状态。
+ */
+function resetFields(): void {
+  dataScopeRef.value?.resetFields();
+}
+
+/**
+ * 返回菜单树全选节点。
+ */
+function getMenuCheckedKeys(leafOnly: boolean): Array<string | number> {
+  return (menuRef.value?.getCheckedKeys(leafOnly) ?? []) as Array<string | number>;
+}
+
+/**
+ * 返回菜单树半选节点。
+ */
+function getMenuHalfCheckedKeys(): Array<string | number> {
+  return (menuRef.value?.getHalfCheckedKeys() ?? []) as Array<string | number>;
+}
+
+/**
+ * 清空并设置菜单树勾选节点。
+ */
+function setMenuCheckedKeys(keys: Array<string | number>): void {
+  menuRef.value?.setCheckedKeys(keys);
+}
+
+/**
+ * 设置单个菜单树节点勾选状态。
+ */
+function setMenuChecked(key: string | number, checked: boolean, deep: boolean): void {
+  menuRef.value?.setChecked(key, checked, deep);
+}
+
+/**
+ * 返回菜单树内部节点映射，供批量展开兼容 Element Plus 树实例。
+ */
+function getMenuNodeMap(): Record<string, { expanded: boolean }> | undefined {
+  return menuRef.value?.store?.nodesMap as Record<string, { expanded: boolean }> | undefined;
+}
+
+/**
+ * 返回部门树全选节点。
+ */
+function getDeptCheckedKeys(): Array<string | number> {
+  return (deptRef.value?.getCheckedKeys() ?? []) as Array<string | number>;
+}
+
+/**
+ * 返回部门树半选节点。
+ */
+function getDeptHalfCheckedKeys(): Array<string | number> {
+  return (deptRef.value?.getHalfCheckedKeys() ?? []) as Array<string | number>;
+}
+
+/**
+ * 设置部门树勾选节点。
+ */
+function setDeptCheckedKeys(keys: Array<string | number>): void {
+  deptRef.value?.setCheckedKeys(keys);
+}
+
+/**
+ * 设置部门树勾选节点对象。
+ */
+function setDeptCheckedNodes(nodes: DeptTreeOption[]): void {
+  const tree = deptRef.value;
+  if (!tree) {
+    return;
+  }
+  const setCheckedNodes = tree.setCheckedNodes as unknown as (checkedNodes: DeptTreeOption[]) => void;
+  setCheckedNodes(nodes);
+}
+
+/**
+ * 返回部门树内部节点映射，供批量展开兼容 Element Plus 树实例。
+ */
+function getDeptNodeMap(): Record<string, { expanded: boolean }> | undefined {
+  return deptRef.value?.store?.nodesMap as Record<string, { expanded: boolean }> | undefined;
+}
+
+defineExpose({
+  resetFields,
+  getMenuCheckedKeys,
+  getMenuHalfCheckedKeys,
+  setMenuCheckedKeys,
+  setMenuChecked,
+  getMenuNodeMap,
+  getDeptCheckedKeys,
+  getDeptHalfCheckedKeys,
+  setDeptCheckedKeys,
+  setDeptCheckedNodes,
+  getDeptNodeMap
+});
+</script>
+
+<style lang="scss" scoped>
+.role-permission-panel {
+  --menu-name-col-width: 220px;
+  --menu-tree-leading-offset: 44px;
+
+  :deep(.el-tabs__header) {
+    margin-bottom: 16px;
+  }
+
+  :deep(.tree-border) {
+    max-height: 320px;
+    padding: 8px;
+    border-radius: 6px;
+    overflow: auto;
+  }
+
+  .menu-tree-permission-wrap.tree-border {
+    display: flex;
+    flex-direction: column;
+    max-height: 320px;
+    margin-top: 8px;
+    padding: 0;
+    overflow: hidden;
+  }
+
+  .menu-tree-permission-wrap .menu-tree-panel {
+    flex: 1 1 auto;
+    min-height: 0;
+    padding: 8px;
+    overflow: auto;
+  }
+
+  :deep(.menu-tree-panel .el-tree-node__content) {
+    min-height: 28px;
+    height: auto;
+    align-items: flex-start;
+    padding-top: 3px;
+    padding-bottom: 3px;
+  }
+
+  .menu-tree-permission-wrap .menu-tree-header {
+    display: flex;
+    align-items: center;
+    flex: 0 0 auto;
+    gap: 12px;
+    padding: 8px 12px 8px calc(var(--menu-tree-leading-offset) + 8px);
+    color: var(--el-text-color-secondary);
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.4;
+    background: var(--el-fill-color-light);
+    border-bottom: 1px solid var(--el-border-color-lighter);
+  }
+
+  .menu-tree-permission-wrap .menu-tree-header-name {
+    width: var(--menu-name-col-width);
+    flex: none;
+  }
+
+  .menu-tree-permission-wrap .menu-tree-header-buttons {
+    flex: 1;
+    min-width: 0;
+  }
+
+  :deep(.menu-tree-node-row) {
+    width: 100%;
+    min-height: 22px;
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  :deep(.menu-tree-node-label) {
+    width: var(--menu-name-col-width);
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    line-height: 24px;
+    color: var(--el-text-color-primary);
+    box-sizing: border-box;
+  }
+
+  :deep(.menu-tree-node-label.is-hidden:not(.is-disabled)) {
+    color: var(--el-text-color-secondary);
+  }
+
+  :deep(.menu-tree-node-label.is-disabled) {
+    color: var(--el-color-danger);
+  }
+
+  :deep(.menu-visibility-icon) {
+    flex: 0 0 auto;
+    margin-top: 1px;
+    font-size: 14px;
+    color: var(--el-text-color-secondary);
+  }
+
+  :deep(.menu-disabled-icon) {
+    flex: 0 0 auto;
+    margin-top: 1px;
+    font-size: 14px;
+    color: var(--el-color-danger);
+  }
+
+  :deep(.menu-tree-node-buttons) {
+    flex: 1;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+  }
+
+  :deep(.menu-button-label) {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  :deep(.menu-button-label.is-disabled) {
+    color: var(--el-color-danger);
+  }
+
+  :deep(.menu-button-disabled-icon) {
+    flex: 0 0 auto;
+    margin-top: 1px;
+    font-size: 14px;
+    color: var(--el-color-danger);
+  }
+
+  @media (max-width: 900px) {
+    --menu-name-col-width: 160px;
+  }
+}
+</style>

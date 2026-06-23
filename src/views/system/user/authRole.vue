@@ -28,36 +28,23 @@
           </div>
         </div>
       </template>
-      <el-table
-        ref="tableRef"
-        v-loading="loading"
-        border
-        class="data-table"
-        :row-key="getRowKey"
-        :data="roles.slice((pageNum - 1) * pageSize, pageNum * pageSize)"
+      <hyn-virtual-table
+        v-model:selected-row-keys="roleIds"
+        :rows="pagedRoles"
+        :columns="authRoleTableColumns"
+        :row-key="getRoleRowKey"
+        :loading="loading"
+        :row-disabled="isAuthRoleDisabled"
+        selection
+        empty-text="暂无角色数据"
         @row-click="clickRow"
-        @selection-change="handleSelectionChange"
+        @selection-change="handleRoleSelectionChange"
+        @select-all-change="handleRoleSelectAllChange"
       >
-        <el-table-column label="序号" width="55" type="index" align="center">
-          <template #default="scope">
-            <span>{{ (pageNum - 1) * pageSize + scope.$index + 1 }}</span>
-          </template>
-        </el-table-column>
-        <el-table-column
-          type="selection"
-          :reserve-selection="true"
-          :selectable="checkSelectable"
-          width="55"
-        ></el-table-column>
-        <el-table-column label="角色编号" align="center" prop="roleId" />
-        <el-table-column label="角色名称" align="center" prop="roleName" />
-        <el-table-column label="权限字符" align="center" prop="roleKey" />
-        <el-table-column label="创建时间" align="center" prop="createTime" width="180">
-          <template #default="scope">
-            <span>{{ parseTime(scope.row.createTime) }}</span>
-          </template>
-        </el-table-column>
-      </el-table>
+        <template #index="{ rowIndex }">
+          <span>{{ (pageNum - 1) * pageSize + rowIndex + 1 }}</span>
+        </template>
+      </hyn-virtual-table>
       <pagination v-show="total > 0" v-model:page="pageNum" v-model:limit="pageSize" :total="total" />
     </el-card>
   </div>
@@ -68,9 +55,15 @@ import { RouteLocationNormalized } from 'vue-router';
 import { RoleVO } from '@/api/system/role/types';
 import { getAuthRole, updateAuthRole } from '@/api/system/user';
 import { UserForm } from '@/api/system/user/types';
+import HynVirtualTable from '@/components/HynVirtualTable/index.vue';
+import type {
+  HynVirtualTableColumn,
+  HynVirtualTableKey,
+  HynVirtualTableSelectAllChange,
+  HynVirtualTableSelectionChange
+} from '@/components/HynVirtualTable/types';
 import modal from '@/plugins/modal';
 import tab from '@/plugins/tab';
-import { parseTime } from '@/utils/platform';
 
 const route = useRoute();
 
@@ -86,8 +79,6 @@ const form = ref<Partial<UserForm>>({
   userId: undefined
 });
 
-const tableRef = ref<ElTableInstance>();
-
 type AuthRoleResponse = {
   data?: {
     user?: Partial<UserForm>;
@@ -96,25 +87,46 @@ type AuthRoleResponse = {
   user?: Partial<UserForm>;
   roles?: RoleVO[];
 };
+const pagedRoles = computed(() => roles.value.slice((pageNum.value - 1) * pageSize.value, pageNum.value * pageSize.value));
+const authRoleTableColumns = computed<HynVirtualTableColumn<RoleVO>[]>(() => [
+  { key: 'index', title: '序号', width: 70, align: 'center', slot: 'index' },
+  { key: 'roleId', title: '角色编号', field: 'roleId', minWidth: 120, align: 'center' },
+  { key: 'roleName', title: '角色名称', field: 'roleName', minWidth: 140, align: 'center' },
+  { key: 'roleKey', title: '权限字符', field: 'roleKey', minWidth: 160, align: 'center' },
+  { key: 'createTime', title: '创建时间', field: 'createTime', width: 180, align: 'center' }
+]);
 
 /** 单击选中行数据 */
 const clickRow = (row: RoleVO) => {
   if (checkSelectable(row)) {
-    row.flag = !row.flag;
-    tableRef.value?.toggleRowSelection(row, row.flag);
+    const roleId = getRoleRowKey(row);
+    const selected = roleIds.value.some(item => String(item) === String(roleId));
+    roleIds.value = selected ? roleIds.value.filter(item => String(item) !== String(roleId)) : [...roleIds.value, roleId];
   }
 };
-/** 多选框选中数据 */
-const handleSelectionChange = (selection: RoleVO[]) => {
-  roleIds.value = selection.map(item => item.roleId);
+
+/** 同步单行选择变化，保留跨分页已选角色。 */
+const handleRoleSelectionChange = (payload: HynVirtualTableSelectionChange<RoleVO>): void => {
+  roleIds.value = payload.selectedRowKeys;
 };
-/** 保存选中的数据编号 */
-const getRowKey = (row: RoleVO): string => {
-  return String(row.roleId);
+
+/** 同步当前页全选变化，保留跨分页已选角色。 */
+const handleRoleSelectAllChange = (payload: HynVirtualTableSelectAllChange<RoleVO>): void => {
+  roleIds.value = payload.selectedRowKeys;
+};
+
+/** 返回角色列表稳定主键，供 HynVirtualTable 维护跨页选择。 */
+const getRoleRowKey = (row: RoleVO): HynVirtualTableKey => {
+  return row.roleId;
 };
 /** 检查角色状态 */
 const checkSelectable = (row: RoleVO): boolean => {
   return row.status === '0';
+};
+
+/** 停用角色不可授权，迁移到 HYN 虚拟表的行级禁用能力。 */
+const isAuthRoleDisabled = (row: RoleVO): boolean => {
+  return !checkSelectable(row);
 };
 /** 关闭按钮 */
 const close = () => {
@@ -149,13 +161,7 @@ const getList = async () => {
     Object.assign(form.value, data.user);
     roles.value = data.roles ?? [];
     total.value = roles.value.length;
-    await nextTick(() => {
-      roles.value.forEach(row => {
-        if (row?.flag) {
-          tableRef.value?.toggleRowSelection(row, true);
-        }
-      });
-    });
+    roleIds.value = roles.value.filter(row => row?.flag).map(row => row.roleId);
     loading.value = false;
   }
 };

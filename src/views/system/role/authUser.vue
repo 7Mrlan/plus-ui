@@ -56,42 +56,20 @@
           </div>
         </div>
       </template>
-      <el-table
-        v-loading="loading"
-        border
-        class="data-table"
-        :data="userList"
-        @selection-change="handleSelectionChange"
+      <hyn-table
+        v-model:selected-row-keys="selectedRowKeys"
+        :rows="userList"
+        :columns="authUserTableColumns"
+        :row-key="getUserRowKey"
+        :loading="loading"
+        selection
+        empty-text="暂无授权用户"
+        @selection-change="handleAuthUserSelectionChange"
       >
-        <el-table-column type="selection" width="55" align="center" />
-        <el-table-column label="用户名称" prop="userName" :show-overflow-tooltip="true" />
-        <el-table-column label="用户昵称" prop="nickName" :show-overflow-tooltip="true" />
-        <el-table-column label="邮箱" prop="email" :show-overflow-tooltip="true" />
-        <el-table-column label="手机" prop="phonenumber" :show-overflow-tooltip="true" />
-        <el-table-column label="状态" align="center" prop="status">
-          <template #default="scope">
-            <dict-tag :options="sys_normal_disable" :value="scope.row.status" />
-          </template>
-        </el-table-column>
-        <el-table-column label="创建时间" align="center" prop="createTime" width="180">
-          <template #default="scope">
-            <span>{{ scope.row.createTime }}</span>
-          </template>
-        </el-table-column>
-        <el-table-column label="操作" align="center" class-name="small-padding fixed-width">
-          <template #default="scope">
-            <el-tooltip content="取消授权" placement="top">
-              <el-button
-                v-hasPermi="['system:role:remove']"
-                link
-                type="primary"
-                icon="CircleClose"
-                @click="cancelAuthUser(scope.row)"
-              ></el-button>
-            </el-tooltip>
-          </template>
-        </el-table-column>
-      </el-table>
+        <template #status="{ row }">
+          <dict-tag :options="sys_normal_disable" :value="row.status" />
+        </template>
+      </hyn-table>
 
       <pagination
         v-show="total > 0"
@@ -106,10 +84,13 @@
 </template>
 
 <script setup name="AuthUser" lang="ts">
+import { CircleClose } from '@element-plus/icons-vue';
 import { RouteLocationNormalized } from 'vue-router';
 import { allocatedUserList, authUserCancel, authUserCancelAll } from '@/api/system/role';
 import { UserQuery } from '@/api/system/user/types';
 import { UserVO } from '@/api/system/user/types';
+import HynTable from '@/components/HynTable/index.vue';
+import type { HynTableColumn, HynTableKey, HynTableSelectionChange } from '@/components/HynTable/types';
 import { useLoading } from '@/hooks/async/useLoading';
 import { useSearchReset } from '@/hooks/form/useSearchReset';
 import { useSearchToggle } from '@/hooks/form/useSearchToggle';
@@ -129,6 +110,7 @@ const total = ref(0);
 
 const queryFormRef = ref<ElFormInstance>();
 const selectRef = ref<InstanceType<typeof SelectUser>>();
+const selectedRowKeys = ref<HynTableKey[]>([]);
 
 const queryParams = reactive<UserQuery>({
   pageNum: 1,
@@ -138,13 +120,44 @@ const queryParams = reactive<UserQuery>({
   phonenumber: undefined
 });
 const { ids: userIds, multiple, handleSelectionChange } = useTableSelection<UserVO>(item => item.userId);
+const authUserTableColumns = computed<HynTableColumn<UserVO>[]>(() => [
+  { key: 'userName', label: '用户名称', prop: 'userName', minWidth: 140 },
+  { key: 'nickName', label: '用户昵称', prop: 'nickName', minWidth: 140 },
+  { key: 'email', label: '邮箱', prop: 'email', minWidth: 180 },
+  { key: 'phonenumber', label: '手机', prop: 'phonenumber', width: 120 },
+  { key: 'status', label: '状态', prop: 'status', width: 100, slot: 'status' },
+  { key: 'createTime', label: '创建时间', prop: 'createTime', type: 'date', width: 180 },
+  {
+    key: 'action',
+    label: '操作',
+    align: 'center',
+    fixed: 'right',
+    actions: [
+      {
+        key: 'cancelAuth',
+        label: '取消授权',
+        icon: CircleClose,
+        permissions: ['system:role:remove'],
+        onClick: cancelAuthUser
+      }
+    ]
+  }
+]);
+
+/** 返回授权用户列表稳定主键，供 HynTable 维护选择和行复用。 */
+const getUserRowKey = (row: UserVO): HynTableKey => row.userId;
+
+/** 同步 HynTable 选择结果到批量取消授权按钮状态。 */
+const handleAuthUserSelectionChange = (payload: HynTableSelectionChange<UserVO>): void => {
+  handleSelectionChange(payload.selectedRows);
+};
 
 /** 查询授权用户列表 */
 const getList = async () => {
   await withLoading(async () => {
     const res = await allocatedUserList(queryParams);
-    userList.value = res.data?.rows;
-    total.value = res.data?.total;
+    userList.value = res.data?.rows ?? [];
+    total.value = res.data?.total ?? 0;
   });
 };
 // 返回按钮

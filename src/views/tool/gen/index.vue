@@ -80,74 +80,16 @@
         </div>
       </template>
 
-      <el-table
-        v-loading="loading"
-        border
-        class="data-table"
-        :data="tableList"
+      <hyn-table
+        v-model:selected-row-keys="selectedRowKeys"
+        :rows="tableList"
+        :columns="genTableColumns"
+        :row-key="getGenTableRowKey"
+        :loading="loading"
+        selection
+        empty-text="暂无数据表"
         @selection-change="handleTableSelectionChange"
-      >
-        <el-table-column type="selection" align="center" width="55"></el-table-column>
-        <el-table-column label="序号" type="index" width="50" align="center">
-          <template #default="scope">
-            <span>{{ (queryParams.pageNum - 1) * queryParams.pageSize + scope.$index + 1 }}</span>
-          </template>
-        </el-table-column>
-        <el-table-column label="表名称" align="center" prop="tableName" :show-overflow-tooltip="true" />
-        <el-table-column label="表描述" align="center" prop="tableComment" :show-overflow-tooltip="true" />
-        <el-table-column label="实体" align="center" prop="className" :show-overflow-tooltip="true" />
-        <el-table-column label="创建时间" align="center" prop="createTime" width="160" />
-        <el-table-column label="更新时间" align="center" prop="updateTime" width="160" />
-        <el-table-column label="操作" align="center" width="330" class-name="small-padding fixed-width">
-          <template #default="scope">
-            <el-tooltip content="预览" placement="top">
-              <el-button
-                v-hasPermi="['tool:gen:preview']"
-                link
-                type="primary"
-                icon="View"
-                @click="handlePreview(scope.row)"
-              ></el-button>
-            </el-tooltip>
-            <el-tooltip content="编辑" placement="top">
-              <el-button
-                v-hasPermi="['tool:gen:edit']"
-                link
-                type="primary"
-                icon="Edit"
-                @click="handleEditTable(scope.row)"
-              ></el-button>
-            </el-tooltip>
-            <el-tooltip content="删除" placement="top">
-              <el-button
-                v-hasPermi="['tool:gen:remove']"
-                link
-                type="primary"
-                icon="Delete"
-                @click="handleDelete(scope.row)"
-              ></el-button>
-            </el-tooltip>
-            <el-tooltip content="同步" placement="top">
-              <el-button
-                v-hasPermi="['tool:gen:edit']"
-                link
-                type="primary"
-                icon="Refresh"
-                @click="handleSynchDb(scope.row)"
-              ></el-button>
-            </el-tooltip>
-            <el-tooltip content="生成代码" placement="top">
-              <el-button
-                v-hasPermi="['tool:gen:code']"
-                link
-                type="primary"
-                icon="Download"
-                @click="handleGenTable(scope.row)"
-              ></el-button>
-            </el-tooltip>
-          </template>
-        </el-table-column>
-      </el-table>
+      />
       <pagination
         v-show="total > 0"
         v-model:page="queryParams.pageNum"
@@ -158,7 +100,14 @@
     </el-card>
 
     <!-- 预览界面 -->
-    <el-dialog v-model="dialog.visible" :title="dialog.title" width="80%" top="5vh" append-to-body class="scrollbar">
+    <hyn-dialog
+      v-model="dialog.visible"
+      :title="dialog.title"
+      width="80%"
+      top="5vh"
+      :show-footer="false"
+      class="scrollbar"
+    >
       <el-tabs v-model="preview.activeName">
         <el-tab-pane
           v-for="(value, key) in preview.data"
@@ -178,15 +127,19 @@
           <highlightjs :code="value" />
         </el-tab-pane>
       </el-tabs>
-    </el-dialog>
+    </hyn-dialog>
     <import-table ref="importRef" @ok="handleQuery" />
   </div>
 </template>
 
 <script setup name="Gen" lang="ts">
+import { Delete, Download, Edit, Refresh, View } from '@element-plus/icons-vue';
 import { useRoute } from 'vue-router';
 import { delTable, genCode, listTable, previewTable, synchDb } from '@/api/tool/gen';
 import { TableQuery, TableVO } from '@/api/tool/gen/types';
+import HynDialog from '@/components/HynDialog/index.vue';
+import HynTable from '@/components/HynTable/index.vue';
+import type { HynTableColumn, HynTableKey, HynTableSelectionChange } from '@/components/HynTable/types';
 import { useLoading } from '@/hooks/async/useLoading';
 import { useDialogState } from '@/hooks/dialog/useDialogState';
 import { useDateRangeQuery } from '@/hooks/form/useDateRangeQuery';
@@ -210,6 +163,7 @@ const uniqueId = ref('');
 const queryFormRef = ref<ElFormInstance>();
 const importRef = ref<InstanceType<typeof ImportTable>>();
 const selectedRows = ref<TableVO[]>([]);
+const selectedRowKeys = ref<HynTableKey[]>([]);
 
 const queryParams = ref<TableQuery>({
   pageNum: 1,
@@ -232,10 +186,72 @@ const {
   handleSelectionChange: updateSelection
 } = useTableSelection<TableVO>(item => item.tableId);
 const { dialog, openDialog: openPreviewDialog } = useDialogState('代码预览');
+const genTableColumns = computed<HynTableColumn<TableVO>[]>(() => [
+  {
+    key: 'index',
+    label: '序号',
+    width: 50,
+    tooltip: false,
+    formatter: ({ rowIndex }) => String((queryParams.value.pageNum - 1) * queryParams.value.pageSize + rowIndex + 1)
+  },
+  { key: 'tableName', label: '表名称', prop: 'tableName', minWidth: 160 },
+  { key: 'tableComment', label: '表描述', prop: 'tableComment', minWidth: 180 },
+  { key: 'className', label: '实体', prop: 'className', minWidth: 160 },
+  { key: 'createTime', label: '创建时间', prop: 'createTime', type: 'date', width: 160 },
+  { key: 'updateTime', label: '更新时间', prop: 'updateTime', type: 'date', width: 160 },
+  {
+    key: 'action',
+    label: '操作',
+    align: 'center',
+    fixed: 'right',
+    actions: [
+      {
+        key: 'preview',
+        label: '预览',
+        icon: View,
+        permissions: ['tool:gen:preview'],
+        onClick: handlePreview
+      },
+      {
+        key: 'edit',
+        label: '编辑',
+        icon: Edit,
+        permissions: ['tool:gen:edit'],
+        onClick: handleEditTable
+      },
+      {
+        key: 'delete',
+        label: '删除',
+        icon: Delete,
+        type: 'danger',
+        permissions: ['tool:gen:remove'],
+        onClick: handleDelete
+      },
+      {
+        key: 'sync',
+        label: '同步',
+        icon: Refresh,
+        permissions: ['tool:gen:edit'],
+        onClick: handleSynchDb
+      },
+      {
+        key: 'gen',
+        label: '生成代码',
+        icon: Download,
+        permissions: ['tool:gen:code'],
+        onClick: handleGenTable
+      }
+    ]
+  }
+]);
 
-const handleTableSelectionChange = (selection: TableVO[]) => {
-  selectedRows.value = selection;
-  updateSelection(selection);
+/** 返回代码生成表稳定主键，供 HynTable 维护选择状态。 */
+const getGenTableRowKey = (row: TableVO): HynTableKey => row.tableId;
+
+/** 同步 HynTable 选择结果到批量生成、修改、删除按钮状态。 */
+const handleTableSelectionChange = (payload: HynTableSelectionChange<TableVO>): void => {
+  selectedRows.value = payload.selectedRows;
+  updateSelection(payload.selectedRows);
 };
 
 /** 查询表集合 */

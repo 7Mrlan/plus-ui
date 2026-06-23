@@ -1,147 +1,98 @@
-﻿<template>
-  <div
+<template>
+  <el-table
+    ref="tableRef"
+    v-loading="loading"
     class="hyn-table data-table"
-    :class="{ 'is-horizontal-overflow': hasHorizontalOverflow }"
-    role="grid"
-    :aria-busy="loading"
+    border
+    :data="rows"
+    :row-key="getElementRowKey"
+    :height="height"
+    :max-height="maxHeight"
+    :highlight-current-row="currentRowKey !== null"
+    :row-class-name="getRowClassName"
+    :empty-text="emptyText"
+    :default-sort="defaultSort"
+    @selection-change="handleSelectionChange"
+    @sort-change="handleSortChange"
+    @row-click="row => emit('row-click', row)"
   >
-    <div ref="scrollElement" class="hyn-table__scroll" @scroll="handleScroll">
-      <div class="hyn-table__header" role="row" :style="headerStyle">
-        <div
-          v-if="selection"
-          class="hyn-table__header-cell hyn-table__selection-cell is-center"
-          :style="selectionColumnStyle"
-          role="columnheader"
-        >
-          <el-checkbox
-            v-if="multiple"
-            class="hyn-table__checkbox"
-            :model-value="allVisibleRowsSelected"
-            :indeterminate="someVisibleRowsSelected"
-            :disabled="selectableRows.length === 0"
-            aria-label="选择全部"
-            @change="checked => handleSelectAllChange(Boolean(checked))"
+    <el-table-column
+      v-if="columnsReady && selectionEnabled"
+      type="selection"
+      width="55"
+      align="center"
+      reserve-selection
+    />
+    <el-table-column
+      v-for="column in visibleColumns"
+      :key="column.key"
+      :label="column.label"
+      :prop="column.prop"
+      :type="getElementColumnType(column)"
+      :width="getColumnWidth(column)"
+      :min-width="column.minWidth"
+      :align="column.align ?? 'center'"
+      :fixed="column.fixed"
+      :sortable="column.sortable"
+      :sort-orders="column.sortOrders"
+      :show-overflow-tooltip="false"
+      :class-name="getColumnClassName(column)"
+    >
+      <template #default="scope">
+        <template v-if="isRealTableCellScope(scope)">
+          <HynTableActionCell
+            v-if="column.actions !== undefined"
+            :row="scope.row"
+            :actions="column.actions"
           />
-        </div>
-        <div
-          v-for="column in columns"
-          :key="column.key"
-          class="hyn-table__header-cell"
-          :class="getCellClasses(column)"
-          :style="getColumnStyle(column)"
-          role="columnheader"
-        >
-          {{ column.title }}
-        </div>
-      </div>
-
-      <div
-        v-if="loading && rows.length === 0"
-        class="hyn-table__skeleton"
-        :style="loadingTableStyle"
-      >
-        <div v-for="rowIndex in skeletonRows" :key="rowIndex" class="hyn-table__row is-skeleton">
-          <div v-if="selection" class="hyn-table__cell hyn-table__selection-cell" :style="selectionColumnStyle">
-            <span class="hyn-table__skeleton-dot" />
-          </div>
-          <div
-            v-for="column in columns"
-            :key="column.key"
-            class="hyn-table__cell"
-            :class="getCellClasses(column)"
-            :style="getColumnStyle(column)"
+          <span v-else-if="column.type === 'index'">{{ scope.$index + 1 }}</span>
+          <HynTableOverflowCell
+            v-else-if="shouldWrapOverflowTooltip(column)"
+            :content="formatCellValue(scope.row, column, scope.$index)"
           >
-            <span class="hyn-table__skeleton-bar" :style="{ width: getSkeletonWidth(column, rowIndex) }" />
-          </div>
-        </div>
-      </div>
-
-      <div v-else-if="rows.length === 0" class="hyn-table__empty" :style="loadingTableStyle">
-        {{ emptyText }}
-      </div>
-
-      <div
-        v-else
-        class="hyn-table__body-spacer"
-        :style="bodySpacerStyle"
-        role="rowgroup"
-      >
-        <div
-          v-for="virtualRow in virtualRows"
-          :key="getVirtualRowKey(virtualRow.index, virtualRow.key)"
-          class="hyn-table__row"
-          :class="{
-            'is-selected': isRowSelected(rows[virtualRow.index]),
-            'is-current': isCurrentRow(rows[virtualRow.index]),
-            'is-hovered': isHoveredRow(rows[virtualRow.index]),
-            'is-disabled': isRowDisabled(rows[virtualRow.index])
-          }"
-          :style="getVirtualRowStyle(virtualRow.start, virtualRow.size)"
-          role="row"
-          @click="handleRowClick(rows[virtualRow.index])"
-          @mouseenter="handleRowMouseEnter(rows[virtualRow.index])"
-          @mouseleave="handleRowMouseLeave(rows[virtualRow.index])"
-        >
-          <template v-if="rows[virtualRow.index]">
-            <div
-              v-if="selection"
-              class="hyn-table__cell hyn-table__selection-cell is-center"
-              :style="selectionColumnStyle"
-              role="gridcell"
-              @click.stop
+            <slot
+              v-if="column.slot"
+              :name="getSlotName(column)"
+              :row="scope.row"
+              :row-index="scope.$index"
+              :value="resolveColumnValue(scope.row, column)"
+              :column="column"
             >
-              <el-checkbox
-                class="hyn-table__checkbox"
-                :model-value="isRowSelected(rows[virtualRow.index])"
-                :disabled="isRowDisabled(rows[virtualRow.index])"
-                :aria-label="`选择第 ${virtualRow.index + 1} 行`"
-                @change="checked => handleRowSelectionChange(rows[virtualRow.index], Boolean(checked))"
-              />
-            </div>
-            <div
-              v-for="column in columns"
-              :key="column.key"
-              class="hyn-table__cell"
-              :class="getCellClasses(column)"
-              :style="getColumnStyle(column)"
-              role="gridcell"
-            >
-              <HynTableActionCell
-                v-if="column.actions !== undefined"
-                :row="rows[virtualRow.index]"
-                :actions="column.actions"
-              />
-              <HynTableOverflowCell v-else :content="formatCellValue(resolveColumnValue(rows[virtualRow.index], column))">
-                <slot
-                  :name="getSlotName(column)"
-                  :row="rows[virtualRow.index]"
-                  :row-index="virtualRow.index"
-                  :value="resolveColumnValue(rows[virtualRow.index], column)"
-                >
-                  {{ formatCellValue(resolveColumnValue(rows[virtualRow.index], column)) }}
-                </slot>
-              </HynTableOverflowCell>
-            </div>
-          </template>
-        </div>
-      </div>
-    </div>
-  </div>
+              {{ formatCellValue(scope.row, column, scope.$index) }}
+            </slot>
+            <span v-else>{{ formatCellValue(scope.row, column, scope.$index) }}</span>
+          </HynTableOverflowCell>
+          <slot
+            v-else-if="column.slot"
+            :name="getSlotName(column)"
+            :row="scope.row"
+            :row-index="scope.$index"
+            :value="resolveColumnValue(scope.row, column)"
+            :column="column"
+          >
+            {{ formatCellValue(scope.row, column, scope.$index) }}
+          </slot>
+          <span v-else>{{ formatCellValue(scope.row, column, scope.$index) }}</span>
+        </template>
+      </template>
+    </el-table-column>
+  </el-table>
 </template>
 
 <script setup lang="ts" generic="TRow">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch, type CSSProperties } from 'vue';
-import { useVirtualizer } from '@tanstack/vue-virtual';
+import { computed, nextTick, onActivated, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { parseTime } from '@/utils/platform';
 import HynTableActionCell from './HynTableActionCell.vue';
 import HynTableOverflowCell from './HynTableOverflowCell.vue';
 import type {
   HynTableColumn,
-  HynTableColumnStyle,
   HynTableKey,
-  HynTableRowDisabled,
-  HynTableSelectAllChange,
+  HynTableResolvedSortOrder,
   HynTableSelectionChange,
-  HynTableSlotScope
+  HynTableSlotScope,
+  HynTableSortChange,
+  HynTableSortOrder,
+  HynTableSortState
 } from './types';
 
 const props = withDefaults(
@@ -149,112 +100,202 @@ const props = withDefaults(
     rows: TRow[];
     columns: HynTableColumn<TRow>[];
     rowKey: (row: TRow) => HynTableKey;
+    actions?: HynTableColumn<TRow>['actions'];
     selectedRowKeys?: HynTableKey[];
     currentRowKey?: HynTableKey | null;
     loading?: boolean;
     emptyText?: string;
-    rowHeight?: number;
-    headerHeight?: number;
-    overscan?: number;
+    height?: string | number;
+    maxHeight?: string | number;
+    defaultSort?: HynTableSortState;
+    showSelection?: boolean;
     selection?: boolean;
-    multiple?: boolean;
-    selectionWidth?: number;
-    fit?: boolean;
-    rowDisabled?: HynTableRowDisabled<TRow>;
   }>(),
   {
+    actions: undefined,
     selectedRowKeys: () => [],
     currentRowKey: null,
     loading: false,
     emptyText: '暂无数据',
-    rowHeight: 48,
-    headerHeight: 48,
-    overscan: 12,
-    selection: false,
-    multiple: true,
-    selectionWidth: 55,
-    fit: true,
-    rowDisabled: undefined
+    height: undefined,
+    maxHeight: undefined,
+    defaultSort: undefined,
+    showSelection: false,
+    selection: false
   }
 );
 
 const emit = defineEmits<{
   'update:selectedRowKeys': [selectedRowKeys: HynTableKey[]];
   'selection-change': [payload: HynTableSelectionChange<TRow>];
-  'select-all-change': [payload: HynTableSelectAllChange<TRow>];
+  'sort-change': [payload: HynTableSortChange<TRow>];
   'row-click': [row: TRow];
 }>();
 
 defineSlots<Record<string, (props: HynTableSlotScope<TRow>) => unknown>>();
 
-const defaultColumnWidth = 160;
+interface HynElementTableCellScope<TRow> {
+  row: TRow;
+  $index: number;
+}
+
+interface HynElementTableSortChange<TRow> {
+  column?: unknown;
+  prop: string;
+  order: HynTableSortOrder;
+  row?: TRow;
+}
+
+const tableRef = ref<ElTableInstance>();
+const columnsReady = ref(false);
+let resizeObserver: ResizeObserver | null = null;
+let layoutFrameId: number | null = null;
+let layoutTimeoutId: ReturnType<typeof setTimeout> | null = null;
 const actionButtonSize = 28;
 const actionButtonGap = 8;
 const actionColumnPadding = 32;
 const actionColumnMinWidth = 96;
-const skeletonRows = [0, 1, 2, 3, 4, 5, 6, 7];
-const scrollElement = ref<HTMLDivElement | null>(null);
-const hasHorizontalOverflow = ref(false);
-const hoveredRowKey = ref<string | null>(null);
-let scrollResizeObserver: ResizeObserver | null = null;
+const appendedActionColumnKey = '__hyn_actions';
+const dateColumnWidth = 180;
 const selectedKeySet = computed(() => new Set(props.selectedRowKeys.map(key => String(key))));
-const rowVirtualizer = useVirtualizer<HTMLDivElement, HTMLDivElement>(
-  computed(() => ({
-    count: props.rows.length,
-    getScrollElement: () => scrollElement.value,
-    estimateSize: () => props.rowHeight,
-    overscan: props.overscan
-  }))
-);
+const selectionEnabled = computed(() => props.showSelection || props.selection);
+const displayColumns = computed(() => {
+  if (!props.actions || props.actions.length === 0) {
+    return props.columns;
+  }
+  return [
+    ...props.columns,
+    {
+      key: appendedActionColumnKey,
+      label: '操作',
+      align: 'center',
+      fixed: 'right',
+      actions: props.actions
+    } satisfies HynTableColumn<TRow>
+  ];
+});
+const visibleColumns = computed(() => (columnsReady.value ? displayColumns.value : []));
 
-const virtualRows = computed(() => rowVirtualizer.value.getVirtualItems());
-const totalSize = computed(() => `${rowVirtualizer.value.getTotalSize()}px`);
-const fixedTableWidth = computed(() => {
-  const columnWidth = props.columns.reduce((total, column) => total + getColumnBaseWidth(column), 0);
-  return columnWidth + (props.selection ? props.selectionWidth : 0);
-});
-const tableMinWidth = computed(() => `${fixedTableWidth.value}px`);
-const selectionColumnStyle = computed<CSSProperties>(() => ({
-  width: `${props.selectionWidth}px`,
-  minWidth: `${props.selectionWidth}px`,
-  flex: `0 0 ${props.selectionWidth}px`
-}));
-const loadingTableStyle = computed<CSSProperties>(() => ({
-  minWidth: tableMinWidth.value,
-  width: props.fit ? '100%' : tableMinWidth.value
-}));
-const bodySpacerStyle = computed<CSSProperties>(() => ({
-  height: totalSize.value,
-  minWidth: tableMinWidth.value,
-  width: props.fit ? '100%' : tableMinWidth.value
-}));
-const flexFillColumnCount = computed(() => {
-  return props.columns.filter(column => column.width === undefined && getActionCount(column) === undefined && column.sticky !== 'right').length;
-});
-const headerStyle = computed<CSSProperties>(() => ({
-  minWidth: tableMinWidth.value,
-  width: props.fit ? '100%' : tableMinWidth.value,
-  height: `${props.headerHeight}px`
-}));
-const selectableRows = computed(() => props.rows.filter(row => !isRowDisabled(row)));
-const selectableRowKeys = computed(() => selectableRows.value.map(row => String(props.rowKey(row))));
-const allVisibleRowsSelected = computed(
-  () => selectableRowKeys.value.length > 0 && selectableRowKeys.value.every(key => selectedKeySet.value.has(key))
-);
-const someVisibleRowsSelected = computed(
-  () => selectableRowKeys.value.some(key => selectedKeySet.value.has(key)) && !allVisibleRowsSelected.value
+watch(
+  () => [props.rows, props.selectedRowKeys] as const,
+  () => {
+    syncSelection();
+  },
+  { flush: 'post', deep: false }
 );
 
 watch(
-  () => [props.rows.length, props.rowHeight, tableMinWidth.value],
+  () => [props.rows, props.columns, props.height, props.maxHeight] as const,
   () => {
-    rowVirtualizer.value.measure();
-    scheduleScrollStateUpdate();
+    scheduleTableLayout();
   },
-  { flush: 'post' }
+  { flush: 'post', deep: false }
 );
 
-/** 根据操作按钮数量计算操作列宽度，保持按钮完整展示且不过度占宽。 */
+onMounted(() => {
+  observeTableResize();
+  enableColumnsAfterTableMounted();
+});
+
+onActivated(() => {
+  scheduleTableLayout();
+});
+
+onBeforeUnmount(() => {
+  resizeObserver?.disconnect();
+  resizeObserver = null;
+  cancelScheduledTableLayout();
+});
+
+/** 读取 Element Plus 表格根元素，用于监听容器尺寸变化。 */
+function getTableElement(): HTMLElement | null {
+  const element = tableRef.value?.$el;
+  return element instanceof HTMLElement ? element : null;
+}
+
+/** 监听表格容器尺寸变化，避免缓存页恢复或侧栏收缩后列宽沿用旧布局。 */
+function observeTableResize(): void {
+  const element = getTableElement();
+  if (!element || typeof ResizeObserver === 'undefined') {
+    return;
+  }
+  resizeObserver = new ResizeObserver(() => {
+    scheduleTableLayout();
+  });
+  resizeObserver.observe(element);
+}
+
+/** 等 Element Plus 表格 hiddenColumns 容器挂载完成后再渲染列，避免动态列过早注册失败。 */
+function enableColumnsAfterTableMounted(): void {
+  void nextTick(() => {
+    columnsReady.value = true;
+    void nextTick(() => {
+      syncSelection();
+      scheduleTableLayout();
+    });
+  });
+}
+
+/** 取消已排队的布局计算，避免组件卸载后仍触发表格 doLayout。 */
+function cancelScheduledTableLayout(): void {
+  if (layoutFrameId !== null && typeof cancelAnimationFrame === 'function') {
+    cancelAnimationFrame(layoutFrameId);
+    layoutFrameId = null;
+  }
+  if (layoutTimeoutId !== null) {
+    clearTimeout(layoutTimeoutId);
+    layoutTimeoutId = null;
+  }
+}
+
+/** 延后一帧触发布局计算，等待父容器宽度、列配置和数据都完成渲染。 */
+function scheduleTableLayout(): void {
+  cancelScheduledTableLayout();
+  const runLayout = (): void => {
+    layoutFrameId = null;
+    layoutTimeoutId = null;
+    void nextTick(() => {
+      tableRef.value?.doLayout();
+    });
+  };
+  if (typeof requestAnimationFrame !== 'function') {
+    layoutTimeoutId = setTimeout(runLayout, 0);
+    return;
+  }
+  layoutFrameId = requestAnimationFrame(runLayout);
+}
+
+/** 根据外部选中主键同步 Element Plus 表格选择态，并在同步后校准列宽。 */
+function syncSelection(): void {
+  const table = tableRef.value;
+  if (!table || !selectionEnabled.value || !columnsReady.value) {
+    return;
+  }
+  props.rows.forEach(row => {
+    table.toggleRowSelection(row, selectedKeySet.value.has(String(props.rowKey(row))));
+  });
+  scheduleTableLayout();
+}
+
+/** 将 HYN 对外支持的数字或字符串主键转换为 Element Plus Table 需要的稳定字符串主键。 */
+function getElementRowKey(row: TRow): string {
+  return String(props.rowKey(row));
+}
+
+/** 过滤 Element Plus 注册列时传入的虚拟 scope，避免业务 slot 内开关等组件误触发副作用。 */
+function isRealTableCellScope(scope: HynElementTableCellScope<TRow>): boolean {
+  return scope.$index >= 0 && scope.row !== null && scope.row !== undefined;
+}
+
+/** 解析列对应的 Element Plus 原生列类型。 */
+function getElementColumnType(column: HynTableColumn<TRow>): 'index' | undefined {
+  if (column.type === 'index') {
+    return 'index';
+  }
+  return undefined;
+}
+
+/** 计算操作列宽度，避免业务页重复手写按钮宽度。 */
 function getActionColumnWidth(actionCount: number): number {
   const normalizedCount = Math.max(1, actionCount);
   return Math.max(
@@ -263,488 +304,124 @@ function getActionColumnWidth(actionCount: number): number {
   );
 }
 
-/** 读取操作列按钮数量，优先使用 actions 配置，兼容旧 actionCount 宽度配置。 */
-function getActionCount(column: HynTableColumn<TRow>): number | undefined {
+/** 日期列和操作列都有稳定默认宽度，普通列交给业务列配置或 Element Plus 自适应。 */
+function getColumnWidth(column: HynTableColumn<TRow>): string | number | undefined {
+  if (column.width !== undefined) {
+    return column.width;
+  }
   if (column.actions !== undefined) {
-    return column.actions.length;
+    return getActionColumnWidth(column.actions.length);
   }
-  return column.actionCount;
+  if (column.type === 'date') {
+    return dateColumnWidth;
+  }
+  return undefined;
 }
 
-/** 同步滚动容器溢出状态，只有横向溢出时才启用右侧固定列表现。 */
-const updateScrollState = (): void => {
-  const element = scrollElement.value;
-  if (!element) {
-    hasHorizontalOverflow.value = false;
-    return;
+/** 操作列复用全局固定按钮样式。 */
+function getColumnClassName(column: HynTableColumn<TRow>): string | undefined {
+  if (column.actions !== undefined || column.type === 'actions') {
+    return 'small-padding fixed-width';
   }
-  hasHorizontalOverflow.value = element.scrollWidth - element.clientWidth > 1;
-};
-
-/** 等 DOM 尺寸稳定后再测量滚动状态，避免数据刷新时读到旧宽度。 */
-const scheduleScrollStateUpdate = (): void => {
-  void nextTick(() => {
-    updateScrollState();
-  });
-};
-
-const handleScroll = (): void => {
-  updateScrollState();
-};
-
-function getColumnBaseWidth(column: HynTableColumn<TRow>): number {
-  const actionCount = getActionCount(column);
-  if (actionCount !== undefined) {
-    return Math.max(getActionColumnWidth(actionCount), column.minWidth ?? 0);
-  }
-  return column.width ?? column.minWidth ?? defaultColumnWidth;
+  return undefined;
 }
 
-const getColumnStyle = (column: HynTableColumn<TRow>): HynTableColumnStyle => {
-  const baseWidth = getColumnBaseWidth(column);
-  const actionCount = getActionCount(column);
-  const canFill = props.fit && column.width === undefined && actionCount === undefined && column.sticky !== 'right';
-  const style: HynTableColumnStyle = {
-    minWidth: `${baseWidth}px`,
-    textAlign: column.align ?? 'left'
-  };
-  if (column.width !== undefined || actionCount !== undefined || column.sticky === 'right') {
-    style.width = `${baseWidth}px`;
-    style.flex = `0 0 ${baseWidth}px`;
-    return style;
+/** 默认文本和日期列启用真实溢出 tooltip；slot 列必须显式声明 tooltip 才包裹。 */
+function shouldWrapOverflowTooltip(column: HynTableColumn<TRow>): boolean {
+  if (column.actions !== undefined || column.type === 'index') {
+    return false;
   }
-  if (canFill && flexFillColumnCount.value === 1) {
-    style.flex = `1 0 ${baseWidth}px`;
-    return style;
+  if (column.slot) {
+    return column.tooltip === true;
   }
-  style.flex = `1 1 ${baseWidth}px`;
-  return style;
-};
+  return column.tooltip !== false;
+}
 
-const getCellClasses = (column: HynTableColumn<TRow>): Array<string | Record<string, boolean>> => {
-  return [
-    `is-${column.align ?? 'left'}`,
-    {
-      'is-sticky-right': column.sticky === 'right',
-      'is-action': getActionCount(column) !== undefined
-    }
-  ];
-};
-
-const getSlotName = (column: HynTableColumn<TRow>): string => {
+function getSlotName(column: HynTableColumn<TRow>): string {
   return column.slot ?? column.key;
-};
+}
 
-const resolveColumnValue = (row: TRow, column: HynTableColumn<TRow>): unknown => {
-  if (!column.field || row === null || typeof row !== 'object') {
+function resolveColumnValue(row: TRow, column: HynTableColumn<TRow>): unknown {
+  if (!column.prop || row === null || typeof row !== 'object') {
     return '';
   }
-  return (row as Record<string, unknown>)[column.field];
-};
+  return (row as Record<string, unknown>)[column.prop];
+}
 
-const formatCellValue = (value: unknown): string => {
-  if (value === undefined || value === null) {
+/** 将单元格值格式化为可展示文本，日期列统一套项目既有 parseTime。 */
+function formatCellValue(row: TRow, column: HynTableColumn<TRow>, rowIndex: number): string {
+  const value = resolveColumnValue(row, column);
+  if (column.formatter) {
+    const formatted = column.formatter({ row, rowIndex, value });
+    return formatted === undefined || formatted === null ? '' : String(formatted);
+  }
+  if (column.type === 'date') {
+    return parseTime(value, column.dateFormat) ?? '';
+  }
+  return value === undefined || value === null ? '' : String(value);
+}
+
+/** 标记当前业务行，视觉跟 Element Plus current-row token 保持一致。 */
+function getRowClassName({ row }: { row: TRow }): string {
+  if (props.currentRowKey === null || props.currentRowKey === undefined) {
     return '';
   }
-  return String(value);
-};
+  return String(props.rowKey(row)) === String(props.currentRowKey) ? 'current-row' : '';
+}
 
-const getVirtualRowKey = (index: number, fallbackKey: unknown): HynTableKey => {
-  const row = props.rows[index];
-  if (row !== undefined) {
-    return props.rowKey(row);
-  }
-  return typeof fallbackKey === 'number' || typeof fallbackKey === 'string' ? fallbackKey : String(fallbackKey);
-};
-
-const getVirtualRowStyle = (start: number, size: number): CSSProperties => {
-  return {
-    top: `${start}px`,
-    height: `${size}px`,
-    transform: 'none'
-  };
-};
-
-const getSkeletonWidth = (column: HynTableColumn<TRow>, rowIndex: number): string => {
-  if (column.width !== undefined && column.width <= 120) {
-    return '48%';
-  }
-  return rowIndex % 3 === 0 ? '58%' : '72%';
-};
-
-const isRowSelected = (row: TRow | undefined): boolean => {
-  if (!row) {
-    return false;
-  }
-  return selectedKeySet.value.has(String(props.rowKey(row)));
-};
-
-/** 判断行是否禁用，禁用行会跳过全选并阻止手动选择。 */
-const isRowDisabled = (row: TRow | undefined): boolean => {
-  if (!row || props.rowDisabled === undefined) {
-    return false;
-  }
-  return props.rowDisabled(row);
-};
-
-/** 鼠标悬停行使用显式状态兜底，避免虚拟行 transform 或外部样式导致 :hover 失效。 */
-const isHoveredRow = (row: TRow | undefined): boolean => {
-  if (!row || hoveredRowKey.value === null) {
-    return false;
-  }
-  return String(props.rowKey(row)) === hoveredRowKey.value;
-};
-
-/** 判断当前业务上下文行，用于列表页点击行后的高亮展示。 */
-const isCurrentRow = (row: TRow | undefined): boolean => {
-  if (!row || props.currentRowKey === null || props.currentRowKey === undefined) {
-    return false;
-  }
-  return String(props.rowKey(row)) === String(props.currentRowKey);
-};
-
-const emitSelectedKeys = (keys: HynTableKey[]): void => {
-  emit('update:selectedRowKeys', keys);
-};
-
-const handleRowSelectionChange = (row: TRow, checked: boolean): void => {
-  if (isRowDisabled(row)) {
-    return;
-  }
-  const rowKey = props.rowKey(row);
-  const nextKeys = props.multiple ? [...props.selectedRowKeys] : [];
-  const existingIndex = nextKeys.findIndex(key => String(key) === String(rowKey));
-  if (checked && existingIndex === -1) {
-    nextKeys.push(rowKey);
-  }
-  if (!checked && existingIndex !== -1) {
-    nextKeys.splice(existingIndex, 1);
-  }
-  emitSelectedKeys(nextKeys);
+/** 将 Element Plus 选择数组转换成稳定主键和完整行，供列表页批量按钮复用。 */
+function handleSelectionChange(selectedRows: TRow[]): void {
+  const selectedRowKeys = selectedRows.map(row => props.rowKey(row));
+  emit('update:selectedRowKeys', selectedRowKeys);
   emit('selection-change', {
-    row,
-    selected: checked,
-    selectedRowKeys: nextKeys
+    selectedRows,
+    selectedRowKeys
   });
-};
+}
 
-const handleSelectAllChange = (checked: boolean): void => {
-  const currentKeys = [...props.selectedRowKeys];
-  const nextKeys = checked
-    ? [
-        ...currentKeys,
-        ...selectableRows.value
-          .map(row => props.rowKey(row))
-          .filter(key => !currentKeys.some(currentKey => String(currentKey) === String(key)))
-      ]
-    : currentKeys.filter(key => !selectableRowKeys.value.includes(String(key)));
-  emitSelectedKeys(nextKeys);
-  emit('select-all-change', {
-    selected: checked,
-    rows: props.rows,
-    selectedRowKeys: nextKeys
+/** 将 Element Plus 排序事件透出，业务页仍可沿用后端排序查询 hook。 */
+function handleSortChange(payload: HynElementTableSortChange<TRow>): void {
+  emit('sort-change', {
+    column: payload.column,
+    prop: payload.prop,
+    order: payload.order,
+    row: payload.row
   });
-};
-
-const handleRowClick = (row: TRow | undefined): void => {
-  if (!row || isRowDisabled(row)) {
-    return;
-  }
-  emit('row-click', row);
-};
-
-const measure = (): void => {
-  rowVirtualizer.value.measure();
-};
-
-const scrollToIndex = (index: number): void => {
-  rowVirtualizer.value.scrollToIndex(index, { align: 'start' });
-};
-
-const handleRowMouseEnter = (row: TRow | undefined): void => {
-  if (!row || isRowDisabled(row)) {
-    hoveredRowKey.value = null;
-    return;
-  }
-  hoveredRowKey.value = String(props.rowKey(row));
-};
-
-const handleRowMouseLeave = (row: TRow | undefined): void => {
-  if (!row || hoveredRowKey.value !== String(props.rowKey(row))) {
-    return;
-  }
-  hoveredRowKey.value = null;
-};
-
-onMounted(() => {
-  scheduleScrollStateUpdate();
-  if (typeof ResizeObserver === 'undefined' || !scrollElement.value) {
-    return;
-  }
-  scrollResizeObserver = new ResizeObserver(() => {
-    updateScrollState();
-  });
-  scrollResizeObserver.observe(scrollElement.value);
-});
-
-onBeforeUnmount(() => {
-  scrollResizeObserver?.disconnect();
-  scrollResizeObserver = null;
-});
+}
 
 defineExpose({
-  measure,
-  scrollToIndex
+  clearSelection: () => tableRef.value?.clearSelection(),
+  toggleRowSelection: (row: unknown, selected?: boolean) => tableRef.value?.toggleRowSelection(row, selected),
+  sort: (prop: string, order: HynTableResolvedSortOrder) => tableRef.value?.sort(prop, order)
 });
 </script>
 
 <style lang="scss" scoped>
 .hyn-table {
-  --hyn-table-current-row-bg: var(--el-table-current-row-bg-color, var(--el-color-primary-light-9));
-  --hyn-table-row-hover-bg: var(--el-table-row-hover-bg-color, #eff6ff);
-  --hyn-table-scrollbar-size: 10px;
-  --hyn-table-scrollbar-thumb: transparent;
-  --hyn-table-scrollbar-thumb-hover: var(--el-scrollbar-bg-color, rgb(144 147 153 / 0.34));
-
-  position: relative;
-  display: flex;
-  width: 100%;
-  min-width: 0;
-  height: 100%;
-  min-height: 220px;
-  flex-direction: column;
-  border: 1px solid var(--app-surface-border);
-  border-radius: var(--app-radius-base);
-  background: var(--el-bg-color);
-  color: var(--el-text-color-regular);
-  overflow: hidden;
-}
-
-.hyn-table__scroll {
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow: auto;
-  scrollbar-width: thin;
-  scrollbar-color: var(--hyn-table-scrollbar-thumb) transparent;
-}
-
-.hyn-table:hover .hyn-table__scroll {
-  scrollbar-color: var(--hyn-table-scrollbar-thumb-hover) transparent;
-}
-
-.hyn-table__scroll::-webkit-scrollbar {
-  width: var(--hyn-table-scrollbar-size);
-  height: var(--hyn-table-scrollbar-size);
-}
-
-.hyn-table__scroll::-webkit-scrollbar-thumb {
-  min-height: 42px;
-  border: 3px solid transparent;
-  border-radius: 999px;
-  background-color: var(--hyn-table-scrollbar-thumb);
-  background-clip: content-box;
-}
-
-.hyn-table:hover .hyn-table__scroll::-webkit-scrollbar-thumb {
-  background-color: var(--hyn-table-scrollbar-thumb-hover);
-}
-
-.hyn-table__scroll::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-.hyn-table__header {
-  position: sticky;
-  top: 0;
-  z-index: 6;
-  display: flex;
-  background: var(--tableHeaderBg);
-  color: var(--tableHeaderTextColor);
-  font-size: var(--app-font-size-base);
-  font-weight: 500;
-  border-bottom: 1px solid var(--app-surface-border);
-  box-sizing: border-box;
-}
-
-.hyn-table__header-cell,
-.hyn-table__cell {
-  display: flex;
-  align-items: center;
-  min-width: 0;
-  height: var(--app-table-row-height);
-  padding: 7px 12px;
-  font-size: var(--app-font-size-base);
-  line-height: var(--app-line-height-base);
-  box-sizing: border-box;
-}
-
-.hyn-table__header-cell.is-center,
-.hyn-table__cell.is-center,
-.hyn-table__selection-cell {
-  justify-content: center;
-}
-
-.hyn-table__header-cell.is-right,
-.hyn-table__cell.is-right {
-  justify-content: flex-end;
-}
-
-.hyn-table__header-cell.is-sticky-right,
-.hyn-table__cell.is-sticky-right {
-  position: sticky;
-  right: 0;
-  z-index: 4;
-  background: inherit;
-}
-
-.hyn-table:not(.is-horizontal-overflow) .hyn-table__header-cell.is-sticky-right,
-.hyn-table:not(.is-horizontal-overflow) .hyn-table__cell.is-sticky-right {
-  position: static;
-  z-index: auto;
-}
-
-.hyn-table__header-cell.is-sticky-right {
-  z-index: 8;
-  background: var(--tableHeaderBg);
-}
-
-.hyn-table__header-cell.is-action,
-.hyn-table__cell.is-action {
-  padding-inline: 8px;
-}
-
-.hyn-table__row {
-  position: absolute;
-  left: 0;
-  display: flex;
-  width: 100%;
-  min-width: 100%;
-  border-bottom: 1px solid var(--app-surface-border);
-  background: var(--el-bg-color);
-  transition: background-color 0.12s ease;
-}
-
-.hyn-table__row.is-current {
-  background-color: var(--hyn-table-current-row-bg);
-}
-
-.hyn-table__row.is-current .hyn-table__cell {
-  background-color: var(--hyn-table-current-row-bg) !important;
-}
-
-.hyn-table__row.is-current .hyn-table__cell.is-sticky-right {
-  background-color: var(--hyn-table-current-row-bg) !important;
-}
-
-.hyn-table__row:hover,
-.hyn-table__row.is-hovered {
-  background-color: var(--hyn-table-row-hover-bg);
-}
-
-.hyn-table__row:hover .hyn-table__cell,
-.hyn-table__row.is-hovered .hyn-table__cell {
-  background-color: var(--hyn-table-row-hover-bg) !important;
-}
-
-.hyn-table__row:hover .hyn-table__cell.is-sticky-right,
-.hyn-table__row.is-hovered .hyn-table__cell.is-sticky-right {
-  background-color: var(--hyn-table-row-hover-bg) !important;
-}
-
-.hyn-table__row.is-disabled {
-  color: var(--el-text-color-disabled);
-  cursor: not-allowed;
-}
-
-.hyn-table__row.is-disabled:hover,
-.hyn-table__row.is-disabled:hover .hyn-table__cell {
-  background-color: var(--el-bg-color) !important;
-}
-
-.hyn-table__body-spacer {
-  position: relative;
   width: 100%;
 }
 
-.hyn-table__cell-text {
-  display: block;
-  width: 100%;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.hyn-table :deep(.hyn-table-action-cell) {
+  min-height: 28px;
 }
 
-.hyn-table__cell.is-sticky-right .hyn-table__cell-text,
-.hyn-table__cell.is-action .hyn-table__cell-text {
-  display: flex;
-  width: 100%;
-  justify-content: center;
-  overflow: visible;
+.hyn-table :deep(.el-table__cell.el-table-fixed-column--left),
+.hyn-table :deep(.el-table__cell.el-table-fixed-column--right) {
+  background: var(--el-table-tr-bg-color, var(--el-bg-color));
 }
 
-.hyn-table__checkbox {
-  height: var(--app-control-height);
-  min-height: var(--app-control-height);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+.hyn-table :deep(.el-table__body tr:hover > .el-table__cell.el-table-fixed-column--left),
+.hyn-table :deep(.el-table__body tr:hover > .el-table__cell.el-table-fixed-column--right) {
+  background: var(--el-table-row-hover-bg-color);
 }
 
-.hyn-table__checkbox :deep(.el-checkbox__label) {
-  display: none;
+.hyn-table :deep(.el-table__body tr.current-row > .el-table__cell.el-table-fixed-column--left),
+.hyn-table :deep(.el-table__body tr.current-row > .el-table__cell.el-table-fixed-column--right) {
+  background: var(--el-table-current-row-bg-color, var(--el-color-primary-light-9));
 }
 
-.hyn-table__empty {
-  display: flex;
-  height: 100%;
-  min-height: 180px;
-  align-items: center;
-  justify-content: center;
-  color: var(--el-text-color-secondary);
-  font-size: var(--app-font-size-base);
-}
-
-.hyn-table__skeleton {
-  display: flex;
-  flex-direction: column;
-}
-
-.hyn-table__row.is-skeleton {
-  position: static;
-  transform: none;
-}
-
-.hyn-table__skeleton-dot,
-.hyn-table__skeleton-bar {
-  display: block;
-  border-radius: 999px;
-  background: linear-gradient(
-    90deg,
-    var(--app-surface-muted) 0%,
-    var(--el-fill-color-light) 46%,
-    var(--app-surface-muted) 100%
-  );
-  background-size: 220% 100%;
-  animation: hyn-table-skeleton 1.1s ease-in-out infinite;
-}
-
-.hyn-table__skeleton-dot {
-  width: 16px;
-  height: 16px;
-}
-
-.hyn-table__skeleton-bar {
-  height: 14px;
-}
-
-@keyframes hyn-table-skeleton {
-  0% {
-    background-position: 100% 0;
-  }
-
-  100% {
-    background-position: -100% 0;
-  }
+.hyn-table :deep(.el-table__header .el-table__cell.el-table-fixed-column--left),
+.hyn-table :deep(.el-table__header .el-table__cell.el-table-fixed-column--right) {
+  background: var(--el-table-header-bg-color);
 }
 </style>

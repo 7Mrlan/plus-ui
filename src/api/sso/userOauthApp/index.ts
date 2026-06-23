@@ -19,14 +19,6 @@ const userOAuthAppEndpoints = {
   removeByApp: (appId: string | number): string => `/app/user-oauth-app/by-app/${appId}`
 };
 
-const stringifyPayload = (payload: unknown): string => {
-  try {
-    return JSON.stringify(payload ?? null);
-  } catch {
-    return '[unserializable payload]';
-  }
-};
-
 const isRecord = (value: unknown): value is Record<string, unknown> => {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 };
@@ -56,7 +48,7 @@ const readRowsFromListLike = (value: unknown): UserOAuthAppVO[] | undefined => {
 /**
  * recent/favorites 的 Swagger 响应未声明 schema，统一只接受数组或分页 rows 两类真实列表形状。
  */
-const normalizeUserOAuthAppList = (payload: unknown, endpoint: string): UserOAuthAppVO[] => {
+const normalizeUserOAuthAppList = (payload: unknown): UserOAuthAppVO[] => {
   if (isUserOAuthAppList(payload)) {
     return payload;
   }
@@ -73,7 +65,7 @@ const normalizeUserOAuthAppList = (payload: unknown, endpoint: string): UserOAut
       return payload.data;
     }
   }
-  throw new Error(`用户应用列表响应结构不支持: endpoint=${endpoint}, response=${stringifyPayload(payload)}`);
+  throw new Error('用户应用列表响应结构不支持');
 };
 
 /**
@@ -173,7 +165,7 @@ export async function listRecentUserOAuthApps(limit: number): Promise<UserOAuthA
       limit
     }
   })) as ApiResult<UserOAuthAppVO[] | UserOAuthAppListLike> | UserOAuthAppVO[] | UserOAuthAppListLike;
-  return normalizeUserOAuthAppList(response, userOAuthAppEndpoints.recent);
+  return normalizeUserOAuthAppList(response);
 }
 
 /**
@@ -184,7 +176,7 @@ export async function listFavoriteUserOAuthApps(): Promise<UserOAuthAppVO[]> {
     url: userOAuthAppEndpoints.favorites,
     method: 'get'
   })) as ApiResult<UserOAuthAppVO[] | UserOAuthAppListLike> | UserOAuthAppVO[] | UserOAuthAppListLike;
-  return normalizeUserOAuthAppList(response, userOAuthAppEndpoints.favorites);
+  return normalizeUserOAuthAppList(response);
 }
 
 /**

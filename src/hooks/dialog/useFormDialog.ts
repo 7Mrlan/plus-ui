@@ -1,9 +1,14 @@
 import type { Ref } from 'vue';
 import { useDialogState } from './useDialogState';
 
-interface UseFormDialogOptions<T extends Record<string, any>> {
+export interface FormResetController {
+  resetFields: () => void;
+  clearValidate?: () => void;
+}
+
+interface UseFormDialogOptions<T extends object> {
   form: Ref<T>;
-  formRef?: Ref<ElFormInstance | undefined>;
+  formRef?: Ref<FormResetController | undefined>;
   initialFormData: T;
   initialTitle?: string;
 }
@@ -11,7 +16,7 @@ interface UseFormDialogOptions<T extends Record<string, any>> {
 /**
  * 组合弹窗状态和表单重置逻辑，用于新增和编辑流程。
  */
-export function useFormDialog<T extends Record<string, any>>(options: UseFormDialogOptions<T>) {
+export function useFormDialog<T extends object>(options: UseFormDialogOptions<T>) {
   const { form, formRef, initialFormData, initialTitle } = options;
   const { dialog, dialogLoading, openDialog, closeDialog, setTitle, withDialogLoading } = useDialogState(initialTitle);
 

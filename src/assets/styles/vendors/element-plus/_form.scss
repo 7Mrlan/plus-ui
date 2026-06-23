@@ -76,6 +76,7 @@
 
 .el-form:not(.el-form--inline) .el-select__selection {
   min-width: 0;
+  min-height: calc(var(--app-control-height) - 2px);
   flex-wrap: nowrap;
   overflow: hidden;
 }

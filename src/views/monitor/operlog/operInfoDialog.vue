@@ -1,9 +1,9 @@
 <template>
-  <el-dialog
+  <hyn-dialog
     v-model="open"
     title="操作日志详细"
     width="700px"
-    append-to-body
+    :show-footer="false"
     close-on-click-modal
     @closed="info = null"
   >
@@ -58,12 +58,13 @@
         </template>
       </el-descriptions-item>
     </el-descriptions>
-  </el-dialog>
+  </hyn-dialog>
 </template>
 
 <script setup lang="ts">
 import VueJsonPretty from 'vue-json-pretty';
 import type { OperLogForm } from '@/api/monitor/operlog/types';
+import HynDialog from '@/components/HynDialog/index.vue';
 import 'vue-json-pretty/lib/styles.css';
 import { useDict } from '@/utils/dict';
 import { parseTime, selectDictLabel } from '@/utils/platform';

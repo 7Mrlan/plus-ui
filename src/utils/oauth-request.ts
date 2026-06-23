@@ -49,25 +49,35 @@ const resolveOAuthBaseUrl = (): string => {
   return import.meta.env.VITE_APP_BASE_API;
 };
 
-const stringifyResponseBody = (body: unknown): string => {
-  if (typeof body === 'string') {
-    return body;
+const normalizeOAuthTransportMessage = (message: string): string => {
+  if (message === 'Network Error') {
+    return 'OAuth接口连接异常';
   }
-  try {
-    return JSON.stringify(body ?? null);
-  } catch {
-    return '[unserializable response body]';
+  if (message.includes('timeout')) {
+    return 'OAuth接口请求超时';
   }
+  if (message.includes('Request failed with status code')) {
+    return 'OAuth接口请求失败';
+  }
+  return message;
+};
+
+const resolveOAuthErrorResponseMessage = (data: unknown): string | undefined => {
+  if (typeof data === 'string') {
+    const message = data.trim();
+    return message || undefined;
+  }
+  if (!data || typeof data !== 'object' || Array.isArray(data)) {
+    return undefined;
+  }
+  const payload = data as Record<string, unknown>;
+  const message = typeof payload.message === 'string' ? payload.message.trim() : '';
+  const msg = typeof payload.msg === 'string' ? payload.msg.trim() : '';
+  return message || msg || undefined;
 };
 
 const buildOAuthErrorMessage = (error: OAuthAxiosError): string => {
-  const url = error.config?.url ?? 'unknown';
-  const status = error.response?.status;
-  const responseBody = stringifyResponseBody(error.response?.data);
-  if (status) {
-    return `OAuth接口请求失败: url=${url}, status=${status}, response=${responseBody}`;
-  }
-  return `OAuth接口请求异常: url=${url}, message=${error.message}`;
+  return resolveOAuthErrorResponseMessage(error.response?.data) || normalizeOAuthTransportMessage(error.message);
 };
 
 const service = axios.create({

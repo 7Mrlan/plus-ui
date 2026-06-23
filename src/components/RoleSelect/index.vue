@@ -55,7 +55,7 @@
             </div>
           </template>
 
-          <hyn-table
+          <hyn-virtual-table
             class="selector-table"
             :rows="roleRows"
             :columns="roleTableColumns"
@@ -74,7 +74,7 @@
             <template #createTime="{ row }">
               <span>{{ parseTime(row.createTime) }}</span>
             </template>
-          </hyn-table>
+          </hyn-virtual-table>
 
           <pagination
             v-if="total > 0"
@@ -97,13 +97,13 @@
 import animateConfig from '@/animate';
 import api from '@/api/system/role';
 import { RoleVO, RoleQuery } from '@/api/system/role/types';
-import HynTable from '@/components/HynTable/index.vue';
+import HynVirtualTable from '@/components/HynVirtualTable/index.vue';
 import type {
-  HynTableColumn,
-  HynTableKey,
-  HynTableSelectAllChange,
-  HynTableSelectionChange
-} from '@/components/HynTable/types';
+  HynVirtualTableColumn,
+  HynVirtualTableKey,
+  HynVirtualTableSelectAllChange,
+  HynVirtualTableSelectionChange
+} from '@/components/HynVirtualTable/types';
 import { useDialogState } from '@/hooks/dialog/useDialogState';
 import { useDateRangeQuery } from '@/hooks/form/useDateRangeQuery';
 import { useDict } from '@/utils/dict';
@@ -133,7 +133,7 @@ const selectRoleList = ref<RoleVO[]>([]);
 const { dialog, openDialog, closeDialog } = useDialogState('角色选择');
 
 const queryFormRef = ref<ElFormInstance>();
-const roleTableColumns: HynTableColumn<RoleVO>[] = [
+const roleTableColumns: HynVirtualTableColumn<RoleVO>[] = [
   {
     key: 'roleName',
     title: '角色名称',
@@ -181,7 +181,7 @@ const queryParams = ref<RoleQuery>({
 
 const defaultSelectRoleIds = computed(() => computedIds(prop.data));
 const roleRows = computed(() => roleList.value);
-const selectedRoleKeys = computed<HynTableKey[]>(() => selectRoleList.value.map(role => role.roleId));
+const selectedRoleKeys = computed<HynVirtualTableKey[]>(() => selectRoleList.value.map(role => role.roleId));
 
 const confirm = () => {
   emit('update:modelValue', selectRoleList.value);
@@ -238,7 +238,7 @@ const resetQuery = (refresh: boolean): void => {
   }
 };
 
-const getRoleRowKey = (row: RoleVO): HynTableKey => {
+const getRoleRowKey = (row: RoleVO): HynVirtualTableKey => {
   return row.roleId;
 };
 
@@ -248,7 +248,7 @@ const addSelectedRole = (row: RoleVO): void => {
   }
 };
 
-const handleRoleSelectionChange = (payload: HynTableSelectionChange<RoleVO>): void => {
+const handleRoleSelectionChange = (payload: HynVirtualTableSelectionChange<RoleVO>): void => {
   if (!prop.multiple) {
     selectRoleList.value = payload.selected ? [payload.row] : [];
     return;
@@ -260,7 +260,7 @@ const handleRoleSelectionChange = (payload: HynTableSelectionChange<RoleVO>): vo
   selectRoleList.value = selectRoleList.value.filter(item => item.roleId !== payload.row.roleId);
 };
 
-const handleRoleSelectAllChange = (payload: HynTableSelectAllChange<RoleVO>): void => {
+const handleRoleSelectAllChange = (payload: HynVirtualTableSelectAllChange<RoleVO>): void => {
   const rows = roleList.value;
   if (payload.selected) {
     rows.forEach(row => {

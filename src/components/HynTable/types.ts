@@ -4,7 +4,15 @@ export type HynTableKey = string | number;
 
 export type HynTableAlign = 'left' | 'center' | 'right';
 
+export type HynTableColumnType = 'selection' | 'index' | 'text' | 'date' | 'actions';
+
 export type HynTableActionType = 'primary' | 'success' | 'warning' | 'danger' | 'info';
+
+export type HynTableSortOrder = 'ascending' | 'descending' | null;
+
+export type HynTableResolvedSortOrder = Exclude<HynTableSortOrder, null>;
+
+export type HynTableSortable = boolean | 'custom';
 
 export interface HynTableAction<TRow> {
   key: string;
@@ -17,34 +25,34 @@ export interface HynTableAction<TRow> {
   onClick: (row: TRow) => void | Promise<void>;
 }
 
+export interface HynTableFormatterContext<TRow> {
+  row: TRow;
+  rowIndex: number;
+  value: unknown;
+}
+
+export type HynTableFormatter<TRow> = (context: HynTableFormatterContext<TRow>) => string | number | null | undefined;
+
 export interface HynTableColumn<TRow> {
   key: string;
-  title: string;
-  field?: Extract<keyof TRow, string>;
-  /** 固定列宽，效果接近 el-table-column width。 */
-  width?: number;
-  /** 最小列宽，fit 模式下会参与剩余宽度分配，效果接近 el-table-column min-width。 */
-  minWidth?: number;
+  label: string;
+  prop?: Extract<keyof TRow, string>;
+  type?: HynTableColumnType;
+  width?: string | number;
+  minWidth?: string | number;
   align?: HynTableAlign;
-  sticky?: 'right';
+  fixed?: boolean | 'left' | 'right';
   slot?: string;
-  /** 操作按钮配置，默认由 HYN 内置 Element Plus Tooltip/Button 渲染。 */
+  tooltip?: boolean;
+  dateFormat?: string;
+  sortable?: HynTableSortable;
+  sortOrders?: HynTableSortOrder[];
+  formatter?: HynTableFormatter<TRow>;
   actions?: HynTableAction<TRow>[];
-  /** 操作列按钮数量，HYN 会据此计算稳定列宽，避免业务页手写宽度。 */
-  actionCount?: number;
 }
-
-export type HynTableRowDisabled<TRow> = (row: TRow) => boolean;
 
 export interface HynTableSelectionChange<TRow> {
-  row: TRow;
-  selected: boolean;
-  selectedRowKeys: HynTableKey[];
-}
-
-export interface HynTableSelectAllChange<TRow> {
-  selected: boolean;
-  rows: TRow[];
+  selectedRows: TRow[];
   selectedRowKeys: HynTableKey[];
 }
 
@@ -52,11 +60,23 @@ export interface HynTableSlotScope<TRow> {
   row: TRow;
   rowIndex: number;
   value: unknown;
+  column: HynTableColumn<TRow>;
+}
+
+export interface HynTableSortState {
+  prop: string;
+  order: HynTableSortOrder;
+}
+
+export interface HynTableSortChange<TRow> extends HynTableSortState {
+  column?: unknown;
+  row?: TRow;
 }
 
 export interface HynTableExpose {
-  measure: () => void;
-  scrollToIndex: (index: number) => void;
+  clearSelection: () => void;
+  toggleRowSelection: (row: unknown, selected?: boolean) => void;
+  sort: (prop: string, order: HynTableResolvedSortOrder) => void;
 }
 
 export type HynTableColumnStyle = CSSProperties;

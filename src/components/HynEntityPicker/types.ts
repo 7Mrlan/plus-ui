@@ -1,4 +1,4 @@
-import type { HynTableColumn } from '@/components/HynTable/types';
+﻿import type { HynVirtualTableColumn } from '@/components/HynVirtualTable/types';
 import type { PageResult } from '@/api/types';
 
 export type HynEntityKey = string | number;
@@ -31,4 +31,4 @@ export interface HynEntityRemoteOption {
   disabled: boolean;
 }
 
-export type HynEntityPickerColumn<TRow> = HynTableColumn<TRow>;
+export type HynEntityPickerColumn<TRow> = HynVirtualTableColumn<TRow>;

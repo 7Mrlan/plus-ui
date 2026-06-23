@@ -14,28 +14,60 @@
       </div>
 
       <el-form ref="queryFormRef" :model="queryParams" :inline="true" class="application-query-form">
-        <el-form-item label="应用名称" prop="AppName">
-          <el-input v-model="queryParams.AppName" clearable placeholder="请输入应用名称" @keyup.enter="handleQuery" />
+        <el-form-item class="application-query-form__item" label="应用名称" prop="AppName">
+          <el-input
+            v-model="queryParams.AppName"
+            class="application-query-form__control"
+            clearable
+            placeholder="请输入应用名称"
+            @keyup.enter="handleQuery"
+          />
         </el-form-item>
-        <el-form-item label="AppKey" prop="AppKey">
-          <el-input v-model="queryParams.AppKey" clearable placeholder="请输入 AppKey" @keyup.enter="handleQuery" />
+        <el-form-item class="application-query-form__item" label="AppKey" prop="AppKey">
+          <el-input
+            v-model="queryParams.AppKey"
+            class="application-query-form__control"
+            clearable
+            placeholder="请输入 AppKey"
+            @keyup.enter="handleQuery"
+          />
         </el-form-item>
-        <el-form-item label="应用分类" prop="AppCategory">
-          <el-select v-model="queryParams.AppCategory" clearable placeholder="请选择应用分类">
+        <el-form-item class="application-query-form__item" label="应用分类" prop="AppCategory">
+          <el-select
+            v-model="queryParams.AppCategory"
+            class="application-query-form__control"
+            clearable
+            placeholder="请选择应用分类"
+          >
             <el-option v-for="dict in oauth_app_category" :key="dict.value" :label="dict.label" :value="dict.value" />
           </el-select>
         </el-form-item>
-        <el-form-item label="授权方式" prop="GrantType">
-          <el-select v-model="queryParams.GrantType" clearable placeholder="请选择授权方式">
+        <el-form-item class="application-query-form__item" label="授权方式" prop="GrantType">
+          <el-select
+            v-model="queryParams.GrantType"
+            class="application-query-form__control"
+            clearable
+            placeholder="请选择授权方式"
+          >
             <el-option v-for="item in grantTypeOptions" :key="item.value" :label="item.label" :value="item.value" />
           </el-select>
         </el-form-item>
-        <el-form-item label="状态" prop="Status">
-          <el-select v-model="queryParams.Status" clearable placeholder="请选择状态">
-            <el-option v-for="item in applicationStatusOptions" :key="item.value" :label="item.label" :value="item.value" />
+        <el-form-item class="application-query-form__item" label="状态" prop="Status">
+          <el-select
+            v-model="queryParams.Status"
+            class="application-query-form__control"
+            clearable
+            placeholder="请选择状态"
+          >
+            <el-option
+              v-for="item in applicationStatusOptions"
+              :key="item.value"
+              :label="item.label"
+              :value="item.value"
+            />
           </el-select>
         </el-form-item>
-        <el-form-item>
+        <el-form-item class="application-query-form__item">
           <el-button type="primary" :icon="Search" @click="handleQuery">搜索</el-button>
           <el-button @click="resetQuery">重置</el-button>
         </el-form-item>
@@ -44,101 +76,56 @@
 
     <section class="application-table-panel">
       <div class="application-table-wrap">
-        <el-table
-          v-loading="loading"
-          class="application-table"
-          :data="applicationList"
+        <hyn-table
+          v-model:selected-row-keys="selectedRowKeys"
+          :rows="applicationList"
+          :columns="applicationTableColumns"
+          :row-key="getApplicationRowKey"
+          :loading="loading"
           height="100%"
-          border
-          @selection-change="handleSelectionChange"
+          selection
+          empty-text="暂无 OAuth 应用"
+          @selection-change="handleApplicationSelectionChange"
         >
-          <el-table-column type="selection" width="55" align="center" />
-          <el-table-column label="应用信息" min-width="260">
-            <template #default="{ row }">
-              <div class="application-info">
-                <img
-                  v-if="toApplicationRow(row).appIcon"
-                  class="application-logo is-image"
-                  :src="toApplicationIconDisplayUrl(toApplicationRow(row).appIcon)"
-                  alt=""
-                />
-                <span
-                  v-else
-                  class="application-logo"
-                  :style="{ backgroundColor: getApplicationLogoColor(toApplicationRow(row)) }"
-                >
-                  {{ getApplicationLogoText(toApplicationRow(row)) }}
-                </span>
-                <span class="application-name-wrap">
-                  <span class="application-name">{{ toApplicationRow(row).appName || '-' }}</span>
-                  <span class="application-code">AppId: {{ toApplicationRow(row).appId }}</span>
-                </span>
-              </div>
-            </template>
-          </el-table-column>
-          <el-table-column label="AppKey" prop="appKey" min-width="160" :show-overflow-tooltip="true" />
-          <el-table-column label="应用分类" min-width="140" :show-overflow-tooltip="true">
-            <template #default="{ row }">
-              <dict-tag :options="oauth_app_category" :value="toApplicationRow(row).appCategory || ''" />
-            </template>
-          </el-table-column>
-          <el-table-column label="授权方式" prop="grantType" min-width="160" :show-overflow-tooltip="true" />
-          <el-table-column label="授权来源" min-width="180">
-            <template #default="{ row }">
-              <div v-if="resolveAuthSources(toApplicationRow(row)).length" class="auth-source-tags">
-                <el-tag
-                  v-for="source in resolveAuthSources(toApplicationRow(row))"
-                  :key="source"
-                  size="small"
-                  effect="plain"
-                >
-                  {{ source }}
-                </el-tag>
-              </div>
-              <span v-else>-</span>
-            </template>
-          </el-table-column>
-          <el-table-column label="回调地址" prop="callbackUrl" min-width="220" :show-overflow-tooltip="true" />
-          <el-table-column label="状态" min-width="110">
-            <template #default="{ row }">
-              <el-tag
-                class="application-status-tag"
-                :class="getStatusTagClass(toApplicationRow(row).status)"
-                :type="getStatusTagType(toApplicationRow(row).status)"
-                effect="light"
-              >
-                {{ getStatusLabel(toApplicationRow(row).status) }}
+          <template #applicationInfo="{ row }">
+            <div class="application-info">
+              <img
+                v-if="row.appIcon"
+                class="application-logo is-image"
+                :src="toApplicationIconDisplayUrl(row.appIcon)"
+                alt=""
+              />
+              <span v-else class="application-logo" :style="{ backgroundColor: getApplicationLogoColor(row) }">
+                {{ getApplicationLogoText(row) }}
+              </span>
+              <span class="application-name-wrap">
+                <span class="application-name">{{ row.appName || '-' }}</span>
+                <span class="application-code">AppId: {{ row.appId }}</span>
+              </span>
+            </div>
+          </template>
+          <template #appCategory="{ row }">
+            <dict-tag :options="oauth_app_category" :value="row.appCategory || ''" />
+          </template>
+          <template #authSources="{ row }">
+            <div v-if="resolveAuthSources(row).length" class="auth-source-tags">
+              <el-tag v-for="source in resolveAuthSources(row)" :key="source" size="small" effect="plain">
+                {{ source }}
               </el-tag>
-            </template>
-          </el-table-column>
-          <el-table-column label="创建时间" prop="createTime" min-width="170">
-            <template #default="{ row }">
-              <span>{{ parseTime(toApplicationRow(row).createTime) || '-' }}</span>
-            </template>
-          </el-table-column>
-          <el-table-column label="操作" width="150" fixed="right">
-            <template #default="{ row }">
-              <div class="application-row-actions">
-                <el-button
-                  v-hasPermi="['sso:application:edit']"
-                  link
-                  type="primary"
-                  @click="handleUpdate(toApplicationRow(row))"
-                >
-                  编辑
-                </el-button>
-                <el-button
-                  v-hasPermi="['sso:application:remove']"
-                  link
-                  type="primary"
-                  @click="handleDelete(toApplicationRow(row))"
-                >
-                  删除
-                </el-button>
-              </div>
-            </template>
-          </el-table-column>
-        </el-table>
+            </div>
+            <span v-else>-</span>
+          </template>
+          <template #status="{ row }">
+            <el-tag
+              class="application-status-tag"
+              :class="getStatusTagClass(row.status)"
+              :type="getStatusTagType(row.status)"
+              effect="light"
+            >
+              {{ getStatusLabel(row.status) }}
+            </el-tag>
+          </template>
+        </hyn-table>
       </div>
 
       <pagination
@@ -150,107 +137,32 @@
       />
     </section>
 
-    <el-dialog v-model="dialog.visible" :title="dialog.title" width="760px" append-to-body>
-      <el-form ref="applicationFormRef" :model="form" :rules="rules" label-width="118px" autocomplete="off">
-        <el-row :gutter="16">
-          <el-col v-if="isEditMode" :span="12">
-            <el-form-item label="应用ID">
-              <el-input :model-value="String(form.appId)" name="ssoApplicationAppId" disabled autocomplete="off" />
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item label="AppKey" prop="appKey">
-              <el-input v-model="form.appKey" name="ssoApplicationAppKey" disabled autocomplete="off" placeholder="系统生成后展示" />
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item label="应用名称" prop="appName">
-              <el-input v-model="form.appName" name="ssoApplicationAppName" autocomplete="off" placeholder="请输入应用名称" />
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item label="应用密钥" prop="appSecret">
-              <el-input
-                :model-value="formatApplicationSecretDisplay(form.appSecret)"
-                name="ssoApplicationAppSecret"
-                disabled
-                autocomplete="off"
-                placeholder="系统生成后展示"
-              />
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item label="应用分类" prop="appCategory">
-              <el-select v-model="form.appCategory" class="w-full" clearable placeholder="请选择应用分类">
-                <el-option v-for="dict in oauth_app_category" :key="dict.value" :label="dict.label" :value="dict.value" />
-              </el-select>
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item label="授权方式" prop="grantType">
-              <el-select v-model="form.grantType" class="w-full" placeholder="请选择授权方式">
-                <el-option v-for="item in grantTypeOptions" :key="item.value" :label="item.label" :value="item.value" />
-              </el-select>
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item label="状态" prop="status">
-              <el-select v-model="form.status" class="w-full" placeholder="请选择状态">
-                <el-option v-for="item in applicationStatusOptions" :key="item.value" :label="item.label" :value="item.value" />
-              </el-select>
-            </el-form-item>
-          </el-col>
-          <el-col :span="24">
-            <el-form-item label="回调地址" prop="callbackUrl">
-              <el-input v-model="form.callbackUrl" name="ssoApplicationCallbackUrl" autocomplete="off" placeholder="请输入授权回调地址" />
-            </el-form-item>
-          </el-col>
-          <el-col :span="24">
-            <el-form-item label="离职回调地址" prop="resignationCallbackUrl">
-              <el-input
-                v-model="form.resignationCallbackUrl"
-                name="ssoApplicationResignationCallbackUrl"
-                autocomplete="off"
-                placeholder="请输入离职回调地址"
-              />
-            </el-form-item>
-          </el-col>
-          <el-col :span="24">
-            <el-form-item label="应用图标" prop="appIcon">
-              <ImageUpload
-                v-model="form.appIcon"
-                :limit="1"
-                :file-size="2"
-                :file-type="applicationIconFileTypes"
-                :upload-extra-data="applicationIconUploadExtraData"
-              />
-            </el-form-item>
-          </el-col>
-          <el-col :span="24">
-            <el-form-item label="应用描述" prop="appDescription">
-              <el-input v-model="form.appDescription" :rows="3" type="textarea" placeholder="请输入应用描述" />
-            </el-form-item>
-          </el-col>
-          <el-col :span="24">
-            <el-form-item label="备注" prop="remark">
-              <el-input v-model="form.remark" :rows="3" type="textarea" placeholder="请输入备注" />
-            </el-form-item>
-          </el-col>
-        </el-row>
-      </el-form>
-      <template #footer>
-        <div class="dialog-footer">
-          <el-button @click="cancel">取消</el-button>
-          <el-button type="primary" :loading="buttonLoading" @click="submitForm">确定</el-button>
-        </div>
-      </template>
-    </el-dialog>
+    <hyn-dialog
+      ref="applicationDialogRef"
+      v-model="dialog.visible"
+      :title="dialog.title"
+      width="760px"
+      confirm-text="确定"
+      cancel-text="取消"
+      :model="form"
+      :fields="applicationFormFields"
+      :rules="rules"
+      label-width="118px"
+      :form-loading="buttonLoading"
+      :confirm-loading="buttonLoading"
+      @submit="submitForm"
+      @cancel="cancel"
+      @closed="resetForm"
+    />
   </div>
 </template>
 
 <script setup name="SsoApplication" lang="ts">
-import { Plus, Refresh, Search } from '@element-plus/icons-vue';
 import type { Ref } from 'vue';
+import { Delete, Edit, Plus, Refresh, Search } from '@element-plus/icons-vue';
+import type { ApplicationForm, ApplicationQuery, ApplicationStatus, ApplicationVO } from '@/api/sso/application/types';
+import type { HynDialogField, HynDialogOption } from '@/components/HynDialog/types';
+import type { HynTableColumn, HynTableKey, HynTableSelectionChange } from '@/components/HynTable/types';
 import {
   addApplication,
   delApplication,
@@ -258,14 +170,14 @@ import {
   listApplication,
   updateApplication
 } from '@/api/sso/application';
-import type { ApplicationForm, ApplicationQuery, ApplicationStatus, ApplicationVO } from '@/api/sso/application/types';
+import HynDialog from '@/components/HynDialog/index.vue';
+import HynTable from '@/components/HynTable/index.vue';
 import { useLoading } from '@/hooks/async/useLoading';
 import { useFormDialog } from '@/hooks/dialog/useFormDialog';
 import { useSearchReset } from '@/hooks/form/useSearchReset';
 import { useTableSelection } from '@/hooks/table/useTableSelection';
 import modal from '@/plugins/modal';
 import { useDict } from '@/utils/dict';
-import { parseTime } from '@/utils/platform';
 import { getUploadDisplayBaseUrl, toUploadDisplayUrl } from '@/utils/upload';
 
 interface GrantTypeOption {
@@ -285,11 +197,6 @@ interface ApplicationStatusOption {
 interface DictRefs {
   oauth_app_category: Ref<DictDataOption[]>;
 }
-
-type ApplicationTableRow = ApplicationVO | Record<string, unknown>;
-
-/** 将 Element Plus 表格默认行类型收窄为 OAuth 应用业务行。 */
-const toApplicationRow = (row: ApplicationTableRow): ApplicationVO => row as ApplicationVO;
 
 const grantTypeOptions: GrantTypeOption[] = [
   { label: 'authorization_code', value: 'authorization_code' },
@@ -313,10 +220,11 @@ const { oauth_app_category } = toRefs(useDict('oauth_app_category')) as unknown 
 const applicationList = ref<ApplicationVO[]>([]);
 const total = ref(0);
 const buttonLoading = ref(false);
-const applicationFormRef = ref<ElFormInstance>();
+const applicationDialogRef = ref<InstanceType<typeof HynDialog>>();
 const queryFormRef = ref<ElFormInstance>();
 const { loading, withLoading } = useLoading(true);
 const { ids, handleSelectionChange } = useTableSelection<ApplicationVO>(item => item.appId);
+const selectedRowKeys = ref<HynTableKey[]>([]);
 
 /** 创建新增表单初始值，避免多选数组在重置时复用旧引用。 */
 function createInitialFormData(): ApplicationForm {
@@ -365,9 +273,158 @@ const data = reactive<PageData<ApplicationForm, ApplicationQuery>>({
 const { queryParams, form, rules } = toRefs<PageData<ApplicationForm, ApplicationQuery>>(data);
 const { dialog, resetForm, openDialog, showDialog, closeDialog } = useFormDialog({
   form,
-  formRef: applicationFormRef,
+  formRef: applicationDialogRef,
   initialFormData: createInitialFormData()
 });
+const grantTypeDialogOptions: HynDialogOption[] = grantTypeOptions.map(item => ({
+  label: item.label,
+  value: item.value
+}));
+const applicationStatusDialogOptions: HynDialogOption[] = applicationStatusOptions.map(item => ({
+  label: item.label,
+  value: item.value
+}));
+const applicationFormFields = computed<HynDialogField<ApplicationForm>[]>(() => [
+  {
+    key: 'appId',
+    label: '应用ID',
+    prop: 'appId',
+    type: 'display',
+    visible: model => model.appId !== undefined && model.appId !== ''
+  },
+  {
+    key: 'appKey',
+    label: 'AppKey',
+    prop: 'appKey',
+    type: 'input',
+    disabled: true,
+    placeholder: '系统生成后展示',
+    name: 'ssoApplicationAppKey',
+    autocomplete: 'off'
+  },
+  {
+    key: 'appName',
+    label: '应用名称',
+    prop: 'appName',
+    type: 'input',
+    placeholder: '请输入应用名称',
+    name: 'ssoApplicationAppName',
+    autocomplete: 'off'
+  },
+  {
+    key: 'appSecret',
+    label: '应用密钥',
+    prop: 'appSecret',
+    type: 'display',
+    formatter: model => formatApplicationSecretDisplay(model.appSecret),
+    span: 1
+  },
+  {
+    key: 'appCategory',
+    label: '应用分类',
+    prop: 'appCategory',
+    type: 'select',
+    options: oauth_app_category.value,
+    placeholder: '请选择应用分类'
+  },
+  {
+    key: 'grantType',
+    label: '授权方式',
+    prop: 'grantType',
+    type: 'select',
+    options: grantTypeDialogOptions,
+    placeholder: '请选择授权方式'
+  },
+  {
+    key: 'status',
+    label: '状态',
+    prop: 'status',
+    type: 'select',
+    options: applicationStatusDialogOptions,
+    placeholder: '请选择状态'
+  },
+  {
+    key: 'callbackUrl',
+    label: '回调地址',
+    prop: 'callbackUrl',
+    type: 'input',
+    span: 'full',
+    placeholder: '请输入授权回调地址',
+    name: 'ssoApplicationCallbackUrl',
+    autocomplete: 'off'
+  },
+  {
+    key: 'resignationCallbackUrl',
+    label: '离职回调地址',
+    prop: 'resignationCallbackUrl',
+    type: 'input',
+    span: 'full',
+    placeholder: '请输入离职回调地址',
+    name: 'ssoApplicationResignationCallbackUrl',
+    autocomplete: 'off'
+  },
+  {
+    key: 'appIcon',
+    label: '应用图标',
+    prop: 'appIcon',
+    type: 'imageUpload',
+    limit: 1,
+    fileSize: 2,
+    fileType: applicationIconFileTypes,
+    uploadExtraData: applicationIconUploadExtraData
+  },
+  {
+    key: 'appDescription',
+    label: '应用描述',
+    prop: 'appDescription',
+    type: 'textarea',
+    placeholder: '请输入应用描述',
+    rows: 3
+  },
+  { key: 'remark', label: '备注', prop: 'remark', type: 'textarea', placeholder: '请输入备注', rows: 3 }
+]);
+const applicationTableColumns = computed<HynTableColumn<ApplicationVO>[]>(() => [
+  { key: 'applicationInfo', label: '应用信息', minWidth: 260, slot: 'applicationInfo' },
+  { key: 'appKey', label: 'AppKey', prop: 'appKey', minWidth: 160 },
+  { key: 'appCategory', label: '应用分类', prop: 'appCategory', minWidth: 140, slot: 'appCategory' },
+  { key: 'grantType', label: '授权方式', prop: 'grantType', minWidth: 160 },
+  { key: 'authSources', label: '授权来源', minWidth: 180, slot: 'authSources' },
+  { key: 'callbackUrl', label: '回调地址', prop: 'callbackUrl', minWidth: 220 },
+  { key: 'status', label: '状态', prop: 'status', width: 110, slot: 'status' },
+  { key: 'createTime', label: '创建时间', prop: 'createTime', type: 'date', width: 180 },
+  {
+    key: 'action',
+    label: '操作',
+    align: 'center',
+    fixed: 'right',
+    actions: [
+      {
+        key: 'edit',
+        label: '编辑',
+        icon: Edit,
+        permissions: ['sso:application:edit'],
+        onClick: handleUpdate
+      },
+      {
+        key: 'delete',
+        label: '删除',
+        icon: Delete,
+        type: 'danger',
+        permissions: ['sso:application:remove'],
+        onClick: handleDelete
+      }
+    ]
+  }
+]);
+/** 返回 OAuth 应用列表稳定主键，供 HynTable 维护选择和行复用。 */
+function getApplicationRowKey(row: ApplicationVO): HynTableKey {
+  return row.appId;
+}
+
+/** 同步 HynTable 选择结果到批量操作状态。 */
+function handleApplicationSelectionChange(payload: HynTableSelectionChange<ApplicationVO>): void {
+  handleSelectionChange(payload.selectedRows);
+}
 const { resetQuery } = useSearchReset({
   queryFormRef,
   queryParams,
@@ -524,7 +581,7 @@ async function handleUpdate(row?: Partial<ApplicationVO>): Promise<void> {
   }
   const res = await getApplication(appId);
   if (!isApplicationDetail(res.data)) {
-    throw new Error(`应用详情结构无效: appId=${appId}, response=${JSON.stringify(res.data)}`);
+    throw new Error('应用详情结构无效');
   }
   assignApplicationForm(res.data);
   if (!dialog.visible) {
@@ -549,26 +606,21 @@ function cancel(): void {
 }
 
 /** 提交新增或编辑表单，成功后关闭弹窗并刷新列表。 */
-function submitForm(): void {
-  applicationFormRef.value?.validate(async valid => {
-    if (!valid) {
-      return;
+async function submitForm(): Promise<void> {
+  buttonLoading.value = true;
+  try {
+    const payload = createSubmitPayload(form.value);
+    if (payload.appId !== undefined && payload.appId !== '') {
+      await updateApplication(payload);
+    } else {
+      await addApplication(payload);
     }
-    buttonLoading.value = true;
-    try {
-      const payload = createSubmitPayload(form.value);
-      if (payload.appId !== undefined && payload.appId !== '') {
-        await updateApplication(payload);
-      } else {
-        await addApplication(payload);
-      }
-      modal.msgSuccess('操作成功');
-      closeDialog();
-      await getList();
-    } finally {
-      buttonLoading.value = false;
-    }
-  });
+    modal.msgSuccess('操作成功');
+    closeDialog();
+    await getList();
+  } finally {
+    buttonLoading.value = false;
+  }
 }
 
 onMounted(() => {
@@ -639,16 +691,15 @@ onMounted(() => {
   display: flex;
   flex-wrap: wrap;
   gap: 0 12px;
+}
 
-  :deep(.el-form-item) {
-    margin-right: 0;
-    margin-bottom: 16px;
-  }
+.application-query-form__item {
+  margin-right: 0;
+  margin-bottom: 16px;
+}
 
-  :deep(.el-input),
-  :deep(.el-select) {
-    width: 220px;
-  }
+.application-query-form__control {
+  width: 220px;
 }
 
 .application-table-panel {
@@ -663,24 +714,6 @@ onMounted(() => {
 .application-table-wrap {
   flex: 1 1 auto;
   min-height: 0;
-}
-
-.application-table {
-  :deep(.el-table__header th) {
-    height: 60px;
-    background: #fbfbfb;
-    color: #202124;
-    font-size: 14px;
-    font-weight: 700;
-  }
-
-  :deep(.el-table__row) {
-    height: 60px;
-  }
-
-  :deep(.el-table__cell) {
-    padding: 0;
-  }
 }
 
 .application-info {

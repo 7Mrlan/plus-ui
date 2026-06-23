@@ -87,76 +87,26 @@
         </div>
       </template>
 
-      <el-table
-        border
-        class="data-table"
-        v-loading="loading"
-        :data="roleList"
-        @selection-change="handleSelectionChange"
+      <hyn-table
+        v-model:selected-row-keys="selectedRowKeys"
+        :rows="roleList"
+        :columns="roleTableColumns"
+        :row-key="getRoleRowKey"
+        :loading="loading"
+        selection
+        empty-text="暂无角色数据"
+        @selection-change="handleRoleSelectionChange"
       >
-        <el-table-column type="selection" width="55" align="center" />
-        <el-table-column v-if="false" label="角色编号" prop="roleId" width="120" />
-        <el-table-column label="角色名称" prop="roleName" :show-overflow-tooltip="true" width="150" />
-        <el-table-column label="权限字符" prop="roleKey" :show-overflow-tooltip="true" width="200" />
-        <el-table-column label="显示顺序" prop="roleSort" width="100" />
-        <el-table-column label="状态" align="center" width="100">
-          <template #default="scope">
-            <el-switch
-              v-model="scope.row.status"
-              active-value="0"
-              inactive-value="1"
-              :disabled="isProtectedAdminRole(scope.row)"
-              @change="handleStatusChange(scope.row)"
-            ></el-switch>
-          </template>
-        </el-table-column>
-        <el-table-column label="创建时间" align="center" prop="createTime">
-          <template #default="scope">
-            <span>{{ parseTime(scope.row.createTime) }}</span>
-          </template>
-        </el-table-column>
-
-        <el-table-column fixed="right" label="操作" width="180">
-          <template #default="scope">
-            <el-tooltip v-if="!isProtectedAdminRole(scope.row)" content="修改" placement="top">
-              <el-button
-                v-hasPermi="['system:role:edit']"
-                link
-                type="primary"
-                icon="Edit"
-                @click="handleUpdate(scope.row)"
-              ></el-button>
-            </el-tooltip>
-            <el-tooltip v-if="!isProtectedAdminRole(scope.row)" content="删除" placement="top">
-              <el-button
-                v-hasPermi="['system:role:remove']"
-                link
-                type="primary"
-                icon="Delete"
-                @click="handleDelete(scope.row)"
-              ></el-button>
-            </el-tooltip>
-            <el-tooltip v-if="!isProtectedAdminRole(scope.row)" content="分配权限" placement="top">
-              <el-button
-                v-hasPermi="['system:role:edit']"
-                link
-                type="primary"
-                icon="CircleCheck"
-                @click="handleDataScope(scope.row)"
-              ></el-button>
-            </el-tooltip>
-            <el-tooltip v-if="!isProtectedAdminRole(scope.row)" content="分配用户" placement="top">
-              <el-button
-                v-hasPermi="['system:role:edit']"
-                link
-                type="primary"
-                icon="User"
-                @click="handleAuthUser(scope.row)"
-              ></el-button>
-            </el-tooltip>
-          </template>
-        </el-table-column>
-      </el-table>
+        <template #status="{ row }">
+          <el-switch
+            v-model="row.status"
+            active-value="0"
+            inactive-value="1"
+            :disabled="isProtectedAdminRole(row)"
+            @change="handleStatusChange(row)"
+          ></el-switch>
+        </template>
+      </hyn-table>
 
       <pagination
         v-if="total > 0"
@@ -167,183 +117,63 @@
       />
     </el-card>
 
-    <el-dialog v-model="dialog.visible" :title="dialog.title" width="720px" append-to-body>
-      <el-form
-        ref="roleFormRef"
-        v-loading="dialogLoading"
-        :model="form"
-        :rules="rules"
-        label-width="100px"
-        class="dialog-grid-form"
-      >
-        <el-row :gutter="16">
-          <el-col :span="12">
-            <el-form-item label="角色名称" prop="roleName">
-              <el-input v-model="form.roleName" placeholder="请输入角色名称" />
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item prop="roleKey">
-              <template #label>
-                <span>
-                  <el-tooltip content="控制器中定义的权限字符，如：@SaCheckRole('admin')" placement="top">
-                    <el-icon><question-filled /></el-icon>
-                  </el-tooltip>
-                  权限字符
-                </span>
-              </template>
-              <el-input v-model="form.roleKey" placeholder="请输入权限字符" />
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item label="角色顺序" prop="roleSort">
-              <el-input-number v-model="form.roleSort" controls-position="right" :min="0" class="w-full" />
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item label="状态">
-              <el-radio-group v-model="form.status">
-                <el-radio v-for="dict in sys_normal_disable" :key="dict.value" :value="dict.value">
-                  {{ dict.label }}
-                </el-radio>
-              </el-radio-group>
-            </el-form-item>
-          </el-col>
-          <el-col :span="24">
-            <el-form-item label="备注">
-              <el-input v-model="form.remark" type="textarea" :rows="3" placeholder="请输入内容"></el-input>
-            </el-form-item>
-          </el-col>
-        </el-row>
-      </el-form>
-      <template #footer>
-        <div class="dialog-footer">
-          <el-button type="primary" :disabled="dialogLoading" @click="submitForm">确 定</el-button>
-          <el-button @click="cancel">取 消</el-button>
-        </div>
-      </template>
-    </el-dialog>
+    <hyn-dialog
+      ref="roleDialogRef"
+      v-model="dialog.visible"
+      :title="dialog.title"
+      width="720px"
+      :model="form"
+      :fields="roleFormFields"
+      :rules="rules"
+      label-width="100px"
+      :form-loading="dialogLoading"
+      :confirm-loading="dialogLoading"
+      @submit="submitForm"
+      @cancel="cancel"
+      @closed="reset"
+    />
 
     <!-- 分配角色权限对话框 -->
-    <el-dialog v-model="openDataScope" :title="dialog.title" width="760px" append-to-body>
-      <el-form
-        ref="dataScopeRef"
-        v-loading="permissionLoading"
-        :model="form"
-        label-width="90px"
-        class="dialog-grid-form permission-dialog-form"
-      >
-        <el-tabs v-model="permissionTab">
-          <el-tab-pane label="菜单权限" name="menu">
-            <el-checkbox v-model="menuExpand" @change="handleCheckedTreeExpand($event, 'menu')">展开/折叠</el-checkbox>
-            <el-checkbox v-model="menuNodeAll" @change="handleCheckedTreeNodeAll($event, 'menu')">
-              全选/全不选
-            </el-checkbox>
-            <el-checkbox v-model="form.menuCheckStrictly" @change="handleCheckedTreeConnect($event, 'menu')">
-              父子联动
-            </el-checkbox>
-            <div class="menu-tree-permission-wrap tree-border">
-              <div class="menu-tree-header" role="row">
-                <span class="menu-tree-header-name">菜单名称</span>
-                <span class="menu-tree-header-buttons">按钮权限</span>
-              </div>
-              <el-tree
-                ref="menuRef"
-                class="menu-tree-panel"
-                :data="menuOptions"
-                :indent="0"
-                show-checkbox
-                node-key="id"
-                :check-strictly="!form.menuCheckStrictly"
-                empty-text="加载中，请稍候"
-                :props="{ label: 'label', children: 'children', disabled: 'disabled' }"
-                @check="handleMenuTreeCheck"
-              >
-                <template #default="{ data, node }">
-                  <div class="menu-tree-node-row">
-                    <span
-                      class="menu-tree-node-label"
-                      :class="{ 'is-hidden': isMenuPermissionHidden(data), 'is-disabled': data.disabled }"
-                      :style="getMenuNodeLabelStyle(node.level)"
-                    >
-                      <span>{{ data.label }}</span>
-                      <el-tooltip v-if="isMenuPermissionHidden(data)" content="隐藏" placement="top">
-                        <el-icon class="menu-visibility-icon"><Hide /></el-icon>
-                      </el-tooltip>
-                      <el-tooltip v-if="data.disabled" content="停用" placement="top">
-                        <el-icon class="menu-disabled-icon"><CircleCloseFilled /></el-icon>
-                      </el-tooltip>
-                    </span>
-                    <div v-if="data.buttonPermissions?.length" class="menu-tree-node-buttons" @click.stop>
-                      <el-checkbox
-                        v-for="button in data.buttonPermissions"
-                        :key="button.menuId"
-                        :model-value="isPermissionChecked(button.menuId)"
-                        :disabled="button.disabled"
-                        @change="handleButtonPermissionChange(data.id, button.menuId, $event)"
-                        @click.stop
-                      >
-                        <span class="menu-button-label" :class="{ 'is-disabled': button.disabled }">
-                          <span>{{ button.menuName }}</span>
-                          <el-tooltip v-if="button.disabled" content="停用" placement="top">
-                            <el-icon class="menu-button-disabled-icon"><CircleCloseFilled /></el-icon>
-                          </el-tooltip>
-                        </span>
-                      </el-checkbox>
-                    </div>
-                  </div>
-                </template>
-              </el-tree>
-            </div>
-          </el-tab-pane>
-          <el-tab-pane label="数据权限" name="data">
-            <el-form-item label="权限范围">
-              <el-select v-model="form.dataScope" @change="dataScopeSelectChange">
-                <el-option
-                  v-for="item in dataScopeOptions"
-                  :key="item.value"
-                  :label="item.label"
-                  :value="item.value"
-                ></el-option>
-              </el-select>
-            </el-form-item>
-            <el-form-item v-show="form.dataScope === '2'" label="数据权限">
-              <el-checkbox v-model="deptExpand" @change="handleCheckedTreeExpand($event, 'dept')">
-                展开/折叠
-              </el-checkbox>
-              <el-checkbox v-model="deptNodeAll" @change="handleCheckedTreeNodeAll($event, 'dept')">
-                全选/全不选
-              </el-checkbox>
-              <el-checkbox v-model="form.deptCheckStrictly" @change="handleCheckedTreeConnect($event, 'dept')">
-                父子联动
-              </el-checkbox>
-              <el-tree
-                ref="deptRef"
-                class="tree-border"
-                :data="deptOptions"
-                show-checkbox
-                default-expand-all
-                node-key="id"
-                :check-strictly="!form.deptCheckStrictly"
-                empty-text="加载中，请稍候"
-                :props="{ label: 'label', children: 'children' }"
-              ></el-tree>
-            </el-form-item>
-          </el-tab-pane>
-        </el-tabs>
-      </el-form>
-      <template #footer>
-        <div class="dialog-footer">
-          <el-button type="primary" @click="submitDataScope">确 定</el-button>
-          <el-button @click="cancelDataScope">取 消</el-button>
-        </div>
-      </template>
-    </el-dialog>
+    <hyn-dialog
+      v-model="openDataScope"
+      :title="dialog.title"
+      width="760px"
+      :confirm-loading="permissionLoading"
+      @confirm="submitDataScope"
+      @cancel="cancelDataScope"
+      @closed="cancelDataScope"
+    >
+      <role-permission-panel
+        ref="permissionPanelRef"
+        v-model:permission-tab="permissionTab"
+        v-model:menu-expand="menuExpand"
+        v-model:menu-node-all="menuNodeAll"
+        v-model:dept-expand="deptExpand"
+        v-model:dept-node-all="deptNodeAll"
+        :form="form"
+        :permission-loading="permissionLoading"
+        :menu-options="menuOptions"
+        :dept-options="deptOptions"
+        :data-scope-options="dataScopeOptions"
+        :is-menu-permission-hidden="isMenuPermissionHidden"
+        :get-menu-node-label-style="getMenuNodeLabelStyle"
+        :is-permission-checked="isPermissionChecked"
+        :handle-menu-tree-check="handleMenuTreeCheck"
+        :handle-button-permission-change="handleButtonPermissionChange"
+        :handle-checked-tree-expand="handleCheckedTreeExpand"
+        :handle-checked-tree-node-all="handleCheckedTreeNodeAll"
+        :handle-checked-tree-connect="handleCheckedTreeConnect"
+        :data-scope-select-change="dataScopeSelectChange"
+      />
+    </hyn-dialog>
   </div>
 </template>
 
 <script setup name="Role" lang="ts">
+import { CircleCheck, Delete, Edit, User as UserIcon } from '@element-plus/icons-vue';
 import { useRouter } from 'vue-router';
+import type { HynDialogField } from '@/components/HynDialog/types';
+import type { HynTableColumn, HynTableKey, HynTableSelectionChange } from '@/components/HynTable/types';
 import { roleMenuTreeselect } from '@/api/system/menu';
 import { MenuTreeOption, RoleMenuButtonOption, RoleMenuTree } from '@/api/system/menu/types';
 import {
@@ -357,6 +187,8 @@ import {
   deptTreeSelect
 } from '@/api/system/role';
 import { RoleVO, RoleForm, RoleQuery, DeptTreeOption, RoleDeptTree } from '@/api/system/role/types';
+import HynDialog from '@/components/HynDialog/index.vue';
+import HynTable from '@/components/HynTable/index.vue';
 import { MenuTypeEnum } from '@/enums/MenuTypeEnum';
 import { useLoading } from '@/hooks/async/useLoading';
 import { useDialogState } from '@/hooks/dialog/useDialogState';
@@ -366,8 +198,9 @@ import { useSearchToggle } from '@/hooks/form/useSearchToggle';
 import { useTableSelection } from '@/hooks/table/useTableSelection';
 import modal from '@/plugins/modal';
 import { useDict } from '@/utils/dict';
-import { download as requestDownload } from '@/utils/request';
 import { parseTime } from '@/utils/platform';
+import { download as requestDownload } from '@/utils/request';
+import RolePermissionPanel from './RolePermissionPanel.vue';
 
 const router = useRouter();
 const { sys_normal_disable } = toRefs<any>(useDict('sys_normal_disable'));
@@ -387,7 +220,7 @@ interface RoleMenuPermissionMeta {
   menuButtonIdsMap: Map<string, Array<string | number>>;
 }
 
-const roleList = ref<RoleVO[]>();
+const roleList = ref<RoleVO[]>([]);
 const { loading, withLoading } = useLoading(true);
 const { showSearch } = useSearchToggle();
 const total = ref(0);
@@ -423,10 +256,8 @@ const dataScopeOptions = ref([
 ]);
 
 const queryFormRef = ref<ElFormInstance>();
-const roleFormRef = ref<ElFormInstance>();
-const dataScopeRef = ref<ElFormInstance>();
-const menuRef = ref<ElTreeInstance>();
-const deptRef = ref<ElTreeInstance>();
+const roleDialogRef = ref<InstanceType<typeof HynDialog>>();
+const permissionPanelRef = ref<InstanceType<typeof RolePermissionPanel>>();
 const selectedMenuPermissionIds = ref<Array<string | number>>([]);
 const selectedButtonPermissionIds = ref<Array<string | number>>([]);
 const lastCheckedMenuKeys = ref<string[]>([]);
@@ -473,8 +304,8 @@ const getMenuNodeLabelStyle = (level: number) => {
 };
 
 const getCheckedMenuKeys = () => {
-  const checkedKeys = (menuRef.value?.getCheckedKeys(false) ?? []) as Array<string | number>;
-  const halfCheckedKeys = (menuRef.value?.getHalfCheckedKeys() ?? []) as Array<string | number>;
+  const checkedKeys = permissionPanelRef.value?.getMenuCheckedKeys(false) ?? [];
+  const halfCheckedKeys = permissionPanelRef.value?.getMenuHalfCheckedKeys() ?? [];
   return {
     checkedKeys,
     halfCheckedKeys,
@@ -693,15 +524,15 @@ const getDisplayCheckedMenuKeys = (checkedKeys: Array<string | number>) => {
 };
 
 const applyMenuTreeCheckedState = (checkedKeys: Array<string | number>) => {
-  const tree = menuRef.value;
-  if (!tree) {
+  const panel = permissionPanelRef.value;
+  if (!panel) {
     return;
   }
 
   syncingMenuTree.value = true;
-  tree.setCheckedKeys([]);
+  panel.setMenuCheckedKeys([]);
   getDisplayCheckedMenuKeys(checkedKeys).forEach(key => {
-    tree.setChecked(key, true, false);
+    panel.setMenuChecked(key, true, false);
   });
   syncingMenuTree.value = false;
 };
@@ -833,6 +664,78 @@ const data = reactive<PageData<RoleForm, RoleQuery>>({
 const { form, queryParams, rules } = toRefs(data);
 const { ids, selectedRows, single, handleSelectionChange } = useTableSelection<RoleVO>(item => item.roleId);
 const { dialog, dialogLoading, openDialog, closeDialog, setTitle, withDialogLoading } = useDialogState();
+const selectedRowKeys = ref<HynTableKey[]>([]);
+const roleFormFields = computed<HynDialogField<RoleForm>[]>(() => [
+  { key: 'roleName', label: '角色名称', prop: 'roleName', type: 'input', placeholder: '请输入角色名称' },
+  {
+    key: 'roleKey',
+    label: '权限字符',
+    prop: 'roleKey',
+    type: 'input',
+    placeholder: '请输入权限字符',
+    tooltip: "控制器中定义的权限字符，如：@SaCheckRole('admin')"
+  },
+  { key: 'roleSort', label: '角色顺序', prop: 'roleSort', type: 'number', min: 0 },
+  { key: 'status', label: '状态', prop: 'status', type: 'radio', options: sys_normal_disable.value },
+  { key: 'remark', label: '备注', prop: 'remark', type: 'textarea', placeholder: '请输入内容', rows: 3 }
+]);
+
+const roleTableColumns = computed<HynTableColumn<RoleVO>[]>(() => [
+  { key: 'roleName', label: '角色名称', prop: 'roleName', minWidth: 180 },
+  { key: 'roleKey', label: '权限字符', prop: 'roleKey', minWidth: 220 },
+  { key: 'roleSort', label: '显示顺序', prop: 'roleSort', width: 100 },
+  { key: 'status', label: '状态', prop: 'status', width: 100, slot: 'status' },
+  { key: 'createTime', label: '创建时间', prop: 'createTime', type: 'date', width: 180 },
+  {
+    key: 'action',
+    label: '操作',
+    align: 'center',
+    fixed: 'right',
+    actions: [
+      {
+        key: 'edit',
+        label: '修改',
+        icon: Edit,
+        permissions: ['system:role:edit'],
+        visible: row => !isProtectedAdminRole(row),
+        onClick: handleUpdate
+      },
+      {
+        key: 'delete',
+        label: '删除',
+        icon: Delete,
+        type: 'danger',
+        permissions: ['system:role:remove'],
+        visible: row => !isProtectedAdminRole(row),
+        onClick: handleDelete
+      },
+      {
+        key: 'dataScope',
+        label: '分配权限',
+        icon: CircleCheck,
+        permissions: ['system:role:edit'],
+        visible: row => !isProtectedAdminRole(row),
+        onClick: handleDataScope
+      },
+      {
+        key: 'authUser',
+        label: '分配用户',
+        icon: UserIcon,
+        permissions: ['system:role:edit'],
+        visible: row => !isProtectedAdminRole(row),
+        onClick: handleAuthUser
+      }
+    ]
+  }
+]);
+
+/** 返回角色列表稳定主键，供 HynTable 维护选择和行复用。 */
+const getRoleRowKey = (row: RoleVO): HynTableKey => row.roleId;
+
+/** 同步 HynTable 选择结果到批量按钮状态和受保护角色判断。 */
+const handleRoleSelectionChange = (payload: HynTableSelectionChange<RoleVO>): void => {
+  handleSelectionChange(payload.selectedRows);
+};
 
 /** 获取当前行或表格选中的目标角色。 */
 const getTargetRoleRows = (row: Partial<RoleVO> | undefined): Array<Partial<RoleVO>> => {
@@ -859,8 +762,8 @@ const hasSelectedProtectedAdminRole = computed((): boolean => {
 const getList = () => {
   withLoading(async () => {
     const res = await listRole(applyDateRange(queryParams.value));
-    roleList.value = res.data?.rows;
-    total.value = res.data?.total;
+    roleList.value = res.data?.rows ?? [];
+    total.value = res.data?.total ?? 0;
   });
 };
 
@@ -936,17 +839,17 @@ const handleAuthUser = (row: Partial<RoleVO>) => {
 /** 所有部门节点数据 */
 const getDeptAllCheckedKeys = (): any => {
   // 目前被选中的部门节点
-  const checkedKeys = deptRef.value?.getCheckedKeys();
+  const checkedKeys = permissionPanelRef.value?.getDeptCheckedKeys() ?? [];
   // 半选中的部门节点
-  const halfCheckedKeys = deptRef.value?.getHalfCheckedKeys();
+  const halfCheckedKeys = permissionPanelRef.value?.getDeptHalfCheckedKeys() ?? [];
   if (halfCheckedKeys) {
-    checkedKeys?.unshift(...halfCheckedKeys);
+    checkedKeys.unshift(...halfCheckedKeys);
   }
   return checkedKeys;
 };
 /** 重置新增的表单以及其他数据  */
 const reset = () => {
-  menuRef.value?.setCheckedKeys([]);
+  permissionPanelRef.value?.setMenuCheckedKeys([]);
   menuPermissionMeta.value = createEmptyMenuPermissionMeta();
   setSelectedMenuPermissionIds([]);
   setSelectedButtonPermissionIds([]);
@@ -958,7 +861,7 @@ const reset = () => {
   deptNodeAll.value = false;
   permissionLoading.value = false;
   form.value = { ...initForm };
-  roleFormRef.value?.resetFields();
+  roleDialogRef.value?.resetFields();
 };
 
 /** 添加角色 */
@@ -1007,7 +910,7 @@ const getRoleDeptTreeSelect = async (roleId: string | number) => {
 const handleCheckedTreeExpand = (value: unknown, type: string) => {
   const expanded = Boolean(value);
   if (type == 'menu') {
-    const nodeMap = menuRef.value?.store?.nodesMap as Record<string, { expanded: boolean }> | undefined;
+    const nodeMap = permissionPanelRef.value?.getMenuNodeMap();
     if (nodeMap) {
       Object.keys(nodeMap).forEach(nodeId => {
         nodeMap[nodeId].expanded = expanded;
@@ -1015,31 +918,33 @@ const handleCheckedTreeExpand = (value: unknown, type: string) => {
     }
   } else if (type == 'dept') {
     const treeList = deptOptions.value;
+    const nodeMap = permissionPanelRef.value?.getDeptNodeMap();
     for (let i = 0; i < treeList.length; i++) {
-      if (deptRef.value) {
-        deptRef.value.store.nodesMap[treeList[i].id].expanded = expanded;
+      const node = nodeMap?.[String(treeList[i].id)];
+      if (node) {
+        node.expanded = expanded;
       }
     }
   }
 };
 /** 树权限（全选/全不选） */
-const handleCheckedTreeNodeAll = (value: any, type: string) => {
+const handleCheckedTreeNodeAll = (value: unknown, type: string) => {
   if (type == 'menu') {
     setSelectedMenuPermissionIds(value ? collectMenuNodeIds(menuOptions.value, false) : []);
     setSelectedButtonPermissionIds(value ? collectButtonPermissionIds(false) : []);
     refreshMenuTreeCheckedState(getPermissionStateIds());
   } else if (type == 'dept') {
-    deptRef.value?.setCheckedNodes(value ? (deptOptions.value as any) : []);
+    permissionPanelRef.value?.setDeptCheckedNodes(value ? deptOptions.value : []);
   }
 };
 /** 树权限（父子联动） */
-const handleCheckedTreeConnect = async (value: any, type: string) => {
+const handleCheckedTreeConnect = async (value: unknown, type: string) => {
   if (type == 'menu') {
-    form.value.menuCheckStrictly = value;
+    form.value.menuCheckStrictly = Boolean(value);
     await nextTick();
     refreshMenuTreeCheckedState(getPermissionStateIds());
   } else if (type == 'dept') {
-    form.value.deptCheckStrictly = value;
+    form.value.deptCheckStrictly = Boolean(value);
   }
 };
 /** 所有菜单节点数据 */
@@ -1047,15 +952,13 @@ const getMenuAllCheckedKeys = (): any => {
   return normalizePermissionIds([...getCheckedMenuKeys().allCheckedKeys, ...getSelectedButtonPermissionIds()]);
 };
 /** 提交按钮 */
-const submitForm = () => {
-  roleFormRef.value?.validate(async (valid: boolean) => {
-    if (valid) {
-      form.value.roleId ? await updateRole(form.value) : await addRole(form.value);
-      modal.msgSuccess('操作成功');
-      closeDialog();
-      getList();
-    }
+const submitForm = async () => {
+  await withDialogLoading(async () => {
+    form.value.roleId ? await updateRole(form.value) : await addRole(form.value);
   });
+  modal.msgSuccess('操作成功');
+  closeDialog();
+  getList();
 };
 /** 取消按钮 */
 const cancel = () => {
@@ -1065,7 +968,7 @@ const cancel = () => {
 /** 选择角色权限范围触发 */
 const dataScopeSelectChange = (value: string) => {
   if (value !== '2') {
-    deptRef.value?.setCheckedKeys([]);
+    permissionPanelRef.value?.setDeptCheckedKeys([]);
   }
 };
 /** 分配数据权限操作 */
@@ -1090,7 +993,7 @@ const handleDataScope = async (row: Partial<RoleVO>) => {
       initPermissionState(menuRes.checkedKeys ?? []);
       syncFormMenuPermissionIds();
       refreshMenuTreeCheckedState(getPermissionStateIds());
-      deptRef.value?.setCheckedKeys(res.checkedKeys ?? []);
+      permissionPanelRef.value?.setDeptCheckedKeys(res.checkedKeys ?? []);
       handleCheckedTreeExpand(menuExpand.value, 'menu');
       handleCheckedTreeExpand(deptExpand.value, 'dept');
     });
@@ -1113,11 +1016,11 @@ const submitDataScope = async () => {
 };
 /** 取消按钮（数据权限）*/
 const cancelDataScope = () => {
-  dataScopeRef.value?.resetFields();
+  permissionPanelRef.value?.resetFields();
   form.value = { ...initForm };
   permissionLoading.value = false;
   permissionTab.value = 'menu';
-  menuRef.value?.setCheckedKeys([]);
+  permissionPanelRef.value?.setMenuCheckedKeys([]);
   menuPermissionMeta.value = createEmptyMenuPermissionMeta();
   setSelectedMenuPermissionIds([]);
   setSelectedButtonPermissionIds([]);
@@ -1139,148 +1042,4 @@ onMounted(() => {
 @use '@/assets/styles/components/page-shell' as pageShell;
 
 @include pageShell.table-crud-page;
-
-.dialog-grid-form {
-  :deep(.el-form-item) {
-    margin-bottom: 16px;
-  }
-
-  :deep(.el-input-number.w-full) {
-    width: 100%;
-  }
-}
-
-.permission-dialog-form {
-  --menu-name-col-width: 220px;
-  --menu-tree-leading-offset: 44px;
-
-  :deep(.el-tabs__header) {
-    margin-bottom: 16px;
-  }
-
-  :deep(.tree-border) {
-    max-height: 320px;
-    padding: 8px;
-    border-radius: 6px;
-    overflow: auto;
-  }
-
-  /* 菜单权限：表头 + 树同一容器，滚动只发生在树区域 */
-  .menu-tree-permission-wrap.tree-border {
-    display: flex;
-    flex-direction: column;
-    max-height: 320px;
-    margin-top: 8px;
-    padding: 0;
-    overflow: hidden;
-  }
-
-  .menu-tree-permission-wrap .menu-tree-panel {
-    flex: 1 1 auto;
-    min-height: 0;
-    padding: 8px;
-    overflow: auto;
-  }
-
-  :deep(.menu-tree-panel .el-tree-node__content) {
-    min-height: 28px;
-    height: auto;
-    align-items: flex-start;
-    padding-top: 3px;
-    padding-bottom: 3px;
-  }
-
-  .menu-tree-permission-wrap .menu-tree-header {
-    display: flex;
-    align-items: center;
-    flex: 0 0 auto;
-    gap: 12px;
-    padding: 8px 12px 8px calc(var(--menu-tree-leading-offset) + 8px);
-    color: var(--el-text-color-secondary);
-    font-size: 12px;
-    font-weight: 600;
-    line-height: 1.4;
-    background: var(--el-fill-color-light);
-    border-bottom: 1px solid var(--el-border-color-lighter);
-  }
-
-  .menu-tree-permission-wrap .menu-tree-header-name {
-    width: var(--menu-name-col-width);
-    flex: none;
-  }
-
-  .menu-tree-permission-wrap .menu-tree-header-buttons {
-    flex: 1;
-    min-width: 0;
-  }
-
-  :deep(.menu-tree-node-row) {
-    width: 100%;
-    min-height: 22px;
-    display: flex;
-    align-items: flex-start;
-    gap: 12px;
-  }
-
-  :deep(.menu-tree-node-label) {
-    width: var(--menu-name-col-width);
-    flex: none;
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    line-height: 24px;
-    color: var(--el-text-color-primary);
-    box-sizing: border-box;
-  }
-
-  :deep(.menu-tree-node-label.is-hidden:not(.is-disabled)) {
-    color: var(--el-text-color-secondary);
-  }
-
-  :deep(.menu-tree-node-label.is-disabled) {
-    color: var(--el-color-danger);
-  }
-
-  :deep(.menu-visibility-icon) {
-    flex: 0 0 auto;
-    margin-top: 1px;
-    font-size: 14px;
-    color: var(--el-text-color-secondary);
-  }
-
-  :deep(.menu-disabled-icon) {
-    flex: 0 0 auto;
-    margin-top: 1px;
-    font-size: 14px;
-    color: var(--el-color-danger);
-  }
-
-  :deep(.menu-tree-node-buttons) {
-    flex: 1;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px 12px;
-  }
-
-  :deep(.menu-button-label) {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-  }
-
-  :deep(.menu-button-label.is-disabled) {
-    color: var(--el-color-danger);
-  }
-
-  :deep(.menu-button-disabled-icon) {
-    flex: 0 0 auto;
-    margin-top: 1px;
-    font-size: 14px;
-    color: var(--el-color-danger);
-  }
-
-  @media (max-width: 900px) {
-    --menu-name-col-width: 160px;
-  }
-}
 </style>

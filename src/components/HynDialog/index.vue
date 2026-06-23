@@ -1,0 +1,139 @@
+<template>
+  <el-dialog
+    :model-value="modelValue"
+    :title="title"
+    :width="width"
+    :top="top"
+    :destroy-on-close="destroyOnClose"
+    :close-on-click-modal="closeOnClickModal"
+    append-to-body
+    class="hyn-dialog"
+    @update:model-value="value => emit('update:modelValue', value)"
+    @close="handleClose"
+    @closed="emit('closed')"
+  >
+    <hyn-dialog-form
+      v-if="isConfigForm"
+      ref="formRef"
+      :model="formModel"
+      :fields="fields"
+      :rules="rules"
+      :label-width="labelWidth"
+      :columns="columns"
+      :loading="formLoading"
+      :scroll-to-error="scrollToError"
+      :validate-on-rule-change="validateOnRuleChange"
+    >
+      <template v-for="slotName in forwardedSlotNames" #[slotName]="slotProps">
+        <slot :name="slotName" v-bind="slotProps" />
+      </template>
+    </hyn-dialog-form>
+    <slot v-else />
+    <template v-if="showFooter" #footer>
+      <slot name="footer">
+        <div class="dialog-footer">
+          <el-button type="primary" :loading="confirmLoading" @click="handleConfirm">{{ confirmText }}</el-button>
+          <el-button @click="handleCancel">{{ cancelText }}</el-button>
+        </div>
+      </slot>
+    </template>
+  </el-dialog>
+</template>
+
+<script setup lang="ts">
+import type {
+  HynDialogEmits,
+  HynDialogExpose,
+  HynDialogField,
+  HynDialogFormExpose,
+  HynDialogModel,
+  HynDialogProps
+} from './types';
+import HynDialogForm from './HynDialogForm.vue';
+
+const props = withDefaults(defineProps<HynDialogProps>(), {
+  width: '560px',
+  top: undefined,
+  confirmText: '确 定',
+  cancelText: '取 消',
+  confirmLoading: false,
+  showFooter: true,
+  destroyOnClose: false,
+  closeOnClickModal: true,
+  model: undefined,
+  fields: undefined,
+  rules: undefined,
+  labelWidth: '96px',
+  columns: 2,
+  formLoading: false,
+  scrollToError: true,
+  validateOnRuleChange: false
+});
+
+const emit = defineEmits<HynDialogEmits>();
+const slots = useSlots();
+const formRef = ref<HynDialogFormExpose>();
+
+const isConfigForm = computed(() => Boolean(props.model && props.fields?.length));
+const fields = computed<HynDialogField[]>(() => (props.fields ?? []) as HynDialogField[]);
+const formModel = computed(() => (props.model ?? {}) as HynDialogModel);
+const forwardedSlotNames = computed(() =>
+  Object.keys(slots).filter(slotName => !['default', 'footer'].includes(slotName))
+);
+
+/** 触发确认动作，配置化表单先校验再提交，普通 slot 弹窗保持原 confirm 行为。 */
+async function handleConfirm(): Promise<void> {
+  if (!isConfigForm.value) {
+    emit('confirm');
+    return;
+  }
+  const valid = await validate();
+  if (valid) {
+    emit('submit', formModel.value);
+  }
+}
+
+/** 取消按钮统一关闭弹窗并通知调用方。 */
+function handleCancel(): void {
+  emit('cancel');
+  emit('update:modelValue', false);
+}
+
+/** 透出关闭事件，保持调用方清理表单或路由参数的能力。 */
+function handleClose(): void {
+  emit('close');
+}
+
+/** 校验内部配置化表单。 */
+async function validate(): Promise<boolean> {
+  return (await formRef.value?.validate()) ?? true;
+}
+
+/** 重置内部配置化表单字段。 */
+function resetFields(): void {
+  formRef.value?.resetFields();
+}
+
+/** 清理内部配置化表单校验状态。 */
+function clearValidate(): void {
+  formRef.value?.clearValidate();
+}
+
+/** 滚动到内部配置化表单的指定字段。 */
+function scrollToField(prop: string): void {
+  formRef.value?.scrollToField(prop);
+}
+
+/** 返回底层 Element Plus Form 实例。 */
+function getFormRef(): ElFormInstance | undefined {
+  return formRef.value?.getFormRef();
+}
+
+defineExpose<HynDialogExpose>({
+  validate,
+  resetFields,
+  clearValidate,
+  scrollToField,
+  getFormRef
+});
+</script>

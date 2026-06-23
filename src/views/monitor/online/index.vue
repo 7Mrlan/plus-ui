@@ -39,46 +39,13 @@
           </div>
         </div>
       </template>
-      <el-table
-        v-loading="loading"
-        border
-        class="data-table"
-        :data="
-          onlineList.slice((queryParams.pageNum - 1) * queryParams.pageSize, queryParams.pageNum * queryParams.pageSize)
-        "
-        style="width: 100%"
-      >
-        <el-table-column label="序号" width="50" type="index" align="center">
-          <template #default="scope">
-            <span>{{ (queryParams.pageNum - 1) * queryParams.pageSize + scope.$index + 1 }}</span>
-          </template>
-        </el-table-column>
-        <el-table-column label="会话编号" align="center" prop="tokenId" :show-overflow-tooltip="true" />
-        <el-table-column label="登录名称" align="center" prop="userName" :show-overflow-tooltip="true" />
-        <el-table-column label="所属部门" align="center" prop="deptName" :show-overflow-tooltip="true" />
-        <el-table-column label="主机" align="center" prop="ipaddr" :show-overflow-tooltip="true" />
-        <el-table-column label="登录地点" align="center" prop="loginLocation" :show-overflow-tooltip="true" />
-        <el-table-column label="操作系统" align="center" prop="os" :show-overflow-tooltip="true" />
-        <el-table-column label="浏览器" align="center" prop="browser" :show-overflow-tooltip="true" />
-        <el-table-column label="登录时间" align="center" prop="loginTime" width="180">
-          <template #default="scope">
-            <span>{{ parseTime(scope.row.loginTime) }}</span>
-          </template>
-        </el-table-column>
-        <el-table-column label="操作" align="center" class-name="small-padding fixed-width">
-          <template #default="scope">
-            <el-tooltip content="强退" placement="top">
-              <el-button
-                v-hasPermi="['monitor:online:forceLogout']"
-                link
-                type="primary"
-                icon="Delete"
-                @click="handleForceLogout(scope.row)"
-              ></el-button>
-            </el-tooltip>
-          </template>
-        </el-table-column>
-      </el-table>
+      <hyn-table
+        :rows="pagedOnlineList"
+        :columns="onlineTableColumns"
+        :row-key="getOnlineRowKey"
+        :loading="loading"
+        empty-text="暂无在线用户数据"
+      />
 
       <pagination
         v-show="total > 0"
@@ -92,10 +59,12 @@
 
 <script setup name="Online" lang="ts">
 import { to } from 'await-to-js';
+import { Delete } from '@element-plus/icons-vue';
 import { forceLogout, list as initData } from '@/api/monitor/online';
 import { OnlineQuery, OnlineVO } from '@/api/monitor/online/types';
+import HynTable from '@/components/HynTable/index.vue';
+import type { HynTableColumn, HynTableKey } from '@/components/HynTable/types';
 import modal from '@/plugins/modal';
-import { parseTime } from '@/utils/platform';
 
 const onlineList = ref<OnlineVO[]>([]);
 const loading = ref(true);
@@ -109,6 +78,46 @@ const queryParams = ref<OnlineQuery>({
   ipaddr: '',
   userName: ''
 });
+const pagedOnlineList = computed(() => {
+  const start = (queryParams.value.pageNum - 1) * queryParams.value.pageSize;
+  const end = queryParams.value.pageNum * queryParams.value.pageSize;
+  return onlineList.value.slice(start, end);
+});
+const onlineTableColumns = computed<HynTableColumn<OnlineVO>[]>(() => [
+  {
+    key: 'index',
+    label: '序号',
+    width: 50,
+    tooltip: false,
+    formatter: ({ rowIndex }) => String((queryParams.value.pageNum - 1) * queryParams.value.pageSize + rowIndex + 1)
+  },
+  { key: 'tokenId', label: '会话编号', prop: 'tokenId', minWidth: 180 },
+  { key: 'userName', label: '登录名称', prop: 'userName', minWidth: 120 },
+  { key: 'deptName', label: '所属部门', prop: 'deptName', minWidth: 140 },
+  { key: 'ipaddr', label: '主机', prop: 'ipaddr', minWidth: 140 },
+  { key: 'loginLocation', label: '登录地点', prop: 'loginLocation', minWidth: 140 },
+  { key: 'os', label: '操作系统', prop: 'os', minWidth: 130 },
+  { key: 'browser', label: '浏览器', prop: 'browser', minWidth: 130 },
+  { key: 'loginTime', label: '登录时间', prop: 'loginTime', type: 'date', width: 180 },
+  {
+    key: 'action',
+    label: '操作',
+    align: 'center',
+    fixed: 'right',
+    actions: [
+      {
+        key: 'forceLogout',
+        label: '强退',
+        icon: Delete,
+        permissions: ['monitor:online:forceLogout'],
+        onClick: handleForceLogout
+      }
+    ]
+  }
+]);
+
+/** 返回在线用户稳定主键，供 HynTable 维护行复用。 */
+const getOnlineRowKey = (row: OnlineVO): HynTableKey => row.tokenId;
 
 /** 查询登录日志列表 */
 const getList = async () => {

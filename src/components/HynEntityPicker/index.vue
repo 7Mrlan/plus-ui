@@ -1,4 +1,4 @@
-<template>
+﻿<template>
   <el-dialog
     :model-value="visible"
     :title="title"
@@ -43,7 +43,7 @@
           </div>
         </template>
 
-        <hyn-table
+        <hyn-virtual-table
           class="selector-table"
           :rows="rows"
           :columns="columns"
@@ -60,7 +60,7 @@
           <template v-for="slotName in columnSlotNames" :key="slotName" #[slotName]="slotScope">
             <slot :name="slotName" v-bind="slotScope" />
           </template>
-        </hyn-table>
+        </hyn-virtual-table>
 
         <pagination
           v-if="total > 0"
@@ -83,8 +83,8 @@
 
 <script setup lang="ts" generic="TRow, TQuery extends HynEntityPageQuery">
 import { computed, reactive, ref, shallowRef, watch, type Ref } from 'vue';
-import HynTable from '@/components/HynTable/index.vue';
-import type { HynTableKey, HynTableSelectAllChange, HynTableSelectionChange } from '@/components/HynTable/types';
+import HynVirtualTable from '@/components/HynVirtualTable/index.vue';
+import type { HynVirtualTableKey, HynVirtualTableSelectAllChange, HynVirtualTableSelectionChange } from '@/components/HynVirtualTable/types';
 import type {
   HynEntityAdapter,
   HynEntityModelValue,
@@ -154,7 +154,7 @@ const {
   }
 );
 
-const selectedRowKeys = computed<HynTableKey[]>(() => normalizedSelectedKeys.value);
+const selectedRowKeys = computed<HynVirtualTableKey[]>(() => normalizedSelectedKeys.value);
 const columnSlotNames = computed(() => props.columns.map(column => column.slot).filter((slot): slot is string => Boolean(slot)));
 
 /** 合并初始查询条件，保证分页参数和默认 pageSize 一致。 */
@@ -206,12 +206,12 @@ function resetQuery(): void {
 }
 
 /** 单行选择变化。 */
-function handleSelectionChange(payload: HynTableSelectionChange<TRow>): void {
+function handleSelectionChange(payload: HynVirtualTableSelectionChange<TRow>): void {
   setRowSelected(payload.row, payload.selected);
 }
 
 /** 当前页全选变化。 */
-function handleSelectAllChange(payload: HynTableSelectAllChange<TRow>): void {
+function handleSelectAllChange(payload: HynVirtualTableSelectAllChange<TRow>): void {
   payload.rows.forEach(row => setRowSelected(row, payload.selected));
 }
 

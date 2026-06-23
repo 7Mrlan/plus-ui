@@ -182,7 +182,7 @@ const handleUploadSuccess = (res: CommonUploadResponse, file: UploadFile) => {
       handleUploadFailure(file, `上传文件响应异常：${formatUploadErrorMessage(error)}`);
     }
   } else {
-    handleUploadFailure(file, res.msg || '上传文件失败');
+    handleUploadFailure(file, res.message || res.msg || '上传文件失败');
   }
 };
 

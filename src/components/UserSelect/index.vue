@@ -108,7 +108,7 @@
                   </div>
                 </template>
 
-                <hyn-table
+                <hyn-virtual-table
                   class="selector-table"
                   :rows="userRows"
                   :columns="userTableColumns"
@@ -127,7 +127,7 @@
                   <template #createTime="{ row }">
                     <span>{{ row.createTime }}</span>
                   </template>
-                </hyn-table>
+                </hyn-virtual-table>
 
                 <pagination
                   v-show="total > 0"
@@ -155,13 +155,13 @@ import animateConfig from '@/animate';
 import { DeptTreeVO, DeptVO } from '@/api/system/dept/types';
 import api from '@/api/system/user';
 import { UserQuery, UserVO } from '@/api/system/user/types';
-import HynTable from '@/components/HynTable/index.vue';
+import HynVirtualTable from '@/components/HynVirtualTable/index.vue';
 import type {
-  HynTableColumn,
-  HynTableKey,
-  HynTableSelectAllChange,
-  HynTableSelectionChange
-} from '@/components/HynTable/types';
+  HynVirtualTableColumn,
+  HynVirtualTableKey,
+  HynVirtualTableSelectAllChange,
+  HynVirtualTableSelectionChange
+} from '@/components/HynVirtualTable/types';
 import { useDialogState } from '@/hooks/dialog/useDialogState';
 import { useDateRangeQuery } from '@/hooks/form/useDateRangeQuery';
 import { useDict } from '@/utils/dict';
@@ -198,7 +198,7 @@ const deptTreeProps = {
   label: 'label',
   children: 'children'
 };
-const userTableColumns: HynTableColumn<UserVO>[] = [
+const userTableColumns: HynVirtualTableColumn<UserVO>[] = [
   {
     key: 'userId',
     title: '用户编号',
@@ -267,7 +267,7 @@ const queryParams = ref<UserQuery>({
 
 const defaultSelectUserIds = computed(() => computedIds(prop.data));
 const userRows = computed(() => userList.value);
-const selectedUserKeys = computed<HynTableKey[]>(() => selectUserList.value.map(user => user.userId));
+const selectedUserKeys = computed<HynVirtualTableKey[]>(() => selectUserList.value.map(user => user.userId));
 
 /** 根据名称筛选部门树 */
 watchEffect(
@@ -351,7 +351,7 @@ const resetQuery = (refresh = true) => {
   refresh && handleQuery();
 };
 
-const getUserRowKey = (row: UserVO): HynTableKey => {
+const getUserRowKey = (row: UserVO): HynVirtualTableKey => {
   return row.userId;
 };
 
@@ -361,7 +361,7 @@ const addSelectedUser = (row: UserVO): void => {
   }
 };
 
-const handleUserSelectionChange = (payload: HynTableSelectionChange<UserVO>): void => {
+const handleUserSelectionChange = (payload: HynVirtualTableSelectionChange<UserVO>): void => {
   if (!prop.multiple) {
     selectUserList.value = payload.selected ? [payload.row] : [];
     return;
@@ -373,7 +373,7 @@ const handleUserSelectionChange = (payload: HynTableSelectionChange<UserVO>): vo
   selectUserList.value = selectUserList.value.filter(item => item.userId !== payload.row.userId);
 };
 
-const handleUserSelectAllChange = (payload: HynTableSelectAllChange<UserVO>): void => {
+const handleUserSelectAllChange = (payload: HynVirtualTableSelectAllChange<UserVO>): void => {
   const rows = userList.value;
   if (payload.selected) {
     rows.forEach(row => {
