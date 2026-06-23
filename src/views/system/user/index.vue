@@ -182,122 +182,20 @@
 
     <!-- 添加或修改用户配置对话框 -->
     <hyn-dialog
+      ref="userDialogRef"
       v-model="dialog.visible"
       :title="dialog.title"
       width="600px"
+      :model="form"
+      :fields="userFormFields"
+      :rules="rules"
+      label-width="80px"
+      :form-loading="dialogLoading"
       :confirm-loading="dialogLoading"
-      @confirm="submitForm"
+      @submit="submitForm"
       @cancel="cancel"
       @closed="closeDialog"
-    >
-      <el-form ref="userFormRef" v-loading="dialogLoading" :model="form" :rules="rules" label-width="80px" class="dialog-form">
-        <el-row :gutter="16">
-          <el-col :span="12">
-            <el-form-item label="用户昵称" prop="nickName">
-              <el-input v-model="form.nickName" placeholder="请输入用户昵称" maxlength="30" />
-            </el-form-item>
-          </el-col>
-          <el-col :span="12" v-if="form.userId == null || form.userId != useUserStore().userId">
-            <el-form-item label="归属部门" prop="deptId">
-              <el-tree-select
-                v-model="form.deptId"
-                :data="enabledDeptOptions"
-                :props="{ value: 'id', label: 'label', children: 'children' } as any"
-                value-key="id"
-                placeholder="请选择归属部门"
-                check-strictly
-              />
-            </el-form-item>
-          </el-col>
-        </el-row>
-        <el-row :gutter="16">
-          <el-col :span="12">
-            <el-form-item label="手机号码" prop="phonenumber">
-              <el-input v-model="form.phonenumber" placeholder="请输入手机号码" maxlength="11" />
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item label="邮箱" prop="email">
-              <el-input v-model="form.email" placeholder="请输入邮箱" maxlength="50" />
-            </el-form-item>
-          </el-col>
-        </el-row>
-        <el-row :gutter="16">
-          <el-col :span="12">
-            <el-form-item v-if="form.userId == undefined" label="用户名称" prop="userName">
-              <el-input v-model="form.userName" placeholder="请输入用户名称" maxlength="30" />
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item v-if="form.userId == undefined" label="用户密码" prop="password">
-              <el-input
-                v-model="form.password"
-                placeholder="请输入用户密码"
-                type="password"
-                maxlength="20"
-                show-password
-              />
-            </el-form-item>
-          </el-col>
-        </el-row>
-        <el-row :gutter="16">
-          <el-col :span="12">
-            <el-form-item label="用户性别">
-              <el-select v-model="form.sex" placeholder="请选择">
-                <el-option
-                  v-for="dict in sys_user_sex"
-                  :key="dict.value"
-                  :label="dict.label"
-                  :value="dict.value"
-                ></el-option>
-              </el-select>
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item label="状态">
-              <el-radio-group v-model="form.status">
-                <el-radio v-for="dict in sys_normal_disable" :key="dict.value" :value="dict.value">
-                  {{ dict.label }}
-                </el-radio>
-              </el-radio-group>
-            </el-form-item>
-          </el-col>
-        </el-row>
-        <el-row :gutter="16">
-          <el-col :span="12" v-if="form.userId == null || form.userId != useUserStore().userId">
-            <el-form-item label="岗位">
-              <hyn-remote-select
-                v-model="form.postIds"
-                :adapter="postEntityAdapter"
-                search-param="postName"
-                :page-size="50"
-                multiple
-                placeholder="请选择岗位"
-              />
-            </el-form-item>
-          </el-col>
-          <el-col :span="12" v-if="form.userId == null || form.userId != useUserStore().userId">
-            <el-form-item label="角色" prop="roleIds">
-              <hyn-remote-select
-                v-model="form.roleIds"
-                :adapter="roleEntityAdapter"
-                search-param="roleName"
-                :page-size="50"
-                multiple
-                placeholder="请选择角色"
-              />
-            </el-form-item>
-          </el-col>
-        </el-row>
-        <el-row :gutter="16">
-          <el-col :span="24">
-            <el-form-item label="备注">
-              <el-input v-model="form.remark" type="textarea" placeholder="请输入内容"></el-input>
-            </el-form-item>
-          </el-col>
-        </el-row>
-      </el-form>
-    </hyn-dialog>
+    />
 
     <!-- 用户导入对话框 -->
     <hyn-dialog
@@ -353,9 +251,11 @@
 </template>
 
 <script setup name="User" lang="ts">
-import { to } from 'await-to-js';
 import { CircleCheck, Delete, Edit, Key as KeyIcon } from '@element-plus/icons-vue';
+import { to } from 'await-to-js';
 import { useRouter } from 'vue-router';
+import type { HynDialogField } from '@/components/HynDialog/types';
+import type { HynTableColumn, HynTableKey, HynTableSelectionChange } from '@/components/HynTable/types';
 import { getConfigKey } from '@/api/system/config';
 import { DeptTreeVO } from '@/api/system/dept/types';
 import { PostVO } from '@/api/system/post/types';
@@ -363,11 +263,9 @@ import { RoleVO } from '@/api/system/role/types';
 import api from '@/api/system/user';
 import { UserDetailResponse, UserForm, UserQuery, UserVO } from '@/api/system/user/types';
 import HynDialog from '@/components/HynDialog/index.vue';
-import HynTable from '@/components/HynTable/index.vue';
-import HynRemoteSelect from '@/components/HynRemoteSelect/index.vue';
-import TreePanel from '@/components/TreePanel/index.vue';
 import { postEntityAdapter, roleEntityAdapter } from '@/components/HynEntityPicker/adapters/system';
-import type { HynTableColumn, HynTableKey, HynTableSelectionChange } from '@/components/HynTable/types';
+import HynTable from '@/components/HynTable/index.vue';
+import TreePanel from '@/components/TreePanel/index.vue';
 import { useLoading } from '@/hooks/async/useLoading';
 import { useDialogState } from '@/hooks/dialog/useDialogState';
 import { useDateRangeQuery } from '@/hooks/form/useDateRangeQuery';
@@ -394,8 +292,7 @@ const { treeCollapsed } = useTreeCollapsed();
 const deptOptions = ref<DeptTreeVO[]>([]);
 const enabledDeptOptions = ref<DeptTreeVO[]>([]);
 const initPassword = ref<string>('');
-const postOptions = ref<PostVO[]>([]);
-const roleOptions = ref<RoleVO[]>([]);
+const currentUserStore = useUserStore();
 /*** 用户导入参数 */
 const upload = reactive<ImportOption>({
   // 是否显示弹出层（用户导入）
@@ -424,7 +321,7 @@ const columns = ref<FieldOption[]>([
 
 const treePanelRef = ref<InstanceType<typeof TreePanel>>();
 const queryFormRef = ref<ElFormInstance>();
-const userFormRef = ref<ElFormInstance>();
+const userDialogRef = ref<InstanceType<typeof HynDialog>>();
 const uploadRef = ref<ElUploadInstance>();
 const userViewRef = ref<InstanceType<typeof UserViewDrawer>>();
 
@@ -484,6 +381,18 @@ const includesProtectedAdminUser = (userIds: string | number | Array<string | nu
   const targetUserIds = Array.isArray(userIds) ? userIds : [userIds];
   return targetUserIds.some(userId => String(userId) === '1');
 };
+
+/** 判断用户表单是否处于新增模式。 */
+function isCreateUserForm(model: UserForm): boolean {
+  return model.userId === undefined || model.userId === null;
+}
+
+/** 判断当前用户表单是否允许编辑部门、岗位和角色关系。 */
+function canEditUserRelations(model: UserForm): boolean {
+  return (
+    model.userId === undefined || model.userId === null || String(model.userId) !== String(currentUserStore.userId)
+  );
+}
 
 const resolveConfigValue = (response: { data?: string; msg?: string }): string => {
   return response.data ?? response.msg ?? '';
@@ -571,13 +480,99 @@ const {
   withDialogLoading
 } = useDialogState();
 const selectedProtectedAdminUser = computed(() => includesProtectedAdminUser(ids.value));
+const userFormFields = computed<HynDialogField<UserForm>[]>(() => {
+  const fields: HynDialogField<UserForm>[] = [
+    {
+      key: 'nickName',
+      label: '用户昵称',
+      prop: 'nickName',
+      type: 'input',
+      placeholder: '请输入用户昵称',
+      maxlength: 30
+    },
+    {
+      key: 'deptId',
+      label: '归属部门',
+      prop: 'deptId',
+      type: 'treeSelect',
+      data: enabledDeptOptions.value,
+      props: { value: 'id', label: 'label', children: 'children' },
+      valueKey: 'id',
+      placeholder: '请选择归属部门',
+      visible: model => canEditUserRelations(model)
+    },
+    {
+      key: 'phonenumber',
+      label: '手机号码',
+      prop: 'phonenumber',
+      type: 'input',
+      placeholder: '请输入手机号码',
+      maxlength: 11
+    },
+    { key: 'email', label: '邮箱', prop: 'email', type: 'input', placeholder: '请输入邮箱', maxlength: 50 },
+    {
+      key: 'userName',
+      label: '用户名称',
+      prop: 'userName',
+      type: 'input',
+      placeholder: '请输入用户名称',
+      maxlength: 30,
+      visible: model => isCreateUserForm(model)
+    },
+    {
+      key: 'password',
+      label: '用户密码',
+      prop: 'password',
+      type: 'input',
+      placeholder: '请输入用户密码',
+      maxlength: 20,
+      showPassword: true,
+      visible: model => isCreateUserForm(model)
+    },
+    { key: 'sex', label: '用户性别', prop: 'sex', type: 'select', options: sys_user_sex.value, placeholder: '请选择' },
+    { key: 'status', label: '状态', prop: 'status', type: 'radio', options: sys_normal_disable.value },
+    {
+      key: 'postIds',
+      label: '岗位',
+      prop: 'postIds',
+      type: 'remoteSelect',
+      adapter: postEntityAdapter,
+      searchParam: 'postName',
+      pageSize: 50,
+      multiple: true,
+      placeholder: '请选择岗位',
+      visible: model => canEditUserRelations(model)
+    },
+    {
+      key: 'roleIds',
+      label: '角色',
+      prop: 'roleIds',
+      type: 'remoteSelect',
+      adapter: roleEntityAdapter,
+      searchParam: 'roleName',
+      pageSize: 50,
+      multiple: true,
+      placeholder: '请选择角色',
+      visible: model => canEditUserRelations(model)
+    },
+    { key: 'remark', label: '备注', prop: 'remark', type: 'textarea', placeholder: '请输入内容' }
+  ];
+  return fields;
+});
 const userTableColumns = computed<HynTableColumn<UserVO>[]>(() => {
   const result: HynTableColumn<UserVO>[] = [];
   if (columns.value[0].visible) {
     result.push({ key: 'userId', label: '用户编号', prop: 'userId', width: 100 });
   }
   if (columns.value[1].visible) {
-    result.push({ key: 'userName', label: '用户名称', prop: 'userName', minWidth: 140, slot: 'userName', tooltip: true });
+    result.push({
+      key: 'userName',
+      label: '用户名称',
+      prop: 'userName',
+      minWidth: 140,
+      slot: 'userName',
+      tooltip: true
+    });
   }
   if (columns.value[2].visible) {
     result.push({ key: 'nickName', label: '用户昵称', prop: 'nickName', minWidth: 140 });
@@ -827,7 +822,7 @@ function submitFileForm() {
 /** 重置操作表单 */
 const reset = () => {
   form.value = { ...initFormData };
-  userFormRef.value?.resetFields();
+  userDialogRef.value?.resetFields();
 };
 /** 取消按钮 */
 const cancel = () => {
@@ -836,17 +831,11 @@ const cancel = () => {
 };
 
 /** 新增按钮操作 */
-const handleAdd = async () => {
+const handleAdd = () => {
   reset();
   setDialogTitle('新增用户');
   openUserDialog();
-  await withDialogLoading(async () => {
-    const response = await api.getUser();
-    const data = resolveUserInfoPayload(response);
-    postOptions.value = data.posts ?? [];
-    roleOptions.value = data.roles ?? [];
-    form.value.password = initPassword.value.toString();
-  });
+  form.value.password = initPassword.value.toString();
 };
 
 /** 修改按钮操作 */
@@ -869,10 +858,6 @@ const handleUpdate = async (row?: Partial<UserVO>) => {
     const response = await api.getUser(userId);
     const data = resolveUserInfoPayload(response);
     Object.assign(form.value, pickUserFormFields(data.user));
-    postOptions.value = data.posts ?? [];
-    roleOptions.value = Array.from(
-      new Map([...(data.roles ?? []), ...(data.user?.roles ?? [])].map(role => [role.roleId, role])).values()
-    );
     form.value.postIds = data.postIds ?? selectedRow?.postIds ?? [];
     form.value.roleIds = data.roleIds ?? selectedRow?.roleIds ?? [];
     form.value.password = '';
@@ -880,29 +865,25 @@ const handleUpdate = async (row?: Partial<UserVO>) => {
 };
 
 /** 提交按钮 */
-const submitForm = () => {
-  userFormRef.value?.validate(async (valid: boolean) => {
-    if (valid) {
-      if (form.value.userId) {
-        // 自己编辑自己的情况下 不允许编辑角色部门岗位
-        if (form.value.userId == useUserStore().userId) {
-          form.value.roleIds = null;
-          form.value.deptId = null;
-          form.value.postIds = null;
-        }
-        await withDialogLoading(async () => {
-          await api.updateUser(form.value);
-        });
-      } else {
-        await withDialogLoading(async () => {
-          await api.addUser(form.value);
-        });
-      }
-      modal.msgSuccess('操作成功');
-      closeUserDialog();
-      await getList();
+const submitForm = async () => {
+  if (form.value.userId) {
+    // 自己编辑自己的情况下 不允许编辑角色部门岗位
+    if (String(form.value.userId) === String(currentUserStore.userId)) {
+      form.value.roleIds = null;
+      form.value.deptId = null;
+      form.value.postIds = null;
     }
-  });
+    await withDialogLoading(async () => {
+      await api.updateUser(form.value);
+    });
+  } else {
+    await withDialogLoading(async () => {
+      await api.addUser(form.value);
+    });
+  }
+  modal.msgSuccess('操作成功');
+  closeUserDialog();
+  await getList();
 };
 
 /**

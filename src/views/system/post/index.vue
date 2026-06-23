@@ -12,10 +12,20 @@
         </template>
         <el-form ref="queryFormRef" :model="queryParams" :inline="true" class="query-form">
           <el-form-item label="岗位编码" prop="postCode">
-            <el-input v-model="queryParams.postCode" placeholder="请输入岗位编码" clearable @keyup.enter="handleQuery" />
+            <el-input
+              v-model="queryParams.postCode"
+              placeholder="请输入岗位编码"
+              clearable
+              @keyup.enter="handleQuery"
+            />
           </el-form-item>
           <el-form-item label="岗位名称" prop="postName">
-            <el-input v-model="queryParams.postName" placeholder="请输入岗位名称" clearable @keyup.enter="handleQuery" />
+            <el-input
+              v-model="queryParams.postName"
+              placeholder="请输入岗位名称"
+              clearable
+              @keyup.enter="handleQuery"
+            />
           </el-form-item>
           <el-form-item label="状态" prop="status">
             <el-select v-model="queryParams.status" placeholder="岗位状态" clearable>
@@ -95,46 +105,31 @@
     </el-card>
 
     <hyn-dialog
+      ref="postDialogRef"
       v-model="dialog.visible"
       :title="dialog.title"
       width="500px"
+      :model="form"
+      :fields="postFormFields"
+      :rules="rules"
+      label-width="80px"
+      :form-loading="dialogLoading"
       :confirm-loading="dialogLoading"
-      @confirm="submitForm"
+      @submit="submitForm"
       @cancel="cancel"
       @closed="resetForm"
-    >
-      <el-form ref="postFormRef" v-loading="dialogLoading" :model="form" :rules="rules" label-width="80px" class="dialog-form">
-        <el-form-item label="岗位名称" prop="postName">
-          <el-input v-model="form.postName" placeholder="请输入岗位名称" />
-        </el-form-item>
-        <el-form-item label="岗位编码" prop="postCode">
-          <el-input v-model="form.postCode" placeholder="请输入编码名称" />
-        </el-form-item>
-        <el-form-item label="岗位顺序" prop="postSort">
-          <el-input-number v-model="form.postSort" controls-position="right" :min="0" />
-        </el-form-item>
-        <el-form-item label="岗位状态" prop="status">
-          <el-radio-group v-model="form.status">
-            <el-radio v-for="dict in sys_normal_disable" :key="dict.value" :value="dict.value">
-              {{ dict.label }}
-            </el-radio>
-          </el-radio-group>
-        </el-form-item>
-        <el-form-item label="备注" prop="remark">
-          <el-input v-model="form.remark" type="textarea" placeholder="请输入内容" />
-        </el-form-item>
-      </el-form>
-    </hyn-dialog>
+    />
   </div>
 </template>
 
 <script setup name="Post" lang="ts">
 import { Delete, Edit } from '@element-plus/icons-vue';
+import type { HynDialogField } from '@/components/HynDialog/types';
+import type { HynTableColumn, HynTableKey, HynTableSelectionChange } from '@/components/HynTable/types';
 import { listPost, addPost, delPost, getPost, updatePost } from '@/api/system/post';
 import { PostForm, PostQuery, PostVO } from '@/api/system/post/types';
 import HynDialog from '@/components/HynDialog/index.vue';
 import HynTable from '@/components/HynTable/index.vue';
-import type { HynTableColumn, HynTableKey, HynTableSelectionChange } from '@/components/HynTable/types';
 import { useLoading } from '@/hooks/async/useLoading';
 import { useFormDialog } from '@/hooks/dialog/useFormDialog';
 import { useSearchReset } from '@/hooks/form/useSearchReset';
@@ -152,7 +147,7 @@ const { showSearch } = useSearchToggle();
 const { ids, single, multiple, handleSelectionChange } = useTableSelection<PostVO>(item => item.postId);
 const selectedRowKeys = ref<HynTableKey[]>([]);
 const total = ref(0);
-const postFormRef = ref<ElFormInstance>();
+const postDialogRef = ref<InstanceType<typeof HynDialog>>();
 const queryFormRef = ref<ElFormInstance>();
 
 const initFormData: PostForm = {
@@ -183,9 +178,16 @@ const data = reactive<PageData<PostForm, PostQuery>>({
 const { queryParams, form, rules } = toRefs<PageData<PostForm, PostQuery>>(data);
 const { dialog, dialogLoading, resetForm, openDialog, showDialog, closeDialog, withDialogLoading } = useFormDialog({
   form,
-  formRef: postFormRef,
+  formRef: postDialogRef,
   initialFormData: initFormData
 });
+const postFormFields = computed<HynDialogField<PostForm>[]>(() => [
+  { key: 'postName', label: '岗位名称', prop: 'postName', type: 'input', placeholder: '请输入岗位名称' },
+  { key: 'postCode', label: '岗位编码', prop: 'postCode', type: 'input', placeholder: '请输入编码名称' },
+  { key: 'postSort', label: '岗位顺序', prop: 'postSort', type: 'number', min: 0 },
+  { key: 'status', label: '岗位状态', prop: 'status', type: 'radio', options: sys_normal_disable.value },
+  { key: 'remark', label: '备注', prop: 'remark', type: 'textarea', placeholder: '请输入内容' }
+]);
 const postTableColumns = computed<HynTableColumn<PostVO>[]>(() => [
   { key: 'postId', label: '岗位编号', prop: 'postId', width: 110 },
   { key: 'postCode', label: '岗位编码', prop: 'postCode', minWidth: 150 },
@@ -265,15 +267,13 @@ const handleUpdate = async (row?: Partial<PostVO>) => {
   });
 };
 
-const submitForm = () => {
-  postFormRef.value?.validate(async (valid: boolean) => {
-    if (valid) {
-      form.value.postId ? await updatePost(form.value) : await addPost(form.value);
-      modal.msgSuccess('操作成功');
-      closeDialog();
-      await getList();
-    }
+const submitForm = async () => {
+  await withDialogLoading(async () => {
+    form.value.postId ? await updatePost(form.value) : await addPost(form.value);
   });
+  modal.msgSuccess('操作成功');
+  closeDialog();
+  await getList();
 };
 
 const handleDelete = async (row?: Partial<PostVO>) => {

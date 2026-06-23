@@ -82,7 +82,7 @@
   表格 `HynTable` + `data-table`
   `right-toolbar`
   `pagination`
-  新增/编辑 `HynDialog + el-form`
+  新增/编辑 `HynDialog + fields`
 - 搜索区通过 `useSearchToggle` 控制 `showSearch`，头部点击切换。
 - 列表 loading 通过 `useLoading(true)` 和 `withLoading`。
 - 选择状态通过 `useTableSelection<XxxVO>(item => item.id)` 返回 `ids`、`single`、`multiple`、`handleSelectionChange`。
@@ -98,7 +98,7 @@
 - `resetQuery` 使用 `useSearchReset`，分页页传 `pageNumKey: 'pageNum'`，需要时传 `pageSizeKey` 和 `resetExtras`。
 - `handleAdd` 使用 `openDialog('添加xxx')`；如果有树/联动选项，打开前后按现有页面加载选项。
 - `handleUpdate` 先 `reset()`，再按行或 `ids.value[0]` 查详情，`Object.assign(form.value, res.data)`，最后 `showDialog('修改xxx')`。
-- `submitForm` 表单校验通过后设置 `buttonLoading`，根据主键判断新增或修改，成功后 `modal.msgSuccess('操作成功')`、关闭弹窗、刷新列表。
+- `submitForm` 由 `HynDialog` 内部校验通过后触发，业务函数只负责设置 `buttonLoading`、根据主键判断新增或修改，成功后 `modal.msgSuccess('操作成功')`、关闭弹窗、刷新列表。
 - `handleDelete` 使用 `modal.confirm(...)` 二次确认，再调用删除接口，成功提示并刷新。
 - `handleExport` 使用 `requestDownload('<module>/<business>/export', { ...queryParams.value }, '<business>_<timestamp>.xlsx')`。
 - 状态切换失败时要把 switch 值回滚，参考 generator 模板和现有 `system/user`、`system/role`。
@@ -122,7 +122,7 @@
 
 - 优先复用公共组件：`right-toolbar`、`pagination`、`DictTag` / `dict-tag`、`ImageUpload` / `image-upload`、`ImagePreview` / `image-preview`、`FileUpload` / `file-upload`、`Editor` / `editor`、`TreePanel`。
 - HYN 全局组件文档使用前端本地隐藏路由 `/component/hyn`，不依赖后端菜单。文档壳位于 `src/views/component/hyn/layout.vue`，首页位于 `src/views/component/hyn/index.vue`，组件文档页放在 `src/views/component/hyn/docs/pages/*.vue`，路由由 `src/router/modules/hyn-component-docs.ts` 自动生成。
-- 普通 `el-dialog`、`el-form`、`el-input` 和小数据 `el-select` 不是需要移除的老组件；HYN 只用于 `hyn-components.md` 定义的高收益场景。
+- 普通 `el-input` 和小数据 `el-select` 不是需要移除的老组件；普通新增/编辑弹窗必须优先使用 `HynDialog + fields`，非标准弹窗、搜索区、个人资料和复杂业务子组件仍可按场景使用 Element Plus 表单能力。
 - 实体选择、多选回显、远程搜索、跨页选择、可能增长的大树选择，按 `hyn-components.md` 的矩阵选择 `HynRemoteSelect`、`HynEntityPicker` 或树选择方向。
 - HYN 替换旧组件时，必须先阅读旧组件和底层 Element Plus/HYN 实现，并用本地浏览器或 Playwright 自查关键视觉状态；性能提升不能以视觉退化为代价。
 - 标准页面尽量使用已有页面壳类，不堆大量内联样式。

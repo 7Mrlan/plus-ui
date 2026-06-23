@@ -12,10 +12,20 @@
         </template>
         <el-form ref="queryFormRef" :model="queryParams" :inline="true" class="query-form">
           <el-form-item label="字典名称" prop="dictName">
-            <el-input v-model="queryParams.dictName" placeholder="请输入字典名称" clearable @keyup.enter="handleQuery" />
+            <el-input
+              v-model="queryParams.dictName"
+              placeholder="请输入字典名称"
+              clearable
+              @keyup.enter="handleQuery"
+            />
           </el-form-item>
           <el-form-item label="字典类型" prop="dictType">
-            <el-input v-model="queryParams.dictType" placeholder="请输入字典类型" clearable @keyup.enter="handleQuery" />
+            <el-input
+              v-model="queryParams.dictType"
+              placeholder="请输入字典类型"
+              clearable
+              @keyup.enter="handleQuery"
+            />
           </el-form-item>
           <el-form-item label="状态" prop="status">
             <el-select v-model="queryParams.status" placeholder="字典状态" clearable>
@@ -65,7 +75,13 @@
             <el-button v-hasPermi="['system:dict:export']" type="warning" plain icon="Download" @click="handleExport">
               导出
             </el-button>
-            <el-button v-hasPermi="['system:dict:remove']" type="danger" plain icon="Refresh" @click="handleRefreshCache">
+            <el-button
+              v-hasPermi="['system:dict:remove']"
+              type="danger"
+              plain
+              icon="Refresh"
+              @click="handleRefreshCache"
+            >
               刷新缓存
             </el-button>
             <right-toolbar v-model:show-search="showSearch" :search="false" @query-table="getList" />
@@ -108,47 +124,34 @@
     </el-card>
 
     <hyn-dialog
+      ref="dictDialogRef"
       v-model="dialog.visible"
       :title="dialog.title"
       width="500px"
-      @confirm="submitForm"
+      :model="form"
+      :fields="dictFormFields"
+      :rules="rules"
+      label-width="80px"
+      @submit="submitForm"
       @cancel="cancel"
       @closed="resetForm"
-    >
-      <el-form ref="dictFormRef" :model="form" :rules="rules" label-width="80px" class="dialog-form">
-        <el-form-item label="字典名称" prop="dictName">
-          <el-input v-model="form.dictName" placeholder="请输入字典名称" />
-        </el-form-item>
-        <el-form-item label="字典类型" prop="dictType">
-          <el-input v-model="form.dictType" placeholder="请输入字典类型" maxlength="100" />
-        </el-form-item>
-        <el-form-item label="状态" prop="status">
-          <el-radio-group v-model="form.status">
-            <el-radio v-for="dict in sys_normal_disable" :key="dict.value" :value="dict.value">
-              {{ dict.label }}
-            </el-radio>
-          </el-radio-group>
-        </el-form-item>
-        <el-form-item label="备注" prop="remark">
-          <el-input v-model="form.remark" type="textarea" placeholder="请输入内容" />
-        </el-form-item>
-      </el-form>
-    </hyn-dialog>
+    />
   </div>
 </template>
 
 <script setup name="Dict" lang="ts">
 import { Delete, Edit, Tickets } from '@element-plus/icons-vue';
-import { listType, getType, delType, addType, updateType, refreshCache } from '@/api/system/dict/type';
 import type { DictTypeForm, DictTypeQuery, DictTypeVO } from '@/api/system/dict/type/types';
-import HynDialog from '@/components/HynDialog/index.vue';
-import HynVirtualTable from '@/components/HynVirtualTable/index.vue';
+import type { HynDialogField } from '@/components/HynDialog/types';
 import type {
   HynVirtualTableColumn,
   HynVirtualTableKey,
   HynVirtualTableSelectAllChange,
   HynVirtualTableSelectionChange
 } from '@/components/HynVirtualTable/types';
+import { listType, getType, delType, addType, updateType, refreshCache } from '@/api/system/dict/type';
+import HynDialog from '@/components/HynDialog/index.vue';
+import HynVirtualTable from '@/components/HynVirtualTable/index.vue';
 import { useSearchReset } from '@/hooks/form/useSearchReset';
 import { useSearchToggle } from '@/hooks/form/useSearchToggle';
 import modal from '@/plugins/modal';
@@ -169,7 +172,7 @@ const multiple = ref(true);
 const selectedRowKeys = ref<HynVirtualTableKey[]>([]);
 const { showSearch } = useSearchToggle();
 
-const dictFormRef = ref<ElFormInstance>();
+const dictDialogRef = ref<InstanceType<typeof HynDialog>>();
 const queryFormRef = ref<ElFormInstance>();
 
 const dialog = reactive<DialogOption>({
@@ -240,6 +243,19 @@ const data = reactive<PageData<DictTypeForm, DictTypeQuery>>({
 });
 
 const { queryParams, form, rules } = toRefs(data);
+const dictFormFields = computed<HynDialogField<DictTypeForm>[]>(() => [
+  { key: 'dictName', label: '字典名称', prop: 'dictName', type: 'input', placeholder: '请输入字典名称' },
+  {
+    key: 'dictType',
+    label: '字典类型',
+    prop: 'dictType',
+    type: 'input',
+    placeholder: '请输入字典类型',
+    maxlength: 100
+  },
+  { key: 'status', label: '状态', prop: 'status', type: 'radio', options: sys_normal_disable.value },
+  { key: 'remark', label: '备注', prop: 'remark', type: 'textarea', placeholder: '请输入内容' }
+]);
 const { resetQuery } = useSearchReset<DictTypeQuery>({
   queryFormRef,
   queryParams,
@@ -299,7 +315,7 @@ const openDataPage = (row: DictTypeVO): void => {
 /** 重置字典类型表单。 */
 const resetForm = (): void => {
   form.value = { ...initFormData };
-  dictFormRef.value?.resetFields();
+  dictDialogRef.value?.resetFields();
 };
 
 /** 取消字典类型编辑。 */
@@ -327,16 +343,11 @@ const handleUpdate = async (row?: Partial<DictTypeVO>): Promise<void> => {
 };
 
 /** 保存字典类型，成功后刷新当前列表。 */
-const submitForm = (): void => {
-  dictFormRef.value?.validate(async (valid: boolean) => {
-    if (!valid) {
-      return;
-    }
-    form.value.dictId ? await updateType(form.value) : await addType(form.value);
-    modal.msgSuccess('操作成功');
-    dialog.visible = false;
-    await getList();
-  });
+const submitForm = async (): Promise<void> => {
+  form.value.dictId ? await updateType(form.value) : await addType(form.value);
+  modal.msgSuccess('操作成功');
+  dialog.visible = false;
+  await getList();
 };
 
 /** 删除字典类型，支持单行和批量删除。 */
@@ -399,5 +410,4 @@ onMounted(() => {
 .dict-empty-cell {
   color: var(--el-text-color-placeholder);
 }
-
 </style>

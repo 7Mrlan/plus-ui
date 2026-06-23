@@ -105,58 +105,21 @@
     </el-card>
     <!-- 添加或修改公告对话框 -->
     <hyn-dialog
+      ref="noticeDialogRef"
       v-model="dialog.visible"
       :title="dialog.title"
       width="780px"
       destroy-on-close
+      :model="form"
+      :fields="noticeFormFields"
+      :rules="rules"
+      label-width="80px"
+      :form-loading="dialogLoading"
       :confirm-loading="dialogLoading"
-      @confirm="submitForm"
+      @submit="submitForm"
       @cancel="cancel"
       @closed="resetForm"
-    >
-      <el-form
-        ref="noticeFormRef"
-        v-loading="dialogLoading"
-        :model="form"
-        :rules="rules"
-        label-width="80px"
-        class="dialog-form"
-      >
-        <el-row :gutter="16">
-          <el-col :span="12">
-            <el-form-item label="公告标题" prop="noticeTitle">
-              <el-input v-model="form.noticeTitle" placeholder="请输入公告标题" />
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item label="公告类型" prop="noticeType">
-              <el-select v-model="form.noticeType" placeholder="请选择">
-                <el-option
-                  v-for="dict in sys_notice_type"
-                  :key="dict.value"
-                  :label="dict.label"
-                  :value="dict.value"
-                ></el-option>
-              </el-select>
-            </el-form-item>
-          </el-col>
-          <el-col :span="24">
-            <el-form-item label="状态">
-              <el-radio-group v-model="form.status">
-                <el-radio v-for="dict in sys_notice_status" :key="dict.value" :value="dict.value">
-                  {{ dict.label }}
-                </el-radio>
-              </el-radio-group>
-            </el-form-item>
-          </el-col>
-          <el-col :span="24">
-            <el-form-item label="内容">
-              <editor v-model="form.noticeContent" :min-height="192" />
-            </el-form-item>
-          </el-col>
-        </el-row>
-      </el-form>
-    </hyn-dialog>
+    />
 
     <hyn-dialog
       v-model="detailDialog.visible"
@@ -197,11 +160,12 @@
 <script setup name="Notice" lang="ts">
 import { Delete, Edit, View } from '@element-plus/icons-vue';
 import { useRoute, useRouter } from 'vue-router';
+import type { HynDialogField } from '@/components/HynDialog/types';
+import type { HynTableColumn, HynTableKey, HynTableSelectionChange } from '@/components/HynTable/types';
 import { listNotice, getNotice, delNotice, addNotice, updateNotice } from '@/api/system/notice';
 import { NoticeForm, NoticeQuery, NoticeVO } from '@/api/system/notice/types';
 import HynDialog from '@/components/HynDialog/index.vue';
 import HynTable from '@/components/HynTable/index.vue';
-import type { HynTableColumn, HynTableKey, HynTableSelectionChange } from '@/components/HynTable/types';
 import { useLoading } from '@/hooks/async/useLoading';
 import { useDialogState } from '@/hooks/dialog/useDialogState';
 import { useFormDialog } from '@/hooks/dialog/useFormDialog';
@@ -224,7 +188,7 @@ const selectedRowKeys = ref<HynTableKey[]>([]);
 const total = ref(0);
 
 const queryFormRef = ref<ElFormInstance>();
-const noticeFormRef = ref<ElFormInstance>();
+const noticeDialogRef = ref<InstanceType<typeof HynDialog>>();
 const routeDetailSyncing = ref(false);
 const emptyNoticeContent = '<p>暂无公告内容</p>';
 
@@ -257,19 +221,24 @@ const data = reactive<PageData<NoticeForm, NoticeQuery>>({
 
 const { queryParams, form, rules } = toRefs(data);
 const { ids, single, multiple, handleSelectionChange } = useTableSelection<NoticeVO>(item => item.noticeId);
-const {
-  dialog,
-  dialogLoading,
-  resetForm,
-  openDialog,
-  showDialog,
-  closeDialog,
-  withDialogLoading
-} = useFormDialog({
+const { dialog, dialogLoading, resetForm, openDialog, showDialog, closeDialog, withDialogLoading } = useFormDialog({
   form,
-  formRef: noticeFormRef,
+  formRef: noticeDialogRef,
   initialFormData: initFormData
 });
+const noticeFormFields = computed<HynDialogField<NoticeForm>[]>(() => [
+  { key: 'noticeTitle', label: '公告标题', prop: 'noticeTitle', type: 'input', placeholder: '请输入公告标题' },
+  {
+    key: 'noticeType',
+    label: '公告类型',
+    prop: 'noticeType',
+    type: 'select',
+    options: sys_notice_type.value,
+    placeholder: '请选择'
+  },
+  { key: 'status', label: '状态', prop: 'status', type: 'radio', span: 'full', options: sys_notice_status.value },
+  { key: 'noticeContent', label: '内容', prop: 'noticeContent', type: 'editor', minHeight: 192 }
+]);
 const {
   dialog: detailDialog,
   openDialog: openDetailDialog,
@@ -377,17 +346,13 @@ const handleDetailDialogClosed = async () => {
   routeDetailSyncing.value = false;
 };
 /** 提交按钮 */
-const submitForm = () => {
-  noticeFormRef.value?.validate(async (valid: boolean) => {
-    if (valid) {
-      await withDialogLoading(async () => {
-        form.value.noticeId ? await updateNotice(form.value) : await addNotice(form.value);
-      });
-      modal.msgSuccess('操作成功');
-      closeDialog();
-      await getList();
-    }
+const submitForm = async () => {
+  await withDialogLoading(async () => {
+    form.value.noticeId ? await updateNotice(form.value) : await addNotice(form.value);
   });
+  modal.msgSuccess('操作成功');
+  closeDialog();
+  await getList();
 };
 /** 删除按钮操作 */
 const handleDelete = async (row?: Partial<NoticeVO>) => {

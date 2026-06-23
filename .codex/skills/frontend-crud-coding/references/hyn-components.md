@@ -27,12 +27,15 @@
 
 ## HynDialog 生成规则
 
-- 普通新增、编辑、详情弹窗使用 `HynDialog` 包 `el-form`。
-- 提交按钮 loading 用 `confirmLoading`，提交动作走 `@confirm`，取消动作走 `@cancel`。
-- 表单主体继续用 Element Plus 控件和 `.dialog-form`，不要新增 `HynInput`、`HynButton`、普通 `HynFormItem`。
-- 关闭后需要重置表单时用 `@closed="reset"` 或现有页面清理函数。
-- 宽预览、日志详情等普通弹窗需要控制距离顶部时使用 `top`，需要控制遮罩点击关闭时使用 `closeOnClickModal`，不要回退裸 `el-dialog`。
-- 复杂实体选择继续用 `HynEntityPicker`，不要塞进 `HynDialog`。
+- 普通新增、编辑弹窗使用 `HynDialog + fields` 配置化表单，不在页面里手写 `el-form/el-row/el-col/el-form-item` 布局。
+- 页面声明 `model`、`fields`、`rules`，字段类型使用 `HynDialogField<Form>`，不要用 `any` 或巨大的 `componentProps` 兜底。
+- 提交按钮 loading 同时传 `formLoading` 和 `confirmLoading`；提交动作走 `@submit`，因为 `HynDialog` 内部已经先执行 `validate()`。
+- 关闭后需要重置表单时用 `@closed="reset"` 或现有页面清理函数；页面通过弹窗 ref 暴露的 `resetFields/clearValidate/scrollToField/getFormRef` 兼容少量复杂逻辑。
+- 输入、选择、数字、日期、树选择、远程实体选择、图标、富文本、图片/文件上传等普通字段通过 `type` 渲染；`textarea/editor/imageUpload/fileUpload/treeSelect` 默认整行。
+- label 提示用字段 `tooltip`，不要在页面写 `QuestionFilled` label slot。
+- 宽预览、日志详情、导入、权限树、代码预览等非标准表单可以继续用 slot 模式；这类内容应抽成业务子组件，不覆盖 `.hyn-dialog`、`.hyn-table`、`.data-table`。
+- 复杂实体选择继续用 `HynRemoteSelect` 或 `HynEntityPicker`；用户、角色、岗位等远程多选在表单内优先用 `remoteSelect` field。
+- 页面不得新增 `.dialog-form`、`.dialog-grid-form`、`.permission-dialog-form`，也不得写影响 HYN 全局组件的 `:deep(.el-form-item)`、`:deep(.el-input-number)`、`:deep(.el-table...)` 覆盖。
 
 ## HynVirtualTable 生成规则
 
@@ -64,7 +67,7 @@
 - `HynTable`、`HynVirtualTable`、`HynVirtualTreeTable` 必须共享 `data-table` 视觉协议：字体、行高、表头、hover、current row、checkbox、空态、loading、边框和圆角一致。
 - 操作列按钮必须复用 `HynTableActionCell`，不要在业务页手写按钮宽高、hover、focus 或 tooltip。
 - 所有被省略的文本必须有 tooltip；未溢出的内容不应无意义弹 tooltip。
-- `HynDialog` 必须继承全局 `el-dialog` 视觉：header、body、footer、关闭按钮、最大高度和滚动区域一致。
+- `HynDialog` 必须继承全局 `el-dialog` 视觉：header、body、footer、关闭按钮、最大高度和滚动区域一致；配置化表单的字段网格、label、tooltip、控件宽度、数字输入框边框和错误滚动只能在 HYN 层维护。
 - `HynEntityPicker` 必须复用 `search-panel`、`table-panel`、`query-form`、`selector-card`、`selector-table` 和 `@/assets/styles/components/selector-dialog`。
 
 ## 新增 HYN 组件要求

@@ -125,44 +125,31 @@
 
     <!-- 添加或修改参数配置对话框 -->
     <hyn-dialog
+      ref="configDialogRef"
       v-model="dialog.visible"
       :title="dialog.title"
       width="500px"
+      :model="form"
+      :fields="configFormFields"
+      :rules="rules"
+      label-width="80px"
+      :form-loading="dialogLoading"
       :confirm-loading="dialogLoading"
-      @confirm="submitForm"
+      @submit="submitForm"
       @cancel="cancel"
       @closed="resetForm"
-    >
-      <el-form ref="configFormRef" v-loading="dialogLoading" :model="form" :rules="rules" label-width="80px" class="dialog-form">
-        <el-form-item label="参数名称" prop="configName">
-          <el-input v-model="form.configName" placeholder="请输入参数名称" />
-        </el-form-item>
-        <el-form-item label="参数键名" prop="configKey">
-          <el-input v-model="form.configKey" placeholder="请输入参数键名" />
-        </el-form-item>
-        <el-form-item label="参数键值" prop="configValue">
-          <el-input v-model="form.configValue" type="textarea" placeholder="请输入参数键值" />
-        </el-form-item>
-        <el-form-item label="系统内置" prop="configType">
-          <el-radio-group v-model="form.configType">
-            <el-radio v-for="dict in sys_yes_no" :key="dict.value" :value="dict.value">{{ dict.label }}</el-radio>
-          </el-radio-group>
-        </el-form-item>
-        <el-form-item label="备注" prop="remark">
-          <el-input v-model="form.remark" type="textarea" placeholder="请输入内容" />
-        </el-form-item>
-      </el-form>
-    </hyn-dialog>
+    />
   </div>
 </template>
 
 <script setup name="Config" lang="ts">
 import { Delete, Edit } from '@element-plus/icons-vue';
+import type { HynDialogField } from '@/components/HynDialog/types';
+import type { HynTableColumn, HynTableKey, HynTableSelectionChange } from '@/components/HynTable/types';
 import { listConfig, getConfig, delConfig, addConfig, updateConfig, refreshCache } from '@/api/system/config';
 import { ConfigForm, ConfigQuery, ConfigVO } from '@/api/system/config/types';
 import HynDialog from '@/components/HynDialog/index.vue';
 import HynTable from '@/components/HynTable/index.vue';
-import type { HynTableColumn, HynTableKey, HynTableSelectionChange } from '@/components/HynTable/types';
 import { useLoading } from '@/hooks/async/useLoading';
 import { useFormDialog } from '@/hooks/dialog/useFormDialog';
 import { useDateRangeQuery } from '@/hooks/form/useDateRangeQuery';
@@ -184,7 +171,7 @@ const total = ref(0);
 const { dateRange, applyDateRange, resetDateRange } = useDateRangeQuery();
 
 const queryFormRef = ref<ElFormInstance>();
-const configFormRef = ref<ElFormInstance>();
+const configDialogRef = ref<InstanceType<typeof HynDialog>>();
 const initFormData: ConfigForm = {
   configId: undefined,
   configName: '',
@@ -212,9 +199,16 @@ const data = reactive<PageData<ConfigForm, ConfigQuery>>({
 const { queryParams, form, rules } = toRefs(data);
 const { dialog, dialogLoading, resetForm, openDialog, showDialog, closeDialog, withDialogLoading } = useFormDialog({
   form,
-  formRef: configFormRef,
+  formRef: configDialogRef,
   initialFormData: initFormData
 });
+const configFormFields = computed<HynDialogField<ConfigForm>[]>(() => [
+  { key: 'configName', label: '参数名称', prop: 'configName', type: 'input', placeholder: '请输入参数名称' },
+  { key: 'configKey', label: '参数键名', prop: 'configKey', type: 'input', placeholder: '请输入参数键名' },
+  { key: 'configValue', label: '参数键值', prop: 'configValue', type: 'textarea', placeholder: '请输入参数键值' },
+  { key: 'configType', label: '系统内置', prop: 'configType', type: 'radio', options: sys_yes_no.value },
+  { key: 'remark', label: '备注', prop: 'remark', type: 'textarea', placeholder: '请输入内容' }
+]);
 const configTableColumns = computed<HynTableColumn<ConfigVO>[]>(() => [
   { key: 'configName', label: '参数名称', prop: 'configName', minWidth: 180 },
   { key: 'configKey', label: '参数键名', prop: 'configKey', minWidth: 180 },
@@ -291,17 +285,13 @@ const handleUpdate = async (row?: Partial<ConfigVO>) => {
   });
 };
 /** 提交按钮 */
-const submitForm = () => {
-  configFormRef.value?.validate(async (valid: boolean) => {
-    if (valid) {
-      await withDialogLoading(async () => {
-        form.value.configId ? await updateConfig(form.value) : await addConfig(form.value);
-      });
-      modal.msgSuccess('操作成功');
-      closeDialog();
-      await getList();
-    }
+const submitForm = async () => {
+  await withDialogLoading(async () => {
+    form.value.configId ? await updateConfig(form.value) : await addConfig(form.value);
   });
+  modal.msgSuccess('操作成功');
+  closeDialog();
+  await getList();
 };
 /** 删除按钮操作 */
 const handleDelete = async (row?: Partial<ConfigVO>) => {

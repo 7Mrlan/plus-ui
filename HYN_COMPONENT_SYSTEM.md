@@ -15,7 +15,7 @@ HYN 不是 Element Plus 的替代品。普通按钮、输入框、表单项、�
 ## 当前组件
 
 - `HynTable` / `<hyn-table>`：普通分页 CRUD 默认表格，底层使用 Element Plus Table，统一列配置、溢出 tooltip、操作列、选择、后端排序和视觉协议。
-- `HynDialog` / `<hyn-dialog>`：普通新增、编辑、详情和确认类弹窗，底层使用 Element Plus Dialog，统一 footer、loading、关闭、定位和滚动行为。
+- `HynDialog` / `<hyn-dialog>`：普通新增、编辑、详情和确认类弹窗，底层使用 Element Plus Dialog 和 Form；普通新增/编辑表单通过 `fields` 配置渲染，统一 footer、loading、关闭、定位、滚动、字段网格、label、控件宽度和错误滚动。
 - `HynVirtualTable` / `<hyn-virtual-table>`：高数据量平铺列表、授权弹窗、日志、审计、用户、角色等可能超过几百行的场景。
 - `HynVirtualTreeTable` / `<hyn-virtual-tree-table>`：部门、组织、区域、分类、权限、目录、机构等可能增长到几百或几千节点的树表。
 - `useHynVirtualTreeTable`：树表可见行、展开状态和懒加载状态管理。
@@ -55,7 +55,14 @@ HYN 组件文档使用前端本地隐藏路由，不依赖后端菜单。
 - 补系统内组件文档页，并在 `$frontend-crud-coding` 的 HYN reference 中增加 AI 可复用示例。
 - 有验证方式；涉及 UI 的组件必须做本地浏览器或 Playwright 截图/DOM 自查。
 
-暂不封装 `HynButton`、`HynInput`、普通 `HynFormItem`、普通卡片、普通视觉容器，除非真实业务复杂度证明它们不再只是视觉薄壳。普通表单控件继续使用 Element Plus，普通表单弹窗只通过 `HynDialog + el-form` 统一外层行为。
+暂不封装 `HynButton`、`HynInput`、普通 `HynFormItem`、普通卡片、普通视觉容器，除非真实业务复杂度证明它们不再只是视觉薄壳。普通表单控件继续使用 Element Plus，但普通新增/编辑弹窗必须通过 `HynDialog + fields` 配置化生成，不在页面里手写 `el-row/el-col/el-form-item` 表单布局。
+
+## HynDialog 配置化边界
+
+- 普通新增、编辑表单默认传入 `model`、`fields`、`rules`，确认按钮由 `HynDialog` 内部先执行 `validate()`，校验通过后触发 `@submit`。
+- `HynDialog` 内部负责字段网格、label tooltip、控件宽度、`el-input-number` 右侧边框、校验错误滚动和移动端单列布局。
+- `slot` 只作为逃生口，用于详情、导入、预览、权限树、代码预览等非标准表单内容；普通表单字段不得回退到页面级 `.dialog-form` 样式。
+- 角色权限树、用户导入、头像裁剪、图片预览等复杂业务内容应抽到专属子组件或专属组件内部，不覆盖 `.hyn-dialog`、`.hyn-table`、`.data-table` 等全局协议。
 
 ## 事实依据
 

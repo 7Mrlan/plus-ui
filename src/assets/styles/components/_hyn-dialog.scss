@@ -1,0 +1,96 @@
+/* HYN 弹窗表单：配置化表单的唯一视觉协议，避免页面 scoped 样式覆盖弹窗内部布局。 */
+
+.hyn-dialog {
+  .hyn-dialog-form {
+    width: 100%;
+  }
+
+  .hyn-dialog-form__grid {
+    --hyn-dialog-form-columns: 2;
+
+    display: grid;
+    grid-template-columns: repeat(var(--hyn-dialog-form-columns), minmax(0, 1fr));
+    column-gap: 16px;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .hyn-dialog-form__item {
+    min-width: 0;
+    margin-bottom: 16px;
+
+    &.is-full,
+    &.is-span-2 {
+      grid-column: 1 / -1;
+    }
+  }
+
+  .hyn-dialog-form__label {
+    display: inline-flex;
+    min-width: 0;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .hyn-dialog-form__label-icon {
+    flex: none;
+    color: var(--app-text-muted);
+    font-size: 14px;
+  }
+
+  .hyn-dialog-form .el-form-item__content {
+    min-width: 0;
+    align-items: center;
+  }
+
+  .hyn-dialog-form .el-input,
+  .hyn-dialog-form .el-select,
+  .hyn-dialog-form .el-select-v2,
+  .hyn-dialog-form .el-tree-select,
+  .hyn-dialog-form .el-date-editor,
+  .hyn-dialog-form .el-input-number,
+  .hyn-dialog-form .el-cascader,
+  .hyn-dialog-form .component-upload-image,
+  .hyn-dialog-form .upload-file {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+
+  .hyn-dialog-form .el-textarea {
+    width: 100%;
+  }
+
+  .hyn-dialog-form .el-input-number {
+    display: flex;
+  }
+
+  .hyn-dialog-form .el-input-number .el-input {
+    width: 100%;
+  }
+
+  .hyn-dialog-form .el-input-number .el-input__wrapper {
+    width: 100%;
+    box-sizing: border-box;
+  }
+
+  .hyn-dialog-form .el-radio-group,
+  .hyn-dialog-form .el-checkbox-group {
+    display: inline-flex;
+    min-width: 0;
+    flex-wrap: wrap;
+    gap: 0 16px;
+  }
+}
+
+@media (max-width: 640px) {
+  .hyn-dialog {
+    .hyn-dialog-form__grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .hyn-dialog-form__item {
+      grid-column: 1 / -1;
+    }
+  }
+}

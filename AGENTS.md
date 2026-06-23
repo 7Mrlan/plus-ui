@@ -39,7 +39,7 @@ Keep it short. Put long framework notes in `.codex/skills/frontend-crud-coding/r
 - Do not create commits unless explicitly asked.
 - 永远不准使用edge浏览器做任何测试，默认用codex内置浏览器或者谷歌浏览器
 - 每次用 Swagger SKill拿swagger.json就先把json复制到项目本地使用，不要一直去拿，任务做完就删掉这个临时文件。
-- 新增的函数都要有必要的中文注释
+- 新增的函数都要有必要的中文注释，这一点极其重要
 - 新增的全局Hyn组件必须写相关组件文档，参照已有的组件文档完善
 ## Reference Reading Policy
 

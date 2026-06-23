@@ -108,66 +108,20 @@
     </el-card>
 
     <hyn-dialog
+      ref="jobDialogRef"
       v-model="dialog.visible"
       :title="dialog.title"
       width="760px"
-      @confirm="submitForm"
+      :model="form"
+      :fields="jobFormFields"
+      :rules="rules"
+      label-width="120px"
+      :form-loading="dialogLoading"
+      :confirm-loading="dialogLoading"
+      @submit="submitForm"
       @cancel="cancel"
       @closed="resetForm"
-    >
-      <el-form ref="jobFormRef" :model="form" :rules="rules" label-width="120px" class="dialog-form">
-        <el-row :gutter="16">
-          <el-col :span="12">
-            <el-form-item label="任务名称" prop="jobName">
-              <el-input v-model="form.jobName" placeholder="请输入任务名称" />
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item label="任务分组" prop="jobGroup">
-              <el-select v-model="form.jobGroup" placeholder="请选择任务分组">
-                <el-option v-for="dict in sys_job_group" :key="dict.value" :label="dict.label" :value="dict.value" />
-              </el-select>
-            </el-form-item>
-          </el-col>
-          <el-col :span="24">
-            <el-form-item label="调用方法" prop="invokeTarget">
-              <el-input v-model="form.invokeTarget" placeholder="请输入调用目标字符串" />
-            </el-form-item>
-          </el-col>
-          <el-col :span="24">
-            <el-form-item label="cron表达式" prop="cronExpression">
-              <el-input v-model="form.cronExpression" placeholder="请输入cron执行表达式" />
-            </el-form-item>
-          </el-col>
-          <el-col v-if="form.jobId !== undefined" :span="24">
-            <el-form-item label="状态">
-              <el-radio-group v-model="form.status">
-                <el-radio v-for="dict in sys_job_status" :key="dict.value" :value="dict.value">
-                  {{ dict.label }}
-                </el-radio>
-              </el-radio-group>
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item label="执行策略" prop="misfirePolicy">
-              <el-radio-group v-model="form.misfirePolicy">
-                <el-radio-button value="1">立即执行</el-radio-button>
-                <el-radio-button value="2">执行一次</el-radio-button>
-                <el-radio-button value="3">放弃执行</el-radio-button>
-              </el-radio-group>
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item label="是否并发" prop="concurrent">
-              <el-radio-group v-model="form.concurrent">
-                <el-radio-button value="0">允许</el-radio-button>
-                <el-radio-button value="1">禁止</el-radio-button>
-              </el-radio-group>
-            </el-form-item>
-          </el-col>
-        </el-row>
-      </el-form>
-    </hyn-dialog>
+    />
 
     <hyn-dialog v-model="viewDialog.visible" title="任务详细" width="700px" :show-footer="false">
       <el-descriptions :column="2" border>
@@ -183,14 +137,21 @@
         <el-descriptions-item label="任务状态">
           <dict-tag :options="sys_job_status" :value="viewForm.status" />
         </el-descriptions-item>
-        <el-descriptions-item label="是否并发">{{ viewForm.concurrent === '0' ? '允许' : '禁止' }}</el-descriptions-item>
+        <el-descriptions-item label="是否并发">
+          {{ viewForm.concurrent === '0' ? '允许' : '禁止' }}
+        </el-descriptions-item>
       </el-descriptions>
     </hyn-dialog>
 
     <hyn-dialog v-model="logDialog.visible" title="调度日志" width="90%" top="5vh" :show-footer="false">
       <el-form ref="logQueryFormRef" :model="logQueryParams" :inline="true" class="query-form">
         <el-form-item label="任务名称" prop="jobName">
-          <el-input v-model="logQueryParams.jobName" placeholder="请输入任务名称" clearable @keyup.enter="getJobLogList" />
+          <el-input
+            v-model="logQueryParams.jobName"
+            placeholder="请输入任务名称"
+            clearable
+            @keyup.enter="getJobLogList"
+          />
         </el-form-item>
         <el-form-item label="任务组名" prop="jobGroup">
           <el-select v-model="logQueryParams.jobGroup" placeholder="请选择任务组名" clearable>
@@ -208,7 +169,14 @@
         </el-form-item>
       </el-form>
       <div class="toolbar-actions log-toolbar">
-        <el-button v-hasPermi="['monitor:job:remove']" type="danger" plain icon="Delete" :disabled="logMultiple" @click="handleLogDelete">
+        <el-button
+          v-hasPermi="['monitor:job:remove']"
+          type="danger"
+          plain
+          icon="Delete"
+          :disabled="logMultiple"
+          @click="handleLogDelete"
+        >
           删除
         </el-button>
         <el-button v-hasPermi="['monitor:job:remove']" type="danger" plain icon="Delete" @click="handleLogClean">
@@ -265,23 +233,24 @@
 
 <script setup name="Job" lang="ts">
 import { CaretRight, Delete, Edit, Tickets, View } from '@element-plus/icons-vue';
-import { addJob, changeJobStatus, delJob, getJob, listJob, runJob, updateJob } from '@/api/monitor/job';
 import type { JobForm, JobQuery, JobVO } from '@/api/monitor/job/types';
-import { cleanJobLog, delJobLog, listJobLog } from '@/api/monitor/jobLog';
 import type { JobLogQuery, JobLogVO } from '@/api/monitor/jobLog/types';
+import type { HynDialogField, HynDialogOption } from '@/components/HynDialog/types';
+import type { HynTableColumn, HynTableKey, HynTableSelectionChange } from '@/components/HynTable/types';
+import { addJob, changeJobStatus, delJob, getJob, listJob, runJob, updateJob } from '@/api/monitor/job';
+import { cleanJobLog, delJobLog, listJobLog } from '@/api/monitor/jobLog';
 import HynDialog from '@/components/HynDialog/index.vue';
 import HynTable from '@/components/HynTable/index.vue';
-import type { HynTableColumn, HynTableKey, HynTableSelectionChange } from '@/components/HynTable/types';
 import { useLoading } from '@/hooks/async/useLoading';
-import { useFormDialog } from '@/hooks/dialog/useFormDialog';
 import { useDialogState } from '@/hooks/dialog/useDialogState';
+import { useFormDialog } from '@/hooks/dialog/useFormDialog';
 import { useSearchReset } from '@/hooks/form/useSearchReset';
 import { useSearchToggle } from '@/hooks/form/useSearchToggle';
 import { useTableSelection } from '@/hooks/table/useTableSelection';
 import modal from '@/plugins/modal';
 import { useDict } from '@/utils/dict';
-import { download as requestDownload } from '@/utils/request';
 import { parseTime } from '@/utils/platform';
+import { download as requestDownload } from '@/utils/request';
 
 const { sys_job_group, sys_job_status, sys_common_status } = toRefs(
   useDict('sys_job_group', 'sys_job_status', 'sys_common_status')
@@ -292,7 +261,7 @@ const { loading, withLoading } = useLoading(true);
 const { showSearch } = useSearchToggle();
 const total = ref(0);
 const queryFormRef = ref<ElFormInstance>();
-const jobFormRef = ref<ElFormInstance>();
+const jobDialogRef = ref<InstanceType<typeof HynDialog>>();
 const {
   ids,
   single,
@@ -329,11 +298,58 @@ const data = reactive<PageData<JobForm, JobQuery>>({
   }
 });
 const { form, queryParams, rules } = toRefs(data);
-const { dialog, resetForm, openDialog, showDialog, closeDialog } = useFormDialog({
+const { dialog, dialogLoading, resetForm, openDialog, showDialog, closeDialog, withDialogLoading } = useFormDialog({
   form,
-  formRef: jobFormRef,
+  formRef: jobDialogRef,
   initialFormData: initFormData
 });
+const misfirePolicyOptions: HynDialogOption[] = [
+  { label: '立即执行', value: '1' },
+  { label: '执行一次', value: '2' },
+  { label: '放弃执行', value: '3' }
+];
+const concurrentOptions: HynDialogOption[] = [
+  { label: '允许', value: '0' },
+  { label: '禁止', value: '1' }
+];
+const jobFormFields = computed<HynDialogField<JobForm>[]>(() => [
+  { key: 'jobName', label: '任务名称', prop: 'jobName', type: 'input', placeholder: '请输入任务名称' },
+  {
+    key: 'jobGroup',
+    label: '任务分组',
+    prop: 'jobGroup',
+    type: 'select',
+    options: sys_job_group.value,
+    placeholder: '请选择任务分组'
+  },
+  {
+    key: 'invokeTarget',
+    label: '调用方法',
+    prop: 'invokeTarget',
+    type: 'input',
+    span: 'full',
+    placeholder: '请输入调用目标字符串'
+  },
+  {
+    key: 'cronExpression',
+    label: 'cron表达式',
+    prop: 'cronExpression',
+    type: 'input',
+    span: 'full',
+    placeholder: '请输入cron执行表达式'
+  },
+  {
+    key: 'status',
+    label: '状态',
+    prop: 'status',
+    type: 'radio',
+    span: 'full',
+    options: sys_job_status.value,
+    visible: model => model.jobId !== undefined
+  },
+  { key: 'misfirePolicy', label: '执行策略', prop: 'misfirePolicy', type: 'radio', options: misfirePolicyOptions },
+  { key: 'concurrent', label: '是否并发', prop: 'concurrent', type: 'radio', options: concurrentOptions }
+]);
 const { dialog: viewDialog, openDialog: openViewDialog } = useDialogState('任务详细');
 const viewForm = ref<Partial<JobVO>>({});
 
@@ -494,15 +510,13 @@ const handleUpdate = async (row?: Partial<JobVO>) => {
   showDialog('修改任务');
 };
 
-const submitForm = () => {
-  jobFormRef.value?.validate(async (valid: boolean) => {
-    if (valid) {
-      form.value.jobId ? await updateJob(form.value) : await addJob(form.value);
-      modal.msgSuccess('操作成功');
-      closeDialog();
-      await getList();
-    }
+const submitForm = async () => {
+  await withDialogLoading(async () => {
+    form.value.jobId ? await updateJob(form.value) : await addJob(form.value);
   });
+  modal.msgSuccess('操作成功');
+  closeDialog();
+  await getList();
 };
 
 const handleDelete = async (row?: Partial<JobVO>) => {

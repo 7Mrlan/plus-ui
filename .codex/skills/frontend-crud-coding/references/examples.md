@@ -17,7 +17,7 @@
 - 对照项目内 `gen/api.ts.vm`、`gen/types.ts.vm`、`gen/index.vue.vm`。
 - 生成或修改 `api/index.ts`、`types.ts`、`views/.../index.vue`。
 - 使用 `AxiosPromise` from `@/utils/api-types`、`PageResult` from `@/api/types`、`useLoading`、`useFormDialog`、`useSearchReset`、`useTableSelection`。
-- 普通主表使用 `HynTable`，新增/编辑弹窗使用 `HynDialog + el-form`，不要再手写裸 `el-table-column` 主表或裸 `el-dialog` 表单弹窗。
+- 普通主表使用 `HynTable`，新增/编辑弹窗使用 `HynDialog + fields`，不要再手写裸 `el-table-column` 主表、裸 `el-dialog` 表单弹窗或页面级弹窗表单 grid。
 
 ### 标准表格和弹窗片段
 
@@ -38,28 +38,38 @@
 </hyn-table>
 
 <hyn-dialog
+  ref="postDialogRef"
   v-model="dialog.visible"
   :title="dialog.title"
   width="500px"
+  :model="form"
+  :fields="postFormFields"
+  :rules="rules"
+  label-width="80px"
+  :form-loading="dialogLoading"
   :confirm-loading="dialogLoading"
-  @confirm="submitForm"
+  @submit="submitForm"
   @cancel="cancel"
   @closed="resetForm"
->
-  <el-form ref="postFormRef" :model="form" :rules="rules" label-width="80px" class="dialog-form">
-    <el-form-item label="岗位名称" prop="postName">
-      <el-input v-model="form.postName" placeholder="请输入岗位名称" />
-    </el-form-item>
-  </el-form>
-</hyn-dialog>
+/>
 </template>
 
 <script setup lang="ts">
 import HynDialog from '@/components/HynDialog/index.vue';
+import type { HynDialogField } from '@/components/HynDialog/types';
 import HynTable from '@/components/HynTable/index.vue';
 import type { HynTableColumn, HynTableKey, HynTableSelectionChange } from '@/components/HynTable/types';
 
 const selectedRowKeys = ref<HynTableKey[]>([]);
+const postDialogRef = ref<InstanceType<typeof HynDialog>>();
+
+const postFormFields = computed<HynDialogField<PostForm>[]>(() => [
+  { key: 'postCode', label: '岗位编码', prop: 'postCode', type: 'input', placeholder: '请输入岗位编码' },
+  { key: 'postName', label: '岗位名称', prop: 'postName', type: 'input', placeholder: '请输入岗位名称' },
+  { key: 'postSort', label: '岗位顺序', prop: 'postSort', type: 'number', min: 0 },
+  { key: 'status', label: '状态', prop: 'status', type: 'radio', options: sys_normal_disable.value },
+  { key: 'remark', label: '备注', prop: 'remark', type: 'textarea', placeholder: '请输入备注' }
+]);
 
 const postTableColumns = computed<HynTableColumn<PostVO>[]>(() => [
   { key: 'postCode', label: '岗位编码', prop: 'postCode', minWidth: 150 },
@@ -87,7 +97,7 @@ function handlePostSelectionChange(payload: HynTableSelectionChange<PostVO>): vo
 </script>
 ```
 
-普通文本列和 `type: 'date'` 时间列的溢出 tooltip 由 `HynTable` 负责。slot 列如果自己做单行省略，必须在列配置里显式 `tooltip: true` 或自行保证 tooltip。
+普通文本列和 `type: 'date'` 时间列的溢出 tooltip 由 `HynTable` 负责。slot 列如果自己做单行省略，必须在列配置里显式 `tooltip: true` 或自行保证 tooltip。普通弹窗表单的 label、控件宽度、数字输入框右边框、错误滚动和移动端单列由 `HynDialog` 负责，不在页面里写 `.dialog-form`。
 
 后端排序列表继续使用 `HynTable`，不要回退裸 `el-table`。列配置写 `sortable: 'custom'` 和 `sortOrders`，表格透传 `:default-sort` / `@sort-change`，排序状态仍复用 `useTableSortQuery`：
 
@@ -236,7 +246,7 @@ GET /organization/unit/children?parentId=xxx 返回当前节点子节点数组�
 
 ### 期望执行方式
 
-- 判断这是实体选择场景，不重写 `el-dialog` 和 `el-form`。
+- 判断这是实体选择场景，优先改字段配置或实体选择适配器，不回退裸 `el-dialog` 或页面手写表单布局。
 - 岗位字段使用 `HynRemoteSelect` + `postEntityAdapter`，搜索参数使用 `postName`。
 - 角色字段使用 `HynRemoteSelect` + `roleEntityAdapter`，搜索参数使用 `roleName`。
 - `HynRemoteSelect` 保持 `multiple`、`collapse-tags`、远程分页、已选 key 回显，不新增普通 `el-select multiple`。
