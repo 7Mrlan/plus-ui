@@ -7,6 +7,7 @@ import type {
   DingTalkBindingStatus,
   DingTalkIdentity,
   DingTalkLoginOutcome,
+  DingTalkOriginalUserInfo,
   DingTalkOAuthToken,
   DingTalkOAuthUser,
   DingTalkQrConfig,
@@ -54,9 +55,67 @@ const readTokenObject = (user: DingTalkOAuthUser): DingTalkOAuthToken | undefine
   return undefined;
 };
 
-const resolveTokenText = (token: string | null | undefined): string | undefined => {
-  const trimmedToken = token?.trim();
-  return trimmedToken || undefined;
+const resolveText = (value: string | null | undefined): string | undefined => {
+  const trimmedValue = value?.trim();
+  return trimmedValue || undefined;
+};
+
+const isRecord = (value: unknown): value is Record<string, unknown> => {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+};
+
+const readStringField = (payload: Record<string, unknown>, field: string): string | undefined => {
+  const value = payload[field];
+  if (value === undefined || value === null) {
+    return undefined;
+  }
+  if (typeof value !== 'string') {
+    throw new Error(`钉钉扫码响应 originalUserStr.${field} 应为字符串或 null`);
+  }
+  return resolveText(value);
+};
+
+/**
+ * 解析后端透传的钉钉原始用户 JSON，补齐 openId/unionId 等扫码身份字段。
+ */
+const parseOriginalUserStr = (originalUserStr: string | null | undefined): DingTalkOriginalUserInfo | undefined => {
+  const normalizedOriginalUserStr = resolveText(originalUserStr);
+  if (!normalizedOriginalUserStr) {
+    return undefined;
+  }
+  let payload: unknown;
+  try {
+    payload = JSON.parse(normalizedOriginalUserStr) as unknown;
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error);
+    throw new Error(`钉钉扫码响应 originalUserStr 不是有效 JSON: ${reason}; originalUserStr=${normalizedOriginalUserStr}`, { cause: error });
+  }
+  if (!isRecord(payload)) {
+    throw new Error(`钉钉扫码响应 originalUserStr 结构不正确: ${normalizedOriginalUserStr}`);
+  }
+  return {
+    nick: readStringField(payload, 'nick'),
+    openId: readStringField(payload, 'openId'),
+    openid: readStringField(payload, 'openid'),
+    unionId: readStringField(payload, 'unionId'),
+    unionid: readStringField(payload, 'unionid'),
+    avatar: readStringField(payload, 'avatar')
+  };
+};
+
+const readOriginalUserInfo = (user: DingTalkOAuthUser): DingTalkOriginalUserInfo | undefined => {
+  if (user.originalUser) {
+    return user.originalUser.userInfo || user.originalUser;
+  }
+  return parseOriginalUserStr(user.originalUserStr);
+};
+
+const resolveOriginalUnionId = (originalUser: DingTalkOriginalUserInfo | undefined): string | undefined => {
+  return resolveText(originalUser?.unionId) || resolveText(originalUser?.unionid);
+};
+
+const resolveOriginalOpenId = (originalUser: DingTalkOriginalUserInfo | undefined): string | undefined => {
+  return resolveText(originalUser?.openId) || resolveText(originalUser?.openid);
 };
 
 const resolvePayloadSystemToken = (payload: OAuthTokenPayload | null | undefined): string | undefined => {
@@ -64,14 +123,14 @@ const resolvePayloadSystemToken = (payload: OAuthTokenPayload | null | undefined
     return undefined;
   }
   if (typeof payload.token === 'string') {
-    return resolveTokenText(payload.token);
+    return resolveText(payload.token);
   }
   return (
-    resolveTokenText(payload.systemToken) ||
-    resolveTokenText(payload.loginToken) ||
-    resolveTokenText(payload.adminToken) ||
-    resolveTokenText(payload.ruoyiToken) ||
-    resolveTokenText(payload.accessToken)
+    resolveText(payload.systemToken) ||
+    resolveText(payload.loginToken) ||
+    resolveText(payload.adminToken) ||
+    resolveText(payload.ruoyiToken) ||
+    resolveText(payload.accessToken)
   );
 };
 
@@ -84,8 +143,11 @@ const resolveSystemToken = (user: DingTalkOAuthUser): string | undefined => {
  */
 const normalizeDingTalkIdentity = (user: DingTalkOAuthUser): DingTalkIdentity => {
   const token = readTokenObject(user);
-  const dingTalkUserId = user.uuid || token?.unionId || user.originalUser?.userInfo?.unionid;
-  const dingTalkUsername = user.nickname || user.username || user.originalUser?.userInfo?.nick;
+  const originalUser = readOriginalUserInfo(user);
+  const originalUnionId = resolveOriginalUnionId(originalUser);
+  const originalOpenId = resolveOriginalOpenId(originalUser);
+  const dingTalkUserId = resolveText(user.uuid) || resolveText(token?.unionId) || originalUnionId;
+  const dingTalkUsername = resolveText(user.nickname) || resolveText(user.username) || resolveText(originalUser?.nick);
   if (!dingTalkUserId) {
     throw new Error('钉钉扫码响应缺少 dingTalkUserId: uuid/unionId 均为空');
   }
@@ -95,13 +157,13 @@ const normalizeDingTalkIdentity = (user: DingTalkOAuthUser): DingTalkIdentity =>
   return {
     dingTalkUserId,
     dingTalkUsername,
-    openId: token?.openId || user.originalUser?.userInfo?.openid || undefined,
-    accessCode: token?.accessCode || undefined,
-    unionId: token?.unionId || user.originalUser?.userInfo?.unionid || undefined,
-    avatar: user.avatar || user.originalUser?.userInfo?.avatar || undefined,
-    email: user.email,
-    department: user.department,
-    title: user.title,
+    openId: resolveText(token?.openId) || originalOpenId,
+    accessCode: resolveText(token?.accessCode),
+    unionId: resolveText(token?.unionId) || originalUnionId,
+    avatar: resolveText(user.avatar) || resolveText(originalUser?.avatar),
+    email: resolveText(user.email),
+    department: resolveText(user.department),
+    title: resolveText(user.title),
     source: 'DINGTALK_OAUTH2'
   };
 };

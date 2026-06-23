@@ -30,8 +30,8 @@
             </div>
             <div class="identity-main">
               <strong>{{ identity.dingTalkUsername }}</strong>
-              <p>{{ identity.email || 'zhangxiaoxiao@company.com' }}</p>
-              <small>{{ identity.department || '研发中心' }} / {{ identity.title || '高级开发工程师' }}</small>
+              <p>{{ primaryIdentityText }}</p>
+              <small v-if="secondaryIdentityText">{{ secondaryIdentityText }}</small>
             </div>
             <span class="identity-status">待绑定</span>
           </article>
@@ -109,12 +109,51 @@ const props = defineProps<{
   errorMessage: string;
 }>();
 
+interface IdentityMetaItem {
+  label: string;
+  value: string;
+}
+
 const emit = defineEmits<{
   (e: 'update:modelValue', value: DomainBindingForm): void;
   (e: 'submit'): void;
 }>();
 
 const formRef = ref<ElFormInstance>();
+
+const resolveOptionalText = (value: string | null | undefined): string | undefined => {
+  const trimmedValue = value?.trim();
+  return trimmedValue || undefined;
+};
+
+const buildIdentityMetaItem = (label: string, value: string | null | undefined): IdentityMetaItem | undefined => {
+  const normalizedValue = resolveOptionalText(value);
+  if (!normalizedValue) {
+    return undefined;
+  }
+  return {
+    label,
+    value: normalizedValue
+  };
+};
+
+/**
+ * 绑定卡片只展示后端真实返回的字段，避免把设计稿占位内容误认为用户资料。
+ */
+const primaryIdentityText = computed<string>(() => {
+  const email = resolveOptionalText(props.identity.email);
+  return email ? `邮箱：${email}` : `钉钉用户ID：${props.identity.dingTalkUserId}`;
+});
+
+const secondaryIdentityText = computed<string>(() => {
+  const items = [
+    buildIdentityMetaItem('钉钉用户ID', resolveOptionalText(props.identity.email) ? props.identity.dingTalkUserId : undefined),
+    buildIdentityMetaItem('OpenID', props.identity.openId),
+    buildIdentityMetaItem('部门', props.identity.department),
+    buildIdentityMetaItem('岗位', props.identity.title)
+  ].filter((item): item is IdentityMetaItem => Boolean(item));
+  return items.map(item => `${item.label}：${item.value}`).join(' / ');
+});
 
 const username = computed<string>({
   get: () => props.modelValue.username,

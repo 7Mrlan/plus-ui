@@ -42,33 +42,38 @@ export interface DingTalkOAuthToken {
   openId?: string | null;
   accessCode?: string | null;
   unionId?: string | null;
+  refreshToken?: string | null;
+  expireIn?: number | null;
 }
 
 export interface DingTalkOriginalUserInfo {
-  nick?: string;
-  openid?: string;
-  unionid?: string;
-  avatar?: string;
+  nick?: string | null;
+  openid?: string | null;
+  openId?: string | null;
+  unionid?: string | null;
+  unionId?: string | null;
+  avatar?: string | null;
+  visitor?: boolean | null;
 }
 
-export interface DingTalkOriginalUser {
-  userInfo?: DingTalkOriginalUserInfo;
+export interface DingTalkOriginalUser extends DingTalkOriginalUserInfo {
+  userInfo?: DingTalkOriginalUserInfo | null;
 }
 
 export interface DingTalkOAuthUser extends OAuthTokenPayload {
-  uuid?: string;
-  username?: string;
-  nickname?: string;
+  uuid?: string | null;
+  username?: string | null;
+  nickname?: string | null;
   avatar?: string | null;
   blog?: string | null;
   company?: string | null;
   location?: string | null;
-  email?: string;
+  email?: string | null;
   remark?: string | null;
   gender?: number | string | null;
-  department?: string;
-  title?: string;
-  source?: string;
+  department?: string | null;
+  title?: string | null;
+  source?: string | null;
   originalUser?: DingTalkOriginalUser | null;
   originalUserStr?: string | null;
 }
