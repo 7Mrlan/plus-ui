@@ -157,6 +157,7 @@ export interface HynDialogRemoteSelectField<
   clearable?: boolean;
   collapseTags?: boolean;
   maxCollapseTags?: number;
+  teleported?: boolean;
 }
 
 export interface HynDialogIconSelectField<TModel extends object> extends HynDialogModelField<TModel> {

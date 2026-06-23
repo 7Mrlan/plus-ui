@@ -38,32 +38,35 @@
         </el-radio-group>
       </div>
 
-      <div class="hyn-doc-two-column">
-        <article class="hyn-doc-card">
+      <div class="hyn-doc-comparison-grid">
+        <article class="hyn-doc-card hyn-doc-comparison-card">
           <h2>普通 el-select</h2>
           <p>模拟全量 option。数据量越大，选项 DOM 和过滤成本越接近线性增长。</p>
           <el-select
             v-model="legacyValue"
-            class="w-full"
+            class="hyn-doc-comparison-control"
+            :disabled="!legacySelectEnabled"
             multiple
             filterable
             collapse-tags
-            placeholder="旧方案：全量选项"
+            :placeholder="legacySelectPlaceholder"
             @visible-change="visible => handleSelectVisibleChange('legacy', visible)"
           >
             <el-option
-              v-for="item in benchmarkRows"
+              v-for="item in legacyOptionRows"
               :key="item.id"
               :label="item.name"
               :value="item.id"
             />
           </el-select>
         </article>
-        <article class="hyn-doc-card">
+        <article class="hyn-doc-card hyn-doc-comparison-card">
           <h2>HynRemoteSelect</h2>
           <p>模拟远程第一页和虚拟 option。候选项不会随总量一次性全部渲染。</p>
           <hyn-remote-select
+            :key="benchmarkSize"
             v-model="remoteValue"
+            class="hyn-doc-comparison-control"
             :adapter="benchmarkAdapter"
             search-param="name"
             multiple
@@ -111,6 +114,46 @@
       <div class="hyn-doc-grid is-two">
         <doc-code-block title="Remote select field" :code="remoteSelectFieldExample" />
         <doc-code-block title="Entity picker dialog" :code="entityPickerExample" />
+      </div>
+    </section>
+
+    <section class="hyn-doc-section">
+      <div class="hyn-doc-section__heading">
+        <span class="hyn-doc-kicker">Remote Select API</span>
+        <h2 data-doc-heading>HynRemoteSelect 字段说明</h2>
+        <p>用于表单内远程实体选择，关键点是分页搜索、虚拟下拉和已选 key 稳定回显。</p>
+      </div>
+      <div class="hyn-doc-api-table" role="table" aria-label="HynRemoteSelect 字段说明">
+        <div class="hyn-doc-api-table__row is-head" role="row">
+          <span>字段</span>
+          <span>类型</span>
+          <span>说明</span>
+        </div>
+        <div v-for="item in remoteSelectRows" :key="item.name" class="hyn-doc-api-table__row" role="row">
+          <code>{{ item.name }}</code>
+          <span>{{ item.type }}</span>
+          <p>{{ item.description }}</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="hyn-doc-section">
+      <div class="hyn-doc-section__heading">
+        <span class="hyn-doc-kicker">Entity Picker API</span>
+        <h2 data-doc-heading>HynEntityPicker 字段说明</h2>
+        <p>用于弹窗式实体选择，适合跨页多选、授权用户和需要表格列信息的场景。</p>
+      </div>
+      <div class="hyn-doc-api-table" role="table" aria-label="HynEntityPicker 字段说明">
+        <div class="hyn-doc-api-table__row is-head" role="row">
+          <span>字段</span>
+          <span>类型</span>
+          <span>说明</span>
+        </div>
+        <div v-for="item in entityPickerRows" :key="item.name" class="hyn-doc-api-table__row" role="row">
+          <code>{{ item.name }}</code>
+          <span>{{ item.type }}</span>
+          <p>{{ item.description }}</p>
+        </div>
       </div>
     </section>
 
@@ -241,6 +284,7 @@ const legacyOptionDomCount = ref(0);
 const virtualOptionDomCount = ref(0);
 const legacyOpenCost = ref(0);
 const generatedAt = ref(0);
+const legacyRenderLimit = 1000;
 
 const metrics: DocMetric[] = [
   { label: '目标', value: '实体选择', note: '用户、角色、岗位、应用等可增长对象。' },
@@ -290,12 +334,64 @@ const benchmarkAdapter: HynEntityAdapter<DemoEntityRow, DemoEntityQuery> = {
   })
 };
 
+const legacySelectEnabled = computed(() => benchmarkRows.value.length <= legacyRenderLimit);
+const legacyOptionRows = computed<DemoEntityRow[]>(() => (legacySelectEnabled.value ? benchmarkRows.value : []));
+const legacySelectPlaceholder = computed(() =>
+  legacySelectEnabled.value ? '旧方案：全量选项' : `旧方案：${legacyRenderLimit}+ 条会卡死，已停止渲染`
+);
+
 const benchmarkMetrics = computed<DocMetric[]>(() => [
   { label: '数据量', value: `${benchmarkRows.value.length}`, note: '当前模拟实体总数。' },
-  { label: '旧 option DOM', value: `${legacyOptionDomCount.value}`, note: '普通 el-select 打开后的 option 节点数。' },
+  {
+    label: '旧 option DOM',
+    value: legacySelectEnabled.value ? `${legacyOptionDomCount.value}` : '已跳过',
+    note: legacySelectEnabled.value
+      ? '普通 el-select 打开后的 option 节点数。'
+      : `超过 ${legacyRenderLimit} 条时旧方案会锁死文档页，这里故意不再渲染全量 option。`
+  },
   { label: '虚拟 option DOM', value: `${virtualOptionDomCount.value}`, note: '虚拟下拉打开后的 option 节点数。' },
-  { label: '旧下拉打开耗时', value: `${legacyOpenCost.value.toFixed(1)}ms`, note: 'visible-change 到下一帧的近似成本。' }
+  {
+    label: '旧下拉打开耗时',
+    value: legacySelectEnabled.value ? `${legacyOpenCost.value.toFixed(1)}ms` : '已跳过',
+    note: legacySelectEnabled.value ? 'visible-change 到下一帧的近似成本。' : '5000 模式卡顿来自旧全量下拉，右侧 HYN 仍按分页加载。'
+  }
 ]);
+
+const remoteSelectRows: ApiRow[] = [
+  { name: 'modelValue / v-model', type: 'HynEntityModelValue', description: '当前选中的实体 key。多选时是 key 数组，单选时是单个 key；支持 string 和 number 主键。' },
+  { name: 'adapter', type: 'HynEntityAdapter<TRow, TQuery>', description: '必填。封装分页查询、按 key 回显、key/label/disabled 读取和初始查询条件。' },
+  { name: 'searchParam', type: 'Extract<keyof TQuery, string>', description: '远程搜索关键字写入的查询字段，例如 roleName、postName、userName。' },
+  { name: 'pageSize', type: 'number', description: '每次远程加载的候选项数量。默认 20，数据较轻时可在业务字段里显式放大。' },
+  { name: 'multiple', type: 'boolean', description: '是否多选。默认 false；用户、角色、岗位等表单字段通常设置为 true。' },
+  { name: 'placeholder', type: 'string', description: '未选择时的占位文案；HynDialog remoteSelect field 默认使用“请选择 + 字段 label”。' },
+  { name: 'disabled', type: 'boolean', description: '禁用当前选择器，常用于编辑自己时禁止修改岗位、角色等关系。' },
+  { name: 'clearable', type: 'boolean', description: '是否允许清空。默认 true；清空后会同步触发 v-model 和 clear 事件。' },
+  { name: 'collapseTags', type: 'boolean', description: '多选标签是否折叠。默认 true，用于避免大量实体标签撑高表单行。' },
+  { name: 'maxCollapseTags', type: 'number', description: '折叠前展示的标签数量。默认 1，常见表单可设置为 2。' },
+  { name: 'dropdownHeight', type: 'number', description: '虚拟下拉面板高度。默认 274，和 optionHeight 一起决定可见候选项数量。' },
+  { name: 'optionHeight', type: 'number', description: '单个虚拟选项高度。默认 34，需要和实际 option 行高保持一致。' },
+  { name: 'teleported', type: 'boolean', description: '弹层是否挂到 body。默认 false，避免文档或弹窗内部滚动时下拉和输入框分离。' },
+  { name: 'change', type: '(value, rows) => void', description: '选中值变化事件，返回外部 key 值和当前已解析的实体行。' },
+  { name: 'clear', type: '() => void', description: '清空事件。业务需要额外清理关联字段时使用。' }
+];
+
+const entityPickerRows: ApiRow[] = [
+  { name: 'modelValue / v-model', type: 'HynEntityModelValue', description: '当前选中的实体 key。多选返回 key 数组，单选返回单个 key。' },
+  { name: 'visible / v-model:visible', type: 'boolean', description: '弹窗显示状态，由调用方控制打开和关闭。' },
+  { name: 'title', type: 'string', description: '弹窗标题，同时用于表格面板标题和确认语义。' },
+  { name: 'adapter', type: 'HynEntityAdapter<TRow, TQuery>', description: '必填。弹窗列表分页、跨页选中回显和禁用判断都依赖同一个 adapter。' },
+  { name: 'columns', type: 'HynEntityPickerColumn<TRow>[]', description: '表格列配置，复用 HynVirtualTableColumn，支持列宽、对齐和插槽。' },
+  { name: 'searchFields', type: 'HynEntitySearchField<TQuery>[]', description: '弹窗顶部搜索字段。每个字段写入 query 的文本条件，不承载树筛选。' },
+  { name: 'multiple', type: 'boolean', description: '是否多选。默认 true；单选选择器可以显式设置为 false。' },
+  { name: 'pageSize', type: 'number', description: '弹窗表格每页条数。默认 10，打开弹窗时会覆盖 initial query 的 pageSize。' },
+  { name: 'emptyText', type: 'string', description: '无数据文案。默认“暂无数据”。' },
+  { name: 'dialogWidth', type: 'string', description: '弹窗宽度。默认 min(800px, calc(100vw - 32px))，复杂列可由调用方显式放宽。' },
+  { name: 'dialogTop', type: 'string', description: '弹窗 top 值。默认 15vh，矮屏会通过内部样式压缩表格最小高度。' },
+  { name: 'showSelectedTags', type: 'boolean', description: '是否在表格头部显示已选标签。默认 false，避免大量标签干扰表格选择。' },
+  { name: 'confirm', type: '(rows, value) => void', description: '点击确定后的确认事件，返回已选实体行和当前 key 值。' },
+  { name: 'change', type: '(value, rows) => void', description: '选择状态变化事件，适合实时同步外部统计或联动按钮状态。' },
+  { name: 'cancel', type: '() => void', description: '点击取消时触发，组件会同时关闭 visible。' }
+];
 
 const apiRows: ApiRow[] = [
   { name: 'adapter', type: 'HynEntityAdapter', description: '统一封装分页查询、按 key 回显、key/label/disabled 读取。' },
@@ -374,6 +470,9 @@ function handleSizeChange(): void {
   legacyValue.value = [];
   remoteValue.value = [];
   pickerValue.value = [];
+  legacyOptionDomCount.value = 0;
+  virtualOptionDomCount.value = 0;
+  legacyOpenCost.value = 0;
   generatedAt.value = performance.now();
   void nextTick(measureBenchmark);
 }

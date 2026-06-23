@@ -464,13 +464,16 @@ onBeforeUnmount(() => {
 }
 
 .hyn-doc-section {
+  display: grid;
+  min-width: 0;
+  gap: 18px;
   padding: clamp(22px, 3vw, 30px);
   animation: hyn-doc-rise 0.18s var(--hyn-doc-ease) both;
 }
 
 .hyn-doc-section__heading {
   max-width: 920px;
-  margin-bottom: 18px;
+  margin-bottom: 0;
 }
 
 .hyn-doc-section__heading.is-row {
@@ -478,7 +481,12 @@ onBeforeUnmount(() => {
   max-width: none;
   align-items: flex-start;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: 16px;
+}
+
+.hyn-doc-section > .el-button {
+  justify-self: start;
 }
 
 .hyn-doc-grid {
@@ -488,7 +496,7 @@ onBeforeUnmount(() => {
 }
 
 .hyn-doc-grid.is-two {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .hyn-doc-grid.is-four {
@@ -503,6 +511,25 @@ onBeforeUnmount(() => {
     border-color 0.16s var(--hyn-doc-ease),
     box-shadow 0.16s var(--hyn-doc-ease),
     transform 0.16s var(--hyn-doc-ease);
+}
+
+.hyn-doc-card {
+  display: grid;
+  align-content: start;
+  gap: 10px;
+  height: 100%;
+}
+
+.hyn-doc-card > :first-child {
+  margin-top: 0;
+}
+
+.hyn-doc-card > :last-child {
+  margin-bottom: 0;
+}
+
+.hyn-doc-card .hyn-doc-code {
+  width: 100%;
 }
 
 .hyn-doc-card:hover,
@@ -690,12 +717,36 @@ onBeforeUnmount(() => {
 
 .hyn-doc-two-column {
   display: grid;
-  grid-template-columns: minmax(240px, 0.36fr) minmax(0, 0.64fr);
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
 }
 
 .hyn-doc-two-column.is-even {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.hyn-doc-comparison-grid {
+  display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  align-items: stretch;
+}
+
+.hyn-doc-comparison-card {
+  display: flex;
+  min-width: 0;
+  height: 100%;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.hyn-doc-comparison-card > .hyn-doc-comparison-control {
+  width: 100%;
+  margin-top: auto;
+}
+
+.hyn-doc-comparison-card .hyn-remote-select {
+  width: 100%;
 }
 
 .hyn-doc-api-table {
@@ -834,6 +885,10 @@ onBeforeUnmount(() => {
     grid-template-columns: 270px minmax(0, 1fr);
   }
 
+  .hyn-doc-comparison-grid {
+    grid-template-columns: 1fr;
+  }
+
   .hyn-doc-toc {
     display: none;
   }
@@ -858,7 +913,8 @@ onBeforeUnmount(() => {
 
   .hyn-doc-hero,
   .hyn-doc-two-column,
-  .hyn-doc-two-column.is-even {
+  .hyn-doc-two-column.is-even,
+  .hyn-doc-comparison-grid {
     grid-template-columns: 1fr;
   }
 
