@@ -16,9 +16,15 @@ const NProgress = ('default' in NProgressModule ? NProgressModule.default : NPro
 
 NProgress.configure({ showSpinner: false });
 const whiteList = ['/login', '/oauth2/callback', '/register', '/register*', '/register/*'];
+const hynComponentDocsEnabled = import.meta.env.VITE_ENABLE_HYN_COMPONENT_DOCS === 'true';
+const hynComponentDocsWhiteList = ['/component/hyn', '/component/hyn/*'];
 
-const isWhiteList = (path: string) => {
-  return whiteList.some(pattern => isPathMatch(pattern, path));
+/**
+ * 判断当前路径是否属于免登录路由，HYN 组件文档只在显式开启的环境允许免登录访问。
+ */
+const isWhiteList = (path: string): boolean => {
+  const routeWhiteList = hynComponentDocsEnabled ? [...whiteList, ...hynComponentDocsWhiteList] : whiteList;
+  return routeWhiteList.some(pattern => isPathMatch(pattern, path));
 };
 
 const finishRouteFeedbackAfterPaint = (fullPath: string): void => {

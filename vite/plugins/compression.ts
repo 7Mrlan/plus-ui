@@ -42,6 +42,11 @@ async function collectFiles(rootDir: string): Promise<string[]> {
   return files.flat();
 }
 
+function resolveOutputDir(outputOptions: { dir?: string | null; file?: string | null }, config: ResolvedConfig | undefined): string {
+  const outputPath = outputOptions.dir ?? (outputOptions.file ? path.dirname(outputOptions.file) : config?.build.outDir ?? 'dist');
+  return path.resolve(process.cwd(), outputPath);
+}
+
 function createCompressionPlugin(kind: CompressionKind): Plugin {
   const handler = compressionHandlers[kind];
   let config: ResolvedConfig | undefined;
@@ -53,8 +58,8 @@ function createCompressionPlugin(kind: CompressionKind): Plugin {
     configResolved(resolvedConfig) {
       config = resolvedConfig;
     },
-    async closeBundle() {
-      const outputDir = path.resolve(process.cwd(), config?.build.outDir ?? 'dist');
+    async writeBundle(outputOptions) {
+      const outputDir = resolveOutputDir(outputOptions, config);
       const files = await collectFiles(outputDir);
       const compressedEntries: Array<{ file: string; originalKb: string; compressedKb: string }> = [];
 

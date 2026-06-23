@@ -1,7 +1,6 @@
 import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router';
 /* Layout */
 import Layout from '@/layout/index.vue';
-import { hynComponentDocsRoute } from './modules/hyn-component-docs';
 
 /**
  * Note: 路由配置项
@@ -53,7 +52,6 @@ export const constantRoutes: RouteRecordRaw[] = [
     component: () => import('@/views/register.vue'),
     hidden: true
   },
-  hynComponentDocsRoute,
   {
     path: '/401',
     component: () => import('@/views/error/401.vue'),
@@ -172,6 +170,42 @@ type RouteRemover = () => void;
 
 const dynamicRouteRemovers: RouteRemover[] = [];
 
+interface LocalRouteModule {
+  default?: RouteRecordRaw | RouteRecordRaw[];
+  routes?: RouteRecordRaw[];
+}
+
+const hynComponentDocsEnabled = import.meta.env.VITE_ENABLE_HYN_COMPONENT_DOCS === 'true';
+const loadHynComponentDocsRoute = hynComponentDocsEnabled ? () => import('./modules/hyn-component-docs.local') : undefined;
+let localRoutesLoaded = false;
+let localRoutesLoading: Promise<void> | undefined;
+
+/**
+ * 统一读取文档路由模块导出，兼容默认导出单路由和 routes 数组两种形式。
+ */
+const normalizeLocalRoutes = (routeModule: LocalRouteModule): RouteRecordRaw[] => {
+  const exportedRoutes = routeModule.routes ?? routeModule.default ?? [];
+  return Array.isArray(exportedRoutes) ? exportedRoutes : [exportedRoutes];
+};
+
+/**
+ * 仅在显式开启 HYN 组件文档时加载文档路由，测试构建可发布，生产构建保持不打包。
+ */
+const loadLocalDevelopmentRoutes = async (): Promise<void> => {
+  if (loadHynComponentDocsRoute === undefined || localRoutesLoaded) {
+    return;
+  }
+
+  localRoutesLoading ??= loadHynComponentDocsRoute().then(routeModule => {
+    normalizeLocalRoutes(routeModule as LocalRouteModule).forEach(route => {
+      router.addRoute(route);
+    });
+    localRoutesLoaded = true;
+  });
+
+  await localRoutesLoading;
+};
+
 /**
  * 清理通过权限流程注册的动态路由，避免登出或换账号后保留旧权限路由。
  */
@@ -191,5 +225,20 @@ export const registerDynamicRoutes = (routes: RouteRecordRaw[]): void => {
     dynamicRouteRemovers.push(router.addRoute(route));
   });
 };
+
+router.beforeEach(async to => {
+  if (loadHynComponentDocsRoute === undefined || localRoutesLoaded) {
+    return true;
+  }
+
+  const matchedCatchAll = to.matched.some(route => route.path === '/:pathMatch(.*)*');
+  await loadLocalDevelopmentRoutes();
+  const resolvedRoute = router.resolve(to.fullPath);
+  if (matchedCatchAll && resolvedRoute.matched.some(route => route.path !== '/:pathMatch(.*)*')) {
+    return to.fullPath;
+  }
+
+  return true;
+});
 
 export default router;

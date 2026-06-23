@@ -11,8 +11,8 @@ import store from '@/store';
 import { createCustomNameComponent, type PreloadableComponentLoader } from '@/utils/createCustomNameComponent';
 import { isHttp } from '@/utils/validate';
 
-// 预先构建视图查找表，避免动态路由解析时重复 O(n) 扫描。
-const modules = import.meta.glob('./../../views/**/*.vue');
+// 预先构建视图查找表，避免动态路由解析时重复 O(n) 扫描；本地 HYN 文档不进入生产依赖图。
+const modules = import.meta.glob(['./../../views/**/*.vue', '!./../../views/component/hyn/**/*.vue']);
 const viewModuleMap = new Map<string, () => Promise<any>>();
 for (const path in modules) {
   const viewsIndex = path.indexOf('/views/');
