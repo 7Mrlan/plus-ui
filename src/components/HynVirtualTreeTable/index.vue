@@ -146,10 +146,13 @@ import HynTableActionCell from '../HynTable/HynTableActionCell.vue';
 import type {
   HynVirtualTreeTableColumn,
   HynVirtualTreeTableColumnStyle,
+  HynVirtualTreeTableHeight,
   HynVirtualTreeTableKey,
   HynVirtualTreeTableRow,
   HynVirtualTreeTableSlotScope
 } from './types';
+
+const defaultVisibleRowCount = 10;
 
 const props = withDefaults(
   defineProps<{
@@ -160,6 +163,8 @@ const props = withDefaults(
     busyText?: string;
     progress?: number;
     emptyText?: string;
+    height?: HynVirtualTreeTableHeight;
+    visibleRowCount?: number;
     rowHeight?: number;
     headerHeight?: number;
     overscan?: number;
@@ -171,6 +176,8 @@ const props = withDefaults(
     busyText: '',
     progress: 0,
     emptyText: '暂无数据',
+    height: undefined,
+    visibleRowCount: defaultVisibleRowCount,
     rowHeight: 48,
     headerHeight: 48,
     overscan: 12,
@@ -189,6 +196,7 @@ const actionButtonSize = 28;
 const actionButtonGap = 8;
 const actionColumnPadding = 32;
 const actionColumnMinWidth = 96;
+const minimumVisibleRowCount = 1;
 const skeletonRows = [0, 1, 2, 3, 4, 5, 6, 7];
 const scrollElement = ref<HTMLDivElement | null>(null);
 const hasHorizontalOverflow = ref(false);
@@ -205,30 +213,50 @@ const rowVirtualizer = useVirtualizer<HTMLDivElement, HTMLDivElement>(
 
 const virtualRows = computed(() => rowVirtualizer.value.getVirtualItems());
 const totalSize = computed(() => `${rowVirtualizer.value.getTotalSize()}px`);
+const defaultTableHeight = computed(() => `${props.headerHeight + normalizeVisibleRowCount(props.visibleRowCount) * props.rowHeight}px`);
 const tableMinWidth = computed(() => `${props.columns.reduce((total, column) => total + getColumnBaseWidth(column), 0)}px`);
 const headerStyle = computed<CSSProperties>(() => ({
   minWidth: tableMinWidth.value,
   width: '100%',
   height: `${props.headerHeight}px`
 }));
-const tableStyle = computed<CSSProperties>(
-  () =>
-    ({
-      '--hyn-virtual-tree-table-header-height': `${props.headerHeight}px`
-    }) as CSSProperties
-);
+const tableStyle = computed<CSSProperties>(() => {
+  const style = {
+    '--hyn-virtual-tree-table-header-height': `${props.headerHeight}px`,
+    '--hyn-virtual-tree-table-default-height': defaultTableHeight.value
+  } as CSSProperties;
+
+  if (props.height !== undefined) {
+    style.height = normalizeCssSize(props.height);
+  }
+
+  return style;
+});
 const progressStyle = computed<CSSProperties>(() => ({
   transform: `scaleX(${Math.min(Math.max(props.progress, 0), 1)})`
 }));
 
 watch(
-  () => [props.rows.length, props.rowHeight, tableMinWidth.value],
+  () => [props.rows.length, props.rowHeight, props.headerHeight, props.visibleRowCount, props.height, tableMinWidth.value],
   () => {
     rowVirtualizer.value.measure();
     scheduleScrollStateUpdate();
   },
   { flush: 'post' }
 );
+
+/** 将数字尺寸转换为 px 字符串，字符串尺寸保持调用方传入的 CSS 表达式。 */
+const normalizeCssSize = (value: HynVirtualTreeTableHeight): string => {
+  return typeof value === 'number' ? `${value}px` : value;
+};
+
+/** 归一化默认可见行数，避免 0 或负数让虚拟树表失去可视窗口。 */
+const normalizeVisibleRowCount = (visibleRowCount: number): number => {
+  if (!Number.isFinite(visibleRowCount)) {
+    return defaultVisibleRowCount;
+  }
+  return Math.max(minimumVisibleRowCount, Math.floor(visibleRowCount));
+};
 
 /** 根据操作按钮数量计算操作列宽度，保持按钮完整展示且不过度占宽。 */
 function getActionColumnWidth(actionCount: number): number {
@@ -412,8 +440,8 @@ defineExpose({
   display: flex;
   width: 100%;
   min-width: 0;
-  height: 100%;
-  min-height: 220px;
+  height: var(--hyn-virtual-tree-table-default-height);
+  min-height: min(220px, var(--hyn-virtual-tree-table-default-height));
   flex-direction: column;
   border: 1px solid var(--app-surface-border);
   border-radius: var(--app-radius-base);

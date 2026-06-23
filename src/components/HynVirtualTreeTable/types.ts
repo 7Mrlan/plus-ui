@@ -5,6 +5,8 @@ export type HynVirtualTreeTableKey = string | number;
 
 export type HynVirtualTreeTableAlign = 'left' | 'center' | 'right';
 
+export type HynVirtualTreeTableHeight = string | number;
+
 export interface HynVirtualTreeTableColumn<TRow> {
   key: string;
   title: string;

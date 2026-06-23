@@ -28,8 +28,15 @@ selenium-debug.log
 .codex/skills/frontend-crud-coding/*
 !.codex/skills/frontend-crud-coding/references/
 .codex/skills/frontend-crud-coding/references/*
-!.codex/skills/frontend-crud-coding/references/hyn-components.md
 .codex/upstream-sync/
+
+# HYN component documentation is published only for non-production builds.
+!HYN_COMPONENT_SYSTEM.md
+!.codex/skills/frontend-crud-coding/references/hyn-components.md
+!src/views/component/hyn/
+!src/views/component/hyn/**
+src/router/modules/*.local.ts
+!src/router/modules/hyn-component-docs.local.ts
 
 package-lock.json
 yarn.lock

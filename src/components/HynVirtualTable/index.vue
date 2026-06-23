@@ -139,12 +139,15 @@ import HynTableOverflowCell from '@/components/HynTable/HynTableOverflowCell.vue
 import type {
   HynVirtualTableColumn,
   HynVirtualTableColumnStyle,
+  HynVirtualTableHeight,
   HynVirtualTableKey,
   HynVirtualTableRowDisabled,
   HynVirtualTableSelectAllChange,
   HynVirtualTableSelectionChange,
   HynVirtualTableSlotScope
 } from './types';
+
+const defaultVisibleRowCount = 10;
 
 const props = withDefaults(
   defineProps<{
@@ -155,6 +158,8 @@ const props = withDefaults(
     currentRowKey?: HynVirtualTableKey | null;
     loading?: boolean;
     emptyText?: string;
+    height?: HynVirtualTableHeight;
+    visibleRowCount?: number;
     rowHeight?: number;
     headerHeight?: number;
     overscan?: number;
@@ -169,6 +174,8 @@ const props = withDefaults(
     currentRowKey: null,
     loading: false,
     emptyText: '暂无数据',
+    height: undefined,
+    visibleRowCount: defaultVisibleRowCount,
     rowHeight: 48,
     headerHeight: 48,
     overscan: 12,
@@ -194,6 +201,7 @@ const actionButtonSize = 28;
 const actionButtonGap = 8;
 const actionColumnPadding = 32;
 const actionColumnMinWidth = 96;
+const minimumVisibleRowCount = 1;
 const skeletonRows = [0, 1, 2, 3, 4, 5, 6, 7];
 const scrollElement = ref<HTMLDivElement | null>(null);
 const hasHorizontalOverflow = ref(false);
@@ -211,6 +219,7 @@ const rowVirtualizer = useVirtualizer<HTMLDivElement, HTMLDivElement>(
 
 const virtualRows = computed(() => rowVirtualizer.value.getVirtualItems());
 const totalSize = computed(() => `${rowVirtualizer.value.getTotalSize()}px`);
+const defaultTableHeight = computed(() => `${props.headerHeight + normalizeVisibleRowCount(props.visibleRowCount) * props.rowHeight}px`);
 const fixedTableWidth = computed(() => {
   const columnWidth = props.columns.reduce((total, column) => total + getColumnBaseWidth(column), 0);
   return columnWidth + (props.selection ? props.selectionWidth : 0);
@@ -238,12 +247,18 @@ const headerStyle = computed<CSSProperties>(() => ({
   width: props.fit ? '100%' : tableMinWidth.value,
   height: `${props.headerHeight}px`
 }));
-const tableStyle = computed<CSSProperties>(
-  () =>
-    ({
-      '--hyn-table-header-height': `${props.headerHeight}px`
-    }) as CSSProperties
-);
+const tableStyle = computed<CSSProperties>(() => {
+  const style = {
+    '--hyn-table-header-height': `${props.headerHeight}px`,
+    '--hyn-table-default-height': defaultTableHeight.value
+  } as CSSProperties;
+
+  if (props.height !== undefined) {
+    style.height = normalizeCssSize(props.height);
+  }
+
+  return style;
+});
 const selectableRows = computed(() => props.rows.filter(row => !isRowDisabled(row)));
 const selectableRowKeys = computed(() => selectableRows.value.map(row => String(props.rowKey(row))));
 const allVisibleRowsSelected = computed(
@@ -254,13 +269,26 @@ const someVisibleRowsSelected = computed(
 );
 
 watch(
-  () => [props.rows.length, props.rowHeight, tableMinWidth.value],
+  () => [props.rows.length, props.rowHeight, props.headerHeight, props.visibleRowCount, props.height, tableMinWidth.value],
   () => {
     rowVirtualizer.value.measure();
     scheduleScrollStateUpdate();
   },
   { flush: 'post' }
 );
+
+/** 将数字尺寸转换为 px 字符串，字符串尺寸保持调用方传入的 CSS 表达式。 */
+const normalizeCssSize = (value: HynVirtualTableHeight): string => {
+  return typeof value === 'number' ? `${value}px` : value;
+};
+
+/** 归一化默认可见行数，避免 0 或负数让虚拟表失去可视窗口。 */
+const normalizeVisibleRowCount = (visibleRowCount: number): number => {
+  if (!Number.isFinite(visibleRowCount)) {
+    return defaultVisibleRowCount;
+  }
+  return Math.max(minimumVisibleRowCount, Math.floor(visibleRowCount));
+};
 
 /** 根据操作按钮数量计算操作列宽度，保持按钮完整展示且不过度占宽。 */
 function getActionColumnWidth(actionCount: number): number {
@@ -518,8 +546,8 @@ defineExpose({
   display: flex;
   width: 100%;
   min-width: 0;
-  height: 100%;
-  min-height: 220px;
+  height: var(--hyn-table-default-height);
+  min-height: min(220px, var(--hyn-table-default-height));
   flex-direction: column;
   border: 1px solid var(--app-surface-border);
   border-radius: var(--app-radius-base);

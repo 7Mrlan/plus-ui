@@ -9,6 +9,7 @@
     :clearable="remoteField.clearable !== false"
     :collapse-tags="remoteField.collapseTags !== false"
     :max-collapse-tags="remoteField.maxCollapseTags || 1"
+    :teleported="remoteField.teleported ?? false"
     :disabled="disabled"
   />
 </template>
