@@ -133,8 +133,8 @@ export default defineConfig(({ mode, command }) => {
               {
                 name: 'vendor-vue',
                 test: /node_modules[\\/](?:\.pnpm[\\/])?(?:@vue[+\\/]|vue[\\/]|vue-router[\\/]|pinia[\\/]|vue-i18n[\\/])/,
-                priority: 60,
-                maxSize: buildChunkMaxSize
+                // Vue 运行时内部模块存在初始化依赖，保持单 chunk 避免 Rolldown 二次拆分。
+                priority: 60
               },
               {
                 name: 'vendor-element',
