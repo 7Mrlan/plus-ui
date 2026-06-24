@@ -1,6 +1,7 @@
 import type { LocationQueryValue, Router } from 'vue-router';
 
 const EXPLICIT_HTTP_URL_PATTERN = /^https?:\/\//i;
+const ENCODED_INTERNAL_ROUTE_PREFIX_PATTERN = /^%2f/i;
 
 export type LoginRedirectTarget =
   | {
@@ -28,6 +29,21 @@ function isExplicitHttpUrl(value: string): boolean {
 }
 
 /**
+ * 兼容历史上被 query 对象二次编码的内部路由，例如 %2Fapplication-center。
+ */
+function decodeEncodedInternalRedirectRoute(value: string): string {
+  if (!ENCODED_INTERNAL_ROUTE_PREFIX_PATTERN.test(value)) {
+    return value;
+  }
+  try {
+    return decodeURIComponent(value);
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error);
+    throw new Error(`登录 redirect 内部地址编码不正确: redirect=${value}; reason=${reason}`, { cause: error });
+  }
+}
+
+/**
  * 规范化内部前端路由，避免 javascript: 等协议字符串被当成浏览器外跳地址。
  */
 function normalizeInternalRedirectRoute(value: string): string {
@@ -35,7 +51,10 @@ function normalizeInternalRedirectRoute(value: string): string {
   if (!normalizedValue) {
     return '/';
   }
-  return normalizedValue.startsWith('/') ? normalizedValue : `/${normalizedValue}`;
+  if (!normalizedValue.startsWith('/')) {
+    return `/${normalizedValue}`;
+  }
+  return normalizedValue.replace(/^\/{2,}/, '/');
 }
 
 /**
@@ -61,7 +80,7 @@ function resolveExternalRedirectUrl(value: string): string | undefined {
  * 将登录 redirect 解析成前端路由跳转或浏览器外部跳转目标。
  */
 export function resolveLoginRedirectTarget(value: string): LoginRedirectTarget {
-  const normalizedValue = value.trim();
+  const normalizedValue = decodeEncodedInternalRedirectRoute(value.trim());
   const externalUrl = resolveExternalRedirectUrl(normalizedValue);
   if (externalUrl) {
     return {

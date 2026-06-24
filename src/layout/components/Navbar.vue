@@ -135,10 +135,7 @@ const logout = async () => {
   } as ElMessageBoxOptions);
   userStore.logout().then(() => {
     router.replace({
-      path: '/login',
-      query: {
-        redirect: encodeURIComponent(router.currentRoute.value.fullPath || '/')
-      }
+      path: '/login'
     });
     tab.closeAllPage();
   });

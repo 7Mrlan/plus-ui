@@ -53,6 +53,13 @@ export function isHandledRequestError(error: unknown): boolean {
 }
 
 /**
+ * 认证页已经处于重新登录流程，收到 401 时不再展示会话过期确认框。
+ */
+function isAuthenticationRoute(): boolean {
+  return ['/login', '/oauth2/callback'].includes(router.currentRoute.value.path);
+}
+
+/**
  * 打开会话过期确认框；若已有请求层弹窗在处理，则复用其 handled 状态。
  */
 function showReloginDialog(): boolean {
@@ -72,7 +79,7 @@ function showReloginDialog(): boolean {
       void router.replace({
         path: '/login',
         query: {
-          redirect: encodeURIComponent(router.currentRoute.value.fullPath || '/')
+          redirect: router.currentRoute.value.fullPath || '/'
         }
       });
     })
@@ -87,6 +94,11 @@ function showReloginDialog(): boolean {
  */
 function rejectUnauthorizedSession(): Promise<never> {
   const message = '无效的会话，或者会话已过期，请重新登录。';
+  if (isAuthenticationRoute()) {
+    resetReloginState();
+    useUserStore().clearSession();
+    return Promise.reject(createHandledError(message));
+  }
   if (showReloginDialog()) {
     return Promise.reject(createHandledError(message));
   }
