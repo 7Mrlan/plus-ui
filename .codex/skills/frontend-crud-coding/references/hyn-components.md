@@ -7,6 +7,7 @@
 | 场景 | 默认选择 | 禁止或谨慎事项 |
 | --- | --- | --- |
 | 普通分页 CRUD、标准单表、生成器新页面 | `HynTable` + `HynDialog` | 不再新增裸 `el-table` 主表或裸 `el-dialog` 表单弹窗 |
+| 非弹窗普通 label/value 表单、抽屉内普通配置表单 | `HynForm` | 不手写 `el-row/el-col/el-form-item` 表单网格 |
 | 用户、角色、日志、审计、授权弹窗等可能超过几百行的平铺列表 | `HynVirtualTable` | 不把虚拟表当普通表格万能替代品 |
 | 返回数组且有 `id/parentId`、`treeCode/treeParentCode`、`children` 等树关系 | `HynVirtualTreeTable` + `useHynVirtualTreeTable` | 不生成 `el-table tree-props + default-expand-all` |
 | Swagger 同时有 `hasChildren`、`leaf`、`childCount`、`childrenCount`、`isParent` 和按父节点查询接口 | `useHynVirtualTreeTable.lazy` | 不静默吞掉懒加载失败 |
@@ -25,15 +26,24 @@
 - 后端排序列表继续使用 `:default-sort`、列级 `sortable: 'custom'`、`sortOrders` 和 `@sort-change`，并复用 `useTableSortQuery`；迁移时不能丢掉重置后恢复默认排序的行为。
 - 需要固定最大高度的内联编辑表或弹窗表格使用 `maxHeight`，不要因为迁移成 `HynTable` 改变原页面滚动边界。
 
+## HynForm 生成规则
+
+- 非弹窗普通表单使用 `HynForm + fields`，字段类型优先复用 HynDialog recipes 中的 `input/select/number/radio/checkbox/date/treeSelect/remoteSelect/editor/upload/display/slot`。
+- 页面声明 `model`、`fields`、`rules`，字段类型使用 `HynFormField<Form>`；已有 HynDialog 调用方可以继续使用兼容别名 `HynDialogField<Form>`。
+- `HynForm` 负责 label 宽度、字段栅格、控件宽度、select 多选 tag、input-number 右侧按钮、错误滚动和移动端单列。
+- HynForm 不是 Element Plus 替代品；普通按钮、输入框、表单项、卡片继续直接使用 Element Plus。
+- 复杂 slot 内容必须抽成业务子组件，并遵守 HYN 行级样式协议，不在页面 deep 覆盖 `.el-form-item` 或 `.el-input-number`。
+
 ## HynDialog 生成规则
 
 - 普通新增、编辑弹窗使用 `HynDialog + fields` 配置化表单，不在页面里手写 `el-form/el-row/el-col/el-form-item` 布局。
 - 页面声明 `model`、`fields`、`rules`，字段类型使用 `HynDialogField<Form>`，不要用 `any` 或巨大的 `componentProps` 兜底。
-- 提交按钮 loading 同时传 `formLoading` 和 `confirmLoading`；提交动作走 `@submit`，因为 `HynDialog` 内部已经先执行 `validate()`。
+- 提交按钮 loading 同时传 `formLoading` 和 `confirmLoading`；提交动作走 `@submit`，因为 `HynDialog` 内部组合 `HynForm` 并先执行 `validate()`。
 - 关闭后需要重置表单时用 `@closed="reset"` 或现有页面清理函数；页面通过弹窗 ref 暴露的 `resetFields/clearValidate/scrollToField/getFormRef` 兼容少量复杂逻辑。
 - 输入、选择、数字、日期、树选择、远程实体选择、图标、富文本、图片/文件上传等普通字段通过 `type` 渲染；`textarea/editor/imageUpload/fileUpload/treeSelect` 默认整行。
 - label 提示用字段 `tooltip`，不要在页面写 `QuestionFilled` label slot。
 - 宽预览、日志详情、导入、权限树、代码预览等非标准表单可以继续用 slot 模式；这类内容应抽成业务子组件，不覆盖 `.hyn-dialog`、`.hyn-table`、`.data-table`。
+- Cron 可视化配置、规则编辑器、权限树等复杂选项编辑器不能硬塞进 `fields`；它们保留 `HynDialog` 壳，内部抽业务组件，radio label 和输入/选择控件保持清晰分离。
 - 复杂实体选择继续用 `HynRemoteSelect` 或 `HynEntityPicker`；用户、角色、岗位等远程多选在表单内优先用 `remoteSelect` field。
 - 页面不得新增 `.dialog-form`、`.dialog-grid-form`、`.permission-dialog-form`，也不得写影响 HYN 全局组件的 `:deep(.el-form-item)`、`:deep(.el-input-number)`、`:deep(.el-table...)` 覆盖。
 
@@ -130,7 +140,7 @@ export const roleEntityAdapter: HynEntityAdapter<RoleVO, RoleQuery> = {
 - `HynTable`、`HynVirtualTable`、`HynVirtualTreeTable` 必须共享 `data-table` 视觉协议：字体、行高、表头、hover、current row、checkbox、空态、loading、边框和圆角一致。
 - 操作列按钮必须复用 `HynTableActionCell`，不要在业务页手写按钮宽高、hover、focus 或 tooltip。
 - 所有被省略的文本必须有 tooltip；未溢出的内容不应无意义弹 tooltip。
-- `HynDialog` 必须继承全局 `el-dialog` 视觉：header、body、footer、关闭按钮、最大高度和滚动区域一致；配置化表单的字段网格、label、tooltip、控件宽度、数字输入框边框和错误滚动只能在 HYN 层维护。
+- `HynDialog` 必须继承全局 `el-dialog` 视觉：header、body、footer、关闭按钮、最大高度和滚动区域一致；配置化表单的字段网格、label、tooltip、控件宽度、select 多选 tag、数字输入框右侧按钮和错误滚动只能在 `HynForm` 层维护。
 - `HynEntityPicker` 必须复用 `search-panel`、`table-panel`、`query-form`、`selector-card`、`selector-table` 和 `@/assets/styles/components/selector-dialog`。
 
 ## 新增 HYN 组件要求

@@ -51,8 +51,6 @@
 .el-input-number__decrease,
 .el-input-number__increase {
   border-radius: var(--app-radius-md);
-  height: var(--app-control-height);
-  min-height: var(--app-control-height);
   box-sizing: border-box;
   transition:
     box-shadow 0.18s ease,
@@ -64,68 +62,14 @@
 .el-select__wrapper,
 .el-date-editor,
 .el-range-editor {
-  height: var(--app-control-height);
-  min-height: var(--app-control-height);
   color: var(--app-text-title);
   background: var(--app-surface-bg);
-}
-
-.el-form:not(.el-form--inline) .el-select__wrapper {
-  overflow: hidden;
-}
-
-.el-form:not(.el-form--inline) .el-select__selection {
-  min-width: 0;
-  min-height: calc(var(--app-control-height) - 2px);
-  flex-wrap: nowrap;
-  overflow: hidden;
-}
-
-.el-form:not(.el-form--inline) .el-select__selected-item {
-  min-width: 0;
-  max-width: 100%;
-}
-
-.el-form:not(.el-form--inline) .el-select__wrapper .el-tag {
-  display: inline-flex;
-  max-width: min(112px, calc(100% - 32px));
-  align-items: center;
-  height: 22px;
-  line-height: 22px;
-}
-
-.el-form:not(.el-form--inline) .el-select__wrapper .el-tag__content,
-.el-form:not(.el-form--inline) .el-select__wrapper .el-select__tags-text {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.el-form:not(.el-form--inline) .el-select__wrapper .el-tag__close {
-  position: static;
-  display: inline-flex;
-  width: 14px;
-  min-width: 14px;
-  height: 14px;
-  align-items: center;
-  justify-content: center;
-  margin-left: 4px;
-  visibility: visible;
 }
 
 .el-textarea__inner {
   min-height: var(--app-control-height);
   color: var(--app-text-title);
   background: var(--app-surface-bg);
-}
-
-.el-input__inner,
-.el-range-input,
-.el-select__selected-item,
-.el-input-number .el-input__inner {
-  height: calc(var(--app-control-height) - 2px);
-  line-height: calc(var(--app-control-height) - 2px);
 }
 
 .el-input__inner:-webkit-autofill,
@@ -153,35 +97,12 @@ textarea:-webkit-autofill:focus {
   background: var(--app-surface-bg) !important;
 }
 
-.el-input__prefix,
-.el-input__suffix,
-.el-select__suffix {
-  min-height: calc(var(--app-control-height) - 2px);
-  line-height: calc(var(--app-control-height) - 2px);
-}
-
-.el-range-editor .el-range-separator {
-  height: calc(var(--app-control-height) - 2px);
-  line-height: calc(var(--app-control-height) - 2px);
-}
-
 .el-radio,
 .el-checkbox,
 .el-radio-group,
 .el-checkbox-group {
   min-height: var(--app-control-height);
   align-items: center;
-}
-
-.el-input-number .el-input__wrapper {
-  padding-left: 11px;
-  padding-right: 31px;
-}
-
-.el-input-number__decrease,
-.el-input-number__increase {
-  width: 30px;
-  line-height: var(--app-control-height);
 }
 
 .el-input__wrapper.is-focus,

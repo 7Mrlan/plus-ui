@@ -1,218 +1,71 @@
-import type { DatePickerType, FormItemRule, FormRules, ModelValueType } from 'element-plus';
-import type { Component } from 'vue';
-import type { HynEntityAdapter, HynEntityModelValue, HynEntityPageQuery } from '@/components/HynEntityPicker/types';
-import type { UploadExtraData } from '@/utils/upload';
+import type { FormRules } from 'element-plus';
+import type { HynEntityPageQuery } from '@/components/HynEntityPicker/types';
+import type {
+  HynFormBaseField,
+  HynFormCheckboxField,
+  HynFormCheckboxValue,
+  HynFormDateField,
+  HynFormDateValue,
+  HynFormDisplayField,
+  HynFormEditorField,
+  HynFormExpose,
+  HynFormField,
+  HynFormFieldSpan,
+  HynFormFieldState,
+  HynFormFieldType,
+  HynFormFileUploadField,
+  HynFormIconSelectField,
+  HynFormImageUploadField,
+  HynFormInputField,
+  HynFormModel,
+  HynFormModelField,
+  HynFormNumberField,
+  HynFormOption,
+  HynFormOptionSource,
+  HynFormOptionValue,
+  HynFormRadioField,
+  HynFormRemoteSelectField,
+  HynFormRendererProps,
+  HynFormSelectField,
+  HynFormSlotField,
+  HynFormSwitchField,
+  HynFormTextareaField,
+  HynFormTreeSelectField
+} from '@/components/HynForm/types';
 
-export type HynDialogModel = Record<string, unknown>;
-
-export type HynDialogFieldType =
-  | 'input'
-  | 'textarea'
-  | 'number'
-  | 'select'
-  | 'radio'
-  | 'checkbox'
-  | 'switch'
-  | 'date'
-  | 'dateRange'
-  | 'treeSelect'
-  | 'remoteSelect'
-  | 'iconSelect'
-  | 'editor'
-  | 'imageUpload'
-  | 'fileUpload'
-  | 'display'
-  | 'slot';
-
-export type HynDialogFieldSpan = 1 | 2 | 'full';
-
-export type HynDialogFieldState<TModel extends object> = boolean | ((model: TModel) => boolean);
-
-export type HynDialogOptionValue = string | number | boolean;
-
-export type HynDialogCheckboxValue = string | number;
-
-export type HynDialogDateValue = ModelValueType;
-
-export interface HynDialogOption<TValue extends HynDialogOptionValue = HynDialogOptionValue> {
-  label: string;
-  value: TValue;
-  disabled?: boolean;
-}
-
+export type HynDialogModel = HynFormModel;
+export type HynDialogFieldType = HynFormFieldType;
+export type HynDialogFieldSpan = HynFormFieldSpan;
+export type HynDialogFieldState<TModel extends object> = HynFormFieldState<TModel>;
+export type HynDialogOptionValue = HynFormOptionValue;
+export type HynDialogCheckboxValue = HynFormCheckboxValue;
+export type HynDialogDateValue = HynFormDateValue;
+export type HynDialogOption<TValue extends HynDialogOptionValue = HynDialogOptionValue> = HynFormOption<TValue>;
 export type HynDialogOptionSource<TModel extends object, TValue extends HynDialogOptionValue = HynDialogOptionValue> =
-  | HynDialogOption<TValue>[]
-  | ((model: TModel) => HynDialogOption<TValue>[]);
-
-export interface HynDialogBaseField<TModel extends object> {
-  key: string;
-  label: string;
-  prop?: Extract<keyof TModel, string>;
-  type: HynDialogFieldType;
-  span?: HynDialogFieldSpan;
-  visible?: HynDialogFieldState<TModel>;
-  disabled?: HynDialogFieldState<TModel>;
-  tooltip?: string;
-  required?: boolean;
-  rules?: FormItemRule[];
-}
-
-export interface HynDialogModelField<TModel extends object> extends HynDialogBaseField<TModel> {
-  prop: Extract<keyof TModel, string>;
-}
-
-export interface HynDialogInputField<TModel extends object> extends HynDialogModelField<TModel> {
-  type: 'input';
-  placeholder?: string;
-  clearable?: boolean;
-  maxlength?: number;
-  showPassword?: boolean;
-  autocomplete?: string;
-  name?: string;
-  readonly?: boolean;
-  prefixIcon?: Component | string;
-  suffixIcon?: Component | string;
-}
-
-export interface HynDialogTextareaField<TModel extends object> extends HynDialogModelField<TModel> {
-  type: 'textarea';
-  placeholder?: string;
-  rows?: number;
-  maxlength?: number;
-  showWordLimit?: boolean;
-}
-
-export interface HynDialogNumberField<TModel extends object> extends HynDialogModelField<TModel> {
-  type: 'number';
-  min?: number;
-  max?: number;
-  step?: number;
-  precision?: number;
-  placeholder?: string;
-}
-
-export interface HynDialogSelectField<TModel extends object> extends HynDialogModelField<TModel> {
-  type: 'select';
-  options: HynDialogOptionSource<TModel>;
-  placeholder?: string;
-  clearable?: boolean;
-  multiple?: boolean;
-  filterable?: boolean;
-  collapseTags?: boolean;
-  maxCollapseTags?: number;
-}
-
-export interface HynDialogRadioField<TModel extends object> extends HynDialogModelField<TModel> {
-  type: 'radio';
-  options: HynDialogOptionSource<TModel>;
-}
-
-export interface HynDialogCheckboxField<TModel extends object> extends HynDialogModelField<TModel> {
-  type: 'checkbox';
-  options: HynDialogOptionSource<TModel, HynDialogCheckboxValue>;
-}
-
-export interface HynDialogSwitchField<TModel extends object> extends HynDialogModelField<TModel> {
-  type: 'switch';
-  activeValue?: HynDialogOptionValue;
-  inactiveValue?: HynDialogOptionValue;
-  activeText?: string;
-  inactiveText?: string;
-}
-
-export interface HynDialogDateField<TModel extends object> extends HynDialogModelField<TModel> {
-  type: 'date' | 'dateRange';
-  dateType?: DatePickerType;
-  valueFormat?: string;
-  format?: string;
-  placeholder?: string;
-  startPlaceholder?: string;
-  endPlaceholder?: string;
-  rangeSeparator?: string;
-  defaultTime?: Date | [Date, Date];
-  clearable?: boolean;
-}
-
-export interface HynDialogTreeSelectField<TModel extends object> extends HynDialogModelField<TModel> {
-  type: 'treeSelect';
-  data: unknown[];
-  props?: Record<string, unknown>;
-  valueKey?: string;
-  placeholder?: string;
-  checkStrictly?: boolean;
-  clearable?: boolean;
-}
-
-export interface HynDialogRemoteSelectField<
+  HynFormOptionSource<TModel, TValue>;
+export type HynDialogBaseField<TModel extends object> = HynFormBaseField<TModel>;
+export type HynDialogModelField<TModel extends object> = HynFormModelField<TModel>;
+export type HynDialogInputField<TModel extends object> = HynFormInputField<TModel>;
+export type HynDialogTextareaField<TModel extends object> = HynFormTextareaField<TModel>;
+export type HynDialogNumberField<TModel extends object> = HynFormNumberField<TModel>;
+export type HynDialogSelectField<TModel extends object> = HynFormSelectField<TModel>;
+export type HynDialogRadioField<TModel extends object> = HynFormRadioField<TModel>;
+export type HynDialogCheckboxField<TModel extends object> = HynFormCheckboxField<TModel>;
+export type HynDialogSwitchField<TModel extends object> = HynFormSwitchField<TModel>;
+export type HynDialogDateField<TModel extends object> = HynFormDateField<TModel>;
+export type HynDialogTreeSelectField<TModel extends object> = HynFormTreeSelectField<TModel>;
+export type HynDialogRemoteSelectField<
   TModel extends object,
   TRow = unknown,
   TQuery extends HynEntityPageQuery = HynEntityPageQuery
-> extends HynDialogModelField<TModel> {
-  type: 'remoteSelect';
-  adapter: HynEntityAdapter<TRow, TQuery>;
-  searchParam: string;
-  pageSize?: number;
-  placeholder?: string;
-  multiple?: boolean;
-  clearable?: boolean;
-  collapseTags?: boolean;
-  maxCollapseTags?: number;
-  teleported?: boolean;
-}
-
-export interface HynDialogIconSelectField<TModel extends object> extends HynDialogModelField<TModel> {
-  type: 'iconSelect';
-}
-
-export interface HynDialogEditorField<TModel extends object> extends HynDialogModelField<TModel> {
-  type: 'editor';
-  minHeight?: number;
-}
-
-export interface HynDialogImageUploadField<TModel extends object> extends HynDialogModelField<TModel> {
-  type: 'imageUpload';
-  limit?: number;
-  fileSize?: number;
-  fileType?: string[];
-  uploadExtraData?: UploadExtraData;
-}
-
-export interface HynDialogFileUploadField<TModel extends object> extends HynDialogModelField<TModel> {
-  type: 'fileUpload';
-  limit?: number;
-  fileSize?: number;
-  fileType?: string[];
-}
-
-export interface HynDialogDisplayField<TModel extends object> extends HynDialogBaseField<TModel> {
-  type: 'display';
-  prop?: Extract<keyof TModel, string>;
-  value?: string | number;
-  formatter?: (model: TModel) => string | number;
-}
-
-export interface HynDialogSlotField<TModel extends object> extends HynDialogBaseField<TModel> {
-  type: 'slot';
-  slot?: string;
-}
-
-export type HynDialogField<TModel extends object = HynDialogModel> =
-  | HynDialogInputField<TModel>
-  | HynDialogTextareaField<TModel>
-  | HynDialogNumberField<TModel>
-  | HynDialogSelectField<TModel>
-  | HynDialogRadioField<TModel>
-  | HynDialogCheckboxField<TModel>
-  | HynDialogSwitchField<TModel>
-  | HynDialogDateField<TModel>
-  | HynDialogTreeSelectField<TModel>
-  | HynDialogRemoteSelectField<TModel>
-  | HynDialogIconSelectField<TModel>
-  | HynDialogEditorField<TModel>
-  | HynDialogImageUploadField<TModel>
-  | HynDialogFileUploadField<TModel>
-  | HynDialogDisplayField<TModel>
-  | HynDialogSlotField<TModel>;
+> = HynFormRemoteSelectField<TModel, TRow, TQuery>;
+export type HynDialogIconSelectField<TModel extends object> = HynFormIconSelectField<TModel>;
+export type HynDialogEditorField<TModel extends object> = HynFormEditorField<TModel>;
+export type HynDialogImageUploadField<TModel extends object> = HynFormImageUploadField<TModel>;
+export type HynDialogFileUploadField<TModel extends object> = HynFormFileUploadField<TModel>;
+export type HynDialogDisplayField<TModel extends object> = HynFormDisplayField<TModel>;
+export type HynDialogSlotField<TModel extends object> = HynFormSlotField<TModel>;
+export type HynDialogField<TModel extends object = HynDialogModel> = HynFormField<TModel>;
 
 export interface HynDialogProps {
   modelValue: boolean;
@@ -244,18 +97,8 @@ export interface HynDialogEmits {
   closed: [];
 }
 
-export interface HynDialogFormExpose {
-  validate: () => Promise<boolean>;
-  resetFields: () => void;
-  clearValidate: () => void;
-  scrollToField: (prop: string) => void;
-  getFormRef: () => ElFormInstance | undefined;
-}
+export interface HynDialogFormExpose extends HynFormExpose {}
 
-export interface HynDialogExpose extends HynDialogFormExpose {}
+export interface HynDialogExpose extends HynFormExpose {}
 
-export interface HynDialogRendererProps {
-  field: HynDialogField;
-  model: HynDialogModel;
-  disabled: boolean;
-}
+export type HynDialogRendererProps = HynFormRendererProps;

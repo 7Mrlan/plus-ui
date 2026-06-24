@@ -17,6 +17,14 @@ export const hynComponentDocEntries: HynComponentDocEntry[] = [
     status: 'stable'
   },
   {
+    slug: 'form',
+    title: 'HynForm',
+    caption: '项目标准表单协议，统一 label、字段栅格、控件宽度和内部对齐',
+    category: 'Data Entry',
+    order: 18,
+    status: 'stable'
+  },
+  {
     slug: 'dialog',
     title: 'HynDialog',
     caption: '普通新增、编辑、详情弹窗默认入口，底层复用 el-dialog',

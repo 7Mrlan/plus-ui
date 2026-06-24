@@ -18,8 +18,9 @@
     "design:mcp": "node tools/design-context-mcp/server.mjs",
     "dev": "vite serve --mode development",
     "fmt": "oxfmt .",
-    "lint": "oxlint src",
+    "lint": "oxlint src && pnpm run lint:hyn-form",
     "lint:fix": "oxlint --fix src",
+    "lint:hyn-form": "node tools/check-hyn-form-guards.mjs",
     "preview": "vite preview",
     "upstream:scan": "node tools/upstream-sync-check/index.mjs"
   },

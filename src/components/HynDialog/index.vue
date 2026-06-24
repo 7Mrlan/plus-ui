@@ -12,7 +12,7 @@
     @close="handleClose"
     @closed="emit('closed')"
   >
-    <hyn-dialog-form
+    <hyn-form
       v-if="isConfigForm"
       ref="formRef"
       :model="formModel"
@@ -27,7 +27,7 @@
       <template v-for="slotName in forwardedSlotNames" #[slotName]="slotProps">
         <slot :name="slotName" v-bind="slotProps" />
       </template>
-    </hyn-dialog-form>
+    </hyn-form>
     <slot v-else />
     <template v-if="showFooter" #footer>
       <slot name="footer">
@@ -49,7 +49,7 @@ import type {
   HynDialogModel,
   HynDialogProps
 } from './types';
-import HynDialogForm from './HynDialogForm.vue';
+import HynForm from '@/components/HynForm/index.vue';
 
 const props = withDefaults(defineProps<HynDialogProps>(), {
   width: '560px',
