@@ -32,6 +32,7 @@ Keep it short. Put long framework notes in `.codex/skills/frontend-crud-coding/r
 - Before starting work that depends on upstream code, run `git fetch origin future/6.X` and confirm whether the current branch is behind. If the working tree is dirty, do not pull or switch destructively; preserve changes with an explicit stash or ask before risky operations.
 - Keep changes minimal and directly related to the request.
 - Match existing page, API, type, permission, dict, route, hook, and component style.
+- When evidence shows a backend, gateway, proxy, or API contract defect, do not mask it with frontend workarounds unless the user explicitly asks for a temporary compatibility layer. Report the exact evidence instead: request URL and method, response status, response body or headers, expected behavior, actual behavior, and the backend change to request.
 - TypeScript runs with `strict: true`, but this project intentionally relaxes `noImplicitAny`, `strictNullChecks`, and `strictFunctionTypes` in `tsconfig.json`.
 - Do not introduce `any` in new code unless an existing framework utility, legacy type, dictionary helper, or date-range `params` shape genuinely requires it and no safer local type is practical. Prefer explicit interfaces, generics, `unknown`, or narrowed existing project types.
 - 注释必须使用中文。所有导出函数、组合式函数、store action、API 封装、工具函数，以及非平凡的本地辅助函数，都必须包含必要注释，说明用途以及不明显的参数、返回值、副作用、业务约束或失败行为；不要给简单回调或命名和类型已经足够清晰的代码添加重复注释，遇到只能复述代码的注释时优先改进命名和类型。
