@@ -90,6 +90,7 @@
         </template>
         <template #status="{ row }">
           <el-switch
+            v-hasPermi="['monitor:job:changeStatus']"
             v-model="row.status"
             active-value="0"
             inactive-value="1"
@@ -143,32 +144,42 @@
       </el-descriptions>
     </hyn-dialog>
 
-    <hyn-dialog v-model="logDialog.visible" title="调度日志" width="90%" top="5vh" :show-footer="false">
-      <el-form ref="logQueryFormRef" :model="logQueryParams" :inline="true" class="query-form">
-        <el-form-item label="任务名称" prop="jobName">
-          <el-input
-            v-model="logQueryParams.jobName"
-            placeholder="请输入任务名称"
-            clearable
-            @keyup.enter="getJobLogList"
-          />
-        </el-form-item>
-        <el-form-item label="任务组名" prop="jobGroup">
-          <el-select v-model="logQueryParams.jobGroup" placeholder="请选择任务组名" clearable>
-            <el-option v-for="dict in sys_job_group" :key="dict.value" :label="dict.label" :value="dict.value" />
-          </el-select>
-        </el-form-item>
-        <el-form-item label="执行状态" prop="status">
-          <el-select v-model="logQueryParams.status" placeholder="请选择执行状态" clearable>
-            <el-option v-for="dict in sys_common_status" :key="dict.value" :label="dict.label" :value="dict.value" />
-          </el-select>
-        </el-form-item>
-        <el-form-item>
-          <el-button type="primary" icon="Search" @click="handleLogQuery">搜索</el-button>
-          <el-button icon="Refresh" @click="resetLogQuery">重置</el-button>
-        </el-form-item>
-      </el-form>
-      <div class="toolbar-actions log-toolbar">
+    <hyn-table-dialog
+      v-model="logDialog.visible"
+      :title="logDialog.title"
+      width="min(1240px, calc(100vw - 48px))"
+      :loading="logLoading"
+      :total="logTotal"
+      :selected-count="selectedLogRowKeys.length"
+    >
+      <template #filters>
+        <el-form ref="logQueryFormRef" :model="logQueryParams" :inline="true" class="query-form">
+          <el-form-item label="任务名称" prop="jobName">
+            <el-input
+              v-model="logQueryParams.jobName"
+              placeholder="请输入任务名称"
+              clearable
+              @keyup.enter="handleLogQuery"
+            />
+          </el-form-item>
+          <el-form-item label="任务组名" prop="jobGroup">
+            <el-select v-model="logQueryParams.jobGroup" placeholder="请选择任务组名" clearable>
+              <el-option v-for="dict in sys_job_group" :key="dict.value" :label="dict.label" :value="dict.value" />
+            </el-select>
+          </el-form-item>
+          <el-form-item label="执行状态" prop="status">
+            <el-select v-model="logQueryParams.status" placeholder="请选择执行状态" clearable>
+              <el-option v-for="dict in sys_common_status" :key="dict.value" :label="dict.label" :value="dict.value" />
+            </el-select>
+          </el-form-item>
+          <el-form-item>
+            <el-button type="primary" icon="Search" @click="handleLogQuery">搜索</el-button>
+            <el-button icon="Refresh" @click="resetLogQuery">重置</el-button>
+          </el-form-item>
+        </el-form>
+      </template>
+
+      <template #actions>
         <el-button
           v-hasPermi="['monitor:job:remove']"
           type="danger"
@@ -185,32 +196,37 @@
         <el-button v-hasPermi="['monitor:job:export']" type="warning" plain icon="Download" @click="handleLogExport">
           导出
         </el-button>
-      </div>
-      <hyn-table
-        v-model:selected-row-keys="selectedLogRowKeys"
-        :rows="jobLogList"
-        :columns="jobLogTableColumns"
-        :row-key="getJobLogRowKey"
-        :loading="logLoading"
-        selection
-        empty-text="暂无调度日志数据"
-        @selection-change="handleLogSelectionChange"
-      >
-        <template #jobGroup="{ row }">
-          <dict-tag :options="sys_job_group" :value="row.jobGroup" />
-        </template>
-        <template #status="{ row }">
-          <dict-tag :options="sys_common_status" :value="row.status" />
-        </template>
-      </hyn-table>
-      <pagination
-        v-show="logTotal > 0"
-        v-model:page="logQueryParams.pageNum"
-        v-model:limit="logQueryParams.pageSize"
-        :total="logTotal"
-        @pagination="getJobLogList"
-      />
-    </hyn-dialog>
+      </template>
+
+      <template #table>
+        <hyn-table
+          v-model:selected-row-keys="selectedLogRowKeys"
+          :rows="jobLogList"
+          :columns="jobLogTableColumns"
+          :row-key="getJobLogRowKey"
+          :loading="logLoading"
+          selection
+          empty-text="暂无调度日志数据"
+        >
+          <template #jobGroup="{ row }">
+            <dict-tag :options="sys_job_group" :value="row.jobGroup" />
+          </template>
+          <template #status="{ row }">
+            <dict-tag :options="sys_common_status" :value="row.status" />
+          </template>
+        </hyn-table>
+      </template>
+
+      <template #pagination>
+        <pagination
+          v-show="logTotal > 0"
+          v-model:page="logQueryParams.pageNum"
+          v-model:limit="logQueryParams.pageSize"
+          :total="logTotal"
+          @pagination="getJobLogList"
+        />
+      </template>
+    </hyn-table-dialog>
 
     <hyn-dialog v-model="logViewDialog.visible" title="调度日志详细" width="700px" :show-footer="false">
       <el-descriptions :column="2" border>
@@ -238,9 +254,10 @@ import type { JobLogQuery, JobLogVO } from '@/api/monitor/jobLog/types';
 import type { HynDialogField, HynDialogOption } from '@/components/HynDialog/types';
 import type { HynTableColumn, HynTableKey, HynTableSelectionChange } from '@/components/HynTable/types';
 import { addJob, changeJobStatus, delJob, getJob, listJob, runJob, updateJob } from '@/api/monitor/job';
-import { cleanJobLog, delJobLog, listJobLog } from '@/api/monitor/jobLog';
+import { cleanJobLog, delJobLog, getJobLog, listJobLog } from '@/api/monitor/jobLog';
 import HynDialog from '@/components/HynDialog/index.vue';
 import HynTable from '@/components/HynTable/index.vue';
+import HynTableDialog from '@/components/HynTableDialog/index.vue';
 import { useLoading } from '@/hooks/async/useLoading';
 import { useDialogState } from '@/hooks/dialog/useDialogState';
 import { useFormDialog } from '@/hooks/dialog/useFormDialog';
@@ -334,9 +351,9 @@ const jobFormFields = computed<HynDialogField<JobForm>[]>(() => [
     key: 'cronExpression',
     label: 'cron表达式',
     prop: 'cronExpression',
-    type: 'input',
+    type: 'cron',
     span: 'full',
-    placeholder: '请输入cron执行表达式'
+    contentLayout: 'inline'
   },
   {
     key: 'status',
@@ -347,8 +364,24 @@ const jobFormFields = computed<HynDialogField<JobForm>[]>(() => [
     options: sys_job_status.value,
     visible: model => model.jobId !== undefined
   },
-  { key: 'misfirePolicy', label: '执行策略', prop: 'misfirePolicy', type: 'radio', options: misfirePolicyOptions },
-  { key: 'concurrent', label: '是否并发', prop: 'concurrent', type: 'radio', options: concurrentOptions }
+  {
+    key: 'misfirePolicy',
+    label: '执行策略',
+    prop: 'misfirePolicy',
+    type: 'radio',
+    span: 'full',
+    contentLayout: 'inline',
+    options: misfirePolicyOptions
+  },
+  {
+    key: 'concurrent',
+    label: '是否并发',
+    prop: 'concurrent',
+    type: 'radio',
+    span: 'full',
+    contentLayout: 'inline',
+    options: concurrentOptions
+  }
 ]);
 const { dialog: viewDialog, openDialog: openViewDialog } = useDialogState('任务详细');
 const viewForm = ref<Partial<JobVO>>({});
@@ -373,12 +406,9 @@ const logQueryParams = ref<JobLogQuery>({
   jobGroup: '',
   status: ''
 });
-const {
-  ids: logIds,
-  multiple: logMultiple,
-  handleSelectionChange: handleJobLogSelectionChange
-} = useTableSelection<JobLogVO>(item => item.jobLogId);
 const selectedLogRowKeys = ref<HynTableKey[]>([]);
+const logIds = computed<HynTableKey[]>(() => selectedLogRowKeys.value);
+const logMultiple = computed<boolean>(() => selectedLogRowKeys.value.length === 0);
 const jobTableColumns = computed<HynTableColumn<JobVO>[]>(() => [
   { key: 'jobId', label: '任务编号', prop: 'jobId', width: 100 },
   { key: 'jobName', label: '任务名称', prop: 'jobName', minWidth: 150 },
@@ -466,16 +496,25 @@ const handleSelectionChange = (payload: HynTableSelectionChange<JobVO>): void =>
   handleJobSelectionChange(payload.selectedRows);
 };
 
-/** 同步调度日志 HynTable 选择结果到批量按钮状态。 */
-const handleLogSelectionChange = (payload: HynTableSelectionChange<JobLogVO>): void => {
-  handleJobLogSelectionChange(payload.selectedRows);
+
+/** 保存任务前校验 Cron 表达式，并把规范化后的表达式写回表单。 */
+const validateCronExpressionBeforeSubmit = async (): Promise<boolean> => {
+  const { getQuartzCronSummary } = await import('@/components/HynCronExpression/quartzCron');
+  const summary = getQuartzCronSummary(form.value.cronExpression);
+  if (!summary.valid) {
+    modal.msgError(summary.errorMessage ?? 'Cron 表达式无效');
+    jobDialogRef.value?.scrollToField('cronExpression');
+    return false;
+  }
+  form.value.cronExpression = summary.expression;
+  return true;
 };
 
 const getList = async () => {
   await withLoading(async () => {
     const res = await listJob(queryParams.value);
-    jobList.value = res.data?.rows;
-    total.value = res.data?.total;
+    jobList.value = res.data?.rows ?? [];
+    total.value = res.data?.total ?? 0;
   });
 };
 
@@ -511,6 +550,9 @@ const handleUpdate = async (row?: Partial<JobVO>) => {
 };
 
 const submitForm = async () => {
+  if (!(await validateCronExpressionBeforeSubmit())) {
+    return;
+  }
   await withDialogLoading(async () => {
     form.value.jobId ? await updateJob(form.value) : await addJob(form.value);
   });
@@ -530,7 +572,7 @@ const handleDelete = async (row?: Partial<JobVO>) => {
 const handleStatusChange = async (row: Partial<JobVO>) => {
   const text = row.status === '0' ? '启用' : '停用';
   try {
-    await modal.confirm('确认要"' + text + '""' + row.jobName + '"任务吗？');
+    await modal.confirm('确认要' + text + '任务"' + row.jobName + '"吗？');
     await changeJobStatus(row.jobId, row.status);
     modal.msgSuccess(text + '成功');
   } catch {
@@ -564,8 +606,8 @@ const getJobLogList = async () => {
   logLoading.value = true;
   try {
     const res = await listJobLog(logQueryParams.value);
-    jobLogList.value = res.data?.rows;
-    logTotal.value = res.data?.total;
+    jobLogList.value = res.data?.rows ?? [];
+    logTotal.value = res.data?.total ?? 0;
   } finally {
     logLoading.value = false;
   }
@@ -576,12 +618,14 @@ const openJobLog = async (row?: Partial<JobVO>) => {
   logQueryParams.value.jobName = row?.jobName ?? '';
   logQueryParams.value.jobGroup = row?.jobGroup ?? '';
   logQueryParams.value.status = '';
+  clearLogSelection();
   logDialog.visible = true;
   await getJobLogList();
 };
 
 const handleLogQuery = () => {
   logQueryParams.value.pageNum = 1;
+  clearLogSelection();
   getJobLogList();
 };
 
@@ -590,14 +634,20 @@ const resetLogQuery = () => {
   handleLogQuery();
 };
 
-const handleLogView = (row: unknown) => {
-  logForm.value = row as JobLogVO;
+const handleLogView = async (row: JobLogVO) => {
+  const res = await getJobLog(row.jobLogId);
+  if (!res.data) {
+    modal.msgError('调度日志详情接口未返回数据');
+    return;
+  }
+  logForm.value = res.data;
   logViewDialog.visible = true;
 };
 
 const handleLogDelete = async () => {
   await modal.confirm('是否确认删除调度日志编号为"' + logIds.value + '"的数据项？');
   await delJobLog(logIds.value);
+  clearLogSelection();
   await getJobLogList();
   modal.msgSuccess('删除成功');
 };
@@ -605,6 +655,7 @@ const handleLogDelete = async () => {
 const handleLogClean = async () => {
   await modal.confirm('是否确认清空所有调度日志数据项？');
   await cleanJobLog();
+  clearLogSelection();
   await getJobLogList();
   modal.msgSuccess('清空成功');
 };
@@ -619,6 +670,11 @@ const handleLogExport = () => {
   );
 };
 
+/** 清理调度日志弹窗内的受控选中主键，避免搜索或删除后复用旧选择。 */
+const clearLogSelection = (): void => {
+  selectedLogRowKeys.value = [];
+};
+
 onMounted(() => {
   getList();
 });
@@ -629,7 +685,4 @@ onMounted(() => {
 
 @include pageShell.table-crud-page;
 
-.log-toolbar {
-  margin-bottom: 12px;
-}
 </style>

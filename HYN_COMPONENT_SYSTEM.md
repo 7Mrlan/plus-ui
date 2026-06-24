@@ -17,7 +17,9 @@ HYN 不是 Element Plus 的替代品。普通按钮、输入框、表单项、�
 ## 当前组件
 
 - `HynTable` / `<hyn-table>`：普通分页 CRUD 默认表格，底层使用 Element Plus Table，统一列配置、溢出 tooltip、操作列、选择、后端排序和视觉协议。
-- `HynDialog` / `<hyn-dialog>`：普通新增、编辑、详情和确认类弹窗，底层使用 Element Plus Dialog 和 Form；普通新增/编辑表单通过 `fields` 配置渲染，统一 footer、loading、关闭、定位、滚动、字段网格、label、控件宽度和错误滚动。
+- `HynForm` / `<hyn-form>`：项目标准表单协议，底层使用 Element Plus Form 和现有字段 renderer，统一 label 宽度、字段栅格、控件宽度、select 多选 tag、数字输入框右侧按钮、校验暴露和错误滚动。
+- `HynDialog` / `<hyn-dialog>`：普通新增、编辑、详情和确认类弹窗，底层使用 Element Plus Dialog；普通新增/编辑表单通过 `fields` 配置渲染，内部组合 `HynForm`，统一 footer、loading、关闭、定位和弹窗滚动。
+- `HynTableDialog` / `<hyn-table-dialog>`：日志、审计、授权、选择器等“筛选 + 批量操作 + 表格 + 分页”弹窗，直接组合 Element Plus Dialog，通过 `filters`、`summary`、`actions`、`table`、`pagination`、`footer` 具名插槽统一表格弹窗布局，不复用 `HynDialogForm`；后端分页和小页默认接 `HynTable`，前端驻留大列表才接 `HynVirtualTable`。
 - `HynVirtualTable` / `<hyn-virtual-table>`：高数据量平铺列表、授权弹窗、日志、审计、用户、角色等可能超过几百行的场景。
 - `HynVirtualTreeTable` / `<hyn-virtual-tree-table>`：部门、组织、区域、分类、权限、目录、机构等可能增长到几百或几千节点的树表。
 - `useHynVirtualTreeTable`：树表可见行、展开状态和懒加载状态管理。
@@ -26,8 +28,9 @@ HYN 不是 Element Plus 的替代品。普通按钮、输入框、表单项、�
 
 ## 选型规则
 
-- 普通分页 CRUD 默认使用 `HynTable` 和 `HynDialog`，不要在新模板里继续堆裸 `el-table-column` 或裸 `el-dialog`。
+- 普通分页 CRUD 默认使用 `HynTable` 和 `HynDialog`，不要在新模板里继续堆裸 `el-table-column` 或裸 `el-dialog`；非弹窗普通表单使用 `HynForm`。
 - 大数据平铺表优先使用 `HynVirtualTable`，标准行操作优先写在 `columns.actions`。
+- 日志、审计、授权、选择器等列表弹窗使用 `HynTableDialog` 承载筛选、批量操作、表格和分页；普通新增/编辑表单不得迁移到 `HynTableDialog`。
 - 虚拟表和虚拟树表默认通过 `visibleRowCount=10` 提供稳定 viewport；父容器没有高度时不要让虚拟表退化成全量 DOM，特殊容器可显式传 `height` 或自定义 `visibleRowCount`。
 - `HynTable`、`HynVirtualTable` 和 `HynVirtualTreeTable` 必须共享 `data-table` 视觉协议：字体、行高、hover/current 背景、checkbox、溢出 tooltip、空态、loading 和操作列按钮不能退化。
 - 返回数组并包含 `id/parentId`、`treeCode/treeParentCode`、`children` 等树关系字段时，优先使用 `HynVirtualTreeTable`。
@@ -49,6 +52,16 @@ HYN 组件文档使用前端本地隐藏路由，不依赖后端菜单，也不�
 
 新增 HYN 组件时必须同步新增本地组件文档页和 catalog 元信息，但这些文档文件继续保持 gitignore。不要把 HYN 文档配置到后端菜单。
 
+## 组件文档维护规则
+
+HYN 文档是人类和 AI 的共同开发协议，不是只给页面展示的 demo。新增或调整全局 HYN 组件时，必须同步维护组件文档、本文和 AI reference。
+
+- 组件文档页必须包含：适用边界、字段配置或 props/emits/slots/expose、关键代码、内部关键组件或函数职责、AI 可复制示例、Do/Don’t、视觉协议和验证方式。
+- 复杂组件拆出的私有子组件也要写清职责边界；私有组件不一定进入 catalog，但必须能让维护者知道为什么存在、谁能引用、不能被什么场景滥用。
+- 字段配置说明必须以真实 TypeScript 类型为准；没有实现的 prop 不写进文档，已废弃的页面写法不得继续作为示例。
+- 文档更新优先合并到现有章节，不新增历史叙事或“本次改动”流水账；文档记录当前状态。
+- 只改代码不改 HYN 组件文档视为未完成；只改组件文档不维护本文和 `.codex/skills/frontend-crud-coding/references/hyn-components.md` 也视为未完成。
+
 ## 新组件准入
 
 新增全局 HYN 组件必须满足：
@@ -60,14 +73,24 @@ HYN 组件文档使用前端本地隐藏路由，不依赖后端菜单，也不�
 - 有验证方式；涉及 UI 的组件必须做本地浏览器或 Playwright 截图/DOM 自查。
 - 有 AI 可复制示例、Do/Don’t、字段配置 recipes、视觉契约和验收清单。
 
-暂不封装 `HynButton`、`HynInput`、普通 `HynFormItem`、普通卡片、普通视觉容器，除非真实业务复杂度证明它们不再只是视觉薄壳。普通表单控件继续使用 Element Plus，但普通新增/编辑弹窗必须通过 `HynDialog + fields` 配置化生成，不在页面里手写 `el-row/el-col/el-form-item` 表单布局。
+暂不封装 `HynButton`、`HynInput`、普通 `HynFormItem`、普通卡片、普通视觉容器，除非真实业务复杂度证明它们不再只是视觉薄壳。普通表单控件继续使用 Element Plus，但普通表单布局必须通过 `HynForm` 或 `HynDialog + fields` 配置化生成，不在页面里手写 `el-row/el-col/el-form-item` 表单网格。
 
-## HynDialog 配置化边界
+## HynForm / HynDialog 配置化边界
 
-- 普通新增、编辑表单默认传入 `model`、`fields`、`rules`，确认按钮由 `HynDialog` 内部先执行 `validate()`，校验通过后触发 `@submit`。
-- `HynDialog` 内部负责字段网格、label tooltip、控件宽度、`el-input-number` 右侧边框、校验错误滚动和移动端单列布局。
+- 普通新增、编辑弹窗默认传入 `model`、`fields`、`rules`，确认按钮由 `HynDialog` 内部委托 `HynForm.validate()`，校验通过后触发 `@submit`。
+- `HynForm` 内部负责字段网格、label tooltip、控件宽度、`el-select` 多选 tag 对齐、`el-input-number` 右侧按钮、校验错误滚动和移动端单列布局。
+- `HynDialog` 只负责弹窗壳和提交流程；有 `model + fields` 时组合 `HynForm`，纯 slot 弹窗继续触发 `@confirm`。
 - `slot` 只作为逃生口，用于详情、导入、预览、权限树、代码预览等非标准表单内容；普通表单字段不得回退到页面级 `.dialog-form` 样式。
+- Cron 可视化配置这类复杂选项编辑器应抽成专属业务组件，使用 HYN 表单/行级样式协议组织内容，不硬塞进 `fields`。
 - 角色权限树、用户导入、头像裁剪、图片预览等复杂业务内容应抽到专属子组件或专属组件内部，不覆盖 `.hyn-dialog`、`.hyn-table`、`.data-table` 等全局协议。
+
+## HynTableDialog 表格弹窗边界
+
+- `HynTableDialog` 只负责表格弹窗壳层和区域布局；业务查询、分页、选择状态和接口调用仍由调用页面维护。
+- `filters` 插槽放项目统一 `query-form`，组件内部会收敛弹窗语境下的搜索按钮位置，避免被主页面 `.query-form` 的 `margin-left:auto` 推到极右。
+- `actions` 插槽放删除、清空、导出等批量按钮，不复用主页面 `.toolbar-actions`。
+- `table` 插槽默认放 `HynTable`，后端分页每页只渲染当前页；只有前端一次持有几百行以上、跨页选择或客户可感知滚动成本时才放 `HynVirtualTable`，并提供稳定 `rowKey`、列宽和 `height="100%"`。
+- `pagination` 插槽放项目 `pagination` 组件；选中主键建议由调用页面通过 `selectedRowKeys` 受控并派生批量按钮禁用态。
 
 ## 事实依据
 
@@ -78,3 +101,14 @@ HYN 组件文档使用前端本地隐藏路由，不依赖后端菜单，也不�
 - Element Plus Select V2 / Tree V2 / Table V2：官方虚拟化组件作为比较和评估依据，不是本项目默认替换策略。https://element-plus.org/en-US/component/table-v2.html
 - Diátaxis：文档按教程、How-to、Reference、Explanation 分层。https://docs.divio.com/documentation-system/
 - Vite `import.meta.glob` 和 Vue Router lazy loading 支持当前 HYN 文档页按约定收集与懒加载。https://vite.dev/guide/features.html#glob-import
+
+## HynCronExpression 边界
+
+- `HynCronExpression` / `<hyn-cron-expression>` 是 Quartz Cron 表达式字段组件，普通表单通过 `HynForm` 的 `type: 'cron'` 使用它。
+- 表单内只展示轻量输入框和生成按钮；可视化生成器、`croner` 和 `cronstrue` 不进入普通表单主路径，Cron 字段挂载后可在空闲期预加载以降低点击等待。
+- 对外字段类型是 `HynFormCronField<TModel>`，只额外提供 `placeholder` 和 `buttonText`；业务布局继续使用 HynForm 基础字段的 `span`、`contentLayout`、`disabled`、`rules`。
+- Cron 可视化编辑器不是普通 label/value 表单，内部不再嵌套 `HynForm`，而是使用专门的行级选项协议组织 radio、数字框和选择框。
+- Cron 行协议固定为 `radio 24px / 选项标题 156px / 参数区 minmax(0, 1fr)`；所有数字和选择控件必须有可见短标签，不能出现裸数字框。
+- 秒、分、时、日期、星期、月份、年份的“指定值”必须使用网格选择器，触发器宽度稳定，不允许退回过长的 `el-select multiple`。
+- 内部私有组件职责：`CronOptionRow` 负责三列行协议，`CronNumberUnit` 负责短标签数字参数，`CronValuePicker` 负责固定宽度网格多选，`HynCronVisualEditor` 负责 tab 与模式编排，`HynCronExpressionDialog` 负责解析、同步和摘要。
+- 业务页不得手写 `#cronExpression` slot、`.cron-expression-field` 或独立 Cron 弹窗；提交前如需校验，动态导入 `@/components/HynCronExpression/quartzCron`。

@@ -17,11 +17,35 @@ export const hynComponentDocEntries: HynComponentDocEntry[] = [
     status: 'stable'
   },
   {
+    slug: 'form',
+    title: 'HynForm',
+    caption: '项目标准表单协议，统一 label、字段栅格、控件宽度和内部对齐',
+    category: 'Data Entry',
+    order: 18,
+    status: 'stable'
+  },
+  {
     slug: 'dialog',
     title: 'HynDialog',
     caption: '普通新增、编辑、详情弹窗默认入口，底层复用 el-dialog',
     category: 'Feedback',
     order: 20,
+    status: 'stable'
+  },
+  {
+    slug: 'cron-expression',
+    title: 'HynCronExpression',
+    caption: 'Quartz Cron 表达式字段组件，表单内轻量输入，生成器和解析库按需加载',
+    category: 'Data Entry',
+    order: 22,
+    status: 'stable'
+  },
+  {
+    slug: 'table-dialog',
+    title: 'HynTableDialog',
+    caption: '筛选、批量操作、表格和分页组成的日志/审计/授权弹窗',
+    category: 'Feedback',
+    order: 25,
     status: 'stable'
   },
   {

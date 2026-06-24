@@ -16,6 +16,12 @@ export interface UserOAuthAppVO extends BaseEntity {
   appName?: string | null;
   appIcon?: string | null;
   appCategory?: string | null;
+  appDescription?: string | null;
+  callbackUrl?: string | null;
+  grantType?: string | null;
+  status?: string | null;
+  appKey?: string | number | null;
+  authorizeUrl?: string | null;
   remark?: string | null;
   params?: UserOAuthAppQueryParam;
   queryParam?: UserOAuthAppQueryParam;
@@ -32,6 +38,12 @@ export interface UserOAuthAppForm extends BaseEntity {
   appName?: string | null;
   appIcon?: string | null;
   appCategory?: string | null;
+  appDescription?: string | null;
+  callbackUrl?: string | null;
+  grantType?: string | null;
+  status?: string | null;
+  appKey?: string | number | null;
+  authorizeUrl?: string | null;
   remark?: string | null;
   params?: UserOAuthAppQueryParam;
   queryParam?: UserOAuthAppQueryParam;
@@ -48,6 +60,12 @@ export interface UserOAuthAppQuery extends PageQuery {
   AppName?: string;
   AppIcon?: string;
   AppCategory?: string;
+  AppDescription?: string;
+  CallbackUrl?: string;
+  GrantType?: string;
+  Status?: string;
+  AppKey?: string | number;
+  AuthorizeUrl?: string;
   CreateBy?: string;
   CreateTime?: string;
   UpdateBy?: string;

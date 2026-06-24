@@ -7,6 +7,7 @@ import { getCodeImg } from '@/api/login';
 import type { LoginData, VerifyCodeResult } from '@/api/types';
 import { useUserStore } from '@/store/modules/user';
 import type { ApiResult } from '@/utils/api-types';
+import { readLoginRedirectQuery, redirectAfterLogin } from '@/utils/loginRedirect';
 
 interface CaptchaResponse extends ApiResult<VerifyCodeResult>, VerifyCodeResult {}
 
@@ -63,8 +64,7 @@ export function useAccountLogin() {
   watch(
     () => router.currentRoute.value,
     (newRoute: RouteLocationNormalizedLoaded) => {
-      const routeRedirect = newRoute.query.redirect;
-      redirect.value = typeof routeRedirect === 'string' ? decodeURIComponent(routeRedirect) : '/';
+      redirect.value = readLoginRedirectQuery(newRoute.query.redirect);
     },
     { immediate: true }
   );
@@ -115,7 +115,7 @@ export function useAccountLogin() {
   };
 
   const redirectToTarget = async (): Promise<void> => {
-    await router.push(redirect.value || '/');
+    await redirectAfterLogin(router, redirect.value);
   };
 
   const handleLogin = async (): Promise<void> => {

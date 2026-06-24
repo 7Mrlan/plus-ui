@@ -2,6 +2,56 @@ import type { RouteLocationMatched, RouteLocationNormalized, RouteLocationRaw } 
 import router from '@/router';
 import { useTagsViewStore } from '@/store/modules/tagsView';
 
+interface TagsViewCloseResult {
+  visitedViews: RouteLocationNormalized[];
+  cachedViews: string[];
+}
+
+type RouterPushResult = Awaited<ReturnType<typeof router.push>>;
+
+/** 读取页签可跳转地址，优先保留查询参数和 hash。 */
+const getViewTargetPath = (view: RouteLocationNormalized): string => {
+  return view.fullPath || view.path || '/index';
+};
+
+/** 判断页签是否对应指定路由，优先按完整地址匹配，缺失时回退到路径。 */
+const isSameTagView = (view: RouteLocationNormalized, route: RouteLocationNormalized): boolean => {
+  const viewTarget = getViewTargetPath(view);
+  const routeTarget = getViewTargetPath(route);
+  return viewTarget === routeTarget || view.path === route.path;
+};
+
+/** 关闭当前页签后，优先跳转左侧最近页签，其次右侧页签，最后回首页。 */
+const resolveNextViewAfterCurrentClosed = (
+  visitedViews: RouteLocationNormalized[],
+  currentIndex: number
+): RouteLocationNormalized | undefined => {
+  if (currentIndex > 0) {
+    return visitedViews[currentIndex - 1];
+  }
+  if (currentIndex > -1) {
+    return visitedViews[currentIndex];
+  }
+  return visitedViews.slice(-1)[0];
+};
+
+/**
+ * 关闭指定标签，或关闭当前标签并跳转到相邻可用标签。
+ */
+async function closePage(): Promise<RouterPushResult>;
+async function closePage(obj: RouteLocationNormalized): Promise<TagsViewCloseResult>;
+async function closePage(obj?: RouteLocationNormalized): Promise<TagsViewCloseResult | RouterPushResult> {
+  const tagsViewStore = useTagsViewStore();
+  if (obj === undefined) {
+    const currentRoute = router.currentRoute.value;
+    const currentIndex = tagsViewStore.getVisitedViews().findIndex(view => isSameTagView(view, currentRoute));
+    const { visitedViews } = await tagsViewStore.delView(currentRoute);
+    const nextView = resolveNextViewAfterCurrentClosed(visitedViews, currentIndex);
+    return router.push(nextView ? getViewTargetPath(nextView) : '/index');
+  }
+  return tagsViewStore.delView(obj);
+}
+
 export default {
   /**
    * 通过重定向页刷新当前标签视图。
@@ -52,25 +102,7 @@ export default {
       router.push(obj);
     }
   },
-  /**
-   * 关闭指定标签或当前标签，并跳转到最后剩余的标签页。
-   */
-  async closePage(
-    obj?: RouteLocationNormalized
-  ): Promise<{ visitedViews: RouteLocationNormalized[]; cachedViews: string[] } | any> {
-    if (obj === undefined) {
-      // prettier-ignore
-      const { visitedViews } = await useTagsViewStore().delView(
-				router.currentRoute.value,
-			);
-      const latestView = visitedViews.slice(-1)[0];
-      if (latestView) {
-        return router.push(latestView.fullPath);
-      }
-      return router.push('/');
-    }
-    return useTagsViewStore().delView(obj);
-  },
+  closePage,
   /**
    * 关闭所有已访问标签页。
    */

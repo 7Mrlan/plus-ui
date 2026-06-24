@@ -23,5 +23,7 @@
 @use './components/search-panel';
 
 @use './vendors/element-plus/index' as element-custom;
+@use './components/hyn-form';
 @use './components/hyn-dialog';
+@use './components/hyn-table-dialog';
 @use 'animate.css';

@@ -1,44 +1,14 @@
 <template>
-  <input-renderer v-if="field.type === 'input' || field.type === 'textarea'" v-bind="rendererProps" />
-  <number-renderer v-else-if="field.type === 'number'" v-bind="rendererProps" />
-  <select-renderer v-else-if="field.type === 'select'" v-bind="rendererProps" />
-  <choice-renderer v-else-if="field.type === 'radio' || field.type === 'checkbox'" v-bind="rendererProps" />
-  <switch-renderer v-else-if="field.type === 'switch'" v-bind="rendererProps" />
-  <date-renderer v-else-if="field.type === 'date' || field.type === 'dateRange'" v-bind="rendererProps" />
-  <tree-select-renderer v-else-if="field.type === 'treeSelect'" v-bind="rendererProps" />
-  <remote-select-renderer v-else-if="field.type === 'remoteSelect'" v-bind="rendererProps" />
-  <icon-select-renderer v-else-if="field.type === 'iconSelect'" v-bind="rendererProps" />
-  <editor-renderer v-else-if="field.type === 'editor'" v-bind="rendererProps" />
-  <image-upload-renderer v-else-if="field.type === 'imageUpload'" v-bind="rendererProps" />
-  <file-upload-renderer v-else-if="field.type === 'fileUpload'" v-bind="rendererProps" />
-  <display-renderer v-else-if="field.type === 'display'" v-bind="rendererProps" />
+  <hyn-form-field :field="field" :model="model" :disabled="disabled" />
 </template>
 
 <script setup lang="ts">
-import type { HynDialogField, HynDialogModel, HynDialogRendererProps } from './types';
-import ChoiceRenderer from './renderers/ChoiceRenderer.vue';
-import DateRenderer from './renderers/DateRenderer.vue';
-import DisplayRenderer from './renderers/DisplayRenderer.vue';
-import EditorRenderer from './renderers/EditorRenderer.vue';
-import FileUploadRenderer from './renderers/FileUploadRenderer.vue';
-import IconSelectRenderer from './renderers/IconSelectRenderer.vue';
-import ImageUploadRenderer from './renderers/ImageUploadRenderer.vue';
-import InputRenderer from './renderers/InputRenderer.vue';
-import NumberRenderer from './renderers/NumberRenderer.vue';
-import RemoteSelectRenderer from './renderers/RemoteSelectRenderer.vue';
-import SelectRenderer from './renderers/SelectRenderer.vue';
-import SwitchRenderer from './renderers/SwitchRenderer.vue';
-import TreeSelectRenderer from './renderers/TreeSelectRenderer.vue';
+import HynFormField from '@/components/HynForm/HynFormField.vue';
+import type { HynDialogField, HynDialogModel } from './types';
 
-const props = defineProps<{
+defineProps<{
   field: HynDialogField;
   model: HynDialogModel;
   disabled: boolean;
 }>();
-
-const rendererProps = computed<HynDialogRendererProps>(() => ({
-  field: props.field,
-  model: props.model,
-  disabled: props.disabled
-}));
 </script>
