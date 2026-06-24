@@ -4,6 +4,7 @@ import type {
   HynFormBaseField,
   HynFormCheckboxField,
   HynFormCheckboxValue,
+  HynFormCronField,
   HynFormDateField,
   HynFormDateValue,
   HynFormDisplayField,
@@ -51,6 +52,7 @@ export type HynDialogNumberField<TModel extends object> = HynFormNumberField<TMo
 export type HynDialogSelectField<TModel extends object> = HynFormSelectField<TModel>;
 export type HynDialogRadioField<TModel extends object> = HynFormRadioField<TModel>;
 export type HynDialogCheckboxField<TModel extends object> = HynFormCheckboxField<TModel>;
+export type HynDialogCronField<TModel extends object> = HynFormCronField<TModel>;
 export type HynDialogSwitchField<TModel extends object> = HynFormSwitchField<TModel>;
 export type HynDialogDateField<TModel extends object> = HynFormDateField<TModel>;
 export type HynDialogTreeSelectField<TModel extends object> = HynFormTreeSelectField<TModel>;
@@ -72,6 +74,8 @@ export interface HynDialogProps {
   title: string;
   width?: string;
   top?: string;
+  bodyClass?: string;
+  scrollMode?: 'auto' | 'none';
   confirmText?: string;
   cancelText?: string;
   confirmLoading?: boolean;

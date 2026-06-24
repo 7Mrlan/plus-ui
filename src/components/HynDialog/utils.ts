@@ -5,87 +5,67 @@ import type {
   HynDialogOption,
   HynDialogOptionSource
 } from './types';
-
-const fullSpanFieldTypes = new Set<HynDialogField['type']>([
-  'textarea',
-  'treeSelect',
-  'editor',
-  'imageUpload',
-  'fileUpload'
-]);
+import {
+  getFormFieldValue,
+  isFormFieldVisible,
+  resolveFormFieldSpan,
+  resolveFormFieldState,
+  resolveFormOptions,
+  resolveFormRuleTrigger,
+  setFormFieldValue
+} from '@/components/HynForm/utils';
 
 /**
- * 解析字段布尔状态，支持静态值和依赖当前表单模型的函数。
+ * 兼容旧 HynDialog 工具入口，实际状态协议统一委托给 HynForm。
  */
 export function resolveDialogFieldState(
   state: boolean | ((model: HynDialogModel) => boolean) | undefined,
   model: HynDialogModel
 ): boolean {
-  if (typeof state === 'function') {
-    return state(model);
-  }
-  return state === true;
+  return resolveFormFieldState(state, model);
 }
 
 /**
- * 判断字段是否应该渲染，默认所有字段可见。
+ * 兼容旧 HynDialog 工具入口，实际可见性协议统一委托给 HynForm。
  */
 export function isDialogFieldVisible(field: HynDialogField, model: HynDialogModel): boolean {
-  if (field.visible === undefined) {
-    return true;
-  }
-  return resolveDialogFieldState(field.visible, model);
+  return isFormFieldVisible(field, model);
 }
 
 /**
- * 解析字段在弹窗表单网格里的占位，复杂控件默认独占整行。
+ * 兼容旧 HynDialog 工具入口，实际栅格跨度协议统一委托给 HynForm。
  */
 export function resolveDialogFieldSpan(field: HynDialogField): HynDialogFieldSpan {
-  if (field.span !== undefined) {
-    return field.span;
-  }
-  return fullSpanFieldTypes.has(field.type) ? 'full' : 1;
+  return resolveFormFieldSpan(field);
 }
 
 /**
- * 从表单模型读取字段值，供 renderer 统一绑定 Element Plus 控件。
+ * 兼容旧 HynDialog renderer，实际字段读值协议统一委托给 HynForm。
  */
 export function getDialogFieldValue(model: HynDialogModel, field: HynDialogField): unknown {
-  if (!field.prop) {
-    return undefined;
-  }
-  return model[field.prop];
+  return getFormFieldValue(model, field);
 }
 
 /**
- * 将控件值写回表单模型，这是 Vue 表单 v-model 的集中入口。
+ * 兼容旧 HynDialog renderer，实际字段写值协议统一委托给 HynForm。
  */
 export function setDialogFieldValue(model: HynDialogModel, field: HynDialogField, value: unknown): void {
-  if (!field.prop) {
-    return;
-  }
-  model[field.prop] = value;
+  setFormFieldValue(model, field, value);
 }
 
 /**
- * 解析字段选项，允许字典和业务选项跟随当前模型动态变化。
+ * 兼容旧 HynDialog renderer，实际选项协议统一委托给 HynForm。
  */
 export function resolveDialogOptions(
   source: HynDialogOptionSource<HynDialogModel>,
   model: HynDialogModel
 ): HynDialogOption[] {
-  if (typeof source === 'function') {
-    return source(model);
-  }
-  return source;
+  return resolveFormOptions(source, model) as HynDialogOption[];
 }
 
 /**
- * 根据字段类型生成默认校验触发时机。
+ * 兼容旧 HynDialog 工具入口，实际校验触发协议统一委托给 HynForm。
  */
 export function resolveDialogRuleTrigger(field: HynDialogField): 'blur' | 'change' {
-  if (field.type === 'input' || field.type === 'textarea' || field.type === 'number') {
-    return 'blur';
-  }
-  return 'change';
+  return resolveFormRuleTrigger(field);
 }

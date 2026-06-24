@@ -33,6 +33,14 @@ export const hynComponentDocEntries: HynComponentDocEntry[] = [
     status: 'stable'
   },
   {
+    slug: 'cron-expression',
+    title: 'HynCronExpression',
+    caption: 'Quartz Cron 表达式字段组件，表单内轻量输入，生成器和解析库按需加载',
+    category: 'Data Entry',
+    order: 22,
+    status: 'stable'
+  },
+  {
     slug: 'table-dialog',
     title: 'HynTableDialog',
     caption: '筛选、批量操作、表格和分页组成的日志/审计/授权弹窗',

@@ -151,6 +151,14 @@ export const roleEntityAdapter: HynEntityAdapter<RoleVO, RoleQuery> = {
 - 必须在本文或 `examples.md` 增加一个 AI 可直接照抄的真实用例，并说明不适用场景。
 - 必须写清验证方式：至少包含类型检查；涉及 UI 的组件还要用本地浏览器或 Playwright 截图/DOM 自查关键状态。
 
+### HYN 组件文档维护要求
+
+- 组件文档页不是 demo 陈列，必须能让人和 AI 独立完成后续开发；至少包含适用边界、字段配置或 props/emits/slots/expose、关键代码、内部关键组件或函数职责、AI 可复制示例、Do/Don’t、视觉协议和验证方式。
+- 私有子组件不需要进入 catalog，但必须在所属组件文档页说明职责和禁用边界，避免 AI 误把私有实现当成业务页可直接引用的公共组件。
+- 字段配置说明必须来自真实 TypeScript 类型；新增 prop、删除 prop、改默认行为时同步改文档，不允许保留过期示例。
+- 文档只记录当前事实和规则，不写“本次新增”“之前问题”这类历史流水账。
+- 新增或调整全局 HYN 组件时，`HYN_COMPONENT_SYSTEM.md`、本文、本地组件文档页三处都要同步；缺任一处视为未完成。
+
 ## 本地文档隔离
 
 - HYN 组件文档页、`HYN_COMPONENT_SYSTEM.md` 和本文都属于本地开发资产，生产远端不携带。
@@ -171,3 +179,14 @@ git check-ignore -v HYN_COMPONENT_SYSTEM.md .codex/skills/frontend-crud-coding/r
 - Element Plus Select V2 / Tree V2 / Table V2：官方也提供虚拟化方向，但本项目只把它们作为比较和评估依据。https://element-plus.org/en-US/component/select-v2.html
 - Diátaxis：教程、How-to、Reference、Explanation 应分层，避免把不同目的的文档堆在一起。https://docs.divio.com/documentation-system/
 - Vite `import.meta.glob` 与 Vue Router lazy loading：适合当前 HYN 文档页按约定收集和懒加载。https://vite.dev/guide/features.html#glob-import
+
+## HynCronExpression 生成规则
+
+- Quartz Cron 表达式字段统一使用 `HynForm` 的 `type: 'cron'`，不要在业务页手写 `#cronExpression` slot、`.cron-expression-field` 或独立 Cron 弹窗。
+- `HynFormCronField<TModel>` 只额外支持 `placeholder` 和 `buttonText`；布局使用 HynForm 基础字段的 `span`、`contentLayout`、`disabled`、`rules`。
+- `HynCronExpression` 表单内只负责表达式输入和打开生成器；`HynCronExpressionDialog`、可视化编辑器、`croner` 和 `cronstrue` 必须保持独立 chunk，并允许 Cron 字段挂载后空闲预加载以降低点击等待。
+- Cron 可视化编辑器不是普通 label/value 表单，内部不要再嵌套 `HynForm`；用固定 radio 列、内容列和稳定控件宽度的行级协议。
+- Cron 行级协议固定为 `radio 24px / 选项标题 156px / 参数区 minmax(0, 1fr)`；参数区只能放带可见短标签的控件，例如“间隔 5 分钟”“起始日期 1 日”。
+- “指定秒/分/时/日期/星期/月/年”必须使用网格 picker，触发器固定宽度并用摘要展示选中数量；不要再使用长 `el-select multiple`。
+- 内部组件边界：`CronOptionRow` 管三列行协议，`CronNumberUnit` 管短标签数字参数，`CronValuePicker` 管固定宽度网格多选；这些都是 `HynCronExpression` 私有实现，业务页不得直接引用。
+- 提交前需要最终校验时，动态导入 `@/components/HynCronExpression/quartzCron` 的 `getQuartzCronSummary`，并把规范化后的表达式写回表单。

@@ -25,14 +25,16 @@
           </span>
         </template>
 
-        <slot
-          v-if="field.type === 'slot'"
-          :name="resolveSlotName(field)"
-          :field="field"
-          :model="model"
-          :disabled="isFieldDisabled(field)"
-        />
-        <hyn-form-field v-else :field="field" :model="formModel" :disabled="isFieldDisabled(field)" />
+        <div class="hyn-form__content" :class="getContentClass(field)">
+          <slot
+            v-if="field.type === 'slot'"
+            :name="resolveSlotName(field)"
+            :field="field"
+            :model="model"
+            :disabled="isFieldDisabled(field)"
+          />
+          <hyn-form-field v-else :field="field" :model="formModel" :disabled="isFieldDisabled(field)" />
+        </div>
       </el-form-item>
     </div>
   </el-form>
@@ -112,6 +114,11 @@ function getFieldClass(field: FormField): Record<string, boolean> {
     'is-full': span === 'full',
     'is-span-2': span === 2
   };
+}
+
+/** 解析字段内容布局，让 slot 和内置控件共享同一套对齐协议。 */
+function getContentClass(field: FormField): string {
+  return `is-${field.contentLayout ?? 'control'}`;
 }
 
 /** 解析字段禁用状态，表单 loading 时统一禁用提交型控件。 */

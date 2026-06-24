@@ -141,7 +141,11 @@ export default {
     previewUnavailable: 'The expression passed validation, but the frontend cannot calculate upcoming run times for it.',
     actions: {
       confirm: 'Save',
-      cancel: 'Close'
+      cancel: 'Close',
+      generate: 'Generate',
+      copy: 'Copy expression',
+      copied: 'Expression copied',
+      copyFailed: 'Failed to copy expression'
     },
     tabs: {
       second: 'Second',
@@ -155,26 +159,97 @@ export default {
       second: 'second',
       minute: 'minute',
       hour: 'hour',
+      secondShort: 'sec',
+      minuteShort: 'min',
+      hourPoint: "o'clock",
       month: 'month',
       year: 'year'
+    },
+    picker: {
+      placeholder: 'Select',
+      selectedCount: '{count} selected',
+      clear: 'Clear'
     },
     simple: {
       notSpecifiedYear: 'Do not specify year',
       every: 'Every {unit}',
+      intervalLabel: 'Interval',
       intervalPrefix: 'Every',
-      intervalMiddle: '{unit}, starting from',
-      intervalSuffix: '{unit}',
+      intervalStepSuffix: '{unit}(s)',
+      intervalStartPrefix: 'starting at',
+      intervalStartSuffix: '{unit}',
       specific: 'Specific {unit}s',
+      rangeLabel: 'Range',
       rangePrefix: 'From',
-      rangeMiddle: 'to'
+      rangeMiddle: 'to',
+      rangeSuffix: '{unit}',
+      fieldNames: {
+        second: 'second',
+        minute: 'minute',
+        hour: 'hour',
+        month: 'month',
+        year: 'year'
+      },
+      startUnits: {
+        second: 'sec',
+        minute: 'min',
+        hour: "o'clock",
+        month: 'month',
+        year: 'year'
+      },
+      intervalUnits: {
+        second: 'sec',
+        minute: 'min',
+        hour: 'hour',
+        month: 'month',
+        year: 'year'
+      },
+      everyTitles: {
+        second: 'Every second',
+        minute: 'Every minute',
+        hour: 'Every hour',
+        month: 'Every month',
+        year: 'Every year'
+      },
+      controls: {
+        interval: 'Step',
+        intervalStart: 'Start {unit}',
+        rangeStart: 'Start {unit}',
+        rangeEnd: 'End {unit}'
+      },
+      descriptions: {
+        every: 'Use all available values in this field',
+        notSpecifiedYear: 'Omit the year field and keep the rule open-ended',
+        specific: 'Pick one or more fixed values',
+        range: 'Use a closed range from start to end',
+        second: {
+          interval: 'Run every selected number of seconds, starting at a second'
+        },
+        minute: {
+          interval: 'Run every selected number of minutes, starting at a minute'
+        },
+        hour: {
+          interval: 'Run every selected number of hours, starting at an hour'
+        },
+        month: {
+          interval: 'Run every selected number of months, starting at a month'
+        },
+        year: {
+          interval: 'Run every selected number of years, starting at a year'
+        }
+      }
     },
     day: {
+      dateGroup: 'Date rules',
+      weekGroup: 'Weekday rules',
       weekHint: 'Quartz weekday numbers: 1=Sunday, 2=Monday, 3=Tuesday, 4=Wednesday, 5=Thursday, 6=Friday, 7=Saturday.',
       every: 'Every day',
       notSpecified: 'Do not specify day-of-month; run on every weekday field value',
+      dayIntervalLabel: 'Day interval',
       dayIntervalPrefix: 'Every',
-      dayIntervalMiddle: 'day(s), starting from day',
-      dayIntervalSuffix: '',
+      dayIntervalStepSuffix: 'day(s)',
+      dayIntervalStartPrefix: 'starting on day',
+      dayIntervalStartSuffix: '',
       specificDay: 'Specific days',
       dayLabel: 'Day {day}',
       dayRangePrefix: 'Day from',
@@ -182,17 +257,53 @@ export default {
       dayRangeSuffix: '',
       lastDay: 'Last day of the month',
       lastWorkDay: 'Last weekday of the month',
+      nearestWorkDayLabel: 'Nearest weekday',
       nearestWorkDayPrefix: 'Nearest weekday to day',
       nearestWorkDaySuffix: 'of the month',
       specificWeek: 'Specific weekdays',
-      weekIntervalPrefix: 'Week field starts from',
+      weekIntervalLabel: 'Weekday number interval (advanced)',
+      weekIntervalPrefix: 'Start from',
       weekIntervalMiddle: 'and steps every',
       weekIntervalSuffix: 'weekday value(s)',
       weekRangePrefix: 'Weekday from',
       weekRangeMiddle: 'to',
+      lastSpecificWeekLabel: 'Last weekday in month',
       lastSpecificWeekPrefix: 'Last',
+      nthWeekLabel: 'Nth weekday in month',
       nthWeekPrefix: 'The',
-      nthWeekMiddle: 'weekday occurrence of'
+      nthWeekMiddle: 'weekday occurrence of',
+      controls: {
+        interval: 'Step',
+        startDay: 'Start day',
+        nearestDay: 'Day',
+        startWeek: 'Start weekday',
+        weekday: 'Weekday',
+        nth: 'Occurrence'
+      },
+      units: {
+        day: 'day(s)',
+        dayOfMonth: 'day',
+        weekIndex: 'weekday value(s)',
+        ordinal: ''
+      },
+      descriptions: {
+        every: 'Run every calendar day',
+        lastDay: 'Run on the last day of each month',
+        lastWorkDay: 'Run on the last weekday of each month',
+        dayInterval: 'Run every selected number of days from a day of month',
+        daySpecific: 'Pick fixed days of month',
+        nearestWorkDay: 'Run on the weekday nearest to a day of month',
+        weekSpecific: 'Pick fixed weekdays',
+        weekInterval: 'Advanced Quartz step syntax over weekday numbers',
+        lastSpecificWeek: 'Run on the last selected weekday in the month',
+        nthWeek: 'Run on the Nth selected weekday in the month'
+      }
+    },
+    month: {
+      monthLabel: 'Month {month}'
+    },
+    year: {
+      yearLabel: '{year}'
     },
     week: {
       sunday: '1 - Sunday',

@@ -52,6 +52,16 @@ HYN 组件文档使用前端本地隐藏路由，不依赖后端菜单，也不�
 
 新增 HYN 组件时必须同步新增本地组件文档页和 catalog 元信息，但这些文档文件继续保持 gitignore。不要把 HYN 文档配置到后端菜单。
 
+## 组件文档维护规则
+
+HYN 文档是人类和 AI 的共同开发协议，不是只给页面展示的 demo。新增或调整全局 HYN 组件时，必须同步维护组件文档、本文和 AI reference。
+
+- 组件文档页必须包含：适用边界、字段配置或 props/emits/slots/expose、关键代码、内部关键组件或函数职责、AI 可复制示例、Do/Don’t、视觉协议和验证方式。
+- 复杂组件拆出的私有子组件也要写清职责边界；私有组件不一定进入 catalog，但必须能让维护者知道为什么存在、谁能引用、不能被什么场景滥用。
+- 字段配置说明必须以真实 TypeScript 类型为准；没有实现的 prop 不写进文档，已废弃的页面写法不得继续作为示例。
+- 文档更新优先合并到现有章节，不新增历史叙事或“本次改动”流水账；文档记录当前状态。
+- 只改代码不改 HYN 组件文档视为未完成；只改组件文档不维护本文和 `.codex/skills/frontend-crud-coding/references/hyn-components.md` 也视为未完成。
+
 ## 新组件准入
 
 新增全局 HYN 组件必须满足：
@@ -91,3 +101,14 @@ HYN 组件文档使用前端本地隐藏路由，不依赖后端菜单，也不�
 - Element Plus Select V2 / Tree V2 / Table V2：官方虚拟化组件作为比较和评估依据，不是本项目默认替换策略。https://element-plus.org/en-US/component/table-v2.html
 - Diátaxis：文档按教程、How-to、Reference、Explanation 分层。https://docs.divio.com/documentation-system/
 - Vite `import.meta.glob` 和 Vue Router lazy loading 支持当前 HYN 文档页按约定收集与懒加载。https://vite.dev/guide/features.html#glob-import
+
+## HynCronExpression 边界
+
+- `HynCronExpression` / `<hyn-cron-expression>` 是 Quartz Cron 表达式字段组件，普通表单通过 `HynForm` 的 `type: 'cron'` 使用它。
+- 表单内只展示轻量输入框和生成按钮；可视化生成器、`croner` 和 `cronstrue` 不进入普通表单主路径，Cron 字段挂载后可在空闲期预加载以降低点击等待。
+- 对外字段类型是 `HynFormCronField<TModel>`，只额外提供 `placeholder` 和 `buttonText`；业务布局继续使用 HynForm 基础字段的 `span`、`contentLayout`、`disabled`、`rules`。
+- Cron 可视化编辑器不是普通 label/value 表单，内部不再嵌套 `HynForm`，而是使用专门的行级选项协议组织 radio、数字框和选择框。
+- Cron 行协议固定为 `radio 24px / 选项标题 156px / 参数区 minmax(0, 1fr)`；所有数字和选择控件必须有可见短标签，不能出现裸数字框。
+- 秒、分、时、日期、星期、月份、年份的“指定值”必须使用网格选择器，触发器宽度稳定，不允许退回过长的 `el-select multiple`。
+- 内部私有组件职责：`CronOptionRow` 负责三列行协议，`CronNumberUnit` 负责短标签数字参数，`CronValuePicker` 负责固定宽度网格多选，`HynCronVisualEditor` 负责 tab 与模式编排，`HynCronExpressionDialog` 负责解析、同步和摘要。
+- 业务页不得手写 `#cronExpression` slot、`.cron-expression-field` 或独立 Cron 弹窗；提交前如需校验，动态导入 `@/components/HynCronExpression/quartzCron`。

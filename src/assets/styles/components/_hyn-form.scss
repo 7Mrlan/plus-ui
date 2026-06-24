@@ -40,6 +40,30 @@
 .hyn-form .el-form-item__content {
   min-width: 0;
   align-items: center;
+  line-height: normal;
+}
+
+.hyn-form__content {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  align-items: center;
+
+  &.is-control {
+    min-height: var(--app-control-height);
+  }
+
+  &.is-inline {
+    gap: 8px;
+  }
+
+  &.is-section {
+    display: block;
+  }
+}
+
+.hyn-form__content > * {
+  min-width: 0;
 }
 
 .hyn-form .el-input,
@@ -49,6 +73,7 @@
 .hyn-form .el-date-editor,
 .hyn-form .el-input-number,
 .hyn-form .el-cascader,
+.hyn-form .hyn-cron-expression,
 .hyn-form .component-upload-image,
 .hyn-form .upload-file {
   width: 100%;
@@ -70,6 +95,7 @@
 
 .hyn-form .el-select__wrapper {
   align-items: center;
+  padding-left: 11px;
   overflow: hidden;
 }
 
@@ -77,6 +103,7 @@
   align-items: center;
   flex-wrap: nowrap;
   margin-left: 0;
+  padding-left: 0;
   min-width: 0;
   min-height: 24px;
   overflow: hidden;
@@ -157,6 +184,8 @@
 .hyn-form .el-input-number.is-controls-right .el-input-number__decrease,
 .hyn-form .el-input-number.is-controls-right .el-input-number__increase {
   width: 30px;
+  height: calc(var(--app-control-height) / 2);
+  line-height: calc(var(--app-control-height) / 2);
 }
 
 .hyn-form .el-radio-group,

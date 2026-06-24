@@ -122,31 +122,6 @@
       @submit="submitForm"
       @cancel="cancel"
       @closed="resetForm"
-    >
-      <template #cronExpression="{ disabled }">
-        <div class="cron-expression-field">
-          <el-input
-            v-model="form.cronExpression"
-            placeholder="请输入cron执行表达式"
-            clearable
-            :disabled="disabled"
-          >
-            <template #append>
-              <el-button :disabled="disabled" @click="openCronDialog">生成 / Generate</el-button>
-            </template>
-          </el-input>
-          <p v-if="form.cronExpression" class="cron-expression-field__summary">
-            保存时会校验表达式；生成器中可查看中文 / English 说明和最近 5 次执行时间。
-          </p>
-        </div>
-      </template>
-    </hyn-dialog>
-
-    <QuartzCronDialog
-      v-if="cronDialogVisible"
-      v-model="cronDialogVisible"
-      :expression="form.cronExpression"
-      @confirm="handleCronExpressionConfirm"
     />
 
     <hyn-dialog v-model="viewDialog.visible" title="任务详细" width="700px" :show-footer="false">
@@ -274,7 +249,6 @@
 
 <script setup name="Job" lang="ts">
 import { CaretRight, Delete, Edit, Tickets, View } from '@element-plus/icons-vue';
-import { defineAsyncComponent } from 'vue';
 import type { JobForm, JobQuery, JobVO } from '@/api/monitor/job/types';
 import type { JobLogQuery, JobLogVO } from '@/api/monitor/jobLog/types';
 import type { HynDialogField, HynDialogOption } from '@/components/HynDialog/types';
@@ -294,8 +268,6 @@ import modal from '@/plugins/modal';
 import { useDict } from '@/utils/dict';
 import { parseTime } from '@/utils/platform';
 import { download as requestDownload } from '@/utils/request';
-
-const QuartzCronDialog = defineAsyncComponent(() => import('./components/QuartzCronDialog.vue'));
 
 const { sys_job_group, sys_job_status, sys_common_status } = toRefs(
   useDict('sys_job_group', 'sys_job_status', 'sys_common_status')
@@ -348,7 +320,6 @@ const { dialog, dialogLoading, resetForm, openDialog, showDialog, closeDialog, w
   formRef: jobDialogRef,
   initialFormData: initFormData
 });
-const cronDialogVisible = ref(false);
 const misfirePolicyOptions: HynDialogOption[] = [
   { label: '立即执行', value: '1' },
   { label: '执行一次', value: '2' },
@@ -380,9 +351,9 @@ const jobFormFields = computed<HynDialogField<JobForm>[]>(() => [
     key: 'cronExpression',
     label: 'cron表达式',
     prop: 'cronExpression',
-    type: 'slot',
+    type: 'cron',
     span: 'full',
-    slot: 'cronExpression'
+    contentLayout: 'inline'
   },
   {
     key: 'status',
@@ -393,8 +364,24 @@ const jobFormFields = computed<HynDialogField<JobForm>[]>(() => [
     options: sys_job_status.value,
     visible: model => model.jobId !== undefined
   },
-  { key: 'misfirePolicy', label: '执行策略', prop: 'misfirePolicy', type: 'radio', options: misfirePolicyOptions },
-  { key: 'concurrent', label: '是否并发', prop: 'concurrent', type: 'radio', options: concurrentOptions }
+  {
+    key: 'misfirePolicy',
+    label: '执行策略',
+    prop: 'misfirePolicy',
+    type: 'radio',
+    span: 'full',
+    contentLayout: 'inline',
+    options: misfirePolicyOptions
+  },
+  {
+    key: 'concurrent',
+    label: '是否并发',
+    prop: 'concurrent',
+    type: 'radio',
+    span: 'full',
+    contentLayout: 'inline',
+    options: concurrentOptions
+  }
 ]);
 const { dialog: viewDialog, openDialog: openViewDialog } = useDialogState('任务详细');
 const viewForm = ref<Partial<JobVO>>({});
@@ -509,20 +496,10 @@ const handleSelectionChange = (payload: HynTableSelectionChange<JobVO>): void =>
   handleJobSelectionChange(payload.selectedRows);
 };
 
-/** 打开 Quartz Cron 生成弹窗，草稿确认前不回写任务表单。 */
-const openCronDialog = (): void => {
-  cronDialogVisible.value = true;
-};
-
-/** 接收生成器确认后的表达式，并清理表单校验状态。 */
-const handleCronExpressionConfirm = (expression: string): void => {
-  form.value.cronExpression = expression;
-  jobDialogRef.value?.clearValidate();
-};
 
 /** 保存任务前校验 Cron 表达式，并把规范化后的表达式写回表单。 */
 const validateCronExpressionBeforeSubmit = async (): Promise<boolean> => {
-  const { getQuartzCronSummary } = await import('./components/quartzCron');
+  const { getQuartzCronSummary } = await import('@/components/HynCronExpression/quartzCron');
   const summary = getQuartzCronSummary(form.value.cronExpression);
   if (!summary.valid) {
     modal.msgError(summary.errorMessage ?? 'Cron 表达式无效');
@@ -707,16 +684,5 @@ onMounted(() => {
 @use '@/assets/styles/components/page-shell' as pageShell;
 
 @include pageShell.table-crud-page;
-
-.cron-expression-field {
-  width: 100%;
-}
-
-.cron-expression-field__summary {
-  margin: 6px 0 0;
-  color: var(--el-text-color-secondary);
-  font-size: 12px;
-  line-height: 1.5;
-}
 
 </style>

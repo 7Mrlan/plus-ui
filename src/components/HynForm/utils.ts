@@ -10,7 +10,8 @@ const fullSpanFieldTypes = new Set<HynFormField['type']>([
   'textarea',
   'editor',
   'imageUpload',
-  'fileUpload'
+  'fileUpload',
+  'cron'
 ]);
 
 /** 解析字段的布尔状态，兼容静态值和依赖表单模型的动态函数。 */
@@ -66,5 +67,5 @@ export function resolveFormOptions(
 
 /** 根据控件类型推导默认校验触发时机。 */
 export function resolveFormRuleTrigger(field: HynFormField): 'blur' | 'change' {
-  return ['input', 'textarea'].includes(field.type) ? 'blur' : 'change';
+  return ['input', 'textarea', 'cron'].includes(field.type) ? 'blur' : 'change';
 }

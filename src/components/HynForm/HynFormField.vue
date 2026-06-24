@@ -5,19 +5,21 @@
 <script setup lang="ts">
 import type { Component } from 'vue';
 import ChoiceRenderer from '@/components/HynDialog/renderers/ChoiceRenderer.vue';
+import CronRenderer from '@/components/HynDialog/renderers/CronRenderer.vue';
 import DateRenderer from '@/components/HynDialog/renderers/DateRenderer.vue';
 import DisplayRenderer from '@/components/HynDialog/renderers/DisplayRenderer.vue';
-import EditorRenderer from '@/components/HynDialog/renderers/EditorRenderer.vue';
-import FileUploadRenderer from '@/components/HynDialog/renderers/FileUploadRenderer.vue';
-import IconSelectRenderer from '@/components/HynDialog/renderers/IconSelectRenderer.vue';
-import ImageUploadRenderer from '@/components/HynDialog/renderers/ImageUploadRenderer.vue';
 import InputRenderer from '@/components/HynDialog/renderers/InputRenderer.vue';
 import NumberRenderer from '@/components/HynDialog/renderers/NumberRenderer.vue';
-import RemoteSelectRenderer from '@/components/HynDialog/renderers/RemoteSelectRenderer.vue';
 import SelectRenderer from '@/components/HynDialog/renderers/SelectRenderer.vue';
 import SwitchRenderer from '@/components/HynDialog/renderers/SwitchRenderer.vue';
-import TreeSelectRenderer from '@/components/HynDialog/renderers/TreeSelectRenderer.vue';
 import type { HynFormField, HynFormModel, HynFormRendererProps } from './types';
+
+const EditorRenderer = defineAsyncComponent(() => import('@/components/HynDialog/renderers/EditorRenderer.vue'));
+const FileUploadRenderer = defineAsyncComponent(() => import('@/components/HynDialog/renderers/FileUploadRenderer.vue'));
+const IconSelectRenderer = defineAsyncComponent(() => import('@/components/HynDialog/renderers/IconSelectRenderer.vue'));
+const ImageUploadRenderer = defineAsyncComponent(() => import('@/components/HynDialog/renderers/ImageUploadRenderer.vue'));
+const RemoteSelectRenderer = defineAsyncComponent(() => import('@/components/HynDialog/renderers/RemoteSelectRenderer.vue'));
+const TreeSelectRenderer = defineAsyncComponent(() => import('@/components/HynDialog/renderers/TreeSelectRenderer.vue'));
 
 const props = defineProps<{
   field: HynFormField;
@@ -41,6 +43,7 @@ const rendererMap: Record<HynFormField['type'], Component> = {
   editor: EditorRenderer,
   imageUpload: ImageUploadRenderer,
   fileUpload: FileUploadRenderer,
+  cron: CronRenderer,
   display: DisplayRenderer,
   slot: DisplayRenderer
 };

@@ -7,28 +7,30 @@
     :destroy-on-close="destroyOnClose"
     :close-on-click-modal="closeOnClickModal"
     append-to-body
-    class="hyn-dialog"
+    :class="dialogClass"
     @update:model-value="value => emit('update:modelValue', value)"
     @close="handleClose"
     @closed="emit('closed')"
   >
-    <hyn-form
-      v-if="isConfigForm"
-      ref="formRef"
-      :model="formModel"
-      :fields="fields"
-      :rules="rules"
-      :label-width="labelWidth"
-      :columns="columns"
-      :loading="formLoading"
-      :scroll-to-error="scrollToError"
-      :validate-on-rule-change="validateOnRuleChange"
-    >
-      <template v-for="slotName in forwardedSlotNames" #[slotName]="slotProps">
-        <slot :name="slotName" v-bind="slotProps" />
-      </template>
-    </hyn-form>
-    <slot v-else />
+    <div class="hyn-dialog__body" :class="bodyClassList">
+      <hyn-form
+        v-if="isConfigForm"
+        ref="formRef"
+        :model="formModel"
+        :fields="fields"
+        :rules="rules"
+        :label-width="labelWidth"
+        :columns="columns"
+        :loading="formLoading"
+        :scroll-to-error="scrollToError"
+        :validate-on-rule-change="validateOnRuleChange"
+      >
+        <template v-for="slotName in forwardedSlotNames" #[slotName]="slotProps">
+          <slot :name="slotName" v-bind="slotProps" />
+        </template>
+      </hyn-form>
+      <slot v-else />
+    </div>
     <template v-if="showFooter" #footer>
       <slot name="footer">
         <div class="dialog-footer">
@@ -54,6 +56,8 @@ import HynForm from '@/components/HynForm/index.vue';
 const props = withDefaults(defineProps<HynDialogProps>(), {
   width: '560px',
   top: undefined,
+  bodyClass: undefined,
+  scrollMode: 'auto',
   confirmText: '确 定',
   cancelText: '取 消',
   confirmLoading: false,
@@ -77,6 +81,8 @@ const formRef = ref<HynDialogFormExpose>();
 const isConfigForm = computed(() => Boolean(props.model && props.fields?.length));
 const fields = computed<HynDialogField[]>(() => (props.fields ?? []) as HynDialogField[]);
 const formModel = computed(() => (props.model ?? {}) as HynDialogModel);
+const dialogClass = computed(() => ['hyn-dialog', `is-scroll-${props.scrollMode}`]);
+const bodyClassList = computed(() => [props.bodyClass, `is-scroll-${props.scrollMode}`]);
 const forwardedSlotNames = computed(() =>
   Object.keys(slots).filter(slotName => !['default', 'footer'].includes(slotName))
 );

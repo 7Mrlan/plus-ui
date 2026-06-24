@@ -14,8 +14,7 @@ const allowedPatterns = new Map([
   ['src/views/system/user/authRole.vue', new Set(['deep-form-item'])],
   ['src/views/system/user/profile/resetPwd.vue', new Set(['deep-form-item-content'])],
   ['src/views/system/user/profile/userInfo.vue', new Set(['deep-form-item-content'])],
-  ['src/views/system/user/profile/userAvatar.vue', new Set(['view-el-dialog'])],
-  ['src/views/monitor/job/components/QuartzCronVisualEditor.vue', new Set(['deep-input-number'])]
+  ['src/views/system/user/profile/userAvatar.vue', new Set(['view-el-dialog'])]
 ]);
 
 const guardedPatterns = [
@@ -43,6 +42,21 @@ const guardedPatterns = [
     id: 'view-el-dialog',
     regex: /<el-dialog\b/,
     message: '普通业务页不要直接手写 el-dialog，新增/编辑弹窗优先使用 HynDialog。'
+  },
+  {
+    id: 'view-cron-slot',
+    regex: /(#cronExpression|cron-expression-field|<QuartzCronDialog\b)/,
+    message: 'Cron 表达式字段不要在业务页手写 slot 或独立弹窗，请使用 HynForm 的 cron 字段。'
+  },
+  {
+    id: 'view-dialog-body-override',
+    regex: /(:deep\(\s*\.el-dialog__body\b|\.el-dialog__body\b)/,
+    message: '业务页不要覆盖 el-dialog__body 滚动和高度，请使用 HynDialog 的 bodyClass/scrollMode。'
+  },
+  {
+    id: 'view-hyn-dialog-override',
+    regex: /(:deep\(\s*\.hyn-dialog\b|\.hyn-dialog\b)/,
+    message: '业务页不要覆盖 HynDialog 壳样式，请把能力收敛到 HynDialog 或专属 HYN 组件。'
   }
 ];
 

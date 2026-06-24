@@ -21,10 +21,13 @@ export type HynFormFieldType =
   | 'editor'
   | 'imageUpload'
   | 'fileUpload'
+  | 'cron'
   | 'display'
   | 'slot';
 
 export type HynFormFieldSpan = 1 | 2 | 'full';
+
+export type HynFormContentLayout = 'control' | 'inline' | 'section';
 
 export type HynFormFieldState<TModel extends object> = boolean | ((model: TModel) => boolean);
 
@@ -52,6 +55,7 @@ export interface HynFormBaseField<TModel extends object> {
   span?: HynFormFieldSpan;
   visible?: HynFormFieldState<TModel>;
   disabled?: HynFormFieldState<TModel>;
+  contentLayout?: HynFormContentLayout;
   tooltip?: string;
   required?: boolean;
   rules?: FormItemRule[];
@@ -184,6 +188,12 @@ export interface HynFormFileUploadField<TModel extends object> extends HynFormMo
   fileType?: string[];
 }
 
+export interface HynFormCronField<TModel extends object> extends HynFormModelField<TModel> {
+  type: 'cron';
+  placeholder?: string;
+  buttonText?: string;
+}
+
 export interface HynFormDisplayField<TModel extends object> extends HynFormBaseField<TModel> {
   type: 'display';
   prop?: Extract<keyof TModel, string>;
@@ -211,6 +221,7 @@ export type HynFormField<TModel extends object = HynFormModel> =
   | HynFormEditorField<TModel>
   | HynFormImageUploadField<TModel>
   | HynFormFileUploadField<TModel>
+  | HynFormCronField<TModel>
   | HynFormDisplayField<TModel>
   | HynFormSlotField<TModel>;
 

@@ -141,7 +141,11 @@ export default {
     previewUnavailable: '当前表达式已校验通过，但前端无法计算最近执行时间。',
     actions: {
       confirm: '保存',
-      cancel: '关闭'
+      cancel: '关闭',
+      generate: '生成 / Generate',
+      copy: '复制表达式',
+      copied: '表达式已复制',
+      copyFailed: '复制表达式失败'
     },
     tabs: {
       second: '秒',
@@ -155,44 +159,151 @@ export default {
       second: '秒',
       minute: '分钟',
       hour: '小时',
+      secondShort: '秒',
+      minuteShort: '分',
+      hourPoint: '点',
       month: '月',
       year: '年'
     },
+    picker: {
+      placeholder: '请选择',
+      selectedCount: '已选 {count} 项',
+      clear: '清空'
+    },
     simple: {
       notSpecifiedYear: '不指定年份',
-      every: '每一{unit}',
+      every: '每{unit}',
+      intervalLabel: '按间隔执行',
       intervalPrefix: '每隔',
-      intervalMiddle: '{unit}执行，从',
-      intervalSuffix: '{unit}开始',
-      specific: '具体{unit}（可多选）',
-      rangePrefix: '周期从',
-      rangeMiddle: '到'
+      intervalStepSuffix: '{unit}执行',
+      intervalStartPrefix: '从第',
+      intervalStartSuffix: '{unit}开始',
+      specific: '指定{unit}（可多选）',
+      rangeLabel: '指定范围',
+      rangePrefix: '从第',
+      rangeMiddle: '到第',
+      rangeSuffix: '{unit}',
+      fieldNames: {
+        second: '秒',
+        minute: '分钟',
+        hour: '小时',
+        month: '月份',
+        year: '年份'
+      },
+      startUnits: {
+        second: '秒',
+        minute: '分钟',
+        hour: '点',
+        month: '月',
+        year: '年'
+      },
+      intervalUnits: {
+        second: '秒',
+        minute: '分钟',
+        hour: '小时',
+        month: '个月',
+        year: '年'
+      },
+      everyTitles: {
+        second: '每秒',
+        minute: '每分钟',
+        hour: '每小时',
+        month: '每月',
+        year: '每年'
+      },
+      controls: {
+        interval: '间隔',
+        intervalStart: '起始{unit}',
+        rangeStart: '起始{unit}',
+        rangeEnd: '结束{unit}'
+      },
+      descriptions: {
+        every: '使用该字段的全部可用值',
+        notSpecifiedYear: '不输出年份字段，长期生效',
+        specific: '选择一个或多个固定值',
+        range: '按起始值和结束值组成闭区间',
+        second: {
+          interval: '每隔指定秒数执行，从指定秒开始'
+        },
+        minute: {
+          interval: '每隔指定分钟执行，从指定分钟开始'
+        },
+        hour: {
+          interval: '每隔指定小时执行，从指定整点开始'
+        },
+        month: {
+          interval: '每隔指定月份执行，从指定月份开始'
+        },
+        year: {
+          interval: '每隔指定年份执行，从指定年份开始'
+        }
+      }
     },
     day: {
+      dateGroup: '日期规则',
+      weekGroup: '星期规则',
       weekHint: 'Quartz 星期编号：1=周日，2=周一，3=周二，4=周三，5=周四，6=周五，7=周六。',
       every: '每一天',
       notSpecified: '不指定日字段，按周字段每天执行',
+      dayIntervalLabel: '按日期间隔',
       dayIntervalPrefix: '每隔',
-      dayIntervalMiddle: '天执行，从',
-      dayIntervalSuffix: '天开始',
-      specificDay: '具体日期（可多选）',
+      dayIntervalStepSuffix: '天执行',
+      dayIntervalStartPrefix: '从第',
+      dayIntervalStartSuffix: '天开始',
+      specificDay: '指定日期（可多选）',
       dayLabel: '{day} 日',
       dayRangePrefix: '日期从',
       dayRangeMiddle: '到',
       dayRangeSuffix: '日',
       lastDay: '本月最后一天',
       lastWorkDay: '本月最后一个工作日',
-      nearestWorkDayPrefix: '最接近本月',
+      nearestWorkDayLabel: '最近工作日',
+      nearestWorkDayPrefix: '最接近本月第',
       nearestWorkDaySuffix: '日的工作日',
-      specificWeek: '具体星期几（可多选）',
-      weekIntervalPrefix: '周字段从',
+      specificWeek: '指定星期几（可多选）',
+      weekIntervalLabel: '按星期编号间隔（高级）',
+      weekIntervalPrefix: '从',
       weekIntervalMiddle: '开始，每隔',
       weekIntervalSuffix: '个星期值执行',
       weekRangePrefix: '星期从',
       weekRangeMiddle: '到',
+      lastSpecificWeekLabel: '本月最后一个星期',
       lastSpecificWeekPrefix: '本月最后一个',
+      nthWeekLabel: '本月第 N 个星期',
       nthWeekPrefix: '本月第',
-      nthWeekMiddle: '个'
+      nthWeekMiddle: '个',
+      controls: {
+        interval: '间隔',
+        startDay: '起始日期',
+        nearestDay: '日期',
+        startWeek: '起始星期',
+        weekday: '星期',
+        nth: '第几个'
+      },
+      units: {
+        day: '天',
+        dayOfMonth: '日',
+        weekIndex: '个星期编号',
+        ordinal: '个'
+      },
+      descriptions: {
+        every: '每天执行，不限制日期',
+        lastDay: '每月最后一天执行',
+        lastWorkDay: '每月最后一个工作日执行',
+        dayInterval: '每隔指定天数，从本月指定日期开始',
+        daySpecific: '选择每月固定日期',
+        nearestWorkDay: '匹配最接近指定日期的工作日',
+        weekSpecific: '选择固定星期几执行',
+        weekInterval: 'Quartz 高级写法，按星期编号步进',
+        lastSpecificWeek: '匹配本月最后一个指定星期',
+        nthWeek: '匹配本月第 N 个指定星期'
+      }
+    },
+    month: {
+      monthLabel: '{month} 月'
+    },
+    year: {
+      yearLabel: '{year} 年'
     },
     week: {
       sunday: '1 - 周日',

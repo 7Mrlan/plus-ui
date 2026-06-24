@@ -7,6 +7,18 @@ const MIN_YEAR = 1970;
 const MAX_YEAR = 2099;
 const LAST_DAY_OFFSET_PATTERN = /^L-(\d{1,2})$/i;
 const QUESTION_MARK_ALLOWED_FIELDS = new Set([3, 5]);
+const visibleDayFieldModes = new Set<QuartzDayFieldMode>([
+  'every',
+  'dayInterval',
+  'daySpecific',
+  'lastDay',
+  'lastWorkDay',
+  'nearestWorkDay',
+  'weekInterval',
+  'weekSpecific',
+  'lastSpecificWeek',
+  'nthWeek'
+]);
 
 const quartzCronOptions: CronOptions = {
   paused: true,
@@ -200,17 +212,27 @@ export function parseQuartzExpressionToModel(expression: string, year: number): 
     return createRawParseResult(normalizedExpression, fallbackModel, '当前表达式包含可视化面板暂不支持的 Quartz 写法');
   }
 
+  const parsedModel = {
+    second,
+    minute,
+    hour,
+    day,
+    month,
+    year: yearField
+  };
+
+  if (!visibleDayFieldModes.has(day.mode)) {
+    return createRawParseResult(
+      normalizedExpression,
+      parsedModel,
+      '当前表达式合法，但日/周字段属于高级模式，请在表单输入框中维护原始表达式'
+    );
+  }
+
   return {
     editable: true,
     expression: normalizedExpression,
-    model: {
-      second,
-      minute,
-      hour,
-      day,
-      month,
-      year: yearField
-    }
+    model: parsedModel
   };
 }
 
@@ -477,7 +499,7 @@ function parseSimpleFieldExpression(expression: string, min: number, max: number
 
 /** 解析年份字段，空年份保留为 6 段 Cron 的不指定年份状态。 */
 function parseYearFieldExpression(expression: string, year: number): QuartzSimpleFieldModel | undefined {
-  if (!expression) {
+  if (!expression || expression === '*') {
     return createYearFieldModel('notSpecified', year);
   }
   return parseSimpleFieldExpression(expression, MIN_YEAR, MAX_YEAR);
