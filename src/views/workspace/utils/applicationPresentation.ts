@@ -74,7 +74,8 @@ export function getApplicationLogoText(app: UserOAuthAppVO): string {
  */
 export function getApplicationLogoStyle(app: UserOAuthAppVO): LogoStyle {
   const seed = `${app.appId}-${app.appName}-${app.appCategory}`;
-  const colorIndex = seed.split('').reduce((total, char) => total + char.charCodeAt(0), 0) % applicationLogoColors.length;
+  const colorIndex =
+    seed.split('').reduce((total, char) => total + char.charCodeAt(0), 0) % applicationLogoColors.length;
   const logoColor = applicationLogoColors[colorIndex];
   return {
     '--app-logo-color': logoColor,
@@ -92,6 +93,24 @@ export function toApplicationIconDisplayUrl(baseUrl: string, appIcon: string | n
     return undefined;
   }
   return toUploadDisplayUrl(baseUrl, appIcon);
+}
+
+/**
+ * 读取应用授权入口地址，缺失时抛出带应用上下文的明确错误。
+ */
+export function resolveApplicationAuthorizeUrl(app: UserOAuthAppVO): string {
+  const authorizeUrl = app.authorizeUrl?.trim();
+  if (!authorizeUrl) {
+    throw new Error(`应用 ${app.appName || app.appId} 未配置 authorizeUrl，无法跳转`);
+  }
+  return authorizeUrl;
+}
+
+/**
+ * 跳转到已校验的应用授权入口地址。
+ */
+export function redirectToAuthorizeUrl(authorizeUrl: string): void {
+  window.location.href = authorizeUrl;
 }
 
 /**

@@ -122,7 +122,7 @@ export function delUserOAuthApp(ids: string | number | Array<string | number>): 
 }
 
 /**
- * 记录当前用户访问应用，本期不负责真实授权跳转。
+ * 记录当前用户访问应用，真实授权跳转由页面使用 authorizeUrl 处理。
  */
 export function recordUserOAuthAppVisit(appId: string | number): AxiosPromise<Record<string, unknown>> {
   return request({
@@ -144,7 +144,10 @@ export function toggleUserOAuthAppFavorite(appId: string | number): AxiosPromise
 /**
  * 设置当前用户对应用的收藏状态。
  */
-export function setUserOAuthAppFavorite(appId: string | number, isFavorite: boolean): AxiosPromise<Record<string, unknown>> {
+export function setUserOAuthAppFavorite(
+  appId: string | number,
+  isFavorite: boolean
+): AxiosPromise<Record<string, unknown>> {
   return request({
     url: userOAuthAppEndpoints.favorite(appId),
     method: 'post',

@@ -1,5 +1,6 @@
-import { computed, ref, toRefs, type Ref } from 'vue';
 import { ElMessage } from 'element-plus';
+import { computed, ref, toRefs, type Ref } from 'vue';
+import type { UserOAuthAppQuery, UserOAuthAppVO } from '@/api/sso/userOauthApp/types';
 import {
   listFavoriteUserOAuthApps,
   listRecentUserOAuthApps,
@@ -7,9 +8,13 @@ import {
   recordUserOAuthAppVisit,
   setUserOAuthAppFavorite
 } from '@/api/sso/userOauthApp';
-import type { UserOAuthAppQuery, UserOAuthAppVO } from '@/api/sso/userOauthApp/types';
 import { useDict } from '@/utils/dict';
-import { dedupeApplications, getAppIdKey } from '../utils/applicationPresentation';
+import {
+  dedupeApplications,
+  getAppIdKey,
+  redirectToAuthorizeUrl,
+  resolveApplicationAuthorizeUrl
+} from '../utils/applicationPresentation';
 import {
   createFavoriteAppIds,
   createWorkspaceCategories,
@@ -95,8 +100,12 @@ export function useWorkspaceDashboard() {
       pendingCount: 0
     })
   );
-  const categories = computed(() => createWorkspaceCategories(allApplications.value, oauthAppCategory.value, allCategoryValue));
-  const filteredApplications = computed(() => filterWorkspaceApplications(allApplications.value, activeCategory.value, allCategoryValue));
+  const categories = computed(() =>
+    createWorkspaceCategories(allApplications.value, oauthAppCategory.value, allCategoryValue)
+  );
+  const filteredApplications = computed(() =>
+    filterWorkspaceApplications(allApplications.value, activeCategory.value, allCategoryValue)
+  );
   const { animatedMetricValues, playMetricAnimation, stopMetricAnimation } = useWorkspaceMetricAnimation(metrics);
 
   const loadDashboard = async (): Promise<void> => {
@@ -120,11 +129,6 @@ export function useWorkspaceDashboard() {
     } finally {
       loading.value = false;
     }
-  };
-
-  const refreshRecentApplications = async (): Promise<void> => {
-    recentApps.value = dedupeApplications(await listRecentUserOAuthApps(expandedRecentLimit)).slice(0, expandedRecentLimit);
-    playMetricAnimation();
   };
 
   const selectCategory = (category: string): void => {
@@ -159,9 +163,13 @@ export function useWorkspaceDashboard() {
   };
 
   const launchApplication = async (app: UserOAuthAppVO): Promise<void> => {
-    await recordUserOAuthAppVisit(app.appId);
-    await refreshRecentApplications();
-    ElMessage.info('授权入口接口待配置，已记录本次访问');
+    try {
+      const authorizeUrl = resolveApplicationAuthorizeUrl(app);
+      await recordUserOAuthAppVisit(app.appId);
+      redirectToAuthorizeUrl(authorizeUrl);
+    } catch (error: unknown) {
+      ElMessage.error(`进入应用失败：${normalizeErrorMessage(error)}`);
+    }
   };
 
   const toggleFavorite = async (app: UserOAuthAppVO): Promise<void> => {
