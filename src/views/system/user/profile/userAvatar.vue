@@ -57,12 +57,12 @@
 
 <script setup lang="ts">
 import 'vue-cropper/dist/index.css';
-import { UploadRawFile } from 'element-plus';
+import type { UploadRawFile } from 'element-plus';
 import { VueCropper } from 'vue-cropper';
 import { uploadAvatar } from '@/api/system/user';
 import modal from '@/plugins/modal';
 import { useUserStore } from '@/store/modules/user';
-import { getUploadDisplayBaseUrl, toUploadDisplayUrl } from '@/utils/upload';
+import { toUploadResourceDisplayUrl } from '@/utils/upload';
 
 interface CropperPreview {
   url?: string;
@@ -85,7 +85,6 @@ interface Options {
   fileName: string;
   previews: CropperPreview; // 预览数据
   outputType: string;
-  visible: boolean;
 }
 
 interface AvatarUploadResponse {
@@ -102,25 +101,38 @@ const visible = ref(false);
 const title = ref('修改头像');
 
 const cropper = ref<CropperInstance>();
-//图片裁剪数据
+// 图片裁剪数据
 const options = reactive<Options>({
-  img: userStore.avatar,
+  img: toUploadResourceDisplayUrl(userStore.avatar),
   autoCrop: true,
   autoCropWidth: 200,
   autoCropHeight: 200,
   fixedBox: true,
   outputType: 'png',
   fileName: '',
-  previews: {},
-  visible: false
+  previews: {}
 });
+
+watch(
+  () => userStore.avatar,
+  value => {
+    if (!open.value) {
+      options.img = toUploadResourceDisplayUrl(value);
+    }
+  }
+);
 
 /** 编辑头像 */
 const editCropper = () => {
+  options.img = toUploadResourceDisplayUrl(userStore.avatar);
+  options.fileName = '';
+  options.previews = {};
+  visible.value = false;
   open.value = true;
 };
 /** 打开弹出层结束时的回调 */
 const modalOpened = () => {
+  options.img = toUploadResourceDisplayUrl(options.img || userStore.avatar);
   visible.value = true;
 };
 /** 覆盖默认上传行为 */
@@ -140,7 +152,7 @@ const changeScale = (num: number) => {
 };
 /** 上传预处理 */
 const beforeUpload = (file: UploadRawFile): boolean | void => {
-  if (file.type.indexOf('image/') == -1) {
+  if (file.type.indexOf('image/') === -1) {
     modal.msgError('文件格式错误，请上传图片类型,如：JPG，PNG后缀的文件。');
     return false;
   } else {
@@ -152,19 +164,42 @@ const beforeUpload = (file: UploadRawFile): boolean | void => {
     };
   }
 };
-/** 上传图片 */
-const uploadImg = async () => {
-  cropper.value?.getCropBlob(async (data: Blob) => {
-    const formData = new FormData();
-    formData.append('avatarfile', data, options.fileName || 'avatar.png');
-    const res = (await uploadAvatar(formData)) as AvatarUploadResponse;
-    open.value = false;
-    const imgUrl = res.imgUrl ?? res.data?.imgUrl ?? '';
-    options.img = toUploadDisplayUrl(getUploadDisplayBaseUrl(), imgUrl);
-    userStore.setAvatar(options.img);
-    modal.msgSuccess('修改成功');
-    visible.value = false;
+
+/** 获取当前裁剪结果，上传前必须保证裁剪器已经完成初始化。 */
+const getCroppedAvatarBlob = (): Promise<Blob> => {
+  const cropperInstance = cropper.value;
+  if (!cropperInstance) {
+    return Promise.reject(new Error('头像裁剪组件尚未初始化，无法上传头像'));
+  }
+  return new Promise(resolve => {
+    cropperInstance.getCropBlob((data: Blob) => {
+      resolve(data);
+    });
   });
+};
+
+/** 上传裁剪后的头像并同步全局头像状态。 */
+const uploadCroppedAvatar = async (data: Blob): Promise<void> => {
+  const formData = new FormData();
+  formData.append('avatarfile', data, options.fileName || 'avatar.png');
+  const res = (await uploadAvatar(formData)) as AvatarUploadResponse;
+  const imgUrl = res.imgUrl ?? res.data?.imgUrl;
+  if (!imgUrl) {
+    throw new Error('/system/user/profile/avatar 响应缺少 imgUrl/data.imgUrl');
+  }
+  const displayUrl = toUploadResourceDisplayUrl(imgUrl);
+  options.img = displayUrl;
+  userStore.setAvatar(displayUrl);
+  open.value = false;
+  visible.value = false;
+  options.previews = {};
+  modal.msgSuccess('修改成功');
+};
+
+/** 上传图片 */
+const uploadImg = async (): Promise<void> => {
+  const data = await getCroppedAvatarBlob();
+  await uploadCroppedAvatar(data);
 };
 /** 实时预览 */
 const realTime = (data: CropperPreview) => {
@@ -172,8 +207,9 @@ const realTime = (data: CropperPreview) => {
 };
 /** 关闭窗口 */
 const closeDialog = () => {
-  options.img = userStore.avatar;
-  options.visible = false;
+  options.img = toUploadResourceDisplayUrl(userStore.avatar);
+  options.previews = {};
+  visible.value = false;
 };
 </script>
 

@@ -7,6 +7,7 @@ const anyHost = '0.0.0.0';
 const devAllowedHosts = ['sso.hynn.com'];
 const buildChunkMaxSize = 450 * 1024;
 const buildChunkWarningLimit = 650;
+const apiPathSuffix = '/api';
 
 type BuildLogLevel = Rolldown.LogLevel;
 type BuildLogValue = Rolldown.RolldownLogWithString;
@@ -14,6 +15,31 @@ type BuildLogHandler = Rolldown.LogOrStringHandler;
 
 /** 规范化环境变量文本，避免空格影响地址匹配。 */
 const normalizeEnvText = (value: string | undefined): string => (value ?? '').trim();
+
+/** 静态资源代理需要指向后端根地址，避免把 /api 拼到图片路径前。 */
+const resolveStaticProxyTarget = (baseUrl: string | undefined): string => {
+  const normalizedBaseUrl = normalizeEnvText(baseUrl).replace(/\/+$/, '') || 'http://localhost:8080';
+  if (normalizedBaseUrl.toLowerCase().endsWith(apiPathSuffix)) {
+    return normalizedBaseUrl.slice(0, -apiPathSuffix.length) || normalizedBaseUrl;
+  }
+  return normalizedBaseUrl;
+};
+
+/** 创建上传静态资源代理，开发环境裁剪头像时可通过同源地址读取图片。 */
+const createStaticResourceProxy = (
+  env: Record<string, string>
+): Record<string, { target: string; changeOrigin: boolean }> => {
+  const staticPrefix = normalizeEnvText(env.VITE_APP_STATIC_PREFIX);
+  if (!staticPrefix) {
+    return {};
+  }
+  return {
+    [staticPrefix]: {
+      target: resolveStaticProxyTarget(env.VITE_APP_BASE_URL),
+      changeOrigin: true
+    }
+  };
+};
 
 /** 统一模块路径分隔符，保证 Windows 和 CI 环境下 chunk 匹配结果一致。 */
 const normalizeModuleId = (value: string | undefined): string => (value ?? '').replace(/\\/g, '/');
@@ -156,7 +182,8 @@ export default defineConfig(({ mode, command }) => {
           changeOrigin: true,
           ws: true,
           rewrite: path => path.replace(new RegExp('^' + env.VITE_APP_BASE_API), '')
-        }
+        },
+        ...createStaticResourceProxy(env)
       }
     },
     css: {

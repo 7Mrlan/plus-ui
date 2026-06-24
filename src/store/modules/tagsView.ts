@@ -18,6 +18,11 @@ type TagView = RouteLocationNormalized & {
   title?: string;
 };
 
+type TagViewMatchSource = {
+  path?: string;
+  fullPath?: string;
+};
+
 const isPersistEnabled = () => {
   return useSettingsStore().tagsViewPersist;
 };
@@ -26,6 +31,21 @@ const normalizeVisitedView = (view: RouteLocationNormalized): TagView => {
   return Object.assign({}, view, {
     title: view.meta?.title || 'no-name'
   });
+};
+
+/** 读取页签唯一匹配地址，优先使用 fullPath 保留查询参数。 */
+const getTagViewMatchPath = (view: TagViewMatchSource): string => {
+  return view.fullPath || view.path || '';
+};
+
+/** 判断两个页签是否指向同一个页面，兼容旧缓存缺少 fullPath 的情况。 */
+const isSameTagView = (view: TagViewMatchSource, target: TagViewMatchSource): boolean => {
+  const viewPath = getTagViewMatchPath(view);
+  const targetPath = getTagViewMatchPath(target);
+  return (
+    Boolean(viewPath && targetPath && viewPath === targetPath) ||
+    Boolean(view.path && target.path && view.path === target.path)
+  );
 };
 
 const saveVisitedViews = (views: any[]) => {
@@ -165,7 +185,7 @@ export const useTagsViewStore = defineStore('tagsView', () => {
   const delVisitedView = (view: RouteLocationNormalized): Promise<RouteLocationNormalized[]> => {
     return new Promise(resolve => {
       for (const [i, v] of visitedViews.value.entries()) {
-        if (v.path === view.path) {
+        if (isSameTagView(v, view)) {
           visitedViews.value.splice(i, 1);
           break;
         }

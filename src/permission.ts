@@ -7,6 +7,7 @@ import { usePermissionStore } from '@/store/modules/permission';
 import { useSettingsStore } from '@/store/modules/settings';
 import { useUserStore } from '@/store/modules/user';
 import { getToken } from '@/utils/auth';
+import { readLoginRedirectQuery, resolveLoginRedirectTarget } from '@/utils/loginRedirect';
 import { markNavigationIntent } from '@/utils/navigationIntent';
 import { isHandledRequestError, resetReloginState } from '@/utils/request';
 import { isPathMatch } from '@/utils/validate';
@@ -55,8 +56,14 @@ router.beforeEach(async to => {
     to.meta.title && useSettingsStore().setTitle(to.meta.title as string);
     /* has token*/
     if (to.path === '/login') {
+      const redirect = readLoginRedirectQuery(to.query.redirect);
+      const target = resolveLoginRedirectTarget(redirect);
       NProgress.done();
-      return { path: '/' };
+      if (target.type === 'external') {
+        window.location.assign(target.url);
+        return false;
+      }
+      return target.route;
     } else if (isWhiteList(to.path)) {
       return true;
     } else {

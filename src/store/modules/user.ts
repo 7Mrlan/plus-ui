@@ -8,7 +8,7 @@ import { getInfo as getUserInfo, login as loginApi, logout as logoutApi } from '
 import defAva from '@/assets/images/profile.jpg';
 import { resetDynamicRoutes } from '@/router';
 import { getToken, removeToken, setToken } from '@/utils/auth';
-import { getUploadDisplayBaseUrl, toUploadDisplayUrl } from '@/utils/upload';
+import { toUploadResourceDisplayUrl } from '@/utils/upload';
 
 interface LoginApiResponse extends ApiResult<LoginResult>, LoginResult {}
 interface UserInfoApiResponse extends ApiResult<UserInfo>, Partial<UserInfo> {}
@@ -35,19 +35,13 @@ const resolveUserInfo = (res: UserInfoApiResponse): UserInfo | undefined => {
 };
 
 /**
- * 规范化头像路径，同时保留绝对 URL 和浏览器对象 URL。
+ * 规范化头像路径，已知后端资源转同源地址，浏览器临时图片保持原样。
  */
 const resolveAvatar = (value: string | undefined): string => {
   if (!value) {
     return defAva;
   }
-  if (/^(https?:)?\/\//.test(value) || value.startsWith('data:') || value.startsWith('blob:')) {
-    return value;
-  }
-  if (value.startsWith('/')) {
-    return toUploadDisplayUrl(getUploadDisplayBaseUrl(), value);
-  }
-  return value;
+  return toUploadResourceDisplayUrl(value);
 };
 
 export const useUserStore = defineStore('user', () => {
@@ -146,8 +140,8 @@ export const useUserStore = defineStore('user', () => {
   /**
    * 在用户资料头像变更后更新可见头像。
    */
-  const setAvatar = (value: string) => {
-    avatar.value = value;
+  const setAvatar = (value: string): void => {
+    avatar.value = toUploadResourceDisplayUrl(value);
   };
 
   return {

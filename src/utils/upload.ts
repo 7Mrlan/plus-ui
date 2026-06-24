@@ -1,6 +1,7 @@
 export const UPLOAD_FILE_PATH = '/upload';
 export const UPLOAD_IMAGE_PATH = '/uploadImage';
 const API_PATH_SUFFIX = '/api';
+const ABSOLUTE_URL_PATTERN = /^(https?:)?\/\//;
 
 export interface CommonUploadResponse {
   code: number;
@@ -53,6 +54,16 @@ function hasUploadPathPrefix(path: string, prefix: string): boolean {
   return Boolean(prefix) && (path === prefix || path.startsWith(`${prefix}/`));
 }
 
+/** 判断地址是否是浏览器本地可直接读取的临时图片。 */
+function isInlineUploadUrl(path: string): boolean {
+  return path.startsWith('data:') || path.startsWith('blob:');
+}
+
+/** 判断地址是否是 Vite 本地资源，不应拼到后端 static 目录下。 */
+function isViteLocalAssetPath(path: string): boolean {
+  return path.startsWith('/src/') || path.startsWith('/assets/') || path.startsWith('/@fs/');
+}
+
 /** 将路径转换为以单个斜杠开头的 URL 路径片段。 */
 function normalizeUploadDisplayPath(path: string): string {
   const normalizedPath = path.trim();
@@ -88,6 +99,16 @@ export function getUploadDisplayBaseUrl(): string {
   return toUploadStaticBaseUrl(getUploadResourceRootBaseUrl());
 }
 
+/** 将后端静态资源路径转换为当前应用同源 static 路径，供 canvas 裁剪读取。 */
+function toSameOriginStaticPath(path: string): string {
+  const staticPrefix = getUploadStaticPrefix();
+  const normalizedPath = normalizeUploadDisplayPath(path);
+  if (!staticPrefix || hasUploadPathPrefix(normalizedPath, staticPrefix)) {
+    return normalizedPath;
+  }
+  return joinUploadBaseUrlPath(staticPrefix, normalizedPath);
+}
+
 /** 按长度倒序插入候选前缀，避免依赖 ES2023 toSorted 或原地 sort。 */
 function insertUploadBaseUrlByLengthDesc(candidates: string[], candidate: string): string[] {
   const insertIndex = candidates.findIndex(current => candidate.length > current.length);
@@ -117,6 +138,19 @@ export function getUploadBaseUrlCandidates(baseUrls: string[]): string[] {
     )
   );
   return normalizedCandidates.reduce<string[]>(insertUploadBaseUrlByLengthDesc, []);
+}
+
+/** 从已知后端绝对资源地址中剥离环境相关域名。 */
+function stripKnownUploadAbsoluteBaseUrl(url: string): string | undefined {
+  const baseUrl = import.meta.env.VITE_APP_BASE_URL || import.meta.env.VITE_APP_BASE_API;
+  return getUploadBaseUrlCandidates([baseUrl])
+    .filter(candidate => !candidate.startsWith('/'))
+    .reduce<string | undefined>((matchedPath, candidate) => {
+      if (matchedPath !== undefined) {
+        return matchedPath;
+      }
+      return url === candidate || url.startsWith(`${candidate}/`) ? url.slice(candidate.length) || '/' : undefined;
+    }, undefined);
 }
 
 /** 序列化上传附加参数，避免对象值以 [object Object] 形式提交。 */
@@ -171,7 +205,7 @@ export function resolveCommonUploadPath(response: CommonUploadResponse, uploadPa
 
 /** 将后端相对路径拼成浏览器可访问地址。 */
 export function toUploadDisplayUrl(baseUrl: string, path: string): string {
-  if (/^(https?:)?\/\//.test(path) || path.startsWith('data:') || path.startsWith('blob:')) {
+  if (ABSOLUTE_URL_PATTERN.test(path) || isInlineUploadUrl(path)) {
     return path;
   }
   const uploadDisplayBaseUrl = toUploadStaticBaseUrl(baseUrl);
@@ -181,6 +215,19 @@ export function toUploadDisplayUrl(baseUrl: string, path: string): string {
     ? normalizedPath.slice(staticPrefix.length) || '/'
     : normalizedPath;
   return joinUploadBaseUrlPath(uploadDisplayBaseUrl, displayPath);
+}
+
+/** 将头像等上传资源转为当前应用可直接读取的展示地址，避免裁剪 canvas 跨域。 */
+export function toUploadResourceDisplayUrl(path: string): string {
+  const normalizedPath = path.trim();
+  if (!normalizedPath || isInlineUploadUrl(normalizedPath) || isViteLocalAssetPath(normalizedPath)) {
+    return normalizedPath;
+  }
+  if (ABSOLUTE_URL_PATTERN.test(normalizedPath)) {
+    const strippedPath = stripKnownUploadAbsoluteBaseUrl(normalizedPath);
+    return strippedPath === undefined ? normalizedPath : toSameOriginStaticPath(strippedPath);
+  }
+  return toSameOriginStaticPath(normalizedPath);
 }
 
 /** 存储表单值时去掉当前后端地址前缀。 */
