@@ -139,8 +139,8 @@ export default defineConfig(({ mode, command }) => {
               {
                 name: 'vendor-element',
                 test: /node_modules[\\/].*(?:element-plus|@element-plus[\\/]icons-vue)/,
-                priority: 55,
-                maxSize: buildChunkMaxSize
+                // Element Plus 内部模块存在初始化依赖，保持单 chunk 避免 Rolldown 二次拆分。
+                priority: 55
               },
               {
                 name: 'vendor-editor',
