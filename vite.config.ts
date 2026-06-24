@@ -1,13 +1,46 @@
 import { networkInterfaces } from 'node:os';
-import { defineConfig, loadEnv, type Plugin } from 'vite';
+import { defineConfig, loadEnv, type Plugin, type Rolldown } from 'vite';
 import createPlugins from './vite/plugins';
 import autoprefixer from 'autoprefixer'; // css自动添加兼容性前缀
 
 const anyHost = '0.0.0.0';
 const devAllowedHosts = ['sso.hynn.com'];
+const buildChunkMaxSize = 450 * 1024;
+const buildChunkWarningLimit = 650;
+
+type BuildLogLevel = Rolldown.LogLevel;
+type BuildLogValue = Rolldown.RolldownLogWithString;
+type BuildLogHandler = Rolldown.LogOrStringHandler;
 
 /** 规范化环境变量文本，避免空格影响地址匹配。 */
 const normalizeEnvText = (value: string | undefined): string => (value ?? '').trim();
+
+/** 统一模块路径分隔符，保证 Windows 和 CI 环境下 chunk 匹配结果一致。 */
+const normalizeModuleId = (value: string | undefined): string => (value ?? '').replace(/\\/g, '/');
+
+/** 只过滤 VueUse 在 Rolldown 下触发的第三方纯注解噪音，业务构建告警仍保持输出。 */
+const isVueUseInvalidAnnotationLog = (log: BuildLogValue): boolean => {
+  if (typeof log === 'string') {
+    return false;
+  }
+  const normalizedId = normalizeModuleId(log.id);
+  const normalizedMessage = normalizeModuleId(log.message);
+  return (
+    log.code === 'INVALID_ANNOTATION' &&
+    (normalizedId.includes('/node_modules/.pnpm/@vueuse+core@') ||
+      normalizedId.includes('/node_modules/@vueuse/core') ||
+      normalizedMessage.includes('/node_modules/.pnpm/@vueuse+core@') ||
+      normalizedMessage.includes('/node_modules/@vueuse/core'))
+  );
+};
+
+/** 处理 Rolldown 日志，只对确认来源的第三方无效注解告警静音。 */
+const handleBuildLog = (level: BuildLogLevel, log: BuildLogValue, defaultHandler: BuildLogHandler): void => {
+  if (level === 'warn' && isVueUseInvalidAnnotationLog(log)) {
+    return;
+  }
+  defaultHandler(level, log);
+};
 
 /** 读取当前机器所有可对外访问的 IPv4 地址。 */
 const getLocalIPv4Addresses = (): string[] => {
@@ -61,6 +94,57 @@ export default defineConfig(({ mode, command }) => {
     },
     // https://cn.vitejs.dev/config/#resolve-extensions
     plugins: [...createPlugins(env, command === 'build'), createLanUrlReporter(env)],
+    build: {
+      chunkSizeWarningLimit: buildChunkWarningLimit,
+      rolldownOptions: {
+        checks: {
+          pluginTimings: false
+        },
+        onLog: handleBuildLog,
+        output: {
+          codeSplitting: {
+            groups: [
+              {
+                name: 'vendor-vue',
+                test: /node_modules[\\/](?:\.pnpm[\\/])?(?:@vue[+\\/]|vue[\\/]|vue-router[\\/]|pinia[\\/]|vue-i18n[\\/])/,
+                priority: 60,
+                maxSize: buildChunkMaxSize
+              },
+              {
+                name: 'vendor-element',
+                test: /node_modules[\\/].*(?:element-plus|@element-plus[\\/]icons-vue)/,
+                priority: 55,
+                maxSize: buildChunkMaxSize
+              },
+              {
+                name: 'vendor-editor',
+                test: /node_modules[\\/].*(?:@wangeditor-next|highlight\.js|prismjs)/,
+                priority: 50,
+                maxSize: buildChunkMaxSize
+              },
+              {
+                name: 'vendor-echarts',
+                test: /node_modules[\\/].*echarts/,
+                priority: 45,
+                maxSize: buildChunkMaxSize
+              },
+              {
+                name: 'vendor-cron',
+                test: /node_modules[\\/].*(?:croner|cronstrue)/,
+                priority: 40,
+                maxSize: buildChunkMaxSize
+              },
+              {
+                name: 'vendor-utils',
+                test: /node_modules[\\/].*(?:@vueuse|axios|crypto-js|jsencrypt|await-to-js|nprogress|vue-json-pretty|vue-types)/,
+                priority: 30,
+                maxSize: buildChunkMaxSize
+              }
+            ]
+          }
+        }
+      }
+    },
     server: {
       allowedHosts: devAllowedHosts,
       host: env.VITE_APP_HOST || anyHost,

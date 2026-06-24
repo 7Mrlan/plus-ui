@@ -126,5 +126,86 @@ export default {
   },
   language: {
     switchSuccess: '切换语言成功！'
+  },
+  quartzCron: {
+    title: '生成 Cron 表达式',
+    expression: 'Cron 表达式',
+    placeholder: '请输入 Quartz Cron 表达式',
+    visualTitle: '可视化配置',
+    summaryTitle: '表达式说明',
+    generatedExpression: '生成结果',
+    nextRuns: '最近 5 次执行时间',
+    invalidExpression: 'Cron 表达式无效',
+    rawModeTitle: '原始表达式模式',
+    rawModeMessage: '当前表达式包含可视化面板暂不支持的 Quartz 写法，可以继续手动编辑并保存校验。',
+    previewUnavailable: '当前表达式已校验通过，但前端无法计算最近执行时间。',
+    actions: {
+      confirm: '保存',
+      cancel: '关闭'
+    },
+    tabs: {
+      second: '秒',
+      minute: '分',
+      hour: '时',
+      day: '天',
+      month: '月',
+      year: '年'
+    },
+    units: {
+      second: '秒',
+      minute: '分钟',
+      hour: '小时',
+      month: '月',
+      year: '年'
+    },
+    simple: {
+      notSpecifiedYear: '不指定年份',
+      every: '每一{unit}',
+      intervalPrefix: '每隔',
+      intervalMiddle: '{unit}执行，从',
+      intervalSuffix: '{unit}开始',
+      specific: '具体{unit}（可多选）',
+      rangePrefix: '周期从',
+      rangeMiddle: '到'
+    },
+    day: {
+      weekHint: 'Quartz 星期编号：1=周日，2=周一，3=周二，4=周三，5=周四，6=周五，7=周六。',
+      every: '每一天',
+      notSpecified: '不指定日字段，按周字段每天执行',
+      dayIntervalPrefix: '每隔',
+      dayIntervalMiddle: '天执行，从',
+      dayIntervalSuffix: '天开始',
+      specificDay: '具体日期（可多选）',
+      dayLabel: '{day} 日',
+      dayRangePrefix: '日期从',
+      dayRangeMiddle: '到',
+      dayRangeSuffix: '日',
+      lastDay: '本月最后一天',
+      lastWorkDay: '本月最后一个工作日',
+      nearestWorkDayPrefix: '最接近本月',
+      nearestWorkDaySuffix: '日的工作日',
+      specificWeek: '具体星期几（可多选）',
+      weekIntervalPrefix: '周字段从',
+      weekIntervalMiddle: '开始，每隔',
+      weekIntervalSuffix: '个星期值执行',
+      weekRangePrefix: '星期从',
+      weekRangeMiddle: '到',
+      lastSpecificWeekPrefix: '本月最后一个',
+      nthWeekPrefix: '本月第',
+      nthWeekMiddle: '个'
+    },
+    week: {
+      sunday: '1 - 周日',
+      monday: '2 - 周一',
+      tuesday: '3 - 周二',
+      wednesday: '4 - 周三',
+      thursday: '5 - 周四',
+      friday: '6 - 周五',
+      saturday: '7 - 周六'
+    },
+    summary: {
+      zh: '中文：',
+      en: 'English: '
+    }
   }
 };

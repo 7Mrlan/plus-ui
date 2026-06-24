@@ -18,6 +18,7 @@ HYN 不是 Element Plus 的替代品。普通按钮、输入框、表单项、�
 
 - `HynTable` / `<hyn-table>`：普通分页 CRUD 默认表格，底层使用 Element Plus Table，统一列配置、溢出 tooltip、操作列、选择、后端排序和视觉协议。
 - `HynDialog` / `<hyn-dialog>`：普通新增、编辑、详情和确认类弹窗，底层使用 Element Plus Dialog 和 Form；普通新增/编辑表单通过 `fields` 配置渲染，统一 footer、loading、关闭、定位、滚动、字段网格、label、控件宽度和错误滚动。
+- `HynTableDialog` / `<hyn-table-dialog>`：日志、审计、授权、选择器等“筛选 + 批量操作 + 表格 + 分页”弹窗，直接组合 Element Plus Dialog，通过 `filters`、`summary`、`actions`、`table`、`pagination`、`footer` 具名插槽统一表格弹窗布局，不复用 `HynDialogForm`；后端分页和小页默认接 `HynTable`，前端驻留大列表才接 `HynVirtualTable`。
 - `HynVirtualTable` / `<hyn-virtual-table>`：高数据量平铺列表、授权弹窗、日志、审计、用户、角色等可能超过几百行的场景。
 - `HynVirtualTreeTable` / `<hyn-virtual-tree-table>`：部门、组织、区域、分类、权限、目录、机构等可能增长到几百或几千节点的树表。
 - `useHynVirtualTreeTable`：树表可见行、展开状态和懒加载状态管理。
@@ -28,6 +29,7 @@ HYN 不是 Element Plus 的替代品。普通按钮、输入框、表单项、�
 
 - 普通分页 CRUD 默认使用 `HynTable` 和 `HynDialog`，不要在新模板里继续堆裸 `el-table-column` 或裸 `el-dialog`。
 - 大数据平铺表优先使用 `HynVirtualTable`，标准行操作优先写在 `columns.actions`。
+- 日志、审计、授权、选择器等列表弹窗使用 `HynTableDialog` 承载筛选、批量操作、表格和分页；普通新增/编辑表单不得迁移到 `HynTableDialog`。
 - 虚拟表和虚拟树表默认通过 `visibleRowCount=10` 提供稳定 viewport；父容器没有高度时不要让虚拟表退化成全量 DOM，特殊容器可显式传 `height` 或自定义 `visibleRowCount`。
 - `HynTable`、`HynVirtualTable` 和 `HynVirtualTreeTable` 必须共享 `data-table` 视觉协议：字体、行高、hover/current 背景、checkbox、溢出 tooltip、空态、loading 和操作列按钮不能退化。
 - 返回数组并包含 `id/parentId`、`treeCode/treeParentCode`、`children` 等树关系字段时，优先使用 `HynVirtualTreeTable`。
@@ -68,6 +70,14 @@ HYN 组件文档使用前端本地隐藏路由，不依赖后端菜单，也不�
 - `HynDialog` 内部负责字段网格、label tooltip、控件宽度、`el-input-number` 右侧边框、校验错误滚动和移动端单列布局。
 - `slot` 只作为逃生口，用于详情、导入、预览、权限树、代码预览等非标准表单内容；普通表单字段不得回退到页面级 `.dialog-form` 样式。
 - 角色权限树、用户导入、头像裁剪、图片预览等复杂业务内容应抽到专属子组件或专属组件内部，不覆盖 `.hyn-dialog`、`.hyn-table`、`.data-table` 等全局协议。
+
+## HynTableDialog 表格弹窗边界
+
+- `HynTableDialog` 只负责表格弹窗壳层和区域布局；业务查询、分页、选择状态和接口调用仍由调用页面维护。
+- `filters` 插槽放项目统一 `query-form`，组件内部会收敛弹窗语境下的搜索按钮位置，避免被主页面 `.query-form` 的 `margin-left:auto` 推到极右。
+- `actions` 插槽放删除、清空、导出等批量按钮，不复用主页面 `.toolbar-actions`。
+- `table` 插槽默认放 `HynTable`，后端分页每页只渲染当前页；只有前端一次持有几百行以上、跨页选择或客户可感知滚动成本时才放 `HynVirtualTable`，并提供稳定 `rowKey`、列宽和 `height="100%"`。
+- `pagination` 插槽放项目 `pagination` 组件；选中主键建议由调用页面通过 `selectedRowKeys` 受控并派生批量按钮禁用态。
 
 ## 事实依据
 

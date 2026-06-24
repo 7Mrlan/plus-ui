@@ -126,5 +126,86 @@ export default {
   },
   language: {
     switchSuccess: 'Switch language successful!'
+  },
+  quartzCron: {
+    title: 'Generate Cron Expression',
+    expression: 'Cron Expression',
+    placeholder: 'Please enter a Quartz Cron expression',
+    visualTitle: 'Visual Builder',
+    summaryTitle: 'Expression Description',
+    generatedExpression: 'Generated Result',
+    nextRuns: 'Next 5 Runs',
+    invalidExpression: 'Invalid Cron expression',
+    rawModeTitle: 'Raw Expression Mode',
+    rawModeMessage: 'The current expression contains Quartz syntax that the visual panel cannot edit safely. You can keep editing and validating it manually.',
+    previewUnavailable: 'The expression passed validation, but the frontend cannot calculate upcoming run times for it.',
+    actions: {
+      confirm: 'Save',
+      cancel: 'Close'
+    },
+    tabs: {
+      second: 'Second',
+      minute: 'Minute',
+      hour: 'Hour',
+      day: 'Day',
+      month: 'Month',
+      year: 'Year'
+    },
+    units: {
+      second: 'second',
+      minute: 'minute',
+      hour: 'hour',
+      month: 'month',
+      year: 'year'
+    },
+    simple: {
+      notSpecifiedYear: 'Do not specify year',
+      every: 'Every {unit}',
+      intervalPrefix: 'Every',
+      intervalMiddle: '{unit}, starting from',
+      intervalSuffix: '{unit}',
+      specific: 'Specific {unit}s',
+      rangePrefix: 'From',
+      rangeMiddle: 'to'
+    },
+    day: {
+      weekHint: 'Quartz weekday numbers: 1=Sunday, 2=Monday, 3=Tuesday, 4=Wednesday, 5=Thursday, 6=Friday, 7=Saturday.',
+      every: 'Every day',
+      notSpecified: 'Do not specify day-of-month; run on every weekday field value',
+      dayIntervalPrefix: 'Every',
+      dayIntervalMiddle: 'day(s), starting from day',
+      dayIntervalSuffix: '',
+      specificDay: 'Specific days',
+      dayLabel: 'Day {day}',
+      dayRangePrefix: 'Day from',
+      dayRangeMiddle: 'to',
+      dayRangeSuffix: '',
+      lastDay: 'Last day of the month',
+      lastWorkDay: 'Last weekday of the month',
+      nearestWorkDayPrefix: 'Nearest weekday to day',
+      nearestWorkDaySuffix: 'of the month',
+      specificWeek: 'Specific weekdays',
+      weekIntervalPrefix: 'Week field starts from',
+      weekIntervalMiddle: 'and steps every',
+      weekIntervalSuffix: 'weekday value(s)',
+      weekRangePrefix: 'Weekday from',
+      weekRangeMiddle: 'to',
+      lastSpecificWeekPrefix: 'Last',
+      nthWeekPrefix: 'The',
+      nthWeekMiddle: 'weekday occurrence of'
+    },
+    week: {
+      sunday: '1 - Sunday',
+      monday: '2 - Monday',
+      tuesday: '3 - Tuesday',
+      wednesday: '4 - Wednesday',
+      thursday: '5 - Thursday',
+      friday: '6 - Friday',
+      saturday: '7 - Saturday'
+    },
+    summary: {
+      zh: '中文: ',
+      en: 'English: '
+    }
   }
 };

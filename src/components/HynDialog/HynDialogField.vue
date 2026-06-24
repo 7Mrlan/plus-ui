@@ -19,16 +19,17 @@ import type { HynDialogField, HynDialogModel, HynDialogRendererProps } from './t
 import ChoiceRenderer from './renderers/ChoiceRenderer.vue';
 import DateRenderer from './renderers/DateRenderer.vue';
 import DisplayRenderer from './renderers/DisplayRenderer.vue';
-import EditorRenderer from './renderers/EditorRenderer.vue';
-import FileUploadRenderer from './renderers/FileUploadRenderer.vue';
-import IconSelectRenderer from './renderers/IconSelectRenderer.vue';
-import ImageUploadRenderer from './renderers/ImageUploadRenderer.vue';
 import InputRenderer from './renderers/InputRenderer.vue';
 import NumberRenderer from './renderers/NumberRenderer.vue';
-import RemoteSelectRenderer from './renderers/RemoteSelectRenderer.vue';
 import SelectRenderer from './renderers/SelectRenderer.vue';
 import SwitchRenderer from './renderers/SwitchRenderer.vue';
-import TreeSelectRenderer from './renderers/TreeSelectRenderer.vue';
+
+const EditorRenderer = defineAsyncComponent(() => import('./renderers/EditorRenderer.vue'));
+const FileUploadRenderer = defineAsyncComponent(() => import('./renderers/FileUploadRenderer.vue'));
+const IconSelectRenderer = defineAsyncComponent(() => import('./renderers/IconSelectRenderer.vue'));
+const ImageUploadRenderer = defineAsyncComponent(() => import('./renderers/ImageUploadRenderer.vue'));
+const RemoteSelectRenderer = defineAsyncComponent(() => import('./renderers/RemoteSelectRenderer.vue'));
+const TreeSelectRenderer = defineAsyncComponent(() => import('./renderers/TreeSelectRenderer.vue'));
 
 const props = defineProps<{
   field: HynDialogField;

@@ -34,6 +34,8 @@
     "animate.css": "4.1.1",
     "await-to-js": "3.0.0",
     "axios": "1.17.0",
+    "croner": "10.0.1",
+    "cronstrue": "3.21.0",
     "crypto-js": "4.2.0",
     "echarts": "6.1.0",
     "element-plus": "2.14.1",

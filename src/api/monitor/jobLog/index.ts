@@ -12,8 +12,16 @@ export function listJobLog(query: JobLogQuery): AxiosPromise<PageResult<JobLogVO
   });
 }
 
+// 查询调度日志详细
+export function getJobLog(jobLogId: string | number): AxiosPromise<JobLogVO> {
+  return request({
+    url: '/monitor/jobLog/' + jobLogId,
+    method: 'get'
+  });
+}
+
 // 删除调度日志
-export function delJobLog(jobLogId: string | number | Array<string | number>) {
+export function delJobLog(jobLogId: string | number | Array<string | number>): AxiosPromise<void> {
   return request({
     url: '/monitor/jobLog/' + jobLogId,
     method: 'delete'
@@ -21,7 +29,7 @@ export function delJobLog(jobLogId: string | number | Array<string | number>) {
 }
 
 // 清空调度日志
-export function cleanJobLog() {
+export function cleanJobLog(): AxiosPromise<void> {
   return request({
     url: '/monitor/jobLog/clean',
     method: 'delete'
