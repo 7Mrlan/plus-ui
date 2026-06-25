@@ -1,7 +1,7 @@
 # plus-ui AI Coding Guide
 
 This is the project-level instruction entry for Codex and other AI coding agents.
-Keep it short. Put long framework notes in `.codex/skills/frontend-crud-coding/references/`.
+Keep it short. Put long framework notes, prompt examples, and task-specific workflows in `.codex/skills/frontend-crud-coding/references/`.
 
 ## Change Control
 
@@ -14,7 +14,8 @@ Keep it short. Put long framework notes in `.codex/skills/frontend-crud-coding/r
 - This repository is the 6.X RuoYi-Vue-Plus frontend workspace.
 - Do not assume a local backend source checkout exists. If backend details are needed, use the Swagger/OpenAPI contract or explicit endpoint details supplied for the task.
 - RuoYi.Net contract notes live in `.codex/skills/frontend-crud-coding/references/ruoyi-net-api-contract.md`; use them only when the task explicitly confirms that contract.
-- Plus-only client management, social binding/login callback, message push, OSS, workflow, and AI modules are not currently confirmed backend contracts. Do not preserve, reintroduce, or use their API calls as references unless the user confirms a new backend contract.
+- Unconfirmed Plus-only API areas such as old client management, message push, OSS, workflow, AI modules, and legacy social/client endpoints are not backend references. Do not restore or copy them unless the user confirms a backend contract.
+- Current company SSO/OAuth/workspace code exists under `src/api/oauth`, `src/api/sso`, `src/views/login`, `src/views/sso`, and `src/views/workspace`; maintain it by reading nearby real code, but do not infer new endpoints or schemas from it without Swagger/OpenAPI or explicit backend details.
 - The current frontend stack is Vue 3, TypeScript, Element Plus, Vite, Pinia, Vue Router, axios, oxlint, and oxfmt.
 - Package management follows the repository 6.X requirement: use `pnpm`; keep `pnpm-lock.yaml` as the dependency lock file, and do not keep npm or yarn lock files for this project.
 - Source code lives mainly in `src/views`, `src/api`, `src/components`, `src/utils`, `src/plugins`, `src/router`, `src/store`, and `src/hooks`.
@@ -32,16 +33,17 @@ Keep it short. Put long framework notes in `.codex/skills/frontend-crud-coding/r
 - Before starting work that depends on upstream code, run `git fetch origin future/6.X` and confirm whether the current branch is behind. If the working tree is dirty, do not pull or switch destructively; preserve changes with an explicit stash or ask before risky operations.
 - Keep changes minimal and directly related to the request.
 - Match existing page, API, type, permission, dict, route, hook, and component style.
+- If personal or global instructions conflict with this file, follow this project file for repository work. Do not refactor existing local patterns only to satisfy a personal preference, such as replacing established hook default parameters.
 - When evidence shows a backend, gateway, proxy, or API contract defect, do not mask it with frontend workarounds unless the user explicitly asks for a temporary compatibility layer. Report the exact evidence instead: request URL and method, response status, response body or headers, expected behavior, actual behavior, and the backend change to request.
 - TypeScript runs with `strict: true`, but this project intentionally relaxes `noImplicitAny`, `strictNullChecks`, and `strictFunctionTypes` in `tsconfig.json`.
 - Do not introduce `any` in new code unless an existing framework utility, legacy type, dictionary helper, or date-range `params` shape genuinely requires it and no safer local type is practical. Prefer explicit interfaces, generics, `unknown`, or narrowed existing project types.
-- 注释必须使用中文。所有导出函数、组合式函数、store action、API 封装、工具函数，以及非平凡的本地辅助函数，都必须包含必要注释，说明用途以及不明显的参数、返回值、副作用、业务约束或失败行为；不要给简单回调或命名和类型已经足够清晰的代码添加重复注释，遇到只能复述代码的注释时优先改进命名和类型。
+- 本项目注释语言规则覆盖个人默认规则：必要注释必须使用中文。所有导出函数、组合式函数、store action、API 封装、工具函数，以及非平凡的本地辅助函数，都必须包含必要注释，说明用途以及不明显的参数、返回值、副作用、业务约束或失败行为；不要给简单回调或命名和类型已经足够清晰的代码添加重复注释，遇到只能复述代码的注释时优先改进命名和类型。
 - Do not add unit tests by default. Run existing validation commands after code changes when relevant.
 - Do not create commits unless explicitly asked.
-- 永远不准使用edge浏览器做任何测试，默认用codex内置浏览器或者谷歌浏览器
-- 每次用 Swagger SKill拿swagger.json就先把json复制到项目本地使用，不要一直去拿，任务做完就删掉这个临时文件。
-- 新增的函数都要有必要的中文注释，这一点极其重要
+- 自动化或人工验证默认不使用 Edge 浏览器；使用 Codex 内置浏览器或 Google Chrome。这不改变 `browserslist` 中的 Edge 兼容目标。
+- 每次用 `$swagger-skill` 获取 `swagger.json` 时，先把本次任务需要的 JSON 副本保存到 `.codex/tmp/` 或其他明确临时路径，后续读取本地副本。任务结束只删除本次由 AI 创建的临时副本，不删除用户提供的 Swagger/OpenAPI 文件。
 - 新增的全局Hyn组件必须写相关组件文档，参照已有的组件文档完善
+
 ## Reference Reading Policy
 
 - Default frontend reference order: read `.codex/skills/frontend-crud-coding/references/frontend.md`, then nearby real source code, then relevant `gen/*.vm` templates when creating a standard generated-style page.
@@ -60,7 +62,7 @@ Keep it short. Put long framework notes in `.codex/skills/frontend-crud-coding/r
 - Prefer `<script setup name="[RouteName]" lang="ts">` when the page participates in tab cache.
 - Keep route `name`, page component `name`, and menu cache configuration consistent.
 - After adding a new page that is reached through backend-managed menus, the final handoff must include clear web menu configuration guidance: parent menu, menu name, route path, component path, route name/cache name when relevant, permission prefix or button permissions, icon suggestion, and whether the page should be cached. If the backend menu is not configured yet, explicitly state that the frontend file alone will not make the page appear in the sidebar.
-- Use current 6.X utilities and hooks such as `useLoading`, `useFormDialog`, `useSearchReset`, `useSearchToggle`, `useDateRangeQuery`, `useTableSelection`, `useTreeTableExpand`, `right-toolbar`, `pagination`, `dict-tag`, `image-upload`, `file-upload`, and `editor`.
+- Use current 6.X utilities and hooks such as `useLoading`, `useFormDialog`, `useSearchReset`, `useSearchToggle`, `useDateRangeQuery`, `useTableSelection`, `useTableSortQuery`, `useHynVirtualTreeTable`, `useTreeCollapsed`, `right-toolbar`, `pagination`, `dict-tag`, `image-upload`, `file-upload`, and `editor`. Before importing a hook, confirm it exists under `src/hooks`.
 - Use `AxiosPromise` from `@/utils/api-types` and `PageResult` from `@/api/types`.
 - Keep permission strings in the RuoYi format: `[module]:[business]:[action]`.
 - Do not hardcode dictionary labels when a system dict exists.
@@ -69,8 +71,8 @@ Keep it short. Put long framework notes in `.codex/skills/frontend-crud-coding/r
 
 ## Future Planning
 
-- OAuth2, DingTalk, company domain account binding, external-user binding, and API-permission mapping are future business features. Do not implement schemas or hard-code assumptions until the backend contract is confirmed.
-- Current authentication is the username/password/captcha flow in `src/api/login.ts`, `src/views/login.vue`, and `src/store/modules/user.ts`. Future OAuth2, DingTalk, and domain binding work must use the confirmed company/backend contract; old Plus social/client modules are not API references for this project.
+- New OAuth2, DingTalk, company domain account binding, external-user binding, and API-permission mapping work requires a confirmed backend contract. Existing DingTalk scan/login binding and SSO application/workspace code may be maintained from current source; do not add new schemas or endpoints by extrapolating from it.
+- Current authentication entry points include username/password/captcha flow in `src/api/login.ts`, `src/views/login.vue`, and `src/store/modules/user.ts`, plus existing DingTalk/OAuth scan and binding code under `src/api/oauth` and `src/views/login/*`. Old Plus social/client modules are not API references for this project unless the user confirms a backend contract.
 - For configurable API mapping, prefer a dedicated adapter layer after the backend confirms the contract. A possible future call shape is:
 
 ```ts
@@ -125,122 +127,32 @@ powershell -ExecutionPolicy Bypass -File D:\code\stop-ruoyi-dev.ps1
 
 ## Prompt Templates
 
-Use one of these templates when asking AI to work in this repo. Most page work should use the Swagger/OpenAPI template when a contract URL or JSON exists; you do not need to manually list every field unless Swagger is incomplete.
-More complete examples live in `.codex/skills/frontend-crud-coding/references/examples.md`.
+Use compact prompts in `AGENTS.md` and keep complete examples in `.codex/skills/frontend-crud-coding/references/examples.md`. Most page work should use Swagger/OpenAPI when a contract URL or JSON exists; only list fields manually when the contract is incomplete.
 
-### Swagger/OpenAPI Driven Page
+### Swagger/OpenAPI Work
 
 ```text
-使用 $swagger-skill 和 $frontend-crud-coding 根据 Swagger/OpenAPI 实现前端页面。
+使用 $swagger-skill 和 $frontend-crud-coding 根据 Swagger/OpenAPI 实现或修改前端。
 Swagger/OpenAPI: [swagger.json URL or local JSON path]
-模块: [module]
-业务: [business]
-页面路径: src/views/[module]/[business]/index.vue
-API 路径: src/api/[module]/[business]/index.ts
-类型路径: src/api/[module]/[business]/types.ts
+模块/业务: [module/business]
+页面/API/类型路径: [src/views/...], [src/api/.../index.ts], [src/api/.../types.ts]
 目标功能: [列表/搜索/新增/修改/删除/详情/导出/导入/上传/状态切换]
-权限前缀: [module]:[business]
-参考页面: [existing view path]
+权限前缀: [module:business]
+参考页面/API: [existing paths]
 不应改变: [behavior, UI, route, permission, or data contract to preserve]
 验证命令: [command]
 ```
 
-### New Standard CRUD Page
+### Local Source Work
 
 ```text
-使用 $frontend-crud-coding 新增标准前端 CRUD 页面。
-模块: [module]
-业务: [business]
-页面路径: src/views/[module]/[business]/index.vue
-API 路径: src/api/[module]/[business]/index.ts
-类型路径: src/api/[module]/[business]/types.ts
-接口契约: [Swagger/OpenAPI URL, local JSON path, or confirmed endpoint list]
-权限前缀: [module]:[business]
-字段: [only list fields not clear from the interface contract]
-需要功能: [分页/新增/修改/删除/详情/导出/导入/字典/日期范围/树表/上传]
-参考页面: [existing view path]
-参考 API: [existing api path]
-验证命令: [command]
-```
-
-### Modify Existing Page
-
-```text
-使用 $frontend-crud-coding 修改已有前端页面。
-目标页面: [view path]
-目标 API/types: [api path or types path]
+使用 $frontend-crud-coding [新增/修改/排查] 前端功能。
+目标文件: [view/API/types/component/hook paths]
+接口契约: [confirmed endpoint list, Swagger/OpenAPI path, or exact request/response shape]
 变更目标: [what should change]
+参考现有写法: [nearby module paths]
 不应改变: [behavior, UI, route, permission, or data contract to preserve]
-参考现有写法: [nearby module path]
-涉及接口: [method + URL + request/response shape]
 验证命令: [command]
 ```
 
-### Sync Backend Endpoint To Frontend
-
-```text
-使用 $swagger-skill 和 $frontend-crud-coding 根据后端接口补前端调用。
-Swagger/OpenAPI: [swagger.json URL or local JSON path, if available]
-后端接口: [method + URL, or operation summary/tag]
-请求参数: [params/body, only if Swagger is incomplete]
-响应数据: [response shape, only if Swagger is incomplete]
-前端 API 函数名: [functionName]
-前端类型名: [VO/Form/Query or custom type names]
-调用页面: [view path]
-权限标识: [module:business:action]
-是否需要下载: [yes/no]
-参考接口: [existing api function path]
-验证命令: [command]
-```
-
-### Route, Permission, Dict, Or Cache Issue
-
-```text
-使用 $frontend-crud-coding 排查前端框架行为。
-问题类型: [route/permission/dict/tab-cache/request/error-handling]
-现象: [actual behavior]
-期望: [expected behavior]
-相关页面: [view path]
-相关菜单或路由配置: [menu route name/path/meta]
-相关权限或字典: [permission string or dict type]
-最近改动: [what changed recently]
-```
-
-### OAuth2, DingTalk, Domain Account Binding
-
-```text
-使用 $frontend-crud-coding 规划或实现认证绑定前端功能。
-功能类型: [OAuth2/DingTalk/domain-account/user-binding/provider-config]
-目标页面: [view path]
-后端接口: [method + URL + request/response shape]
-绑定关系: [local user field + external identity field]
-权限标识: [module:business:action]
-参考页面: [existing login/user/profile/menu/role page]
-验证命令: [command]
-```
-
-### API Permission Mapping Page
-
-```text
-使用 $frontend-crud-coding 规划或实现接口权限映射页面。
-目标页面: [view path]
-映射对象: [apiCode/method/path/menuId/permissionId/perms/status]
-后端接口: [method + URL + request/response shape]
-绑定规则: [API 与菜单/按钮/权限 ID 的关系]
-是否支持刷新缓存: [yes/no]
-参考页面: [existing system/menu/system/role/system/user page]
-验证命令: [command]
-```
-
-### Component Or Utility Refactor
-
-```text
-使用 $frontend-crud-coding 修改组件或工具函数。
-目标文件: [component or utility path]
-使用场景: [where it is used]
-输入类型: [props, params, emitted events]
-输出类型: [return value, emitted events, rendered behavior]
-兼容要求: [existing callers to preserve]
-参考实现: [nearby component or utility path]
-验证命令: [command]
-```
+For OAuth2, DingTalk, domain binding, API-permission mapping, route/cache/permission/dict issues, HYN component work, or utility refactors, still use one of the compact shapes above and include the confirmed contract, affected files, reference modules, and validation command.
