@@ -57,7 +57,7 @@ import {
   resolveCommonUploadPath,
   stripUploadBaseUrls,
   toUploadDisplayUrl,
-  UPLOAD_IMAGE_PATH
+  UPLOAD_FILE_PATH
 } from '@/utils/upload';
 
 interface ImageListItem extends UploadUserFile {
@@ -111,7 +111,7 @@ const imageUploadRef = ref<ElUploadInstance>();
 
 /** 将上传附加字段转换为 Element Plus 可提交的参数。 */
 const uploadData = computed(() => normalizeUploadExtraData(props.uploadExtraData));
-const uploadImgUrl = computed(() => buildUploadUrl(baseUrl, UPLOAD_IMAGE_PATH, uploadData.value));
+const uploadImgUrl = computed(() => buildUploadUrl(baseUrl, UPLOAD_FILE_PATH, uploadData.value));
 
 // 监听 fileType 变化，更新 fileAccept
 const fileAccept = computed(() => props.fileType.map(type => `.${type}`).join(','));
@@ -269,7 +269,7 @@ const normalizeModelValue = (value: unknown): ImageListItem[] => {
  * 解析 RuoYi.Net 上传响应中的相对文件路径。
  */
 const resolveUploadedPath = (res: CommonUploadResponse): string => {
-  return stripBaseUrl(resolveCommonUploadPath(res, UPLOAD_IMAGE_PATH));
+  return stripBaseUrl(resolveCommonUploadPath(res, UPLOAD_FILE_PATH));
 };
 
 /**

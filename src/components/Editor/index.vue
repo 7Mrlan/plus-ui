@@ -27,8 +27,7 @@ import {
   resolveCommonUploadPath,
   stripUploadBaseUrls,
   toUploadDisplayUrl,
-  UPLOAD_FILE_PATH,
-  UPLOAD_IMAGE_PATH
+  UPLOAD_FILE_PATH
 } from '@/utils/upload';
 
 interface CommonUploadResult {
@@ -60,7 +59,6 @@ const content = ref('');
 
 const baseUrl = import.meta.env.VITE_APP_BASE_API;
 const displayBaseUrl = getUploadDisplayBaseUrl();
-const uploadImageUrl = buildUploadUrl(baseUrl, UPLOAD_IMAGE_PATH, {});
 const uploadFileUrl = buildUploadUrl(baseUrl, UPLOAD_FILE_PATH, {});
 
 const styles = computed(() => {
@@ -188,7 +186,7 @@ const getUploadImageMenuConfig = () => {
 
       modal.loading('正在上传图片，请稍候...');
       try {
-        const result = await uploadToCommon(file, uploadImageUrl, UPLOAD_IMAGE_PATH);
+        const result = await uploadToCommon(file, uploadFileUrl, UPLOAD_FILE_PATH);
         insertFn(result.url, file.name, result.url);
       } catch (error) {
         console.warn('图片上传失败', error);

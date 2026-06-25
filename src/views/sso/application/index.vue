@@ -219,9 +219,6 @@ const applicationStatusOptions: ApplicationStatusOption[] = [
   { label: '草稿', value: '3', tagType: 'primary', className: 'is-draft' }
 ];
 const applicationIconFileTypes: string[] = ['png', 'jpg', 'jpeg', 'webp', 'svg', 'ico'];
-const applicationIconUploadExtraData: Record<string, string> = {
-  subDirectory: 'app'
-};
 const applicationIconBaseUrl = getUploadDisplayBaseUrl();
 
 const { oauth_app_category } = toRefs(useDict('oauth_app_category')) as unknown as DictRefs;
@@ -379,8 +376,7 @@ const applicationFormFields = computed<HynDialogField<ApplicationForm>[]>(() => 
     type: 'imageUpload',
     limit: 1,
     fileSize: 2,
-    fileType: applicationIconFileTypes,
-    uploadExtraData: applicationIconUploadExtraData
+    fileType: applicationIconFileTypes
   },
   {
     key: 'appDescription',

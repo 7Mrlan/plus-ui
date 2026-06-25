@@ -1,5 +1,4 @@
-export const UPLOAD_FILE_PATH = '/upload';
-export const UPLOAD_IMAGE_PATH = '/uploadImage';
+export const UPLOAD_FILE_PATH = '/uploadFile';
 const API_PATH_SUFFIX = '/api';
 const ABSOLUTE_URL_PATTERN = /^(https?:)?\/\//;
 
