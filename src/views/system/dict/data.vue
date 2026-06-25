@@ -126,13 +126,11 @@
 
 <script setup name="DictData" lang="ts">
 import { Delete, Edit } from '@element-plus/icons-vue';
-import type {
-  DictDataForm,
-  DictDataQuery,
-  DictDataVO } from '@/api/system/dict/data/types';
+import type { DictDataForm, DictDataQuery, DictDataVO } from '@/api/system/dict/data/types';
 import type { DictTypeVO } from '@/api/system/dict/type/types';
-import type { HynDialogField,
+import type {
   HynDialogExpose,
+  HynDialogField,
   HynVirtualTableColumn,
   HynVirtualTableKey,
   HynVirtualTableSelectAllChange,

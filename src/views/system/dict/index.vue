@@ -141,12 +141,10 @@
 
 <script setup name="Dict" lang="ts">
 import { Delete, Edit, Tickets } from '@element-plus/icons-vue';
+import type { DictTypeForm, DictTypeQuery, DictTypeVO } from '@/api/system/dict/type/types';
 import type {
-  DictTypeForm,
-  DictTypeQuery,
-  DictTypeVO } from '@/api/system/dict/type/types';
-import type { HynDialogField,
   HynDialogExpose,
+  HynDialogField,
   HynVirtualTableColumn,
   HynVirtualTableKey,
   HynVirtualTableSelectAllChange,
