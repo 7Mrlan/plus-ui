@@ -67,7 +67,7 @@
       <div class="hyn-doc-section__heading">
         <span class="hyn-doc-kicker">Reference</span>
         <h2 data-doc-heading>组件 API</h2>
-        <p>字段类型复用 HynDialog 既有 renderer 能力，HynDialogField 作为兼容别名保留。</p>
+        <p>字段类型复用 HynDialog 字段渲染能力，HynDialogField 是面向弹窗表单的公共类型。</p>
       </div>
       <div class="hyn-doc-api-table" role="table" aria-label="HynForm API">
         <div class="hyn-doc-api-table__row is-head" role="row">
@@ -231,8 +231,8 @@ const demoFields: HynFormField<DemoForm>[] = [
 
 const metrics: DocMetric[] = [
   { label: 'Scope', value: 'Protocol', note: '只收敛项目表单协议，不重写 Element Plus 控件。' },
-  { label: 'Dialog', value: 'Composed', note: 'HynDialog 内部组合 HynForm，旧 fields API 保持兼容。' },
-  { label: 'Guard', value: 'Linted', note: '危险 deep 覆盖和旧弹窗表单 class 已纳入 lint 守卫。' }
+  { label: 'Dialog', value: 'Composed', note: 'HynDialog 内部组合 HynForm，共享字段配置协议。' },
+  { label: 'Guard', value: 'Linted', note: '危险 deep 覆盖和非公共弹窗表单 class 已纳入 lint 守卫。' }
 ];
 
 const apiRows: DocApiRow[] = [

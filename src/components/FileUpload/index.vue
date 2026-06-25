@@ -237,7 +237,7 @@ const getFileName = (name: string) => {
 };
 
 /**
- * 将字符串、数组或旧对象值转换为 RuoYi.Net 文件路径列表。
+ * 将字符串、数组或对象值转换为 RuoYi.Net 文件路径列表。
  */
 const normalizeModelValue = (value: unknown): FileListItem[] => {
   const rawList = Array.isArray(value) ? value : typeof value === 'object' ? [value] : String(value).split(',');

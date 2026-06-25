@@ -2,8 +2,8 @@
   <div class="p-2 app-container tool-build-page">
     <el-result
       icon="info"
-      title="表单构建暂未迁移"
-      sub-title="当前表单构建器依赖 Vue2 拖拽工具链；当前首版仅保留入口，避免引入不兼容依赖。"
+      title="当前未接入表单构建功能"
+      sub-title="请使用代码生成配置或已接入的业务表单能力。"
     />
   </div>
 </template>

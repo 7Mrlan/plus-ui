@@ -296,8 +296,8 @@ function getElementColumnType(column: HynTableColumn<TRow>): 'index' | undefined
 }
 
 /** 计算操作列宽度，避免业务页重复手写按钮宽度。 */
-function getActionColumnWidth(actionCount: number): number {
-  const normalizedCount = Math.max(1, actionCount);
+function getActionColumnWidth(actionButtonCount: number): number {
+  const normalizedCount = Math.max(1, actionButtonCount);
   return Math.max(
     actionColumnMinWidth,
     normalizedCount * actionButtonSize + (normalizedCount - 1) * actionButtonGap + actionColumnPadding

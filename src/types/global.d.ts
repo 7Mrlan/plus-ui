@@ -1,16 +1,7 @@
-import type { ComponentInternalInstance as ComponentInstance } from 'vue';
 import { LanguageEnum } from '@/enums/LanguageEnum';
 import { NavTypeEnum } from '@/enums/NavTypeEnum';
 
 declare global {
-  /**
-   * Vue 组件实例类型别名。
-   *
-   * @remarks
-   * 保留历史名称，便于旧页面在迁移到 Vue 3 类型时继续编译。
-   */
-  type ComponentInternalInstance = ComponentInstance;
-
   /**
    * 列显隐配置项。
    */
@@ -64,7 +55,7 @@ declare global {
     /** 是否允许后端更新已存在的数据，沿用 RuoYi 导入模板的 0/1 语义。 */
     updateSupport: number;
 
-    /** 兼容历史上传组件的额外参数。 */
+    /** 上传流程扩展参数。 */
     [key: string]: any;
   }
   /**
@@ -82,22 +73,19 @@ declare global {
   }
 
   /**
-   * 后端基础实体字段。
-   *
-   * @remarks
-   * 历史接口里创建人、部门和更新时间类型不完全一致，因此当前全局类型暂保留宽松类型。
+   * 后端基础审计字段。
    */
   interface BaseEntity {
-    /** 创建人标识或名称，具体类型由后端接口决定。 */
-    createBy?: any;
-    /** 创建部门标识或名称，具体类型由后端接口决定。 */
-    createDept?: any;
+    /** 创建人标识或名称。 */
+    createBy?: string | number | null;
+    /** 创建部门标识或名称。 */
+    createDept?: string | number | null;
     /** 创建时间字符串。 */
     createTime?: string;
-    /** 更新人标识或名称，具体类型由后端接口决定。 */
-    updateBy?: any;
-    /** 更新时间，历史接口可能返回字符串或其他可展示值。 */
-    updateTime?: any;
+    /** 更新人标识或名称。 */
+    updateBy?: string | number | null;
+    /** 更新时间字符串或时间戳。 */
+    updateTime?: string | number | null;
   }
 
   /**
