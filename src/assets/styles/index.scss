@@ -13,7 +13,7 @@
 @use './layout/sidebar/collapsed';
 @use './layout/sidebar/responsive';
 @use './layout/sidebar/popper' as sidebar-popper;
-@use './components/legacy-utilities';
+@use './components/spacing-utilities';
 @use './components/misc';
 @use './components/page-shell';
 @use './components/card-shell';

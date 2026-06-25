@@ -11,7 +11,7 @@
 - Vite 组件自动按需导入只扫描公共入口：`src/components/Hyn/Hyn*/index.vue`。`internal/`、`renderers/`、私有子组件和非入口 `.vue` 文件不是公共 API，不得被页面或生成模板直接 import。
 - 公共 HYN 类型唯一入口是 `@/components/Hyn/types`，用于页面、模板、文档示例和外部业务组件导入 `HynTableColumn`、`HynDialogField`、`HynDialogExpose`、`HynFormField`、`HynVirtualTableColumn`、`HynEntityAdapter` 等公共契约。
 - HYN adapter 显式从 `@/components/Hyn/adapters/*` 导入，HYN composable 显式从 `@/components/Hyn/composables/*` 导入，已文档化的 HYN 运行时工具从 `@/components/Hyn/*` 公共入口导入。类型、adapter、composable、运行时工具、i18n 不做自动导入，因为它们表达业务依赖语义。
-- `HynForm/renderers` 是表单字段私有渲染层，`HynDialog/internal` 是旧兼容桥接层，`HynTable/internal` 是表格私有单元格层；业务页面不得把这些内部实现当成公共组件。
+- `HynForm/renderers` 是表单字段私有渲染层，`HynTable/internal` 是表格私有单元格层；业务页面不得把这些内部实现当成公共组件。
 - 不保留旧路径兼容 barrel。新旧公共路径并存会让页面、生成模板和 AI 示例继续扩散错误入口。
 
 ## 目标
@@ -29,7 +29,7 @@ HYN 不是 Element Plus 的替代品。普通按钮、输入框、表单项、�
 - `HynTable` / `<hyn-table>`：普通分页 CRUD 默认表格，底层使用 Element Plus Table，统一列配置、溢出 tooltip、操作列、选择、后端排序和视觉协议。
 - `HynForm` / `<hyn-form>`：项目标准表单协议，底层使用 Element Plus Form 和现有字段 renderer，统一 label 宽度、字段栅格、控件宽度、select 多选 tag、数字输入框右侧按钮、校验暴露和错误滚动。
 - `HynDialog` / `<hyn-dialog>`：普通新增、编辑、详情和确认类弹窗，底层使用 Element Plus Dialog；普通新增/编辑表单通过 `fields` 配置渲染，内部组合 `HynForm`，统一 footer、loading、关闭、定位和弹窗滚动。
-- `HynTableDialog` / `<hyn-table-dialog>`：日志、审计、授权、选择器等“筛选 + 批量操作 + 表格 + 分页”弹窗，直接组合 Element Plus Dialog，通过 `filters`、`summary`、`actions`、`table`、`pagination`、`footer` 具名插槽统一表格弹窗布局，不复用 `HynDialogForm`；后端分页和小页默认接 `HynTable`，前端驻留大列表才接 `HynVirtualTable`。
+- `HynTableDialog` / `<hyn-table-dialog>`：日志、审计、授权、选择器等“筛选 + 批量操作 + 表格 + 分页”弹窗，直接组合 Element Plus Dialog，通过 `filters`、`summary`、`actions`、`table`、`pagination`、`footer` 具名插槽统一表格弹窗布局；后端分页和小页默认接 `HynTable`，前端驻留大列表才接 `HynVirtualTable`。
 - `HynVirtualTable` / `<hyn-virtual-table>`：高数据量平铺列表、授权弹窗、日志、审计、用户、角色等可能超过几百行的场景。
 - `HynVirtualTreeTable` / `<hyn-virtual-tree-table>`：部门、组织、区域、分类、权限、目录、机构等可能增长到几百或几千节点的树表。
 - `useHynVirtualTreeTable`：树表可见行、展开状态和懒加载状态管理。

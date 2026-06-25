@@ -158,23 +158,6 @@ export const objectMerge = (target: any, source: any | any[]) => {
 };
 
 /**
- * 在 DOM 元素 className 字符串中切换指定 class，兼容未使用 classList 的历史调用。
- */
-export const toggleClass = (element: HTMLElement, className: string) => {
-  if (!element || !className) {
-    return;
-  }
-  let classString = element.className;
-  const nameIndex = classString.indexOf(className);
-  if (nameIndex === -1) {
-    classString += '' + className;
-  } else {
-    classString = classString.substring(0, nameIndex) + classString.substring(nameIndex + className.length);
-  }
-  element.className = classString;
-};
-
-/**
  * 返回列表快捷时间范围端点；`start` 为 90 天前，否则为今天零点。
  */
 export const getTime = (type: string) => {

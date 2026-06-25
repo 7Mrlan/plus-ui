@@ -47,11 +47,11 @@ import type {
   HynDialogEmits,
   HynDialogExpose,
   HynDialogField,
-  HynDialogFormExpose,
   HynDialogModel,
   HynDialogProps
 } from './types';
 import HynForm from '../HynForm/index.vue';
+import type { HynFormExpose } from '../HynForm/types';
 
 const props = withDefaults(defineProps<HynDialogProps>(), {
   width: '560px',
@@ -76,7 +76,7 @@ const props = withDefaults(defineProps<HynDialogProps>(), {
 
 const emit = defineEmits<HynDialogEmits>();
 const slots = useSlots();
-const formRef = ref<HynDialogFormExpose>();
+const formRef = ref<HynFormExpose>();
 
 const isConfigForm = computed(() => Boolean(props.model && props.fields?.length));
 const fields = computed<HynDialogField[]>(() => (props.fields ?? []) as HynDialogField[]);

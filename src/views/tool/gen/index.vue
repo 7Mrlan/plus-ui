@@ -106,7 +106,6 @@
       width="80%"
       top="5vh"
       :show-footer="false"
-      class="scrollbar"
     >
       <el-tabs v-model="preview.activeName">
         <el-tab-pane

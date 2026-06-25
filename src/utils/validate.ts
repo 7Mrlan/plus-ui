@@ -27,14 +27,6 @@ export const isExternal = (path: string) => {
 };
 
 /**
- * 校验旧版演示用户名。
- */
-export const validUsername = (str: string) => {
-  const valid_map = ['admin', 'editor'];
-  return valid_map.indexOf(str.trim()) >= 0;
-};
-
-/**
  * 校验完整 URL 字符串。
  */
 export const validURL = (url: string) => {
@@ -81,14 +73,4 @@ export const validEmail = (email: string) => {
  */
 export const isString = (str: any) => {
   return typeof str === 'string' || str instanceof String;
-};
-
-/**
- * 判断值是否为数组，并兼容旧运行时。
- */
-export const isArray = (arg: string | string[]) => {
-  if (typeof Array.isArray === 'undefined') {
-    return Object.prototype.toString.call(arg) === '[object Array]';
-  }
-  return Array.isArray(arg);
 };

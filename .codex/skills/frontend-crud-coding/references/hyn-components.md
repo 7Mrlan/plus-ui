@@ -38,7 +38,7 @@
 ## HynForm 生成规则
 
 - 非弹窗普通表单使用 `HynForm + fields`，字段类型优先复用 HynDialog recipes 中的 `input/select/number/radio/checkbox/date/treeSelect/remoteSelect/editor/upload/display/slot`。
-- 页面声明 `model`、`fields`、`rules`，字段类型使用 `HynFormField<Form>`；已有 HynDialog 调用方可以继续使用兼容别名 `HynDialogField<Form>`。
+- 页面声明 `model`、`fields`、`rules`，非弹窗表单字段类型使用 `HynFormField<Form>`；HynDialog 调用方使用 `HynDialogField<Form>` 表达弹窗字段协议。
 - `HynForm` 负责 label 宽度、字段栅格、控件宽度、select 多选 tag、input-number 右侧按钮、错误滚动和移动端单列。
 - HynForm 不是 Element Plus 替代品；普通按钮、输入框、表单项、卡片继续直接使用 Element Plus。
 - 复杂 slot 内容必须抽成业务子组件，并遵守 HYN 行级样式协议，不在页面 deep 覆盖 `.el-form-item` 或 `.el-input-number`。
@@ -48,7 +48,7 @@
 - 普通新增、编辑弹窗使用 `HynDialog + fields` 配置化表单，不在页面里手写 `el-form/el-row/el-col/el-form-item` 布局。
 - 页面声明 `model`、`fields`、`rules`，字段类型使用 `HynDialogField<Form>`，不要用 `any` 或巨大的 `componentProps` 兜底。
 - 提交按钮 loading 同时传 `formLoading` 和 `confirmLoading`；提交动作走 `@submit`，因为 `HynDialog` 内部组合 `HynForm` 并先执行 `validate()`。
-- 关闭后需要重置表单时用 `@closed="reset"` 或现有页面清理函数；页面通过弹窗 ref 暴露的 `resetFields/clearValidate/scrollToField/getFormRef` 兼容少量复杂逻辑。
+- 关闭后需要重置表单时用 `@closed="reset"` 或现有页面清理函数；页面通过弹窗 ref 暴露的 `resetFields/clearValidate/scrollToField/getFormRef` 支持少量复杂逻辑。
 - 输入、选择、数字、日期、树选择、远程实体选择、图标、富文本、图片/文件上传等普通字段通过 `type` 渲染；`textarea/editor/imageUpload/fileUpload/treeSelect` 默认整行。
 - label 提示用字段 `tooltip`，不要在页面写 `QuestionFilled` label slot。
 - 宽预览、日志详情、导入、权限树、代码预览等非标准表单可以继续用 slot 模式；这类内容应抽成业务子组件，不覆盖 `.hyn-dialog`、`.hyn-table`、`.data-table`。
@@ -101,7 +101,7 @@ const formFields = computed<HynDialogField<PostForm>[]>(() => [
 - 业务页声明 `rows`、`columns`、`rowKey`、slot 和选择事件。
 - 默认显示 10 行：不传 `height` 时由 `visibleRowCount` 生成稳定 viewport；弹窗或嵌入容器可显式传 `:visible-row-count="6"`、`:visible-row-count="12"` 或 `height="100%"`。
 - 操作列复用 `columns.actions`，权限写在 `permissions` 数组。
-- 列宽优先用 `width`、`minWidth`、`actionCount` 表达，不在业务页手写按钮样式。
+- 操作列宽度优先由 `actions.length` 推导；特殊场景用 `width`、`minWidth` 显式表达，不在业务页手写按钮样式。
 - 不把排序、合并单元格、复杂原生 table 能力强塞进虚拟表。
 
 ## HynVirtualTreeTable 生成规则
@@ -118,7 +118,7 @@ const formFields = computed<HynDialogField<PostForm>[]>(() => [
 - 用户表单岗位和角色选择以 `src/views/system/user/index.vue` 为准，使用 `HynRemoteSelect` + `postEntityAdapter` / `roleEntityAdapter`。
 - `HynRemoteSelect` 依赖 `adapter.fetchPage` 和 `adapter.fetchByKeys`，`fetchByKeys` 是已选 key 稳定回显的必需能力。
 - 角色授权用户等弹窗式跨页选择优先使用 `HynEntityPicker`，参考 `src/views/system/role/selectUser.vue`。
-- `UserSelect`、`RoleSelect` 已迁移到 `HynVirtualTable`，可兼容保留；确认无外部 API 使用前不要直接删除。
+- 实体选择统一使用 `HynRemoteSelect` 或 `HynEntityPicker`；需要大列表弹窗时基于 `HynVirtualTable` 组织选择体验。
 - 选择弹窗默认中等宽度，例如 `min(800px, calc(100vw - 32px))`；只有树选择、双栏布局或字段很多时由调用方显式放宽。
 - 已选项默认通过复选框、统计文案和确认按钮表达；跨页可移除标签必须由显式 prop 打开。
 

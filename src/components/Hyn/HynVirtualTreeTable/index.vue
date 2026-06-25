@@ -259,20 +259,17 @@ const normalizeVisibleRowCount = (visibleRowCount: number): number => {
 };
 
 /** 根据操作按钮数量计算操作列宽度，保持按钮完整展示且不过度占宽。 */
-function getActionColumnWidth(actionCount: number): number {
-  const normalizedCount = Math.max(1, actionCount);
+function getActionColumnWidth(actionButtonCount: number): number {
+  const normalizedCount = Math.max(1, actionButtonCount);
   return Math.max(
     actionColumnMinWidth,
     normalizedCount * actionButtonSize + (normalizedCount - 1) * actionButtonGap + actionColumnPadding
   );
 }
 
-/** 读取操作列按钮数量，优先使用 actions 配置，兼容旧 actionCount 宽度配置。 */
-function getActionCount(column: HynVirtualTreeTableColumn<TRow>): number | undefined {
-  if (column.actions !== undefined) {
-    return column.actions.length;
-  }
-  return column.actionCount;
+/** 读取操作列按钮数量，操作列宽度由当前 actions 配置推导。 */
+function getActionButtonCount(column: HynVirtualTreeTableColumn<TRow>): number | undefined {
+  return column.actions?.length;
 }
 
 /** 同步滚动容器溢出状态，只有横向溢出时才启用右侧固定列表现。 */
@@ -297,21 +294,21 @@ const handleScroll = (): void => {
 };
 
 function getColumnBaseWidth(column: HynVirtualTreeTableColumn<TRow>): number {
-  const actionCount = getActionCount(column);
-  if (actionCount !== undefined) {
-    return Math.max(getActionColumnWidth(actionCount), column.minWidth ?? 0);
+  const actionButtonCount = getActionButtonCount(column);
+  if (actionButtonCount !== undefined) {
+    return Math.max(getActionColumnWidth(actionButtonCount), column.minWidth ?? 0);
   }
   return column.width ?? column.minWidth ?? defaultColumnWidth;
 }
 
 const getColumnStyle = (column: HynVirtualTreeTableColumn<TRow>): HynVirtualTreeTableColumnStyle => {
   const baseWidth = getColumnBaseWidth(column);
-  const actionCount = getActionCount(column);
+  const actionButtonCount = getActionButtonCount(column);
   const style: HynVirtualTreeTableColumnStyle = {
     minWidth: `${baseWidth}px`,
     textAlign: column.align ?? 'left'
   };
-  if (column.width !== undefined || actionCount !== undefined || column.sticky === 'right') {
+  if (column.width !== undefined || actionButtonCount !== undefined || column.sticky === 'right') {
     style.width = `${baseWidth}px`;
     style.flex = `0 0 ${baseWidth}px`;
     return style;
@@ -326,7 +323,7 @@ const getCellClasses = (column: HynVirtualTreeTableColumn<TRow>): Array<string |
     {
       'is-tree-column': column.tree === true,
       'is-sticky-right': column.sticky === 'right',
-      'is-action': getActionCount(column) !== undefined
+      'is-action': getActionButtonCount(column) !== undefined
     }
   ];
 };

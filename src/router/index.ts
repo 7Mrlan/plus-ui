@@ -174,6 +174,7 @@ const router = createRouter({
 type RouteRemover = () => void;
 
 const dynamicRouteRemovers: RouteRemover[] = [];
+let dynamicRoutesRevision = 0;
 
 interface LocalRouteModule {
   default?: RouteRecordRaw | RouteRecordRaw[];
@@ -219,16 +220,25 @@ export const resetDynamicRoutes = (): void => {
   for (let index = removers.length - 1; index >= 0; index--) {
     removers[index]();
   }
+  dynamicRoutesRevision += 1;
+};
+
+/**
+ * 返回动态路由状态版本，用于判断 permission store 缓存是否仍对应当前 router。
+ */
+export const getDynamicRoutesRevision = (): number => {
+  return dynamicRoutesRevision;
 };
 
 /**
  * 注册当前用户可访问的动态路由，注册前会先清掉上一轮权限路由。
  */
-export const registerDynamicRoutes = (routes: RouteRecordRaw[]): void => {
+export const registerDynamicRoutes = (routes: RouteRecordRaw[]): number => {
   resetDynamicRoutes();
   routes.forEach(route => {
     dynamicRouteRemovers.push(router.addRoute(route));
   });
+  return dynamicRoutesRevision;
 };
 
 router.beforeEach(async to => {

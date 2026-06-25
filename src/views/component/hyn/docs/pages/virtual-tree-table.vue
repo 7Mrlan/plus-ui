@@ -290,7 +290,7 @@ const treeApiRows: DocApiRow[] = [
   { name: 'rows', type: 'HynVirtualTreeTableRow[]', description: 'hook 返回的可见行，不是后端原始数组。' },
   { name: 'columns', type: 'HynVirtualTreeTableColumn[]', description: '列配置，树形主列必须设置 tree: true。' },
   { name: 'columns[].actions', type: 'HynTableAction[]', description: '推荐的标准操作区配置，组件内置 Element Plus Tooltip/Button 和权限判断。' },
-  { name: 'columns[].actionCount', type: 'number', description: '操作列按钮数量，HYN 自动计算列宽，避免树表页面手写固定宽度。' },
+  { name: 'columns[].width/minWidth', type: 'number', description: '特殊操作列宽度可显式配置；默认由 actions.length 自动推导。' },
   { name: 'loading', type: 'boolean', description: '首次查询或全表刷新加载态；空数据加载时显示骨架屏。' },
   { name: 'busy', type: 'boolean', description: '批量展开、分帧任务等非接口主加载态。' },
   { name: 'busyText', type: 'string', description: '顶部细进度条旁的任务说明，例如“正在展开一级 60%”。' },

@@ -26,7 +26,6 @@ import type {
   HynFormOptionValue,
   HynFormRadioField,
   HynFormRemoteSelectField,
-  HynFormRendererProps,
   HynFormSelectField,
   HynFormSlotField,
   HynFormSwitchField,
@@ -165,11 +164,5 @@ export interface HynDialogEmits {
   closed: [];
 }
 
-/** HynDialog 内部表单暴露方法，保留给兼容桥接层。 */
-export interface HynDialogFormExpose extends HynFormExpose {}
-
 /** HynDialog 对父组件暴露的表单方法。 */
 export interface HynDialogExpose extends HynFormExpose {}
-
-/** HynDialog 字段 renderer props，复用 HynForm renderer 协议。 */
-export type HynDialogRendererProps = HynFormRendererProps;
