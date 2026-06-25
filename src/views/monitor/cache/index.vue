@@ -143,16 +143,22 @@
 </template>
 
 <script setup name="Cache" lang="ts">
-import * as echarts from 'echarts';
+import * as echarts from 'echarts/core';
+import type { EChartsType } from 'echarts/core';
+import { GaugeChart, PieChart } from 'echarts/charts';
+import { TooltipComponent } from 'echarts/components';
+import { CanvasRenderer } from 'echarts/renderers';
 import { getCache } from '@/api/monitor/cache';
 import { CacheVO } from '@/api/monitor/cache/types';
 import modal from '@/plugins/modal';
 
+echarts.use([PieChart, GaugeChart, TooltipComponent, CanvasRenderer]);
+
 const cache = ref<Partial<CacheVO>>({});
-const commandstats = ref();
-const usedmemory = ref();
-let commandstatsInstance: echarts.ECharts | undefined;
-let usedmemoryInstance: echarts.ECharts | undefined;
+const commandstats = ref<HTMLDivElement>();
+const usedmemory = ref<HTMLDivElement>();
+let commandstatsInstance: EChartsType | undefined;
+let usedmemoryInstance: EChartsType | undefined;
 
 const handleResize = () => {
   commandstatsInstance?.resize();
@@ -172,6 +178,9 @@ const getList = async () => {
     const res = await getCache();
     cache.value = res.data;
     disposeCharts();
+    if (!commandstats.value || !usedmemory.value) {
+      throw new Error('缓存监控图表容器未挂载，无法初始化 ECharts。');
+    }
     commandstatsInstance = echarts.init(commandstats.value, 'macarons');
     commandstatsInstance.setOption({
       tooltip: {
