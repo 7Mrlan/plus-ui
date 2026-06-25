@@ -207,6 +207,12 @@ const sanitizeElement = (element: Element) => {
   }
 };
 
+/**
+ * 清理富文本 HTML，只保留白名单标签、属性和安全 URL。
+ *
+ * @remarks
+ * 该函数用于前端展示防护，不替代后端存储和权限侧的内容安全校验。
+ */
 export function sanitizeHtml(html?: string) {
   if (!html) {
     return '';

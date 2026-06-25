@@ -15,17 +15,27 @@
 </template>
 
 <script setup lang="ts">
+/** Cron 可视化面板中带单位的数字输入控件参数。 */
 interface Props {
+  /** 当前数字值，对应某个 Cron 字段的起点、间隔或范围端点。 */
   modelValue: number;
+  /** 控件左侧展示的业务标签，用于区分起始值、间隔值等含义。 */
   label: string;
+  /** 控件右侧展示的单位文案，例如秒、分、天或第几周。 */
   unit: string;
+  /** 当前 Cron 字段允许的最小值，清空输入时也会回退到该值。 */
   min: number;
+  /** 当前 Cron 字段允许的最大值，交由 Element Plus 输入框限制。 */
   max: number;
+  /** 是否禁用输入，通常由当前 Cron 模式是否激活决定。 */
   disabled: boolean;
+  /** 数字框固定宽度，保证不同 Cron 参数行排版稳定。 */
   inputWidth: string;
 }
 
+/** Cron 数字控件向父级同步的事件。 */
 interface Emits {
+  /** 输入变化后的有效数字值；空值会先回退到当前字段下限。 */
   'update:modelValue': [value: number];
 }
 

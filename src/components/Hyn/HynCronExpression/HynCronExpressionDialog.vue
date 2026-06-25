@@ -105,13 +105,19 @@ import {
   parseQuartzExpressionToModel
 } from './quartzCron';
 
+/** Cron 可视化生成器弹窗参数。 */
 interface Props {
+  /** 弹窗显示状态，由外层 HYN Cron 输入组件通过 v-model 控制。 */
   modelValue: boolean;
+  /** 打开弹窗时带入的 Quartz Cron 表达式，空值会使用项目默认表达式。 */
   expression: string;
 }
 
+/** Cron 可视化生成器弹窗向外同步的事件。 */
 interface Emits {
+  /** 弹窗显示状态变化事件。 */
   'update:modelValue': [value: boolean];
+  /** 用户确认后的 Quartz Cron 表达式，用于回写表单字段。 */
   confirm: [expression: string];
 }
 

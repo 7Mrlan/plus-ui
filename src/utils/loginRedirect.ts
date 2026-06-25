@@ -3,6 +3,7 @@ import type { LocationQueryValue, Router } from 'vue-router';
 const EXPLICIT_HTTP_URL_PATTERN = /^https?:\/\//i;
 const ENCODED_INTERNAL_ROUTE_PREFIX_PATTERN = /^%2f/i;
 
+/** 登录成功后的回跳目标，区分浏览器外跳和 Vue Router 内部跳转。 */
 export type LoginRedirectTarget =
   | {
       type: 'external';

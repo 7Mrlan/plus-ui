@@ -1,12 +1,20 @@
+/** HYN 组件文档导航和本地路由共用的目录项。 */
 export interface HynComponentDocEntry {
+  /** 文档页面 slug，必须与 `docs/pages/*.vue` 文件名保持一致。 */
   slug: string;
+  /** 文档导航和路由 meta 使用的展示标题。 */
   title: string;
+  /** 文档卡片上的一句话说明。 */
   caption: string;
+  /** 文档分组名称，用于导航列表归类。 */
   category: string;
+  /** 展示顺序，数值越小越靠前。 */
   order: number;
+  /** 文档成熟度状态，preview/planned 不应被当成稳定组件契约。 */
   status: 'stable' | 'preview' | 'planned';
 }
 
+/** HYN 组件文档目录，新增公共 HYN 组件时需要同步维护。 */
 export const hynComponentDocEntries: HynComponentDocEntry[] = [
   {
     slug: 'table',

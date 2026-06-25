@@ -39,14 +39,21 @@ function loadCronDialogModule(): Promise<CronDialogModule> {
 
 const HynCronExpressionDialog = defineAsyncComponent(loadCronDialogModule);
 
+/** HYN Cron 表达式输入组件的公共参数。 */
 interface Props {
+  /** 当前表单绑定的 Quartz Cron 表达式文本。 */
   modelValue: string;
+  /** 是否禁用输入框和可视化生成器入口。 */
   disabled?: boolean;
+  /** 输入框占位文案，不传时使用项目内置 i18n 文案。 */
   placeholder?: string;
+  /** 生成器按钮文案，不传时使用项目内置 i18n 文案。 */
   buttonText?: string;
 }
 
+/** HYN Cron 表达式输入组件对外同步的事件。 */
 interface Emits {
+  /** 输入框或生成器确认后输出的 Quartz Cron 表达式。 */
   'update:modelValue': [value: string];
 }
 

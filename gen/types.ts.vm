@@ -1,3 +1,6 @@
+/**
+ * ${functionName}列表展示对象。
+ */
 export interface ${BusinessName}VO {
 #foreach ($column in $columns)
 #if($column.list)
@@ -25,6 +28,9 @@ export interface ${BusinessName}VO {
 #end
 }
 
+/**
+ * ${functionName}新增和编辑表单对象。
+ */
 export interface ${BusinessName}Form extends BaseEntity {
 #foreach ($column in $columns)
 #if($column.insert || $column.edit)
@@ -40,6 +46,9 @@ export interface ${BusinessName}Form extends BaseEntity {
 #end
 }
 
+/**
+ * ${functionName}列表查询参数。
+ */
 export interface ${BusinessName}Query #if(!${treeCode})extends PageQuery #end{
 
 #foreach ($column in $columns)

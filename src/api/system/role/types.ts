@@ -2,62 +2,206 @@
  * 菜单树形结构类型
  */
 export interface DeptTreeOption {
+  /**
+   * 通用主键；具体来源以当前接口返回为准。
+   */
   id: string;
+  /**
+   * 接口契约字段 label；前端按后端返回或提交形态透传，具体业务语义以 Swagger/OpenAPI 为准。
+   */
   label: string;
+  /**
+   * 父级节点主键。
+   */
   parentId: string;
+  /**
+   * 接口契约字段 weight；前端按后端返回或提交形态透传，具体业务语义以 Swagger/OpenAPI 为准。
+   */
   weight: number;
+  /**
+   * 子节点列表。
+   */
   children?: DeptTreeOption[];
 }
-
+/**
+ * RoleDeptTree接口类型。
+ *
+ * @remarks
+ * 当前前端按后端契约使用该类型，不在类型层推断未确认语义。
+ */
 export interface RoleDeptTree {
+  /**
+   * 接口契约字段 checkedKeys；前端按后端返回或提交形态透传，具体业务语义以 Swagger/OpenAPI 为准。
+   */
   checkedKeys: string[];
+  /**
+   * 接口契约字段 depts；前端按后端返回或提交形态透传，具体业务语义以 Swagger/OpenAPI 为准。
+   */
   depts: DeptTreeOption[];
 }
-
+/**
+ * 角色返回对象。
+ *
+ * @remarks
+ * 字段来源于后端响应，页面只展示或回填，不在类型层修改语义。
+ */
 export interface RoleVO extends BaseEntity {
+  /**
+   * 角色主键。
+   */
   roleId: string | number;
+  /**
+   * 角色名称。
+   */
   roleName: string;
+  /**
+   * 角色权限字符串。
+   */
   roleKey: string;
+  /**
+   * 角色显示排序值。
+   */
   roleSort: number;
+  /**
+   * 数据权限范围，具体取值以后端权限契约为准。
+   */
   dataScope: string;
+  /**
+   * 菜单树父子是否严格关联。
+   */
   menuCheckStrictly: boolean;
+  /**
+   * 部门树父子是否严格关联。
+   */
   deptCheckStrictly: boolean;
+  /**
+   * 状态值；具体枚举或字典以当前后端契约为准。
+   */
   status: string;
+  /**
+   * 删除标记，具体取值以后端契约为准。
+   */
   delFlag: string;
+  /**
+   * 业务备注，展示或提交时不参与核心状态判断。
+   */
   remark?: string;
+  /**
+   * 接口契约字段 flag；前端按后端返回或提交形态透传，具体业务语义以 Swagger/OpenAPI 为准。
+   */
   flag: boolean;
+  /**
+   * 菜单主键集合。
+   */
   menuIds?: Array<string | number>;
+  /**
+   * 部门主键集合。
+   */
   deptIds?: Array<string | number>;
   /** RuoYi.Net 列表不保证返回该字段，超级管理员角色判断以 roleId/roleKey 为准。 */
   admin?: boolean;
 }
-
+/**
+ * 角色列表查询参数。
+ *
+ * @remarks
+ * 字段与当前后端查询契约保持一致，分页接口通常通过 query string 发送。
+ */
 export interface RoleQuery extends PageQuery {
+  /**
+   * 角色名称。
+   */
   roleName: string;
+  /**
+   * 角色权限字符串。
+   */
   roleKey: string;
+  /**
+   * 状态值；具体枚举或字典以当前后端契约为准。
+   */
   status: string;
 }
-
+/**
+ * 角色新增和编辑表单对象。
+ *
+ * @remarks
+ * 字段用于提交到后端保存接口，主键字段存在时表示编辑。
+ */
 export interface RoleForm {
+  /**
+   * 角色名称。
+   */
   roleName: string;
+  /**
+   * 角色权限字符串。
+   */
   roleKey: string;
+  /**
+   * 角色显示排序值。
+   */
   roleSort: number;
+  /**
+   * 状态值；具体枚举或字典以当前后端契约为准。
+   */
   status: string;
+  /**
+   * 菜单树父子是否严格关联。
+   */
   menuCheckStrictly: boolean;
+  /**
+   * 部门树父子是否严格关联。
+   */
   deptCheckStrictly: boolean;
+  /**
+   * 业务备注，展示或提交时不参与核心状态判断。
+   */
   remark: string;
+  /**
+   * 数据权限范围，具体取值以后端权限契约为准。
+   */
   dataScope?: string;
+  /**
+   * 角色主键。
+   */
   roleId: string | number | undefined;
+  /**
+   * 菜单主键集合。
+   */
   menuIds: Array<string | number>;
+  /**
+   * 部门主键集合。
+   */
   deptIds: Array<string | number>;
 }
-
+/**
+ * AuthUserCancelPayload接口类型。
+ *
+ * @remarks
+ * 当前前端按后端契约使用该类型，不在类型层推断未确认语义。
+ */
 export interface AuthUserCancelPayload {
+  /**
+   * 用户主键。
+   */
   userId: string | number;
+  /**
+   * 角色主键。
+   */
   roleId: string | number;
 }
-
+/**
+ * AuthUserBatchPayload接口类型。
+ *
+ * @remarks
+ * 当前前端按后端契约使用该类型，不在类型层推断未确认语义。
+ */
 export interface AuthUserBatchPayload {
+  /**
+   * 角色主键。
+   */
   roleId: string | number;
+  /**
+   * 用户主键集合，支持批量查询或批量操作。
+   */
   userIds: string;
 }

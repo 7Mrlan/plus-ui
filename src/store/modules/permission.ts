@@ -54,6 +54,7 @@ const resolveRouteComponent = (route: RouteRecordRaw, lastRouter?: RouteRecordRa
   return loadView(route.component, String(route.name ?? route.path));
 };
 
+/** 权限路由 store，负责后端菜单路由转换、动态路由注册和路由组件预加载。 */
 export const usePermissionStore = defineStore('permission', () => {
   const routes = ref<RouteRecordRaw[]>([]);
   const addRoutes = ref<RouteRecordRaw[]>([]);
@@ -290,8 +291,11 @@ export const usePermissionStoreHook = () => {
 };
 
 interface Route {
+  /** 路由名称；重复名称会导致动态 404 或 keep-alive 匹配异常。 */
   name?: string | symbol;
+  /** 路由路径。 */
   path: string;
+  /** 嵌套路由。 */
   children?: Route[];
 }
 

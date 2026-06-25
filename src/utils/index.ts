@@ -1,7 +1,7 @@
 import { parseTime } from '@/utils/platform';
 
 /**
- * 表格时间格式化
+ * 将表格中的时间值格式化为 `yyyy-MM-dd HH:mm:ss`。
  */
 export const formatDate = (cellValue: string) => {
   if (cellValue == null || cellValue == '') return '';
@@ -16,9 +16,7 @@ export const formatDate = (cellValue: string) => {
 };
 
 /**
- * @param {number} time
- * @param {string} option
- * @returns {string}
+ * 将时间戳格式化为相对时间；超过两天时按指定格式或中文月日时间展示。
  */
 export const formatTime = (time: string, option: string) => {
   let t: number;
@@ -50,8 +48,7 @@ export const formatTime = (time: string, option: string) => {
 };
 
 /**
- * @param {string} url
- * @returns {Object}
+ * 从 URL 中解析 query 参数对象，未传 URL 时读取当前页面地址。
  */
 export const getQueryObject = (url: string) => {
   url = url == null ? window.location.href : url;
@@ -69,8 +66,7 @@ export const getQueryObject = (url: string) => {
 };
 
 /**
- * @param {string} input value
- * @returns {number} output value
+ * 计算字符串按 UTF-8 编码后的字节长度，用于输入长度校验。
  */
 export const byteLength = (str: string) => {
   // returns the byte length of an utf8 string
@@ -85,8 +81,7 @@ export const byteLength = (str: string) => {
 };
 
 /**
- * @param {Array} actual
- * @returns {Array}
+ * 过滤数组中的假值项，常用于序列化 query 前移除空片段。
  */
 export const cleanArray = (actual: Array<any>) => {
   const newArray: any[] = [];
@@ -99,8 +94,7 @@ export const cleanArray = (actual: Array<any>) => {
 };
 
 /**
- * @param {Object} json
- * @returns {Array}
+ * 将普通对象序列化为 URL query 字符串，`undefined` 字段会被跳过。
  */
 export const param = (json: any) => {
   if (!json) return '';
@@ -113,8 +107,7 @@ export const param = (json: any) => {
 };
 
 /**
- * @param {string} url
- * @returns {Object}
+ * 将 URL 中的 query 字符串解析为对象，保留解码后的字符串值。
  */
 export const param2Obj = (url: string) => {
   const search = decodeURIComponent(url.split('?')[1]).replace(/\+/g, ' ');
@@ -135,8 +128,7 @@ export const param2Obj = (url: string) => {
 };
 
 /**
- * @param {string} val
- * @returns {string}
+ * 将 HTML 片段转为纯文本，依赖浏览器 DOM 解析实体和标签。
  */
 export const html2Text = (val: string) => {
   const div = document.createElement('div');
@@ -145,10 +137,7 @@ export const html2Text = (val: string) => {
 };
 
 /**
- * Merges two objects, giving the last one precedence
- * @param {Object} target
- * @param {(Object|Array)} source
- * @returns {Object}
+ * 递归合并对象；数组源会复制为新数组，后一个对象字段覆盖前一个对象字段。
  */
 export const objectMerge = (target: any, source: any | any[]) => {
   if (typeof target !== 'object') {
@@ -169,8 +158,7 @@ export const objectMerge = (target: any, source: any | any[]) => {
 };
 
 /**
- * @param {HTMLElement} element
- * @param {string} className
+ * 在 DOM 元素 className 字符串中切换指定 class，兼容未使用 classList 的历史调用。
  */
 export const toggleClass = (element: HTMLElement, className: string) => {
   if (!element || !className) {
@@ -187,8 +175,7 @@ export const toggleClass = (element: HTMLElement, className: string) => {
 };
 
 /**
- * @param {string} type
- * @returns {Date}
+ * 返回列表快捷时间范围端点；`start` 为 90 天前，否则为今天零点。
  */
 export const getTime = (type: string) => {
   if (type === 'start') {
@@ -199,10 +186,7 @@ export const getTime = (type: string) => {
 };
 
 /**
- * @param {Function} func
- * @param {number} wait
- * @param {boolean} immediate
- * @return {*}
+ * 创建防抖函数；`immediate` 为 true 时首触发立即执行，后续触发延迟到静默期后。
  */
 export function debounce(func: (...args: any[]) => any, wait: number, immediate: boolean) {
   let timeout: ReturnType<typeof setTimeout> | null = null;
@@ -240,11 +224,7 @@ export function debounce(func: (...args: any[]) => any, wait: number, immediate:
 }
 
 /**
- * This is just a simple version of deep copy
- * Has a lot of edge cases bug
- * If you want to use a perfect deep copy, use lodash's _.cloneDeep
- * @param {Object} source
- * @returns {Object}
+ * 简单深拷贝普通对象或数组；不处理循环引用、Date、Map 等复杂对象。
  */
 export const deepClone = (source: any) => {
   if (!source && typeof source !== 'object') {
@@ -262,15 +242,14 @@ export const deepClone = (source: any) => {
 };
 
 /**
- * @param {Array} arr
- * @returns {Array}
+ * 对数组去重，保持 Set 的插入顺序语义。
  */
 export const uniqueArr = (arr: any) => {
   return Array.from(new Set(arr));
 };
 
 /**
- * @returns {string}
+ * 生成基于时间戳和随机数的短字符串，适合作为前端临时 key。
  */
 export const createUniqueString = (): string => {
   const timestamp = +new Date() + '';
@@ -280,28 +259,21 @@ export const createUniqueString = (): string => {
 };
 
 /**
- * Check if an element has a class
- * @param ele
- * @param {string} cls
- * @returns {boolean}
+ * 判断 DOM 元素的 className 中是否包含指定 class。
  */
 export const hasClass = (ele: HTMLElement, cls: string): boolean => {
   return !!ele.className.match(new RegExp('(\\s|^)' + cls + '(\\s|$)'));
 };
 
 /**
- * Add class to element
- * @param ele
- * @param {string} cls
+ * 向 DOM 元素追加 class，已存在时不重复添加。
  */
 export const addClass = (ele: HTMLElement, cls: string) => {
   if (!hasClass(ele, cls)) ele.className += ' ' + cls;
 };
 
 /**
- * Remove class from element
- * @param ele
- * @param {string} cls
+ * 从 DOM 元素 className 中移除指定 class。
  */
 export const removeClass = (ele: HTMLElement, cls: string) => {
   if (hasClass(ele, cls)) {
@@ -311,8 +283,7 @@ export const removeClass = (ele: HTMLElement, cls: string) => {
 };
 
 /**
- * @param {string} path
- * @returns {Boolean}
+ * 判断路径是否为外部地址，支持 http、https、mailto 和 tel。
  */
 export const isExternal = (path: string) => {
   return /^(https?:|http?:|mailto:|tel:)/.test(path);

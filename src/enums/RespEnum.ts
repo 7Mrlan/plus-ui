@@ -1,3 +1,4 @@
+/** 前端请求层识别的业务和 HTTP 状态码集合。 */
 export enum HttpStatus {
   /**
    * 操作成功

@@ -24,6 +24,7 @@ const normalizeStoredSettings = (value: LayoutSetting): LayoutSetting => {
   return nextValue;
 };
 
+/** 系统外观设置 store，集中管理主题、导航模式、侧栏 Logo 和布局开关。 */
 export const useSettingsStore = defineStore('setting', () => {
   const storageSetting = useStorage<LayoutSetting>('layout-setting', {
     tagsView: defaultSettings.tagsView,

@@ -1,8 +1,11 @@
 import type { Ref } from 'vue';
 import { useDialogState } from './useDialogState';
 
+/** 支持表单弹窗重置的 Element Plus 表单最小能力。 */
 export interface FormResetController {
+  /** 重置字段值和校验状态，通常来自 `ElFormInstance.resetFields`。 */
   resetFields: () => void;
+  /** 清理校验提示；部分轻量表单 ref 可能不提供该方法。 */
   clearValidate?: () => void;
 }
 

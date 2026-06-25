@@ -30,6 +30,7 @@ description: 在当前 plus-ui-new 前端项目中按真实 Vue 3 + TypeScript +
 ## 文档读取规则
 
 - 前端 API、types、页面、hooks、样式和验证规则，先读 [references/frontend.md](references/frontend.md)。
+- 修改导出符号、公共类型、API 字段、HYN 公共边界或补注释时，读取 [references/commenting.md](references/commenting.md)。
 - 不确定任务边界、需要标准用例或提问方式时，再读 [references/examples.md](references/examples.md)。
 - 命中高数据量表格、树表、实体选择、HYN 组件封装或 HYN 替换旧组件时，读取 [references/hyn-components.md](references/hyn-components.md)。
 - 日常 CRUD 字段、API、types、页面布局调整和常规 hooks 使用，通常只需要 `frontend.md`、附近真实源码和必要的 `gen/*.vm` 模板。

@@ -4,11 +4,11 @@ import type { AxiosPromise } from '@/utils/api-types';
 import request from '@/utils/request';
 
 /**
- * 查询${functionName}列表
- * @param query
- * @returns {*}
+ * 查询${functionName}分页列表。
+ *
+ * @remarks
+ * 查询参数通过 query string 发送，返回值保持项目统一的 RuoYi 分页包装。
  */
-
 export const list${BusinessName} = (query?: ${BusinessName}Query): AxiosPromise<PageResult<${BusinessName}VO>> => {
   return request({
     url: '/${moduleName}/${businessName}/list',
@@ -18,8 +18,10 @@ export const list${BusinessName} = (query?: ${BusinessName}Query): AxiosPromise<
 };
 
 /**
- * 查询${functionName}详细
- * @param ${pkColumn.javaField}
+ * 查询${functionName}详情。
+ *
+ * @remarks
+ * 主键来自列表行或批量选择状态，返回当前记录的完整编辑回显数据。
  */
 export const get${BusinessName} = (${pkColumn.javaField}: string | number): AxiosPromise<${BusinessName}VO> => {
   return request({
@@ -29,8 +31,10 @@ export const get${BusinessName} = (${pkColumn.javaField}: string | number): Axio
 };
 
 /**
- * 新增${functionName}
- * @param data
+ * 新增${functionName}。
+ *
+ * @remarks
+ * 请求体使用表单模型，字段必须与后端新增接口契约保持一致。
  */
 export const add${BusinessName} = (data: ${BusinessName}Form) => {
   return request({
@@ -41,8 +45,10 @@ export const add${BusinessName} = (data: ${BusinessName}Form) => {
 };
 
 /**
- * 修改${functionName}
- * @param data
+ * 修改${functionName}。
+ *
+ * @remarks
+ * 请求体必须包含后端识别记录所需的主键字段。
  */
 export const update${BusinessName} = (data: ${BusinessName}Form) => {
   return request({
@@ -54,9 +60,10 @@ export const update${BusinessName} = (data: ${BusinessName}Form) => {
 
 #if($enableStatus)
 /**
- * 修改${functionName}状态
- * @param ${pkColumn.javaField}
- * @param status
+ * 修改${functionName}状态。
+ *
+ * @remarks
+ * 状态值必须与后端状态字段和页面字典保持一致，页面提交失败时需要回滚开关值。
  */
 export const change${BusinessName}Status = (${pkColumn.javaField}: string | number, status: #if($statusColumn.javaType == 'String')string#else number#end) => {
   return request({
@@ -72,9 +79,10 @@ export const change${BusinessName}Status = (${pkColumn.javaField}: string | numb
 
 #if($enableSort)
 /**
- * 调整${functionName}排序
- * @param ${pkColumn.javaField}
- * @param sortValue
+ * 调整${functionName}排序。
+ *
+ * @remarks
+ * 排序值由页面交互产生，后端负责最终持久化和冲突处理。
  */
 export const update${BusinessName}Sort = (${pkColumn.javaField}: string | number, sortValue: #if($sortColumn.javaType == 'String' || $sortColumn.javaType == 'LocalDateTime')string#else number#end) => {
   return request({
@@ -89,8 +97,10 @@ export const update${BusinessName}Sort = (${pkColumn.javaField}: string | number
 #end
 
 /**
- * 删除${functionName}
- * @param ${pkColumn.javaField}
+ * 删除${functionName}。
+ *
+ * @remarks
+ * 支持单个主键或批量主键数组，删除前必须由页面做二次确认。
  */
 export const del${BusinessName} = (${pkColumn.javaField}: string | number | Array<string | number>) => {
   return request({

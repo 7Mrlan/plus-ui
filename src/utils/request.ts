@@ -19,11 +19,14 @@ const encryptHeader = 'encrypt-key';
 let downloadLoadingInstance: LoadingInstance | undefined;
 
 interface ReloginState {
+  /** 是否已经打开会话过期确认框。 */
   show: boolean;
+  /** 当前 401 是否已由请求层接管提示。 */
   handled: boolean;
 }
 
 interface UnauthorizedSessionConfig {
+  /** 401 时是否静默拒绝，主要用于登录入口校验残留 token。 */
   silentUnauthorized?: boolean;
 }
 
@@ -209,7 +212,7 @@ export async function extractErrorMessage(error: any): Promise<string | undefine
 /**
  * 为直接下载请求构建通用认证请求头。
  */
-export const globalHeaders = () => {
+export const globalHeaders = (): { Authorization: string } => {
   return {
     Authorization: 'Bearer ' + getToken()
   };

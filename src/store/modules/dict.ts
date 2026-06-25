@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia';
 
+/** 系统字典缓存 store，按字典类型缓存后端返回的字典选项。 */
 export const useDictStore = defineStore('dict', () => {
   const dict = ref<Map<string, DictDataOption[]>>(new Map());
 

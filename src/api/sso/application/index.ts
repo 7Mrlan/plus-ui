@@ -48,7 +48,10 @@ export async function getApplication(appId: string | number): AxiosPromise<Appli
 }
 
 /**
- * 新增 OAuth 应用。
+ * 新增 OAuth 应用配置。
+ *
+ * @remarks
+ * 请求体使用应用表单对象，应用标识、回调地址和授权来源必须与后端应用管理契约一致。
  */
 export function addApplication(data: ApplicationForm): AxiosPromise<OAuthGenericResponse> {
   return request({
@@ -70,7 +73,10 @@ export function updateApplication(data: ApplicationForm): AxiosPromise<OAuthGene
 }
 
 /**
- * 删除一个或多个 OAuth 应用。
+ * 删除一个或多个 OAuth 应用配置。
+ *
+ * @remarks
+ * 该操作会影响应用授权入口，页面调用前必须完成二次确认。
  */
 export function delApplication(appIds: string | number | Array<string | number>): AxiosPromise<OAuthGenericResponse> {
   return request({

@@ -24,14 +24,23 @@ type VisualActiveRouteState = {
 
 type NavigationIntentStatus = 'idle' | 'pending';
 
+/** 菜单点击后到路由确认前的目标路由快照。 */
 export type NavigationIntentTarget = {
+  /** 目标路由基础路径。 */
   path: string;
+  /** 目标路由完整路径，包含 query 和 hash。 */
   fullPath: string;
+  /** 目标路由名称，可能来自后端动态路由或本地路由。 */
   name: string | symbol | null | undefined;
+  /** 目标路由 meta，供菜单高亮和页签展示使用。 */
   meta: RouteMeta;
+  /** 目标路由匹配链，用于判断布局和父级菜单关系。 */
   matched: RouteLocationMatched[];
+  /** 目标路由 query 参数快照。 */
   query: Record<string, unknown>;
+  /** 目标路由 params 参数快照。 */
   params: Record<string, unknown>;
+  /** 目标路由 hash 片段。 */
   hash: string;
 };
 
@@ -42,6 +51,7 @@ type NavigationIntentState = NavigationIntentTarget & {
   clearReason: string;
 };
 
+/** 应用级 UI 状态 store，统一管理侧栏、语言、尺寸、路由加载和导航意图。 */
 export const useAppStore = defineStore('app', () => {
   const sidebarStatus = useStorage('sidebarStatus', '1');
   const sidebar = reactive({
