@@ -19,8 +19,8 @@
               @keyup.enter="handleQuery"
             />
           </el-form-item>
-          <el-form-item label="应用类型" prop="appId">
-            <el-select v-model="queryParams.appId" placeholder="请选择应用类型" clearable filterable>
+          <el-form-item label="归属应用" prop="appId">
+            <el-select v-model="queryParams.appId" placeholder="请选择归属应用" clearable filterable>
               <el-option
                 v-for="application in applicationOptions"
                 :key="application.value"
