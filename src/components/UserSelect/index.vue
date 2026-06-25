@@ -155,13 +155,12 @@ import animateConfig from '@/animate';
 import { DeptTreeVO, DeptVO } from '@/api/system/dept/types';
 import api from '@/api/system/user';
 import { UserQuery, UserVO } from '@/api/system/user/types';
-import HynVirtualTable from '@/components/HynVirtualTable/index.vue';
 import type {
   HynVirtualTableColumn,
   HynVirtualTableKey,
   HynVirtualTableSelectAllChange,
   HynVirtualTableSelectionChange
-} from '@/components/HynVirtualTable/types';
+} from '@/components/Hyn/types';
 import { useDialogState } from '@/hooks/dialog/useDialogState';
 import { useDateRangeQuery } from '@/hooks/form/useDateRangeQuery';
 import { useDict } from '@/utils/dict';

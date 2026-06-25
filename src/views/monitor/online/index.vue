@@ -62,8 +62,7 @@ import { to } from 'await-to-js';
 import { Delete } from '@element-plus/icons-vue';
 import { forceLogout, list as initData } from '@/api/monitor/online';
 import { OnlineQuery, OnlineVO } from '@/api/monitor/online/types';
-import HynTable from '@/components/HynTable/index.vue';
-import type { HynTableColumn, HynTableKey } from '@/components/HynTable/types';
+import type { HynTableColumn, HynTableKey } from '@/components/Hyn/types';
 import modal from '@/plugins/modal';
 
 const onlineList = ref<OnlineVO[]>([]);

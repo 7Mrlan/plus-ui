@@ -158,11 +158,22 @@
 </template>
 
 <script setup name="SsoApplication" lang="ts">
-import type { Ref } from 'vue';
 import { Delete, Edit, Plus, Refresh, Search } from '@element-plus/icons-vue';
-import type { ApplicationForm, ApplicationQuery, ApplicationStatus, ApplicationVO } from '@/api/sso/application/types';
-import type { HynDialogField, HynDialogOption } from '@/components/HynDialog/types';
-import type { HynTableColumn, HynTableKey, HynTableSelectionChange } from '@/components/HynTable/types';
+import type { Ref } from 'vue';
+import type {
+  ApplicationForm,
+  ApplicationQuery,
+  ApplicationStatus,
+  ApplicationVO
+} from '@/api/sso/application/types';
+import type {
+  HynDialogExpose,
+  HynDialogField,
+  HynDialogOption,
+  HynTableColumn,
+  HynTableKey,
+  HynTableSelectionChange
+} from '@/components/Hyn/types';
 import {
   addApplication,
   delApplication,
@@ -170,8 +181,6 @@ import {
   listApplication,
   updateApplication
 } from '@/api/sso/application';
-import HynDialog from '@/components/HynDialog/index.vue';
-import HynTable from '@/components/HynTable/index.vue';
 import { useLoading } from '@/hooks/async/useLoading';
 import { useFormDialog } from '@/hooks/dialog/useFormDialog';
 import { useSearchReset } from '@/hooks/form/useSearchReset';
@@ -210,9 +219,6 @@ const applicationStatusOptions: ApplicationStatusOption[] = [
   { label: '草稿', value: '3', tagType: 'primary', className: 'is-draft' }
 ];
 const applicationIconFileTypes: string[] = ['png', 'jpg', 'jpeg', 'webp', 'svg', 'ico'];
-const applicationIconUploadExtraData: Record<string, string> = {
-  subDirectory: 'app'
-};
 const applicationIconBaseUrl = getUploadDisplayBaseUrl();
 
 const { oauth_app_category } = toRefs(useDict('oauth_app_category')) as unknown as DictRefs;
@@ -220,7 +226,7 @@ const { oauth_app_category } = toRefs(useDict('oauth_app_category')) as unknown 
 const applicationList = ref<ApplicationVO[]>([]);
 const total = ref(0);
 const buttonLoading = ref(false);
-const applicationDialogRef = ref<InstanceType<typeof HynDialog>>();
+const applicationDialogRef = ref<HynDialogExpose>();
 const queryFormRef = ref<ElFormInstance>();
 const { loading, withLoading } = useLoading(true);
 const { ids, handleSelectionChange } = useTableSelection<ApplicationVO>(item => item.appId);
@@ -370,8 +376,7 @@ const applicationFormFields = computed<HynDialogField<ApplicationForm>[]>(() => 
     type: 'imageUpload',
     limit: 1,
     fileSize: 2,
-    fileType: applicationIconFileTypes,
-    uploadExtraData: applicationIconUploadExtraData
+    fileType: applicationIconFileTypes
   },
   {
     key: 'appDescription',

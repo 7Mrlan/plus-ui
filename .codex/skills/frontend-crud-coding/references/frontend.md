@@ -5,7 +5,7 @@
 - 当前目标目录下最近似页面、API、types。
 - 适配 RuoYi.Net 后端时，先读 `ruoyi-net-api-contract.md`；如果需要后端细节，以 Swagger/OpenAPI 或用户提供的接口说明为准，不假设存在本地后端源码。
 - 标准单表：`src/views/system/post/index.vue`、`src/views/system/notice/index.vue`、`src/api/system/post/*`。
-- HYN 公司级组件：先读 `hyn-components.md`，再看 `src/views/system/post/index.vue`、`src/views/system/dept/index.vue`、`src/views/system/user/index.vue`、`src/views/system/role/selectUser.vue`、`src/components/HynTable`、`src/components/HynDialog`、`src/components/HynVirtualTable`、`src/components/HynVirtualTreeTable`、`src/components/HynEntityPicker`、`src/components/HynRemoteSelect`。
+- HYN 公司级组件：先读 `hyn-components.md`，再看 `src/views/system/post/index.vue`、`src/views/system/dept/index.vue`、`src/views/system/user/index.vue`、`src/views/system/role/selectUser.vue`、`src/components/Hyn/HynTable`、`src/components/Hyn/HynForm`、`src/components/Hyn/HynDialog`、`src/components/Hyn/HynCronExpression`、`src/components/Hyn/HynVirtualTable`、`src/components/Hyn/HynVirtualTreeTable`、`src/components/Hyn/HynEntityPicker`、`src/components/Hyn/HynRemoteSelect`。
 - 小型树表：`src/views/system/menu/index.vue`。
 - 复杂系统页：`src/views/system/user/index.vue`、`src/views/system/role/index.vue`、`src/views/system/post/index.vue`、`src/views/system/config/index.vue`。
 - 工具页：`src/views/tool/gen/*`、`src/api/tool/gen/*`。
@@ -121,6 +121,10 @@
 ## 组件与样式规则
 
 - 优先复用公共组件：`right-toolbar`、`pagination`、`DictTag` / `dict-tag`、`ImageUpload` / `image-upload`、`ImagePreview` / `image-preview`、`FileUpload` / `file-upload`、`Editor` / `editor`、`TreePanel`。
+- HYN 根目录是 `src/components/Hyn`，公共组件入口只允许 `src/components/Hyn/HynXxx/index.vue`。业务页面和生成模板直接使用 `<hyn-table>`、`<hyn-form>`、`<hyn-dialog>`、`<hyn-cron-expression>` 等标签，不写 `import HynTable from ...` 或 `import HynDialog from ...`。
+- HYN 公共类型统一从 `@/components/Hyn/types` 导入。页面不得从具体 HYN 组件目录下的 `types.ts` 导入，也不得使用组件值的 `InstanceType` ref 写法；弹窗 ref 使用 `ref<HynDialogExpose>()`。
+- HYN adapter 显式从 `@/components/Hyn/adapters/*` 导入，HYN composable 显式从 `@/components/Hyn/composables/*` 导入，已文档化的 HYN 运行时工具从 `@/components/Hyn/*` 公共入口导入。不要把类型、adapter、业务 API、i18n 做自动导入。
+- `src/components/Hyn/**/internal`、`renderers`、私有子组件和非入口 `.vue` 文件是 HYN 内部实现，页面、生成模板和文档示例不得直接 import。新增公共 HYN 组件时必须同步 `vite/plugins/components.ts` 自动导入边界、`@/components/Hyn/types` 公共类型出口和本地组件文档。
 - HYN 全局组件文档使用前端本地隐藏路由 `/component/hyn`，不依赖后端菜单。文档壳位于 `src/views/component/hyn/layout.vue`，首页位于 `src/views/component/hyn/index.vue`，组件文档页放在 `src/views/component/hyn/docs/pages/*.vue`，路由由 `src/router/modules/hyn-component-docs.ts` 自动生成。
 - 普通 `el-input` 和小数据 `el-select` 不是需要移除的老组件；普通新增/编辑弹窗必须优先使用 `HynDialog + fields`，非标准弹窗、搜索区、个人资料和复杂业务子组件仍可按场景使用 Element Plus 表单能力。
 - 实体选择、多选回显、远程搜索、跨页选择、可能增长的大树选择，按 `hyn-components.md` 的矩阵选择 `HynRemoteSelect`、`HynEntityPicker` 或树选择方向。
@@ -148,7 +152,7 @@
 
 - `gen` 是当前前端项目内的生成模板，优先于外部后端工程拷贝的模板。
 - 新增标准单表页面时读取 `gen/index.vue.vm`、`gen/api.ts.vm`、`gen/types.ts.vm`。
-- 新增树表页面时优先读取 `src/views/system/dept/index.vue`、`src/components/HynVirtualTreeTable/index.vue`、`src/hooks/table/useHynVirtualTreeTable.ts`，再按需读取 `gen/index-tree.vue.vm`、`gen/api.ts.vm`、`gen/types.ts.vm`。
+- 新增树表页面时优先读取 `src/views/system/dept/index.vue`、`src/components/Hyn/HynVirtualTreeTable/index.vue`、`src/components/Hyn/composables/useHynVirtualTreeTable.ts`，再按需读取 `gen/index-tree.vue.vm`、`gen/api.ts.vm`、`gen/types.ts.vm`。
 - `gen` 模板是标准骨架，不是最终答案；落地时仍要对照目标模块真实页面和公共 hooks。
 - 当前前端项目已经把生成页升级为 hooks 版：`useLoading`、`useFormDialog`、`useSearchReset`、`useTableSelection`、`useDateRangeQuery`。
 - 新增标准 CRUD 时，先从 `gen` 确认字段、权限、导出、状态切换、排序、日期范围等，再落成当前项目的实际页面壳。

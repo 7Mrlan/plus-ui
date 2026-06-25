@@ -145,9 +145,7 @@
 
 <script setup name="HynTableDialogDoc" lang="ts">
 import { View } from '@element-plus/icons-vue';
-import HynTableDialog from '@/components/HynTableDialog/index.vue';
-import HynTable from '@/components/HynTable/index.vue';
-import type { HynTableColumn, HynTableKey } from '@/components/HynTable/types';
+import type { HynTableColumn, HynTableKey } from '@/components/Hyn/types';
 import DocCodeBlock from '../DocCodeBlock.vue';
 
 interface DemoLogRow {

@@ -157,8 +157,7 @@
 </template>
 
 <script setup name="HynCronExpressionDoc" lang="ts">
-import HynForm from '@/components/HynForm/index.vue';
-import type { HynFormField } from '@/components/HynForm/types';
+import type { HynFormField } from '@/components/Hyn/types';
 import DocCodeBlock from '../DocCodeBlock.vue';
 
 interface DemoForm {
@@ -260,9 +259,9 @@ const componentParts: ComponentPart[] = [
   },
   {
     layer: 'Pure Logic',
-    name: 'quartzCron.ts',
-    description: 'Quartz Cron 模型、生成、解析、说明和最近执行时间预览的纯逻辑入口。',
-    points: ['业务提交前只动态导入 `getQuartzCronSummary`。', '可视化只覆盖常用模式，高级合法表达式保持原始模式。', 'Croner/cronstrue 不进入普通表单主路径。']
+    name: 'cron.ts / quartzCron.ts',
+    description: 'cron.ts 是业务页公共入口，quartzCron.ts 承载 Quartz Cron 模型、生成、解析、说明和最近执行时间预览。',
+    points: ['业务提交前只动态导入 `@/components/Hyn/cron` 的 `getQuartzCronSummary`。', '可视化只覆盖常用模式，高级合法表达式保持原始模式。', 'Croner/cronstrue 不进入普通表单主路径。']
   }
 ];
 
@@ -279,7 +278,7 @@ const fieldExample = `const fields = computed<HynFormField<JobForm>[]>(() => [
 ]);
 
 const validateCronExpressionBeforeSubmit = async (): Promise<boolean> => {
-  const { getQuartzCronSummary } = await import('@/components/HynCronExpression/quartzCron');
+  const { getQuartzCronSummary } = await import('@/components/Hyn/cron');
   const summary = getQuartzCronSummary(form.value.cronExpression);
   if (!summary.valid) {
     modal.msgError(summary.errorMessage ?? 'Cron 表达式无效');

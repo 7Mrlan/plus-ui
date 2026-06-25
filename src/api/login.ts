@@ -36,10 +36,14 @@ export function register(data: RegisterForm) {
 /**
  * 结束当前后端会话。
  */
-export function logout() {
+export function logout(authToken: string): AxiosPromise<unknown> {
   return request({
     url: '/logout',
-    method: 'post'
+    method: 'post',
+    headers: {
+      Authorization: `Bearer ${authToken}`
+    },
+    silentUnauthorized: true
   });
 }
 
@@ -50,6 +54,17 @@ export function getInfo(): AxiosPromise<UserInfo> {
   return request({
     url: '/getInfo',
     method: 'get'
+  });
+}
+
+/**
+ * 静默加载当前用户资料；用于登录入口校验本地残留 token，401 时不弹重新登录确认框。
+ */
+export function getInfoSilently(): AxiosPromise<UserInfo> {
+  return request({
+    url: '/getInfo',
+    method: 'get',
+    silentUnauthorized: true
   });
 }
 

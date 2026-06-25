@@ -142,16 +142,15 @@
 <script setup name="Dict" lang="ts">
 import { Delete, Edit, Tickets } from '@element-plus/icons-vue';
 import type { DictTypeForm, DictTypeQuery, DictTypeVO } from '@/api/system/dict/type/types';
-import type { HynDialogField } from '@/components/HynDialog/types';
 import type {
+  HynDialogExpose,
+  HynDialogField,
   HynVirtualTableColumn,
   HynVirtualTableKey,
   HynVirtualTableSelectAllChange,
   HynVirtualTableSelectionChange
-} from '@/components/HynVirtualTable/types';
+} from '@/components/Hyn/types';
 import { listType, getType, delType, addType, updateType, refreshCache } from '@/api/system/dict/type';
-import HynDialog from '@/components/HynDialog/index.vue';
-import HynVirtualTable from '@/components/HynVirtualTable/index.vue';
 import { useSearchReset } from '@/hooks/form/useSearchReset';
 import { useSearchToggle } from '@/hooks/form/useSearchToggle';
 import modal from '@/plugins/modal';
@@ -172,7 +171,7 @@ const multiple = ref(true);
 const selectedRowKeys = ref<HynVirtualTableKey[]>([]);
 const { showSearch } = useSearchToggle();
 
-const dictDialogRef = ref<InstanceType<typeof HynDialog>>();
+const dictDialogRef = ref<HynDialogExpose>();
 const queryFormRef = ref<ElFormInstance>();
 
 const dialog = reactive<DialogOption>({

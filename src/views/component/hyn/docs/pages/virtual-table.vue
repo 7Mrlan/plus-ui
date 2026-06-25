@@ -148,13 +148,12 @@
 </template>
 
 <script setup name="HynVirtualTableDoc" lang="ts">
-import HynVirtualTable from '@/components/HynVirtualTable/index.vue';
 import type {
   HynVirtualTableColumn,
   HynVirtualTableKey,
   HynVirtualTableSelectAllChange,
   HynVirtualTableSelectionChange
-} from '@/components/HynVirtualTable/types';
+} from '@/components/Hyn/types';
 import { Delete, Edit } from '@element-plus/icons-vue';
 import DocCodeBlock from '../DocCodeBlock.vue';
 

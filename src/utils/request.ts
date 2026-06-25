@@ -23,6 +23,10 @@ interface ReloginState {
   handled: boolean;
 }
 
+interface UnauthorizedSessionConfig {
+  silentUnauthorized?: boolean;
+}
+
 /**
  * 防止同时打开多个会话过期弹窗。
  */
@@ -60,6 +64,13 @@ function isAuthenticationRoute(): boolean {
 }
 
 /**
+ * 判断当前请求是否要求静默处理 401，主要用于登录入口校验浏览器残留 token。
+ */
+function isSilentUnauthorizedRequest(config: UnauthorizedSessionConfig | undefined): boolean {
+  return Boolean(config?.silentUnauthorized);
+}
+
+/**
  * 打开会话过期确认框；若已有请求层弹窗在处理，则复用其 handled 状态。
  */
 function showReloginDialog(): boolean {
@@ -75,7 +86,6 @@ function showReloginDialog(): boolean {
   })
     .then(() => {
       resetReloginState();
-      useUserStore().clearSession();
       void router.replace({
         path: '/login',
         query: {
@@ -92,11 +102,11 @@ function showReloginDialog(): boolean {
 /**
  * 统一处理未授权响应，并且仅在请求层确实接管 401 后标记为 handled。
  */
-function rejectUnauthorizedSession(): Promise<never> {
+function rejectUnauthorizedSession(config: UnauthorizedSessionConfig | undefined): Promise<never> {
   const message = '无效的会话，或者会话已过期，请重新登录。';
-  if (isAuthenticationRoute()) {
+  useUserStore().clearAuthState();
+  if (isSilentUnauthorizedRequest(config) || isAuthenticationRoute()) {
     resetReloginState();
-    useUserStore().clearSession();
     return Promise.reject(createHandledError(message));
   }
   if (showReloginDialog()) {
@@ -314,7 +324,7 @@ service.interceptors.response.use(
       return res.data;
     }
     if (code === HttpStatus.UNAUTHORIZED) {
-      return rejectUnauthorizedSession();
+      return rejectUnauthorizedSession(res.config);
     } else if (code === HttpStatus.SERVER_ERROR) {
       ElMessage({ message: msg, type: 'error' });
       return Promise.reject(createHandledError(msg));
@@ -330,7 +340,7 @@ service.interceptors.response.use(
   },
   async (error: any) => {
     if (error?.response?.status === HttpStatus.UNAUTHORIZED) {
-      return rejectUnauthorizedSession();
+      return rejectUnauthorizedSession(error?.config ?? error?.response?.config);
     }
     const message = (await extractErrorMessage(error)) || errorCode['default'];
     ElMessage({ message: message, type: 'error', duration: 5 * 1000 });

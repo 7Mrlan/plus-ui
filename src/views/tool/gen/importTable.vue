@@ -40,14 +40,12 @@
 <script setup lang="ts">
 import { listDbTable, importTable } from '@/api/tool/gen';
 import { DbTableQuery, DbTableVO } from '@/api/tool/gen/types';
-import HynDialog from '@/components/HynDialog/index.vue';
-import HynTable from '@/components/HynTable/index.vue';
 import type {
   HynTableColumn,
   HynTableExpose,
   HynTableKey,
   HynTableSelectionChange
-} from '@/components/HynTable/types';
+} from '@/components/Hyn/types';
 import modal from '@/plugins/modal';
 
 const total = ref(0);

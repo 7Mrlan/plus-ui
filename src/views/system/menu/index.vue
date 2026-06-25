@@ -97,18 +97,15 @@
 
 <script setup name="Menu" lang="ts">
 import { Delete, Edit, Plus } from '@element-plus/icons-vue';
-import type { HynDialogField, HynDialogOption } from '@/components/HynDialog/types';
-import type { HynVirtualTreeTableColumn } from '@/components/HynVirtualTreeTable/types';
+import type { HynDialogExpose, HynDialogField, HynDialogOption, HynVirtualTreeTableColumn } from '@/components/Hyn/types';
 import { addMenu, delMenu, getMenu, listMenu, updateMenu } from '@/api/system/menu';
 import { MenuForm, MenuQuery, MenuVO } from '@/api/system/menu/types';
-import HynDialog from '@/components/HynDialog/index.vue';
-import HynVirtualTreeTable from '@/components/HynVirtualTreeTable/index.vue';
 import { MenuTypeEnum } from '@/enums/MenuTypeEnum';
 import { useLoading } from '@/hooks/async/useLoading';
 import { useDialogState } from '@/hooks/dialog/useDialogState';
 import { useSearchReset } from '@/hooks/form/useSearchReset';
 import { useSearchToggle } from '@/hooks/form/useSearchToggle';
-import { useHynVirtualTreeTable } from '@/hooks/table/useHynVirtualTreeTable';
+import { useHynVirtualTreeTable } from '@/components/Hyn/composables/useHynVirtualTreeTable';
 import modal from '@/plugins/modal';
 import { useDict } from '@/utils/dict';
 import { handleTree } from '@/utils/platform';
@@ -127,7 +124,7 @@ const { showSearch } = useSearchToggle();
 const menuOptions = ref<MenuOptionsType[]>([]);
 
 const queryFormRef = ref<ElFormInstance>();
-const menuDialogRef = ref<InstanceType<typeof HynDialog>>();
+const menuDialogRef = ref<HynDialogExpose>();
 const initFormData: MenuForm = {
   path: '',
   menuId: undefined,

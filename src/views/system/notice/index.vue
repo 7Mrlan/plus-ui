@@ -160,12 +160,15 @@
 <script setup name="Notice" lang="ts">
 import { Delete, Edit, View } from '@element-plus/icons-vue';
 import { useRoute, useRouter } from 'vue-router';
-import type { HynDialogField } from '@/components/HynDialog/types';
-import type { HynTableColumn, HynTableKey, HynTableSelectionChange } from '@/components/HynTable/types';
+import type {
+  HynDialogExpose,
+  HynDialogField,
+  HynTableColumn,
+  HynTableKey,
+  HynTableSelectionChange
+} from '@/components/Hyn/types';
 import { listNotice, getNotice, delNotice, addNotice, updateNotice } from '@/api/system/notice';
 import { NoticeForm, NoticeQuery, NoticeVO } from '@/api/system/notice/types';
-import HynDialog from '@/components/HynDialog/index.vue';
-import HynTable from '@/components/HynTable/index.vue';
 import { useLoading } from '@/hooks/async/useLoading';
 import { useDialogState } from '@/hooks/dialog/useDialogState';
 import { useFormDialog } from '@/hooks/dialog/useFormDialog';
@@ -188,7 +191,7 @@ const selectedRowKeys = ref<HynTableKey[]>([]);
 const total = ref(0);
 
 const queryFormRef = ref<ElFormInstance>();
-const noticeDialogRef = ref<InstanceType<typeof HynDialog>>();
+const noticeDialogRef = ref<HynDialogExpose>();
 const routeDetailSyncing = ref(false);
 const emptyNoticeContent = '<p>暂无公告内容</p>';
 

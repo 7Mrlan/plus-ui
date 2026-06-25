@@ -149,8 +149,7 @@
 
 <script setup name="HynDialogDoc" lang="ts">
 import type { FormRules } from 'element-plus';
-import type { HynDialogField } from '@/components/HynDialog/types';
-import HynDialog from '@/components/HynDialog/index.vue';
+import type { HynDialogField, HynDialogExpose } from '@/components/Hyn/types';
 import modal from '@/plugins/modal';
 import DocCodeBlock from '../DocCodeBlock.vue';
 
@@ -193,7 +192,7 @@ const createInitialDemoForm = (): DemoDialogForm => ({
 
 const dialogVisible = ref(false);
 const confirmLoading = ref(false);
-const demoDialogRef = ref<InstanceType<typeof HynDialog>>();
+const demoDialogRef = ref<HynDialogExpose>();
 const demoForm = ref<DemoDialogForm>(createInitialDemoForm());
 
 const demoRules: FormRules<DemoDialogForm> = {

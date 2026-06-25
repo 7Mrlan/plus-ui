@@ -162,8 +162,7 @@
 </template>
 
 <script setup name="HynTableDoc" lang="ts">
-import HynTable from '@/components/HynTable/index.vue';
-import type { HynTableColumn, HynTableKey, HynTableSelectionChange } from '@/components/HynTable/types';
+import type { HynTableColumn, HynTableKey, HynTableSelectionChange } from '@/components/Hyn/types';
 import { Delete, Edit } from '@element-plus/icons-vue';
 import DocCodeBlock from '../DocCodeBlock.vue';
 

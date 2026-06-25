@@ -91,8 +91,7 @@ import {
   listCacheName
 } from '@/api/monitor/cache';
 import type { CacheNameVO, CacheValueVO } from '@/api/monitor/cache/types';
-import HynTable from '@/components/HynTable/index.vue';
-import type { HynTableColumn, HynTableKey } from '@/components/HynTable/types';
+import type { HynTableColumn, HynTableKey } from '@/components/Hyn/types';
 import modal from '@/plugins/modal';
 
 interface CacheKeyRow {

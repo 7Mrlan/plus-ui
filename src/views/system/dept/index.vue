@@ -100,17 +100,14 @@
 
 <script setup name="Dept" lang="ts">
 import { Delete, Edit, Plus } from '@element-plus/icons-vue';
-import type { HynDialogField } from '@/components/HynDialog/types';
-import type { HynVirtualTreeTableColumn } from '@/components/HynVirtualTreeTable/types';
+import type { HynDialogExpose, HynDialogField, HynVirtualTreeTableColumn } from '@/components/Hyn/types';
 import { listDept, getDept, delDept, addDept, updateDept, listDeptExcludeChild } from '@/api/system/dept';
 import { DeptForm, DeptQuery, DeptVO } from '@/api/system/dept/types';
-import HynDialog from '@/components/HynDialog/index.vue';
-import HynVirtualTreeTable from '@/components/HynVirtualTreeTable/index.vue';
 import { useLoading } from '@/hooks/async/useLoading';
 import { useDialogState } from '@/hooks/dialog/useDialogState';
 import { useSearchReset } from '@/hooks/form/useSearchReset';
 import { useSearchToggle } from '@/hooks/form/useSearchToggle';
-import { useHynVirtualTreeTable } from '@/hooks/table/useHynVirtualTreeTable';
+import { useHynVirtualTreeTable } from '@/components/Hyn/composables/useHynVirtualTreeTable';
 import modal from '@/plugins/modal';
 import { useDict } from '@/utils/dict';
 import { handleTree, parseTime } from '@/utils/platform';
@@ -132,7 +129,7 @@ let listRequestId = 0;
 let hasCleanedCurrentLeave = false;
 
 const queryFormRef = ref<ElFormInstance>();
-const deptDialogRef = ref<InstanceType<typeof HynDialog>>();
+const deptDialogRef = ref<HynDialogExpose>();
 const deptTableColumns = computed<HynVirtualTreeTableColumn<DeptVO>[]>(() => [
   {
     key: 'deptName',

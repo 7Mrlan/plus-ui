@@ -2,6 +2,15 @@
 
 本文是 `$frontend-crud-coding` 命中公司级表格、弹窗、树表、实体选择或 HYN 组件封装任务时加载的决策矩阵。
 
+## 命名空间与导入边界
+
+- HYN 根目录固定为 `src/components/Hyn`，公共组件入口固定为 `src/components/Hyn/HynXxx/index.vue`。不要再新建根级 HYN 组件目录。
+- 公共 HYN 组件由 `unplugin-vue-components` 按需自动导入。页面、生成模板和文档示例只写 `<hyn-table>`、`<hyn-form>`、`<hyn-dialog>`、`<hyn-cron-expression>`、`<hyn-table-dialog>`、`<hyn-virtual-table>`、`<hyn-virtual-tree-table>`、`<hyn-remote-select>`、`<hyn-entity-picker>`，不要写组件默认 import。
+- 公共类型唯一入口是 `@/components/Hyn/types`。页面统一从这里导入 `HynTableColumn`、`HynTableKey`、`HynDialogField`、`HynDialogExpose`、`HynFormField`、`HynVirtualTableColumn`、`HynEntityAdapter` 等类型。
+- HYN adapter 显式从 `@/components/Hyn/adapters/*` 导入，HYN composable 显式从 `@/components/Hyn/composables/*` 导入，已文档化的 HYN 运行时工具从 `@/components/Hyn/*` 公共入口导入。类型、adapter、业务 API、i18n 不做自动导入。
+- `internal/`、`renderers/`、私有子组件和非入口 `.vue` 文件不是公共 API。页面、生成模板、业务组件和文档示例不得直接 import；HYN 内部实现可以用相对路径引用。
+- 不保留旧 HYN 路径兼容 barrel。发现根级 HYN 旧路径时，直接迁移到新边界，不新增临时兼容。
+
 ## 选型矩阵
 
 | 场景 | 默认选择 | 禁止或谨慎事项 |
@@ -146,6 +155,7 @@ export const roleEntityAdapter: HynEntityAdapter<RoleVO, RoleQuery> = {
 ## 新增 HYN 组件要求
 
 - 只有命中普通 CRUD 标准化、客户可感知性能、复杂交互稳定性或 AI 生成一致性时，才新增全局 HYN 组件。
+- 新公共组件必须放在 `src/components/Hyn/HynXxx/index.vue`，公共类型通过 `src/components/Hyn/types.ts` 导出，并确认 `vite/plugins/components.ts` 的 HYN globs 只覆盖公共入口。
 - 新组件必须提供严格类型的 props、emits、slots、expose；复杂数据结构要定义专用类型。
 - 必须同步新增本地文档页：`src/views/component/hyn/docs/pages/*.vue`，并维护 `src/views/component/hyn/docs/catalog.ts`；这些文档文件保持 gitignore，不进入生产远端。
 - 必须在本文或 `examples.md` 增加一个 AI 可直接照抄的真实用例，并说明不适用场景。
@@ -172,6 +182,11 @@ git check-ignore -v HYN_COMPONENT_SYSTEM.md .codex/skills/frontend-crud-coding/r
 
 ## 事实依据
 
+- Vue 组件注册文档明确提醒：全局注册会阻止构建系统移除未使用组件，并让大型项目依赖关系不清；局部注册依赖更显式，也更利于 tree-shaking。https://vuejs.org/guide/components/registration.html
+- Vue 性能文档把更小的 bundle、tree-shaking 和 code splitting 列为页面加载优化重点。HYN 自动按需导入的目标是让构建工具只导入真实使用的公共组件入口，不是运行时粗暴全局注册。https://vuejs.org/guide/best-practices/performance.html
+- Element Plus 官方快速开始推荐 `unplugin-vue-components` 和 `unplugin-auto-import` 做按需导入，说明自动按需是 Vue 3/Vite 生态主流实践。https://element-plus.org/en-US/guide/quickstart.html
+- `unplugin-vue-components` 支持按需组件自动导入，并提供 `dirs`、`globs`、negative globs 控制扫描边界；本项目用 globs 限定 HYN 只暴露公共 `index.vue` 入口。https://github.com/unplugin/unplugin-vue-components
+- `unplugin-auto-import` 定位是 on-demand transform、tree-shakable、no global population，适合 Vue API 和 Element Plus service API；HYN 类型、adapter、composable 和公共运行时工具仍保持显式 import。https://github.com/unplugin/unplugin-auto-import
 - OpenAI Codex AGENTS.md 文档：根部规则应承载项目约束，细节通过项目文件分层维护。https://developers.openai.com/codex/guides/agents-md
 - Vue 性能指南：大列表应使用虚拟化，减少大量 DOM 节点带来的渲染压力。https://vuejs.org/guide/best-practices/performance.html
 - web.dev 虚拟列表说明：虚拟化只渲染当前可见窗口附近的列表项。https://web.dev/articles/virtualize-long-lists-react-window
@@ -189,4 +204,4 @@ git check-ignore -v HYN_COMPONENT_SYSTEM.md .codex/skills/frontend-crud-coding/r
 - Cron 行级协议固定为 `radio 24px / 选项标题 156px / 参数区 minmax(0, 1fr)`；参数区只能放带可见短标签的控件，例如“间隔 5 分钟”“起始日期 1 日”。
 - “指定秒/分/时/日期/星期/月/年”必须使用网格 picker，触发器固定宽度并用摘要展示选中数量；不要再使用长 `el-select multiple`。
 - 内部组件边界：`CronOptionRow` 管三列行协议，`CronNumberUnit` 管短标签数字参数，`CronValuePicker` 管固定宽度网格多选；这些都是 `HynCronExpression` 私有实现，业务页不得直接引用。
-- 提交前需要最终校验时，动态导入 `@/components/HynCronExpression/quartzCron` 的 `getQuartzCronSummary`，并把规范化后的表达式写回表单。
+- 提交前需要最终校验时，动态导入 `@/components/Hyn/cron` 的 `getQuartzCronSummary`，并把规范化后的表达式写回表单。

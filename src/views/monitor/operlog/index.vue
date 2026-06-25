@@ -134,13 +134,12 @@
 import { View } from '@element-plus/icons-vue';
 import { list, delOperlog, cleanOperlog } from '@/api/monitor/operlog';
 import { OperLogForm, OperLogQuery, OperLogVO } from '@/api/monitor/operlog/types';
-import HynTable from '@/components/HynTable/index.vue';
 import type {
   HynTableColumn,
   HynTableExpose,
   HynTableKey,
   HynTableSelectionChange
-} from '@/components/HynTable/types';
+} from '@/components/Hyn/types';
 import { useLoading } from '@/hooks/async/useLoading';
 import { useDateRangeQuery } from '@/hooks/form/useDateRangeQuery';
 import { useSearchReset } from '@/hooks/form/useSearchReset';

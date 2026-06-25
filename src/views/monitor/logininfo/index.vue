@@ -124,13 +124,12 @@
 <script setup name="LoginInfo" lang="ts">
 import { list, delLoginInfo, cleanLoginInfo, unlockLoginInfo } from '@/api/monitor/logininfor';
 import { LoginInfoQuery, LoginInfoVO } from '@/api/monitor/logininfor/types';
-import HynTable from '@/components/HynTable/index.vue';
 import type {
   HynTableColumn,
   HynTableExpose,
   HynTableKey,
   HynTableSelectionChange
-} from '@/components/HynTable/types';
+} from '@/components/Hyn/types';
 import { useLoading } from '@/hooks/async/useLoading';
 import { useDateRangeQuery } from '@/hooks/form/useDateRangeQuery';
 import { useSearchReset } from '@/hooks/form/useSearchReset';

@@ -22,13 +22,12 @@
 import type { PageResult } from '@/api/types';
 import { authUserSelectAll, unallocatedUserList } from '@/api/system/role';
 import { UserQuery, UserVO } from '@/api/system/user/types';
-import HynEntityPicker from '@/components/HynEntityPicker/index.vue';
 import type {
   HynEntityAdapter,
   HynEntityKey,
   HynEntityPickerColumn,
   HynEntitySearchField
-} from '@/components/HynEntityPicker/types';
+} from '@/components/Hyn/types';
 import modal from '@/plugins/modal';
 import { useDict } from '@/utils/dict';
 import { parseTime } from '@/utils/platform';
