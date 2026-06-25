@@ -240,7 +240,7 @@ onBeforeUnmount(() => {
 }
 
 .workspace-card-grid--favorite {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
 }
 
 .workspace-alert {
