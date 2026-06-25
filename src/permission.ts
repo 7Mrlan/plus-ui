@@ -58,10 +58,10 @@ const hasLoadedUserInfo = (userStore: UserStore): boolean => {
 };
 
 /**
- * 判断侧边栏菜单和动态路由是否已经生成，避免用户资料已存在但菜单状态仍为空。
+ * 判断侧边栏菜单和真实动态路由是否已经同步生成，避免缓存菜单与 router 注册状态不一致。
  */
 const hasLoadedPermissionRoutes = (permissionStore: PermissionStore): boolean => {
-  return permissionStore.getSidebarRoutes().length > 0;
+  return permissionStore.hasGeneratedRoutes();
 };
 
 /**

@@ -6,7 +6,7 @@ import ParentView from '@/components/ParentView/index.vue';
 import InnerLink from '@/layout/components/InnerLink/index.vue';
 import Layout from '@/layout/index.vue';
 import auth from '@/plugins/auth';
-import { constantRoutes, dynamicRoutes, registerDynamicRoutes } from '@/router';
+import { constantRoutes, dynamicRoutes, getDynamicRoutesRevision, registerDynamicRoutes } from '@/router';
 import store from '@/store';
 import { createCustomNameComponent, type PreloadableComponentLoader } from '@/utils/createCustomNameComponent';
 import { isHttp } from '@/utils/validate';
@@ -61,6 +61,7 @@ export const usePermissionStore = defineStore('permission', () => {
   const defaultRoutes = ref<RouteRecordRaw[]>([]);
   const topbarRouters = ref<RouteRecordRaw[]>([]);
   const sidebarRouters = ref<RouteRecordRaw[]>([]);
+  const registeredRoutesRevision = ref<number>();
 
   const getRoutes = (): RouteRecordRaw[] => {
     return routes.value as RouteRecordRaw[];
@@ -88,6 +89,26 @@ export const usePermissionStore = defineStore('permission', () => {
   const setSidebarRouters = (routes: RouteRecordRaw[]): void => {
     sidebarRouters.value = routes;
   };
+
+  /**
+   * 判断当前菜单缓存是否已经和真实 router 动态路由注册状态保持一致。
+   */
+  const hasGeneratedRoutes = (): boolean => {
+    return sidebarRouters.value.length > 0 && registeredRoutesRevision.value === getDynamicRoutesRevision();
+  };
+
+  /**
+   * 清理权限路由缓存，避免退出或换 token 后继续复用上一轮用户菜单。
+   */
+  const clearRoutes = (): void => {
+    routes.value = [];
+    addRoutes.value = [];
+    defaultRoutes.value = [];
+    topbarRouters.value = [];
+    sidebarRouters.value = [];
+    registeredRoutesRevision.value = undefined;
+  };
+
   /**
    * 加载后端路由记录、解析组件并注册动态路由。
    */
@@ -102,11 +123,12 @@ export const usePermissionStore = defineStore('permission', () => {
     const defaultRoutes = filterAsyncRouter(defaultData);
     const asyncRoutes = filterDynamicRoutes(dynamicRoutes);
     const registerableRoutes: RouteRecordRaw[] = [...asyncRoutes, ...rewriteRoutes].filter(route => !isHttp(route.path));
-    registerDynamicRoutes(registerableRoutes);
+    const revision = registerDynamicRoutes(registerableRoutes);
     setRoutes(rewriteRoutes);
     setSidebarRouters(constantRoutes.concat(sidebarRoutes));
     setDefaultRoutes(sidebarRoutes);
     setTopbarRoutes(defaultRoutes);
+    registeredRoutesRevision.value = revision;
     // 路由name重复检查
     duplicateRouteChecker(asyncRoutes, sidebarRoutes);
     return rewriteRoutes;
@@ -161,7 +183,9 @@ export const usePermissionStore = defineStore('permission', () => {
     getTopbarRoutes,
 
     setRoutes,
+    clearRoutes,
     generateRoutes,
+    hasGeneratedRoutes,
     setSidebarRouters
   };
 });

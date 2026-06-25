@@ -7,6 +7,7 @@ import type { ApiResult } from '@/utils/api-types';
 import { getInfo as getUserInfo, getInfoSilently as getUserInfoSilently, login as loginApi, logout as logoutApi } from '@/api/login';
 import defAva from '@/assets/images/profile.jpg';
 import { resetDynamicRoutes } from '@/router';
+import { usePermissionStore } from '@/store/modules/permission';
 import { getToken, removeToken, setToken } from '@/utils/auth';
 import { toUploadResourceDisplayUrl } from '@/utils/upload';
 
@@ -82,11 +83,19 @@ export const useUserStore = defineStore('user', () => {
   };
 
   /**
+   * 同步清理真实动态路由和菜单缓存，避免两者状态分裂后点击菜单进入 404。
+   */
+  const clearRouteState = (): void => {
+    resetDynamicRoutes();
+    usePermissionStore().clearRoutes();
+  };
+
+  /**
    * 完整清理本地会话和动态路由，适用于主动退出、重新登录和登录页残留状态清理。
    */
   const clearSession = (): void => {
     clearAuthState();
-    resetDynamicRoutes();
+    clearRouteState();
   };
 
   /**
@@ -99,7 +108,7 @@ export const useUserStore = defineStore('user', () => {
       if (!loginToken) {
         return Promise.reject(new Error('Login response did not contain token'));
       }
-      resetDynamicRoutes();
+      clearRouteState();
       setToken(loginToken);
       token.value = loginToken;
       return Promise.resolve();
@@ -114,7 +123,7 @@ export const useUserStore = defineStore('user', () => {
     if (!loginToken.trim()) {
       throw new Error('External login token cannot be empty');
     }
-    resetDynamicRoutes();
+    clearRouteState();
     setToken(loginToken);
     token.value = loginToken;
   };
