@@ -47,6 +47,60 @@ const finishRouteFeedbackAfterPaint = (fullPath: string): void => {
   });
 };
 
+type UserStore = ReturnType<typeof useUserStore>;
+type PermissionStore = ReturnType<typeof usePermissionStore>;
+
+/**
+ * 判断当前标签页内存中是否已经具备用户资料，避免只依赖 token 误判初始化完成。
+ */
+const hasLoadedUserInfo = (userStore: UserStore): boolean => {
+  return userStore.roles.length > 0;
+};
+
+/**
+ * 判断侧边栏菜单和动态路由是否已经生成，避免用户资料已存在但菜单状态仍为空。
+ */
+const hasLoadedPermissionRoutes = (permissionStore: PermissionStore): boolean => {
+  return permissionStore.getSidebarRoutes().length > 0;
+};
+
+/**
+ * 确保当前用户的菜单和动态路由已经注册。
+ */
+const ensurePermissionRoutes = async (permissionStore: PermissionStore): Promise<void> => {
+  if (hasLoadedPermissionRoutes(permissionStore)) {
+    return;
+  }
+  await permissionStore.generateRoutes();
+};
+
+/**
+ * 从登录页恢复已有 token 时静默校验用户资料，坏 token 只清理本地会话并停留登录页。
+ */
+const ensureLoginRouteUserInfo = async (userStore: UserStore): Promise<unknown | undefined> => {
+  if (!hasLoadedUserInfo(userStore)) {
+    const [err] = await tos(userStore.getInfoSilently());
+    if (err) {
+      return err;
+    }
+  }
+  return undefined;
+};
+
+/**
+ * 进入业务路由前补齐用户资料和菜单路由；任一状态缺失都视为初始化未完成。
+ */
+const ensureSystemRouteSession = async (userStore: UserStore, permissionStore: PermissionStore): Promise<unknown | undefined> => {
+  if (!hasLoadedUserInfo(userStore)) {
+    const [err] = await tos(userStore.getInfo());
+    if (err) {
+      return err;
+    }
+  }
+  const [routeErr] = await tos(ensurePermissionRoutes(permissionStore));
+  return routeErr;
+};
+
 router.beforeEach(async to => {
   NProgress.start();
   if (!isWhiteList(to.path) && !to.meta.link) {
@@ -57,16 +111,23 @@ router.beforeEach(async to => {
     /* has token*/
     if (to.path === '/login') {
       const userStore = useUserStore();
-      if (userStore.roles.length === 0) {
-        const [err] = await tos(userStore.getInfoSilently());
-        if (err) {
+      const permissionStore = usePermissionStore();
+      const redirect = readLoginRedirectQuery(to.query.redirect);
+      const target = resolveLoginRedirectTarget(redirect);
+      const err = await ensureLoginRouteUserInfo(userStore);
+      if (err) {
+        resetReloginState();
+        userStore.clearSession();
+        return true;
+      }
+      if (target.type === 'internal') {
+        const [routeErr] = await tos(ensurePermissionRoutes(permissionStore));
+        if (routeErr) {
           resetReloginState();
           userStore.clearSession();
           return true;
         }
       }
-      const redirect = readLoginRedirectQuery(to.query.redirect);
-      const target = resolveLoginRedirectTarget(redirect);
       NProgress.done();
       if (target.type === 'external') {
         window.location.assign(target.url);
@@ -77,9 +138,10 @@ router.beforeEach(async to => {
       return true;
     } else {
       const userStore = useUserStore();
-      if (userStore.roles.length === 0) {
+      const permissionStore = usePermissionStore();
+      if (!hasLoadedUserInfo(userStore) || !hasLoadedPermissionRoutes(permissionStore)) {
         // 判断当前用户是否已拉取完 user_info 信息
-        const [err] = await tos(userStore.getInfo());
+        const err = await ensureSystemRouteSession(userStore, permissionStore);
         if (err) {
           const handledError = isHandledRequestError(err);
           if (!handledError) {
@@ -94,7 +156,6 @@ router.beforeEach(async to => {
           }
           return { path: '/' };
         } else {
-          await usePermissionStore().generateRoutes();
           // 确保 addRoute 完成后重新进入目标路由
           return {
             path: to.path,

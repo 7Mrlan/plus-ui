@@ -49,23 +49,37 @@
 import { ArrowDown, Close } from '@element-plus/icons-vue';
 import { useAppI18n } from '@/utils/i18n';
 
+/** Cron 多值选择器的候选项。 */
 export interface CronValuePickerOption {
+  /** 展示给用户的本地化标签，例如 `05 分` 或 `星期一`。 */
   label: string;
+  /** 写入 Cron 模型的数字值，保持 Quartz 字段的原始编号。 */
   value: number;
 }
 
+/** Cron 多值选择器的组件参数。 */
 interface Props {
+  /** 当前选中的数字集合，输出时会按 options 顺序重新排列。 */
   modelValue: number[];
+  /** 可选择的数字候选项，顺序同时决定表达式输出顺序。 */
   options: CronValuePickerOption[];
+  /** 未选择任何值时展示的占位文案。 */
   placeholder: string;
+  /** 弹出选择区的可访问名称，说明当前选择器对应的 Cron 字段。 */
   ariaLabel: string;
+  /** 是否禁用选择，通常由外层规则模式是否激活决定。 */
   disabled: boolean;
+  /** 触发按钮宽度，避免不同字段切换时布局跳动。 */
   triggerWidth: string;
+  /** 弹层宽度，按候选项数量和列数预先约束。 */
   popoverWidth: number;
+  /** 候选项网格列数，用于秒、分、星期等不同密度的面板。 */
   columns: number;
 }
 
+/** Cron 多值选择器向父级同步的事件。 */
 interface Emits {
+  /** 选择变化后的数字集合，已经按候选项顺序排序。 */
   'update:modelValue': [value: number[]];
 }
 

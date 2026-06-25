@@ -18,15 +18,23 @@
 </template>
 
 <script setup lang="ts">
+/** Cron 可视化面板中单个规则模式行的参数。 */
 interface Props {
+  /** 规则模式值，会原样回传给父级用于写入当前字段的 mode。 */
   value: string;
+  /** 规则标题，作为 radio 的可访问名称和行内主文案。 */
   title: string;
+  /** 规则说明文案，用于解释该模式生成的 Cron 语义。 */
   description: string;
+  /** 当前规则是否被选中，用于高亮行和同步 radio 状态。 */
   active: boolean;
+  /** 是否禁止选择该规则，通常继承外层 Cron 编辑器禁用态。 */
   disabled: boolean;
 }
 
+/** Cron 规则行向父级同步的事件。 */
 interface Emits {
+  /** 用户点击整行后选择的规则模式值。 */
   select: [value: string];
 }
 

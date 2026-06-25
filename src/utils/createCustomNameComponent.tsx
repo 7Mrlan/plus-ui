@@ -9,12 +9,19 @@ interface Options {
   name?: string;
 }
 
+/** 可预加载的动态路由组件加载器，给权限路由和导航意图预加载共用。 */
 export type PreloadableComponentLoader = (() => Promise<Component>) & {
   preload: () => Promise<Component>;
   isResolved: () => boolean;
   componentName: string;
 };
 
+/**
+ * 包装后端动态路由组件并注入稳定组件 name，保证 keep-alive 能按菜单 route name 缓存页面。
+ *
+ * @remarks
+ * 返回的 loader 带 `preload` 能力，权限 store 可在导航前提前解析组件 chunk。
+ */
 export function createCustomNameComponent(loader: () => Promise<any>, options: Options = {}): PreloadableComponentLoader {
   const { name } = options;
   let component: Component | null = null;

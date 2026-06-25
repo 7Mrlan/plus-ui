@@ -3,7 +3,12 @@ import type { PageResult } from '@/api/types';
 import type { AxiosPromise } from '@/utils/api-types';
 import request from '@/utils/request';
 import type { AuthUserBatchPayload, AuthUserCancelPayload, RoleDeptTree, RoleForm, RoleQuery, RoleVO } from './types';
-
+/**
+ * 查询角色列表。
+ *
+ * @remarks
+ * 查询参数通过 query string 发送，返回结构以当前 API 适配器类型为准。
+ */
 export const listRole = (query: RoleQuery): AxiosPromise<PageResult<RoleVO>> => {
   return request({
     url: '/system/role/list',
@@ -13,7 +18,10 @@ export const listRole = (query: RoleQuery): AxiosPromise<PageResult<RoleVO>> => 
 };
 
 /**
- * 查询角色详细
+ * 查询角色详情。
+ *
+ * @remarks
+ * 角色主键来自列表行或选择状态，返回值用于编辑弹窗和权限配置回显。
  */
 export const getRole = (roleId: string | number): AxiosPromise<RoleVO> => {
   return request({
@@ -23,7 +31,10 @@ export const getRole = (roleId: string | number): AxiosPromise<RoleVO> => {
 };
 
 /**
- * 新增角色
+ * 新增系统角色。
+ *
+ * @remarks
+ * 请求体使用角色表单对象，角色权限字符串和数据权限字段需保持后端契约。
  */
 export const addRole = (data: RoleForm) => {
   return request({
@@ -34,8 +45,10 @@ export const addRole = (data: RoleForm) => {
 };
 
 /**
- * 修改角色基础信息
- * @param data
+ * 修改角色基础信息。
+ *
+ * @remarks
+ * 请求体必须包含角色主键，数据权限变更应走 `dataScope` 接口。
  */
 export const updateRole = (data: RoleForm) => {
   return request({
@@ -72,7 +85,10 @@ export const changeRoleStatus = (roleId: string | number, status: string) => {
 };
 
 /**
- * 删除角色
+ * 删除系统角色。
+ *
+ * @remarks
+ * 支持单个或批量角色主键，页面调用前必须完成二次确认。
  */
 export const delRole = (roleId: Array<string | number> | string | number) => {
   return request({
@@ -136,6 +152,12 @@ export const authUserSelectAll = (data: AuthUserBatchPayload) => {
   });
 };
 // 根据角色ID查询部门树结构
+/**
+ * 调用TreeSelect接口。
+ *
+ * @remarks
+ * 请求路径和参数保持当前后端契约，前端不在 API 层改写业务语义。
+ */
 export const deptTreeSelect = (roleId: string | number): Promise<RoleDeptTree> => {
   return request({
     url: '/system/role/deptTree/' + roleId,

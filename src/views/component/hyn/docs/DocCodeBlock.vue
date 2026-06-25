@@ -15,10 +15,15 @@
 </template>
 
 <script setup name="HynDocCodeBlock" lang="ts">
+/** HYN 文档页代码块组件参数。 */
 interface Props {
+  /** 代码块标题，通常说明示例场景或文件类型。 */
   title: string;
+  /** 需要展示和复制的原始代码文本。 */
   code: string;
+  /** highlight.js 语言标识，不传时默认按 TypeScript 高亮。 */
   language?: string;
+  /** 代码块高度模式，用于在长文档中控制示例占用空间。 */
   heightMode?: 'compact' | 'normal' | 'expanded';
 }
 

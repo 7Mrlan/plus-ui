@@ -14,6 +14,7 @@
     "build": "vite build --mode production",
     "build:dev": "vite build --mode development",
     "build:prod": "vite build --mode production",
+    "comment:audit": "node tools/comment-audit.mjs",
     "design:extract": "node tools/design-image-to-json/index.mjs",
     "design:mcp": "node tools/design-context-mcp/server.mjs",
     "dev": "vite serve --mode development",

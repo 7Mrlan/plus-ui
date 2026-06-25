@@ -10,7 +10,20 @@ import { resetDynamicRoutes } from '@/router';
 import { getToken, removeToken, setToken } from '@/utils/auth';
 import { toUploadResourceDisplayUrl } from '@/utils/upload';
 
+/**
+ * 登录接口兼容响应结构。
+ *
+ * @remarks
+ * 当前前端同时兼容 token 在顶层和 `data.token` 中的两种后端返回形态。
+ */
 interface LoginApiResponse extends ApiResult<LoginResult>, LoginResult {}
+
+/**
+ * 用户信息接口兼容响应结构。
+ *
+ * @remarks
+ * 当前前端同时兼容用户资料在顶层和 `data` 中的两种后端返回形态。
+ */
 interface UserInfoApiResponse extends ApiResult<UserInfo>, Partial<UserInfo> {}
 
 /**
@@ -44,6 +57,7 @@ const resolveAvatar = (value: string | undefined): string => {
   return toUploadResourceDisplayUrl(value);
 };
 
+/** 用户会话 store，维护 token、用户资料、角色权限以及登录登出流程。 */
 export const useUserStore = defineStore('user', () => {
   const token = ref(getToken());
   const name = ref('');

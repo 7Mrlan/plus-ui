@@ -1,14 +1,16 @@
 import type { RoleVO } from '@/api/system/role/types';
 import type { PageResult } from '@/api/types';
 import type { AxiosPromise } from '@/utils/api-types';
-import request from '@/utils/request';
 import { parseStrEmpty } from '@/utils/platform';
+import request from '@/utils/request';
 import type { DeptTreeVO } from './../dept/types';
 import type { UserDetailResponse, UserForm, UserProfileForm, UserProfileResponse, UserQuery, UserVO } from './types';
 
 /**
- * 查询用户列表
- * @param query
+ * 查询用户分页列表。
+ *
+ * @remarks
+ * 查询参数通过 query string 发送，部门、角色和状态筛选保持后端用户管理契约。
  */
 export const listUser = (query: UserQuery): AxiosPromise<PageResult<UserVO>> => {
   return request({
@@ -30,7 +32,10 @@ export const getUser = (userId?: string | number): Promise<UserDetailResponse> =
 };
 
 /**
- * 新增用户
+ * 新增系统用户。
+ *
+ * @remarks
+ * 请求体使用用户表单对象，岗位和角色集合直接提交给后端保存接口。
  */
 export const addUser = (data: UserForm) => {
   return request({
@@ -41,7 +46,10 @@ export const addUser = (data: UserForm) => {
 };
 
 /**
- * 修改用户
+ * 修改系统用户。
+ *
+ * @remarks
+ * 请求体必须包含用户主键，角色和岗位集合会覆盖当前用户授权关系。
  */
 export const updateUser = (data: UserForm) => {
   return request({

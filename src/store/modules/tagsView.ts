@@ -6,20 +6,29 @@ import { useSettingsStore } from './settings';
 const PERSIST_KEY = 'tags-view-visited';
 
 type PersistedTagView = {
+  /** 页签基础路径。 */
   path: string;
+  /** 带 query/hash 的完整路径；旧缓存可能没有该字段。 */
   fullPath?: string;
+  /** 路由名称，用于 keep-alive 缓存匹配。 */
   name?: string | symbol | null;
+  /** 页签标题快照。 */
   title?: string;
+  /** 路由查询参数快照。 */
   query?: LocationQuery;
+  /** 路由元信息快照，包含 affix/noCache/title 等页签行为。 */
   meta?: RouteMeta;
 };
 
 type TagView = RouteLocationNormalized & {
+  /** 页签展示标题，来源于 meta.title 或兜底值。 */
   title?: string;
 };
 
 type TagViewMatchSource = {
+  /** 路由基础路径。 */
   path?: string;
+  /** 带 query/hash 的完整路径。 */
   fullPath?: string;
 };
 
@@ -96,6 +105,7 @@ const warnCacheSkip = (view: RouteLocationNormalized, reason: string): void => {
   });
 };
 
+/** 页签导航 store，维护 visited/cached/iframe 视图并同步 keep-alive 缓存边界。 */
 export const useTagsViewStore = defineStore('tagsView', () => {
   const visitedViews = ref<TagView[]>([]);
   const cachedViews = ref<string[]>([]);

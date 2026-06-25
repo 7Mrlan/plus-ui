@@ -53,10 +53,18 @@ interface CronPreviewResolution {
   warningMessage?: string;
 }
 
+/** Quartz Cron 中可用同一套简单数值规则编辑的字段键。 */
 export type QuartzSimpleFieldKey = 'second' | 'minute' | 'hour' | 'month' | 'year';
 
+/** 简单数值字段的可视化编辑模式，对应通配、步进、指定值、范围和年份不指定语义。 */
 export type QuartzSimpleFieldMode = 'every' | 'interval' | 'specific' | 'range' | 'notSpecified';
 
+/**
+ * Quartz 日/周互斥字段的可视化编辑模式。
+ *
+ * @remarks
+ * 日字段和周字段只能有一侧使用具体规则，另一侧会输出 `?` 占位，避免生成不符合 Quartz 语义的表达式。
+ */
 export type QuartzDayFieldMode =
   | 'every'
   | 'notSpecified'
@@ -72,59 +80,105 @@ export type QuartzDayFieldMode =
   | 'lastSpecificWeek'
   | 'nthWeek';
 
+/** 秒、分、时、月、年字段在可视化编辑器中的统一状态模型。 */
 export interface QuartzSimpleFieldModel {
+  /** 当前字段采用的生成模式，决定后续数值配置如何转换为 Cron 片段。 */
   mode: QuartzSimpleFieldMode;
+  /** 步进模式的起始值，例如分钟字段 `0/5` 中的 `0`。 */
   intervalStart: number;
+  /** 步进模式的间隔值，例如分钟字段 `0/5` 中的 `5`。 */
   intervalStep: number;
+  /** 指定值模式下选择的数字集合，生成时会去重排序。 */
   specificValues: number[];
+  /** 范围模式的起始值，生成时会按字段边界规范化。 */
   rangeStart: number;
+  /** 范围模式的结束值，生成时会和起始值一起校正顺序。 */
   rangeEnd: number;
 }
 
+/** Quartz 日字段和周字段共用的互斥状态模型。 */
 export interface QuartzDayFieldModel {
+  /** 当前日/周规则模式，决定输出日字段还是周字段，另一侧使用 `?`。 */
   mode: QuartzDayFieldMode;
+  /** 按月中日期步进时的起始日，合法范围为 1-31。 */
   dayIntervalStart: number;
+  /** 按月中日期步进时的间隔天数，合法范围为 1-31。 */
   dayIntervalStep: number;
+  /** 指定月中日期集合，对应日字段的逗号列表。 */
   specificDays: number[];
+  /** 月中日期范围起点，对应日字段 `start-end` 写法。 */
   dayRangeStart: number;
+  /** 月中日期范围终点，对应日字段 `start-end` 写法。 */
   dayRangeEnd: number;
+  /** 最近工作日模式的月中日期，对应 Quartz `nW` 写法。 */
   nearestWorkDay: number;
+  /** 按星期步进时的起始星期，Quartz 编号为 1-7。 */
   weekIntervalStart: number;
+  /** 按星期步进时的间隔值，合法范围为 1-7。 */
   weekIntervalStep: number;
+  /** 指定星期集合，Quartz 编号为 1-7，1 表示 Sunday。 */
   specificWeekdays: number[];
+  /** 星期范围起点，生成周字段 `start-end` 写法。 */
   weekRangeStart: number;
+  /** 星期范围终点，生成周字段 `start-end` 写法。 */
   weekRangeEnd: number;
+  /** 每月最后一个指定星期几，对应 Quartz `nL` 写法。 */
   lastSpecificWeekday: number;
+  /** 每月第 N 个星期几中的星期值，对应 Quartz `weekday#nth` 写法。 */
   nthWeekday: number;
+  /** 每月第 N 个星期几中的序号，合法范围为 1-5。 */
   nthWeek: number;
 }
 
+/** 可视化编辑器维护的完整 Quartz Cron 状态。 */
 export interface QuartzCronModel {
+  /** 秒字段模型，生成表达式第 1 段。 */
   second: QuartzSimpleFieldModel;
+  /** 分钟字段模型，生成表达式第 2 段。 */
   minute: QuartzSimpleFieldModel;
+  /** 小时字段模型，生成表达式第 3 段。 */
   hour: QuartzSimpleFieldModel;
+  /** 日/周互斥模型，生成表达式第 4 段和第 6 段。 */
   day: QuartzDayFieldModel;
+  /** 月字段模型，生成表达式第 5 段。 */
   month: QuartzSimpleFieldModel;
+  /** 年字段模型，生成可选第 7 段；不指定时输出 6 段表达式。 */
   year: QuartzSimpleFieldModel;
 }
 
+/** 将原始 Quartz 表达式回显到可视化编辑器后的解析结果。 */
 export interface QuartzCronParseResult {
+  /** 是否能由可视化面板双向编辑；复杂合法写法会保持原始输入模式。 */
   editable: boolean;
+  /** 可视化面板可使用的模型；不可编辑时也提供回退模型保证界面稳定。 */
   model: QuartzCronModel;
+  /** 规范化后的原始表达式，空输入会回退到项目默认表达式。 */
   expression: string;
+  /** 不可编辑或回退到原始模式时展示给用户的原因。 */
   reason?: string;
 }
 
+/** Cron 表达式校验、说明和执行预览的展示摘要。 */
 export interface QuartzCronSummary {
+  /** 经过空白规范化后的表达式。 */
   expression: string;
+  /** 表达式是否通过 Quartz 结构和第三方库校验。 */
   valid: boolean;
+  /** 当前界面默认展示的说明文本，默认使用中文说明。 */
   description: string;
+  /** cronstrue 生成的中文说明。 */
   descriptionZh: string;
+  /** cronstrue 生成的英文说明，便于 AI 或跨语言同事核对。 */
   descriptionEn: string;
+  /** 最近执行时间预览，按浏览器本地时区格式化。 */
   nextRuns: string[];
+  /** 是否属于高级模式，用于提示用户只能在原始输入框维护。 */
   advanced: boolean;
+  /** 前端是否能计算最近执行时间；部分 Quartz 扩展只做合法性校验。 */
   previewSupported: boolean;
+  /** 预览不可用但表达式有效时的提示信息。 */
   previewWarning?: string;
+  /** 表达式无效时面向页面展示的错误信息。 */
   errorMessage?: string;
 }
 

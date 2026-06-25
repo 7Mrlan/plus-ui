@@ -42,6 +42,7 @@ Keep it short. Put long framework notes, prompt examples, and task-specific work
 - TypeScript runs with `strict: true`, but this project intentionally relaxes `noImplicitAny`, `strictNullChecks`, and `strictFunctionTypes` in `tsconfig.json`.
 - Do not introduce `any` in new code unless an existing framework utility, legacy type, dictionary helper, or date-range `params` shape genuinely requires it and no safer local type is practical. Prefer explicit interfaces, generics, `unknown`, or narrowed existing project types.
 - 本项目注释语言规则覆盖个人默认规则：必要注释必须使用中文。所有导出函数、组合式函数、store action、API 封装、工具函数，以及非平凡的本地辅助函数，都必须包含必要注释，说明用途以及不明显的参数、返回值、副作用、业务约束或失败行为；不要给简单回调或命名和类型已经足够清晰的代码添加重复注释，遇到只能复述代码的注释时优先改进命名和类型。
+- TS/Vue 注释工程规则见 `.codex/skills/frontend-crud-coding/references/commenting.md`。修改导出符号、公共类型、API 字段或 HYN 公共边界前必须读取该文件；不确定的接口语义不得猜测，先标记为契约待确认。
 - Do not add unit tests by default. Run existing validation commands after code changes when relevant.
 - Do not create commits unless explicitly asked.
 - 自动化或人工验证默认不使用 Edge 浏览器；使用 Codex 内置浏览器或 Google Chrome。这不改变 `browserslist` 中的 Edge 兼容目标。

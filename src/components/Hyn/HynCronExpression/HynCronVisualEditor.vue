@@ -308,13 +308,19 @@ import CronOptionRow from './CronOptionRow.vue';
 import CronValuePicker from './CronValuePicker.vue';
 import type { QuartzCronModel, QuartzDayFieldMode, QuartzSimpleFieldKey, QuartzSimpleFieldMode } from './quartzCron';
 
+/** Quartz Cron 可视化编辑器参数。 */
 interface Props {
+  /** 外层弹窗维护的完整 Cron 模型，子控件会直接写入当前激活字段。 */
   model: QuartzCronModel;
+  /** 当前激活的字段页签，用于在秒、分、时、日、月、年之间切换。 */
   activeTab: QuartzCronTabKey;
+  /** 是否禁用编辑，禁用时仍保留当前模型展示。 */
   disabled: boolean;
 }
 
+/** Quartz Cron 可视化编辑器向外同步的事件。 */
 interface Emits {
+  /** 切换页签时同步当前激活的 Cron 字段键。 */
   'update:activeTab': [value: QuartzCronTabKey];
 }
 

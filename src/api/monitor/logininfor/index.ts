@@ -4,6 +4,12 @@ import request from '@/utils/request';
 import type { LoginInfoQuery, LoginInfoVO } from './types';
 
 // 查询登录日志列表
+/**
+ * 查询接口列表。
+ *
+ * @remarks
+ * 查询参数通过 query string 发送，返回结构以当前 API 适配器类型为准。
+ */
 export function list(query: LoginInfoQuery): AxiosPromise<PageResult<LoginInfoVO>> {
   return request({
     url: '/monitor/logininfor/list',
@@ -13,6 +19,12 @@ export function list(query: LoginInfoQuery): AxiosPromise<PageResult<LoginInfoVO
 }
 
 // 删除登录日志
+/**
+ * 删除登录日志。
+ *
+ * @remarks
+ * 支持单个或批量主键的接口由后端决定，页面调用前必须完成二次确认。
+ */
 export function delLoginInfo(infoId: string | number | Array<string | number>) {
   return request({
     url: '/monitor/logininfor/' + infoId,
@@ -21,6 +33,12 @@ export function delLoginInfo(infoId: string | number | Array<string | number>) {
 }
 
 // 解锁用户登录状态
+/**
+ * 调用unlockLoginInfo接口。
+ *
+ * @remarks
+ * 请求路径和参数保持当前后端契约，前端不在 API 层改写业务语义。
+ */
 export function unlockLoginInfo(userName: string | Array<string>) {
   return request({
     url: '/monitor/logininfor/unlock/' + userName,
@@ -29,6 +47,12 @@ export function unlockLoginInfo(userName: string | Array<string>) {
 }
 
 // 清空登录日志
+/**
+ * 清理登录日志数据。
+ *
+ * @remarks
+ * 该操作会影响后端缓存或日志数据，调用前应由页面完成确认。
+ */
 export function cleanLoginInfo() {
   return request({
     url: '/monitor/logininfor/clean',

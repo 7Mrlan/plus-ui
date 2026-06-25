@@ -29,4 +29,5 @@ const i18n = createI18n({
 
 export default i18n;
 
+/** 中文语言包结构类型，作为 `$t` key 推导的基准字典。 */
 export type LanguageType = typeof zh_CN;

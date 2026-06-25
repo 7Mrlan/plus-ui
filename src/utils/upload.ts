@@ -1,20 +1,32 @@
+/** 通用上传接口路径，组件默认把文件提交到该后端入口。 */
 export const UPLOAD_FILE_PATH = '/uploadFile';
 const API_PATH_SUFFIX = '/api';
 const ABSOLUTE_URL_PATTERN = /^(https?:)?\/\//;
 
+/** 通用上传接口响应结构，兼容 RuoYi 和公司上传服务的消息字段。 */
 export interface CommonUploadResponse {
+  /** 上传响应业务码，由调用方判断是否成功。 */
   code: number;
+  /** 部分上传服务返回的提示消息字段。 */
   message?: string;
+  /** RuoYi 风格上传服务返回的提示消息字段。 */
   msg?: string;
+  /** 上传成功后的文件信息。 */
   data?: CommonUploadData;
 }
 
+/** 上传附加参数最终可提交到 URLSearchParams 的原始值类型。 */
 export type UploadExtraPrimitive = string | number | boolean;
+/** 上传附加参数支持的嵌套值，复杂对象会在提交前 JSON 序列化。 */
 export type UploadExtraValue = UploadExtraPrimitive | null | undefined | UploadExtraValue[] | { [key: string]: UploadExtraValue };
+/** 上传组件透传给后端的附加参数集合。 */
 export type UploadExtraData = Record<string, UploadExtraValue>;
 
+/** 通用上传接口返回的文件数据。 */
 export interface CommonUploadData {
+  /** 后端持久化后的文件路径或文件名，优先作为表单存储值。 */
   fileName?: string;
+  /** 部分上传服务返回的文件访问路径，缺少 fileName 时作为兼容字段。 */
   url?: string;
 }
 

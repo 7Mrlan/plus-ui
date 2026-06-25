@@ -3,21 +3,30 @@ import { LanguageEnum } from '@/enums/LanguageEnum';
 import { NavTypeEnum } from '@/enums/NavTypeEnum';
 
 declare global {
-  /** vue Instance */
+  /**
+   * Vue 组件实例类型别名。
+   *
+   * @remarks
+   * 保留历史名称，便于旧页面在迁移到 Vue 3 类型时继续编译。
+   */
   type ComponentInternalInstance = ComponentInstance;
 
   /**
-   * 界面字段隐藏属性
+   * 列显隐配置项。
    */
   interface FieldOption {
+    /** 列配置唯一编号。 */
     key: number;
+    /** 展示给用户的列标题。 */
     label: string;
+    /** 当前列是否可见。 */
     visible: boolean;
+    /** 分组列的子列配置。 */
     children?: Array<FieldOption>;
   }
 
   /**
-   * 弹窗属性
+   * 通用弹窗状态。
    */
   interface DialogOption {
     /**
@@ -30,65 +39,94 @@ declare global {
     visible: boolean;
   }
 
+  /**
+   * 上传组件基础配置。
+   */
   interface UploadOption {
-    /** 设置上传的请求头部 */
+    /** 上传请求头，通常包含认证 token。 */
     headers: { [key: string]: any };
 
-    /** 上传的地址 */
+    /** 上传接口完整地址。 */
     url: string;
   }
 
   /**
-   * 导入属性
+   * 导入弹窗配置。
    */
   interface ImportOption extends UploadOption {
-    /** 是否显示弹出层 */
+    /** 是否显示导入弹窗。 */
     open: boolean;
-    /** 弹出层标题 */
+    /** 导入弹窗标题。 */
     title: string;
-    /** 是否禁用上传 */
+    /** 上传中状态；为 true 时禁用重复上传。 */
     isUploading: boolean;
 
+    /** 是否允许后端更新已存在的数据，沿用 RuoYi 导入模板的 0/1 语义。 */
     updateSupport: number;
 
-    /** 其他参数 */
+    /** 兼容历史上传组件的额外参数。 */
     [key: string]: any;
   }
   /**
-   * 字典数据  数据配置
+   * 字典数据展示配置。
    */
   interface DictDataOption {
+    /** 字典标签。 */
     label: string;
+    /** 字典提交值，通常来自后端字典接口的 dictValue。 */
     value: string;
+    /** Element Plus tag 视觉类型，用于字典标签颜色。 */
     elTagType?: ElTagType;
+    /** 自定义 tag class，用于后端字典配置的特殊颜色。 */
     elTagClass?: string;
   }
 
+  /**
+   * 后端基础实体字段。
+   *
+   * @remarks
+   * 历史接口里创建人、部门和更新时间类型不完全一致，因此当前全局类型暂保留宽松类型。
+   */
   interface BaseEntity {
+    /** 创建人标识或名称，具体类型由后端接口决定。 */
     createBy?: any;
+    /** 创建部门标识或名称，具体类型由后端接口决定。 */
     createDept?: any;
+    /** 创建时间字符串。 */
     createTime?: string;
+    /** 更新人标识或名称，具体类型由后端接口决定。 */
     updateBy?: any;
+    /** 更新时间，历史接口可能返回字符串或其他可展示值。 */
     updateTime?: any;
   }
 
   /**
-   * 分页数据
-   * T : 表单数据
-   * D : 查询参数
+   * 页面标准表单、查询和校验规则容器。
+   *
+   * @typeParam T - 表单数据类型。
+   * @typeParam D - 查询参数类型。
    */
   interface PageData<T, D> {
+    /** 新增或编辑弹窗使用的表单模型。 */
     form: T;
+    /** 列表查询参数。 */
     queryParams: D;
+    /** Element Plus 表单校验规则。 */
     rules: ElFormRules;
   }
   /**
-   * 分页查询参数
+   * RuoYi 风格分页查询参数。
    */
   interface PageQuery {
+    /** 当前页码，从 1 开始。 */
     pageNum: number;
+    /** 每页条数。 */
     pageSize: number;
   }
+
+  /**
+   * 布局设置项。
+   */
   interface LayoutSetting {
     /**
      * 默认布局
@@ -133,6 +171,9 @@ declare global {
     radiusBase: number;
   }
 
+  /**
+   * 前端默认系统设置。
+   */
   interface DefaultSettings extends LayoutSetting {
     /**
      * 网页标题
@@ -155,7 +196,7 @@ declare global {
     size: 'large' | 'default' | 'small';
 
     /**
-     * 语言
+     * 当前界面语言。
      */
     language: LanguageEnum;
 

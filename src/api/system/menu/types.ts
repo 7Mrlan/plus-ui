@@ -4,19 +4,57 @@ import type { MenuTypeEnum } from '@/enums/MenuTypeEnum';
  * 菜单树形结构类型
  */
 export interface MenuTreeOption {
+  /**
+   * 通用主键；具体来源以当前接口返回为准。
+   */
   id: string | number;
+  /**
+   * 接口契约字段 label；前端按后端返回或提交形态透传，具体业务语义以 Swagger/OpenAPI 为准。
+   */
   label: string;
+  /**
+   * 父级节点主键。
+   */
   parentId: string | number;
+  /**
+   * 接口契约字段 weight；前端按后端返回或提交形态透传，具体业务语义以 Swagger/OpenAPI 为准。
+   */
   weight: number;
+  /**
+   * 菜单类型字典值。
+   */
   menuType?: MenuTypeEnum | string;
+  /**
+   * 菜单是否可见。
+   */
   visible?: string;
+  /**
+   * 状态值；具体枚举或字典以当前后端契约为准。
+   */
   status?: string;
+  /**
+   * 接口契约字段 disabled；前端按后端返回或提交形态透传，具体业务语义以 Swagger/OpenAPI 为准。
+   */
   disabled?: boolean;
+  /**
+   * 子节点列表。
+   */
   children?: MenuTreeOption[];
 }
-
+/**
+ * RoleMenuTree接口类型。
+ *
+ * @remarks
+ * 当前前端按后端契约使用该类型，不在类型层推断未确认语义。
+ */
 export interface RoleMenuTree {
+  /**
+   * 接口契约字段 menus；前端按后端返回或提交形态透传，具体业务语义以 Swagger/OpenAPI 为准。
+   */
   menus: MenuTreeOption[];
+  /**
+   * 接口契约字段 checkedKeys；前端按后端返回或提交形态透传，具体业务语义以 Swagger/OpenAPI 为准。
+   */
   checkedKeys: Array<string | number>;
 }
 
@@ -24,11 +62,29 @@ export interface RoleMenuTree {
  * 角色菜单分配中的按钮节点类型
  */
 export interface RoleMenuButtonOption {
+  /**
+   * 菜单主键。
+   */
   menuId: string | number;
+  /**
+   * 菜单名称。
+   */
   menuName: string;
+  /**
+   * 父级节点主键。
+   */
   parentId: string | number;
+  /**
+   * 权限标识。
+   */
   perms?: string;
+  /**
+   * 状态值；具体枚举或字典以当前后端契约为准。
+   */
   status?: string;
+  /**
+   * 接口契约字段 disabled；前端按后端返回或提交形态透传，具体业务语义以 Swagger/OpenAPI 为准。
+   */
   disabled?: boolean;
 }
 
@@ -36,14 +92,29 @@ export interface RoleMenuButtonOption {
  * 菜单外链和缓存字段在 RuoYi.Net 后端中使用 0/1 存储。
  */
 export type MenuBinaryFlag = '0' | '1' | 0 | 1;
+/**
+ * MenuFormBinaryFlag接口类型。
+ *
+ * @remarks
+ * 当前前端按后端契约使用该类型，不在类型层推断未确认语义。
+ */
 export type MenuFormBinaryFlag = '0' | '1';
 
 /**
  * 菜单查询参数类型
  */
 export interface MenuQuery {
+  /**
+   * 接口契约字段 keywords；前端按后端返回或提交形态透传，具体业务语义以 Swagger/OpenAPI 为准。
+   */
   keywords?: string;
+  /**
+   * 菜单名称。
+   */
   menuName?: string;
+  /**
+   * 状态值；具体枚举或字典以当前后端契约为准。
+   */
   status?: string;
 }
 
@@ -51,45 +122,164 @@ export interface MenuQuery {
  * 菜单视图对象类型
  */
 export interface MenuVO extends BaseEntity {
+  /**
+   * 父级节点名称。
+   */
   parentName: string;
+  /**
+   * 父级节点主键。
+   */
   parentId: string | number;
+  /**
+   * 子节点列表。
+   */
   children: MenuVO[];
+  /**
+   * 菜单主键。
+   */
   menuId: string | number;
+  /**
+   * 菜单名称。
+   */
   menuName: string;
+  /**
+   * 显示排序值。
+   */
   orderNum: number;
+  /**
+   * 权限标识。
+   */
   perms?: string;
+  /**
+   * 路由地址。
+   */
   path: string;
+  /**
+   * 前端组件路径。
+   */
   component: string;
+  /**
+   * 接口契约字段 query；前端按后端返回或提交形态透传，具体业务语义以 Swagger/OpenAPI 为准。
+   */
   query?: string;
+  /**
+   * 是否外链菜单。
+   */
   isFrame: MenuBinaryFlag;
+  /**
+   * 是否启用页面缓存。
+   */
   isCache: MenuBinaryFlag;
+  /**
+   * 菜单类型字典值。
+   */
   menuType: MenuTypeEnum;
+  /**
+   * 菜单是否可见。
+   */
   visible: string;
+  /**
+   * 状态值；具体枚举或字典以当前后端契约为准。
+   */
   status: string;
+  /**
+   * 菜单图标。
+   */
   icon: string;
+  /**
+   * 接口契约字段 activeMenu；前端按后端返回或提交形态透传，具体业务语义以 Swagger/OpenAPI 为准。
+   */
   activeMenu: string;
+  /**
+   * 接口契约字段 ext；前端按后端返回或提交形态透传，具体业务语义以 Swagger/OpenAPI 为准。
+   */
   ext: string;
+  /**
+   * 业务备注，展示或提交时不参与核心状态判断。
+   */
   remark: string;
 }
-
+/**
+ * 菜单新增和编辑表单对象。
+ *
+ * @remarks
+ * 字段用于提交到后端保存接口，主键字段存在时表示编辑。
+ */
 export interface MenuForm {
+  /**
+   * 父级节点名称。
+   */
   parentName?: string;
+  /**
+   * 父级节点主键。
+   */
   parentId?: string | number;
+  /**
+   * 子节点列表。
+   */
   children?: MenuForm[];
+  /**
+   * 菜单主键。
+   */
   menuId?: string | number;
+  /**
+   * 菜单名称。
+   */
   menuName: string;
+  /**
+   * 显示排序值。
+   */
   orderNum: number;
+  /**
+   * 路由地址。
+   */
   path: string;
+  /**
+   * 前端组件路径。
+   */
   component?: string;
+  /**
+   * 接口契约字段 query；前端按后端返回或提交形态透传，具体业务语义以 Swagger/OpenAPI 为准。
+   */
   query?: string;
+  /**
+   * 是否外链菜单。
+   */
   isFrame?: MenuFormBinaryFlag;
+  /**
+   * 是否启用页面缓存。
+   */
   isCache?: MenuFormBinaryFlag;
+  /**
+   * 菜单类型字典值。
+   */
   menuType?: MenuTypeEnum;
+  /**
+   * 菜单是否可见。
+   */
   visible?: string;
+  /**
+   * 状态值；具体枚举或字典以当前后端契约为准。
+   */
   status?: string;
+  /**
+   * 菜单图标。
+   */
   icon?: string;
+  /**
+   * 接口契约字段 activeMenu；前端按后端返回或提交形态透传，具体业务语义以 Swagger/OpenAPI 为准。
+   */
   activeMenu?: string;
+  /**
+   * 接口契约字段 ext；前端按后端返回或提交形态透传，具体业务语义以 Swagger/OpenAPI 为准。
+   */
   ext?: string;
+  /**
+   * 业务备注，展示或提交时不参与核心状态判断。
+   */
   remark?: string;
+  /**
+   * 权限标识。
+   */
   perms?: string;
 }

@@ -91,7 +91,12 @@ export const constantRoutes: RouteRecordRaw[] = [
   }
 ];
 
-// 动态路由，基于用户权限动态去加载
+/**
+ * 本地声明的动态路由，运行时按用户权限追加到路由表。
+ *
+ * @remarks
+ * 这里主要承载分配角色、分配用户等隐藏业务页；后端菜单动态路由仍由权限 store 转换后注册。
+ */
 export const dynamicRoutes: RouteRecordRaw[] = [
   {
     path: '/system/user-auth',

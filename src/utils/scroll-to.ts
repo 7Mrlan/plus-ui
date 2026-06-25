@@ -33,9 +33,10 @@ const position = () => {
 };
 
 /**
- * @param {number} to
- * @param {number} duration
- * @param {Function} callback
+ * 平滑滚动页面到指定纵向位置，兼容不同浏览器的滚动根节点。
+ *
+ * @remarks
+ * 动画结束后才调用 callback；duration 未传时保持历史默认 500ms。
  */
 export const scrollTo = (to: number, duration: number, callback?: any) => {
   const start = position();

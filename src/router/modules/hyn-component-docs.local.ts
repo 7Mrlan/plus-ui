@@ -62,6 +62,7 @@ const createHynComponentDocRoutes = (): RouteRecordRaw[] => {
     });
 };
 
+/** HYN 组件文档的本地隐藏路由入口，独立于后端菜单路由生成。 */
 export const hynComponentDocsRoute: RouteRecordRaw = {
   path: '/component/hyn',
   component: () => import('@/views/component/hyn/layout.vue'),

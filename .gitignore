@@ -32,6 +32,7 @@ selenium-debug.log
 
 # HYN component documentation is published only for non-production builds.
 !HYN_COMPONENT_SYSTEM.md
+!.codex/skills/frontend-crud-coding/references/commenting.md
 !.codex/skills/frontend-crud-coding/references/hyn-components.md
 !src/views/component/hyn/
 !src/views/component/hyn/**

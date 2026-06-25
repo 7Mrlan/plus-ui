@@ -40,10 +40,15 @@
 </template>
 
 <script setup lang="ts">
+/** 字典标签组件参数，用于把后端字典值渲染成文本或 Element Plus 标签。 */
 interface Props {
+  /** 当前字典类型下的可选项集合，通常来自 `useDict` 或字典 store 缓存。 */
   options: Array<DictDataOption>;
+  /** 待展示的字典值，支持单值、数组或按分隔符拼接的字符串。 */
   value: number | string | Array<number | string>;
+  /** 未匹配到字典项时是否直接显示原始值，便于排查后端返回的未知枚举。 */
   showValue?: boolean;
+  /** 字符串多值的拆分分隔符，默认兼容逗号拼接的后端字段。 */
   separator?: string;
 }
 const props = withDefaults(defineProps<Props>(), {

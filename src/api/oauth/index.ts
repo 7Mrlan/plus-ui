@@ -22,7 +22,7 @@ const oauthEndpoints = {
   dingTalkQrConfig: '/oauth2/clientId',
   dingTalkQrLogin: '/oauth2/dingtalk/oauth2/login',
   dingTalkBinding: '/oauth2/dingtalk/binding',
-  dingTalkBind: '/oauth2/dingtalk/bind',
+  dingTalkBind: '/oauth2/dingtalk/bind'
 };
 
 const dingTalkOAuth2AuthSource = 'DINGTALK_OAUTH2';
@@ -88,7 +88,10 @@ const parseOriginalUserStr = (originalUserStr: string | null | undefined): DingT
     payload = JSON.parse(normalizedOriginalUserStr) as unknown;
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error);
-    throw new Error(`钉钉扫码响应 originalUserStr 不是有效 JSON: ${reason}; originalUserStr=${normalizedOriginalUserStr}`, { cause: error });
+    throw new Error(
+      `钉钉扫码响应 originalUserStr 不是有效 JSON: ${reason}; originalUserStr=${normalizedOriginalUserStr}`,
+      { cause: error }
+    );
   }
   if (!isRecord(payload)) {
     throw new Error(`钉钉扫码响应 originalUserStr 结构不正确: ${normalizedOriginalUserStr}`);
@@ -200,11 +203,15 @@ const isBindingNotFound = (response: OAuthRetResult<DingTalkBindingInfo>): boole
   return response.ret !== 0 && Boolean((response.message || response.msg)?.includes('未找到绑定信息'));
 };
 
-const resolveRetResponseToken = <T extends OAuthTokenPayload>(response: OAuthRetResult<T> & OAuthTokenPayload): string | undefined => {
+const resolveRetResponseToken = <T extends OAuthTokenPayload>(
+  response: OAuthRetResult<T> & OAuthTokenPayload
+): string | undefined => {
   return resolvePayloadSystemToken(response) || resolvePayloadSystemToken(response.data);
 };
 
-const assertBindingQuerySuccess = (response: OAuthRetResult<DingTalkBindingInfo> & OAuthTokenPayload): DingTalkBindingStatus => {
+const assertBindingQuerySuccess = (
+  response: OAuthRetResult<DingTalkBindingInfo> & OAuthTokenPayload
+): DingTalkBindingStatus => {
   if (isBindingNotFound(response)) {
     return {
       bound: false

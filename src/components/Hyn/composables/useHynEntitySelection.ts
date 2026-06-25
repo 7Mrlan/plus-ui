@@ -1,14 +1,25 @@
 import { computed, shallowRef, ref, watch, type Ref } from 'vue';
 import type { HynEntityAdapter, HynEntityKey, HynEntityModelValue } from '../HynEntityPicker/types';
 
+/**
+ * 实体选择共享状态配置。
+ */
 interface UseHynEntitySelectionOptions<TRow> {
+  /** 当前是否多选。 */
   multiple: Ref<boolean>;
+  /** 外部 v-model 绑定值。 */
   modelValue: Ref<HynEntityModelValue>;
+  /** 当前实体数据适配器。 */
   adapter: Ref<HynEntityAdapter<TRow>>;
 }
 
+/**
+ * 实体选择变更载荷。
+ */
 interface HynEntitySelectionChange<TRow> {
+  /** 对外发出的单选或多选 key。 */
   value: HynEntityModelValue;
+  /** 对外发出的完整实体行，用于页面同步展示。 */
   rows: TRow[];
 }
 
@@ -46,7 +57,12 @@ const dedupeRowsByKey = <TRow>(rows: TRow[], adapter: HynEntityAdapter<TRow>): T
   return Array.from(rowMap.values());
 };
 
-/** 实体选择共享状态：负责远程回显、跨页缓存、单选/多选输出。 */
+/**
+ * 实体选择共享状态：负责远程回显、跨页缓存、单选/多选输出。
+ *
+ * @remarks
+ * HynRemoteSelect 和 HynEntityPicker 共用该逻辑，避免两个组件在回显和跨页选择上出现不同语义。
+ */
 export function useHynEntitySelection<TRow>(
   options: UseHynEntitySelectionOptions<TRow>,
   onChange: (payload: HynEntitySelectionChange<TRow>) => void
@@ -131,6 +147,7 @@ export function useHynEntitySelection<TRow>(
     onChange({ value: options.multiple.value ? [] : undefined, rows: [] });
   };
 
+  /** 判断指定行是否已经被选中。 */
   const isSelected = (row: TRow): boolean => {
     return selectedKeys.value.includes(String(options.adapter.value.getKey(row)));
   };

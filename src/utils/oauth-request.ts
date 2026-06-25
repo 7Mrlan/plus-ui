@@ -1,9 +1,14 @@
 import axiosModule from 'axios';
 
+/** OAuth/钉钉适配接口的轻量请求配置，不走普通 RuoYi 响应码拦截。 */
 export interface OAuthRequestConfig {
+  /** 接口相对路径或完整路径，由 OAuth 专用 axios 实例解析 baseURL。 */
   url: string;
+  /** OAuth 适配层当前只暴露 get/post，避免把未确认方法透传到登录流程。 */
   method: 'get' | 'post';
+  /** GET 查询参数，值保持 unknown 由 axios 序列化。 */
   params?: Record<string, unknown>;
+  /** POST 请求体，保持接口原始结构透传。 */
   data?: unknown;
 }
 

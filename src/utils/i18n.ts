@@ -4,6 +4,7 @@ import i18n from '@/lang/index';
 
 type TranslateParams = Record<string, unknown>;
 
+/** 通过全局 i18n 实例翻译文案，供非 setup 文件和工具函数使用。 */
 export const t = (key: string, params?: TranslateParams): string => {
   return i18n.global.t(key, params ?? {});
 };
@@ -24,6 +25,7 @@ export const translateRouteTitle = (title?: unknown): string => {
   return title;
 };
 
+/** 在组件 setup 中使用的 i18n 包装器，补充项目路由标题回退逻辑。 */
 export const useAppI18n = () => {
   const composer = useI18n();
 

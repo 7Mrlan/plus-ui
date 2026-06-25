@@ -1,47 +1,94 @@
 ﻿import { computed, ref, shallowRef, type ComputedRef, type Ref, type ShallowRef } from 'vue';
 import type { HynVirtualTreeTableKey, HynVirtualTreeTableRow } from '../HynVirtualTreeTable/types';
 
+/**
+ * 虚拟树表索引结构。
+ *
+ * @remarks
+ * 组件只根据索引计算可见行，不在 DOM 中渲染完整树，避免几千节点时卡顿。
+ */
 export interface VirtualTreeIndex<TRow> {
+  /** 根层级行数据。 */
   rootRows: TRow[];
+  /** 以字符串化节点 key 索引的行数据。 */
   rowByKey: Map<string, TRow>;
+  /** 以字符串化父 key 索引的子行列表。 */
   childrenByParentKey: Map<string, TRow[]>;
 }
 
+/**
+ * 虚拟树表状态管理配置项。
+ */
 export interface UseHynVirtualTreeTableOptions<TRow> {
+  /** 从业务行读取节点主键；空值会被归一化为空字符串并视为无效节点。 */
   getRowKey: (row: TRow) => HynVirtualTreeTableKey | undefined | null;
+  /** 从业务行读取父节点主键；空字符串和 `0` 默认视为根节点。 */
   getParentKey: (row: TRow) => HynVirtualTreeTableKey | undefined | null;
+  /** 自定义根节点判断，适合后端父级字段不是 `0` / 空值的场景。 */
   isRoot?: (row: TRow, parentKey: string, rowByKey: Map<string, TRow>) => boolean;
+  /** 展开一级时每批发布的节点数，用于避免一次性更新过多可见行。 */
   batchSize: number;
+  /** 懒加载配置；不传时按前端已有平铺数据构建完整树。 */
   lazy?: HynVirtualTreeTableLazyOptions<TRow>;
 }
 
+/**
+ * 虚拟树表懒加载配置。
+ */
 export interface HynVirtualTreeTableLazyOptions<TRow> {
+  /** 判断后端是否声明该节点存在子节点。 */
   hasChildren: (row: TRow) => boolean;
+  /** 加载指定节点的直接子节点，必须返回数组且主键不能重复。 */
   loadChildren: (row: TRow) => Promise<TRow[]>;
 }
 
+/**
+ * 虚拟树表状态管理返回值。
+ */
 export interface UseHynVirtualTreeTableReturn<TRow> {
+  /** 当前展开节点 key 集合。 */
   expandedKeys: ShallowRef<Set<string>>;
+  /** 当前正在懒加载的节点 key 集合。 */
   loadingKeys: ShallowRef<Set<string>>;
+  /** 懒加载模式下已完成加载的节点 key 集合。 */
   loadedKeys: ShallowRef<Set<string>>;
+  /** 节点懒加载错误信息，key 为字符串化节点主键。 */
   loadErrorByKey: ShallowRef<Map<string, string>>;
+  /** 是否正在执行“展开一级”的分批任务。 */
   expanding: Ref<boolean>;
+  /** 展开一级进度，范围 0 到 1。 */
   expandProgress: Ref<number>;
+  /** 展开一级进度文案前缀。 */
   expandProgressLabel: Ref<string>;
+  /** 当前数据源构建出的树索引。 */
   treeIndex: ComputedRef<VirtualTreeIndex<TRow>>;
+  /** 当前需要渲染的可见行，供虚拟列表消费。 */
   visibleRows: ComputedRef<HynVirtualTreeTableRow<TRow>[]>;
+  /** 根层级可展开节点是否都已展开。 */
   rootLevelExpanded: ComputedRef<boolean>;
+  /** 展开任务中的按钮或 loading 文案。 */
   expandBusyText: ComputedRef<string>;
+  /** 替换树数据，并清理与旧数据不一致的展开和加载状态。 */
   setRows: (rows: TRow[]) => void;
+  /** 切换单个节点展开状态，懒加载模式会先请求子节点。 */
   toggleRow: (treeRow: HynVirtualTreeTableRow<TRow>) => Promise<void>;
+  /** 分批展开根层级可展开节点。 */
   expandRootLevel: () => Promise<void>;
+  /** 收起全部节点并取消待发布的展开任务。 */
   collapseAll: () => void;
+  /** 根层级展开/收起按钮的统一动作。 */
   toggleRootLevel: () => Promise<void>;
+  /** 取消当前展开一级任务。 */
   cancelPendingExpand: () => void;
 }
 
+/**
+ * 展开一级时使用的内部节点描述。
+ */
 interface ExpandableTreeRow<TRow> {
+  /** 字符串化后的节点 key。 */
   key: string;
+  /** 业务原始行数据。 */
   row: TRow;
 }
 

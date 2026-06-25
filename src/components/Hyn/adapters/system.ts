@@ -15,6 +15,12 @@ async function fetchEntitiesByKeys<TRow>(
   return responses.map(response => response.data).filter((row): row is TRow => Boolean(row));
 }
 
+/**
+ * 系统用户实体适配器。
+ *
+ * @remarks
+ * 供 HynRemoteSelect 和 HynEntityPicker 选择用户时复用，禁用态跟随用户状态字段。
+ */
 export const userEntityAdapter: HynEntityAdapter<UserVO, UserQuery> = {
   async fetchPage(query) {
     const response = await api.listUser(query);
@@ -41,6 +47,12 @@ export const userEntityAdapter: HynEntityAdapter<UserVO, UserQuery> = {
   })
 };
 
+/**
+ * 系统角色实体适配器。
+ *
+ * @remarks
+ * 供授权、用户管理和业务表单选择角色时复用，禁用态跟随角色状态字段。
+ */
 export const roleEntityAdapter: HynEntityAdapter<RoleVO, RoleQuery> = {
   async fetchPage(query) {
     const response = await listRole(query);
@@ -59,6 +71,12 @@ export const roleEntityAdapter: HynEntityAdapter<RoleVO, RoleQuery> = {
   })
 };
 
+/**
+ * 系统岗位实体适配器。
+ *
+ * @remarks
+ * 供用户表单和业务表单选择岗位时复用，禁用态跟随岗位状态字段。
+ */
 export const postEntityAdapter: HynEntityAdapter<PostVO, PostQuery> = {
   async fetchPage(query) {
     const response = await listPost(query);
@@ -76,4 +94,3 @@ export const postEntityAdapter: HynEntityAdapter<PostVO, PostQuery> = {
     status: ''
   })
 };
-
