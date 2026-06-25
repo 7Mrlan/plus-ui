@@ -4,7 +4,7 @@ import { ref } from 'vue';
 import type { UserInfo } from '@/api/system/user/types';
 import type { LoginData, LoginResult } from '@/api/types';
 import type { ApiResult } from '@/utils/api-types';
-import { getInfo as getUserInfo, login as loginApi, logout as logoutApi } from '@/api/login';
+import { getInfo as getUserInfo, getInfoSilently as getUserInfoSilently, login as loginApi, logout as logoutApi } from '@/api/login';
 import defAva from '@/assets/images/profile.jpg';
 import { resetDynamicRoutes } from '@/router';
 import { getToken, removeToken, setToken } from '@/utils/auth';
@@ -95,46 +95,70 @@ export const useUserStore = defineStore('user', () => {
   };
 
   /**
+   * 将后端用户资料写入当前认证状态。
+   */
+  const applyUserInfo = (res: UserInfoApiResponse): void => {
+    const data = resolveUserInfo(res);
+    if (!data?.user) {
+      throw new Error('User info response did not contain user');
+    }
+    const user = data.user;
+    const profile = resolveAvatar(user.avatar);
+
+    if (data.roles && data.roles.length > 0) {
+      // 验证返回的 roles 是否是一个非空数组
+      roles.value = data.roles;
+      permissions.value = data.permissions;
+    } else {
+      roles.value = ['ROLE_DEFAULT'];
+    }
+    name.value = user.userName;
+    nickname.value = user.nickName;
+    avatar.value = profile;
+    userId.value = user.userId;
+  };
+
+  /**
    * 加载当前用户资料、角色、权限和解析后的头像。
    */
   const getInfo = async (): Promise<void> => {
     const [err, res] = await to(getUserInfo());
     if (res) {
-      const data = resolveUserInfo(res as UserInfoApiResponse);
-      if (!data?.user) {
-        return Promise.reject(new Error('User info response did not contain user'));
-      }
-      const user = data.user;
-      const profile = resolveAvatar(user.avatar);
-
-      if (data.roles && data.roles.length > 0) {
-        // 验证返回的roles是否是一个非空数组
-        roles.value = data.roles;
-        permissions.value = data.permissions;
-      } else {
-        roles.value = ['ROLE_DEFAULT'];
-      }
-      name.value = user.userName;
-      nickname.value = user.nickName;
-      avatar.value = profile;
-      userId.value = user.userId;
+      applyUserInfo(res as UserInfoApiResponse);
       return Promise.resolve();
     }
     return Promise.reject(err);
   };
 
   /**
-   * 尽可能执行远端登出，并始终清理本地过期会话。
+   * 静默加载当前用户资料；登录页校验残留 token 失败时由调用方清理会话。
+   */
+  const getInfoSilently = async (): Promise<void> => {
+    const [err, res] = await to(getUserInfoSilently());
+    if (res) {
+      applyUserInfo(res as UserInfoApiResponse);
+      return Promise.resolve();
+    }
+    return Promise.reject(err);
+  };
+
+  /**
+   * 尽可能执行远端登出，并始终清理本地会话，避免失败的注销请求留下旧 token。
    */
   const logout = async (): Promise<void> => {
-    const [err] = await to(logoutApi());
+    const currentToken = token.value || getToken();
+    clearSession();
+    if (!currentToken) {
+      return Promise.resolve();
+    }
+
+    const [err] = await to(logoutApi(currentToken));
     if (err) {
       const message = err instanceof Error ? err.message : String(err);
       if (!message.includes('401') && !message.includes('会话') && !message.includes('登录状态已过期')) {
         return Promise.reject(err);
       }
     }
-    clearSession();
   };
 
   /**
@@ -154,6 +178,7 @@ export const useUserStore = defineStore('user', () => {
     login,
     applyLoginToken,
     getInfo,
+    getInfoSilently,
     logout,
     clearSession,
     setAvatar

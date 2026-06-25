@@ -56,6 +56,15 @@ router.beforeEach(async to => {
     to.meta.title && useSettingsStore().setTitle(to.meta.title as string);
     /* has token*/
     if (to.path === '/login') {
+      const userStore = useUserStore();
+      if (userStore.roles.length === 0) {
+        const [err] = await tos(userStore.getInfoSilently());
+        if (err) {
+          resetReloginState();
+          userStore.clearSession();
+          return true;
+        }
+      }
       const redirect = readLoginRedirectQuery(to.query.redirect);
       const target = resolveLoginRedirectTarget(redirect);
       NProgress.done();
@@ -67,15 +76,19 @@ router.beforeEach(async to => {
     } else if (isWhiteList(to.path)) {
       return true;
     } else {
-      if (useUserStore().roles.length === 0) {
+      const userStore = useUserStore();
+      if (userStore.roles.length === 0) {
         // 判断当前用户是否已拉取完 user_info 信息
-        const [err] = await tos(useUserStore().getInfo());
+        const [err] = await tos(userStore.getInfo());
         if (err) {
           const handledError = isHandledRequestError(err);
           if (!handledError) {
             resetReloginState();
           }
-          await useUserStore().logout();
+          const logoutTask = userStore.logout();
+          void logoutTask.catch(logoutError => {
+            console.warn('Failed to notify backend logout after user info failure', { error: logoutError });
+          });
           if (!handledError) {
             ElMessage.error(err instanceof Error ? err.message : String(err));
           }

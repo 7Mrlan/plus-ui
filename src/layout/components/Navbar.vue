@@ -133,11 +133,13 @@ const logout = async () => {
     cancelButtonText: t('common.cancel'),
     type: 'warning'
   } as ElMessageBoxOptions);
-  userStore.logout().then(() => {
-    router.replace({
-      path: '/login'
-    });
-    tab.closeAllPage();
+  const logoutTask = userStore.logout();
+  router.replace({
+    path: '/login'
+  });
+  tab.closeAllPage();
+  void logoutTask.catch(error => {
+    ElMessage.warning(error instanceof Error ? error.message : String(error));
   });
 };
 
