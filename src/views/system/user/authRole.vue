@@ -55,13 +55,12 @@ import { RouteLocationNormalized } from 'vue-router';
 import { RoleVO } from '@/api/system/role/types';
 import { getAuthRole, updateAuthRole } from '@/api/system/user';
 import { UserForm } from '@/api/system/user/types';
-import HynVirtualTable from '@/components/HynVirtualTable/index.vue';
 import type {
   HynVirtualTableColumn,
   HynVirtualTableKey,
   HynVirtualTableSelectAllChange,
   HynVirtualTableSelectionChange
-} from '@/components/HynVirtualTable/types';
+} from '@/components/Hyn/types';
 import modal from '@/plugins/modal';
 import tab from '@/plugins/tab';
 

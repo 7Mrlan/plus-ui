@@ -54,14 +54,25 @@ export const useUserStore = defineStore('user', () => {
   const permissions = ref<Array<string>>([]); // 用户权限编码集合 → 判断按钮权限
 
   /**
-   * 清理本地认证状态。
+   * 清理本地认证凭据和用户资料，但保留当前路由树，避免请求拦截器在业务页中途拆掉路由导致空白页。
    */
-  const clearSession = (): void => {
+  const clearAuthState = (): void => {
     token.value = '';
+    name.value = '';
+    nickname.value = '';
+    userId.value = '';
+    avatar.value = '';
     roles.value = [];
     permissions.value = [];
-    resetDynamicRoutes();
     removeToken();
+  };
+
+  /**
+   * 完整清理本地会话和动态路由，适用于主动退出、重新登录和登录页残留状态清理。
+   */
+  const clearSession = (): void => {
+    clearAuthState();
+    resetDynamicRoutes();
   };
 
   /**
@@ -180,6 +191,7 @@ export const useUserStore = defineStore('user', () => {
     getInfo,
     getInfoSilently,
     logout,
+    clearAuthState,
     clearSession,
     setAvatar
   };

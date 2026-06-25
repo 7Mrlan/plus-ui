@@ -237,15 +237,13 @@
 </template>
 
 <script setup name="HynEntityPickerDoc" lang="ts">
-import HynEntityPicker from '@/components/HynEntityPicker/index.vue';
-import HynRemoteSelect from '@/components/HynRemoteSelect/index.vue';
 import type {
   HynEntityAdapter,
   HynEntityKey,
   HynEntityPageQuery,
   HynEntityPickerColumn,
   HynEntitySearchField
-} from '@/components/HynEntityPicker/types';
+} from '@/components/Hyn/types';
 import DocCodeBlock from '../DocCodeBlock.vue';
 
 interface DemoEntityRow {

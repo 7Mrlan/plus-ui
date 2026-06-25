@@ -200,9 +200,8 @@
 </template>
 
 <script setup name="HynVirtualTreeTableDoc" lang="ts">
-import HynVirtualTreeTable from '@/components/HynVirtualTreeTable/index.vue';
-import type { HynVirtualTreeTableColumn } from '@/components/HynVirtualTreeTable/types';
-import { useHynVirtualTreeTable } from '@/hooks/table/useHynVirtualTreeTable';
+import type { HynVirtualTreeTableColumn } from '@/components/Hyn/types';
+import { useHynVirtualTreeTable } from '@/components/Hyn/composables/useHynVirtualTreeTable';
 import { Delete, Edit, Plus } from '@element-plus/icons-vue';
 import DocCodeBlock from '../DocCodeBlock.vue';
 

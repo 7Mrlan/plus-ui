@@ -172,8 +172,13 @@
 <script setup name="Role" lang="ts">
 import { CircleCheck, Delete, Edit, User as UserIcon } from '@element-plus/icons-vue';
 import { useRouter } from 'vue-router';
-import type { HynDialogField } from '@/components/HynDialog/types';
-import type { HynTableColumn, HynTableKey, HynTableSelectionChange } from '@/components/HynTable/types';
+import type {
+  HynDialogExpose,
+  HynDialogField,
+  HynTableColumn,
+  HynTableKey,
+  HynTableSelectionChange
+} from '@/components/Hyn/types';
 import { roleMenuTreeselect } from '@/api/system/menu';
 import { MenuTreeOption, RoleMenuButtonOption, RoleMenuTree } from '@/api/system/menu/types';
 import {
@@ -187,8 +192,6 @@ import {
   deptTreeSelect
 } from '@/api/system/role';
 import { RoleVO, RoleForm, RoleQuery, DeptTreeOption, RoleDeptTree } from '@/api/system/role/types';
-import HynDialog from '@/components/HynDialog/index.vue';
-import HynTable from '@/components/HynTable/index.vue';
 import { MenuTypeEnum } from '@/enums/MenuTypeEnum';
 import { useLoading } from '@/hooks/async/useLoading';
 import { useDialogState } from '@/hooks/dialog/useDialogState';
@@ -256,7 +259,7 @@ const dataScopeOptions = ref([
 ]);
 
 const queryFormRef = ref<ElFormInstance>();
-const roleDialogRef = ref<InstanceType<typeof HynDialog>>();
+const roleDialogRef = ref<HynDialogExpose>();
 const permissionPanelRef = ref<InstanceType<typeof RolePermissionPanel>>();
 const selectedMenuPermissionIds = ref<Array<string | number>>([]);
 const selectedButtonPermissionIds = ref<Array<string | number>>([]);

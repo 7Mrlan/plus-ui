@@ -55,13 +55,18 @@
 </template>
 
 <script setup lang="ts">
-import HynDialog from '@/components/HynDialog/index.vue';
-import type { HynDialogField } from '@/components/HynDialog/types';
-import HynTable from '@/components/HynTable/index.vue';
-import type { HynTableColumn, HynTableKey, HynTableSelectionChange } from '@/components/HynTable/types';
+import type {
+  HynDialogExpose,
+  HynDialogField,
+  HynTableColumn,
+  HynTableKey,
+  HynTableSelectionChange,
+  HynVirtualTableColumn,
+  HynVirtualTableKey
+} from '@/components/Hyn/types';
 
 const selectedRowKeys = ref<HynTableKey[]>([]);
-const postDialogRef = ref<InstanceType<typeof HynDialog>>();
+const postDialogRef = ref<HynDialogExpose>();
 
 const postFormFields = computed<HynDialogField<PostForm>[]>(() => [
   { key: 'postCode', label: '岗位编码', prop: 'postCode', type: 'input', placeholder: '请输入岗位编码' },
@@ -145,8 +150,6 @@ const logTableColumns = computed<HynTableColumn<LogVO>[]>(() => [
 />
 
 <script setup lang="ts">
-import HynVirtualTable from '@/components/HynVirtualTable/index.vue';
-import type { HynVirtualTableColumn, HynVirtualTableKey } from '@/components/HynVirtualTable/types';
 
 const userTableColumns: HynVirtualTableColumn<UserVO>[] = [
   { key: 'userName', title: '用户名称', field: 'userName', minWidth: 180 },
@@ -166,7 +169,7 @@ HYN 细节以 `hyn-components.md` 为准，本文件只保留典型任务形态�
 
 ```text
 使用 $frontend-crud-coding 为 system/area 新增树表 CRUD，接口返回数组，字段包含 id、parentId、name、orderNum。
-参考 src/views/system/dept/index.vue、src/components/HynVirtualTreeTable/index.vue 和 src/hooks/table/useHynVirtualTreeTable.ts。
+参考 src/views/system/dept/index.vue、src/components/Hyn/HynVirtualTreeTable/index.vue 和 src/components/Hyn/composables/useHynVirtualTreeTable.ts。
 ```
 
 ### 期望执行方式

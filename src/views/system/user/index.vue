@@ -254,17 +254,20 @@
 import { CircleCheck, Delete, Edit, Key as KeyIcon } from '@element-plus/icons-vue';
 import { to } from 'await-to-js';
 import { useRouter } from 'vue-router';
-import type { HynDialogField } from '@/components/HynDialog/types';
-import type { HynTableColumn, HynTableKey, HynTableSelectionChange } from '@/components/HynTable/types';
+import type {
+  HynDialogExpose,
+  HynDialogField,
+  HynTableColumn,
+  HynTableKey,
+  HynTableSelectionChange
+} from '@/components/Hyn/types';
 import { getConfigKey } from '@/api/system/config';
 import { DeptTreeVO } from '@/api/system/dept/types';
 import { PostVO } from '@/api/system/post/types';
 import { RoleVO } from '@/api/system/role/types';
 import api from '@/api/system/user';
 import { UserDetailResponse, UserForm, UserQuery, UserVO } from '@/api/system/user/types';
-import HynDialog from '@/components/HynDialog/index.vue';
-import { postEntityAdapter, roleEntityAdapter } from '@/components/HynEntityPicker/adapters/system';
-import HynTable from '@/components/HynTable/index.vue';
+import { postEntityAdapter, roleEntityAdapter } from '@/components/Hyn/adapters/system';
 import TreePanel from '@/components/TreePanel/index.vue';
 import { useLoading } from '@/hooks/async/useLoading';
 import { useDialogState } from '@/hooks/dialog/useDialogState';
@@ -321,7 +324,7 @@ const columns = ref<FieldOption[]>([
 
 const treePanelRef = ref<InstanceType<typeof TreePanel>>();
 const queryFormRef = ref<ElFormInstance>();
-const userDialogRef = ref<InstanceType<typeof HynDialog>>();
+const userDialogRef = ref<HynDialogExpose>();
 const uploadRef = ref<ElUploadInstance>();
 const userViewRef = ref<InstanceType<typeof UserViewDrawer>>();
 

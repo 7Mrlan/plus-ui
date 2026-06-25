@@ -22,6 +22,8 @@ Keep it short. Put long framework notes, prompt examples, and task-specific work
 - The project-local frontend skill is `.codex/skills/frontend-crud-coding`.
 - Prefer `$frontend-crud-coding` for frontend work in this repo. Its main references are `.codex/skills/frontend-crud-coding/references/frontend.md` and `.codex/skills/frontend-crud-coding/references/examples.md`.
 - HYN component summary lives in `HYN_COMPONENT_SYSTEM.md`; detailed AI coding rules live in `.codex/skills/frontend-crud-coding/references/hyn-components.md` and should be loaded only for HYN, large-data table/tree, entity picker, or HYN component work.
+- HYN source root is `src/components/Hyn`. Public HYN components live at `src/components/Hyn/HynXxx/index.vue`, and the only public HYN type import entry is `@/components/Hyn/types`.
+- Public HYN components are auto-imported on demand by Vite. Do not add page-level default imports for `HynTable`, `HynDialog`, `HynForm`, `HynCronExpression`, `HynVirtualTable`, `HynVirtualTreeTable`, `HynTableDialog`, `HynRemoteSelect`, or `HynEntityPicker`.
 - For backend API contract discovery, prefer `$swagger-skill` when a Swagger/OpenAPI URL or exported JSON is available. If the skill is missing locally, install it with `skillhub install swagger-skill --dir .codex/skills`.
 - Local official 6.X docs mirror entry: `.codex/skills/frontend-crud-coding/references/official-plus-ui-docs.md`.
 - Do not restore the old 5.X `.agents/skills/frontend-crud-coding` or 5.X local docs mirror into this branch.
@@ -32,6 +34,8 @@ Keep it short. Put long framework notes, prompt examples, and task-specific work
 - Inspect the repository before editing. Read nearby modules before creating new patterns.
 - Before starting work that depends on upstream code, run `git fetch origin future/6.X` and confirm whether the current branch is behind. If the working tree is dirty, do not pull or switch destructively; preserve changes with an explicit stash or ask before risky operations.
 - Keep changes minimal and directly related to the request.
+- Minimal changes must not preserve bad architecture boundaries. When a task explicitly touches component systems, auto-import, public APIs, generated templates, or long-term maintainability, prioritize clear long-term boundaries, maintainability, and performance over the smallest diff.
+- Do not keep wrong paths, duplicate public entries, implicit internal APIs, polluted generator examples, or known future migration traps for short-term compatibility. If temporary compatibility is unavoidable, document the removal condition and owner-facing reason.
 - Match existing page, API, type, permission, dict, route, hook, and component style.
 - If personal or global instructions conflict with this file, follow this project file for repository work. Do not refactor existing local patterns only to satisfy a personal preference, such as replacing established hook default parameters.
 - When evidence shows a backend, gateway, proxy, or API contract defect, do not mask it with frontend workarounds unless the user explicitly asks for a temporary compatibility layer. Report the exact evidence instead: request URL and method, response status, response body or headers, expected behavior, actual behavior, and the backend change to request.
@@ -62,7 +66,9 @@ Keep it short. Put long framework notes, prompt examples, and task-specific work
 - Prefer `<script setup name="[RouteName]" lang="ts">` when the page participates in tab cache.
 - Keep route `name`, page component `name`, and menu cache configuration consistent.
 - After adding a new page that is reached through backend-managed menus, the final handoff must include clear web menu configuration guidance: parent menu, menu name, route path, component path, route name/cache name when relevant, permission prefix or button permissions, icon suggestion, and whether the page should be cached. If the backend menu is not configured yet, explicitly state that the frontend file alone will not make the page appear in the sidebar.
-- Use current 6.X utilities and hooks such as `useLoading`, `useFormDialog`, `useSearchReset`, `useSearchToggle`, `useDateRangeQuery`, `useTableSelection`, `useTableSortQuery`, `useHynVirtualTreeTable`, `useTreeCollapsed`, `right-toolbar`, `pagination`, `dict-tag`, `image-upload`, `file-upload`, and `editor`. Before importing a hook, confirm it exists under `src/hooks`.
+- Use current 6.X utilities and hooks such as `useLoading`, `useFormDialog`, `useSearchReset`, `useSearchToggle`, `useDateRangeQuery`, `useTableSelection`, `useTableSortQuery`, `useHynVirtualTreeTable`, `useTreeCollapsed`, `right-toolbar`, `pagination`, `dict-tag`, `image-upload`, `file-upload`, and `editor`. Before importing a hook, confirm it exists under `src/hooks` or `src/components/Hyn/composables`.
+- Use HYN components directly in Vue templates without default component imports. Import HYN types from `@/components/Hyn/types`, adapters from `@/components/Hyn/adapters/*`, HYN composables from `@/components/Hyn/composables/*`, and documented HYN runtime utilities from explicit public entries such as `@/components/Hyn/cron`.
+- New public HYN components must be created under `src/components/Hyn/HynXxx/index.vue`, must be covered by the Vite auto-import boundary, must export public types through `@/components/Hyn/types`, and must have matching local component documentation. HYN `internal/`, `renderers/`, and private utility files must not be imported by pages or generator templates.
 - Use `AxiosPromise` from `@/utils/api-types` and `PageResult` from `@/api/types`.
 - Keep permission strings in the RuoYi format: `[module]:[business]:[action]`.
 - Do not hardcode dictionary labels when a system dict exists.
@@ -153,6 +159,20 @@ Swagger/OpenAPI: [swagger.json URL or local JSON path]
 参考现有写法: [nearby module paths]
 不应改变: [behavior, UI, route, permission, or data contract to preserve]
 验证命令: [command]
+```
+
+### HYN Boundary Work
+
+```text
+使用 $frontend-crud-coding 修改 HYN 组件体系或公共类型边界。
+目标: [new component/refactor/auto-import/public types/adapters/composables]
+公共组件: [src/components/Hyn/HynXxx/index.vue or none]
+内部实现: [internal/renderers/private files that pages must not import]
+公共类型入口: @/components/Hyn/types
+adapter/composable: [src/components/Hyn/adapters/*, src/components/Hyn/composables/*, or none]
+不应改变: [business behavior, visual protocol, API contract]
+文档更新: [HYN_COMPONENT_SYSTEM.md, hyn-components.md, local docs page]
+验证命令: [pnpm build:dev / pnpm exec vue-tsc --noEmit / pnpm lint]
 ```
 
 For OAuth2, DingTalk, domain binding, API-permission mapping, route/cache/permission/dict issues, HYN component work, or utility refactors, still use one of the compact shapes above and include the confirmed contract, affected files, reference modules, and validation command.

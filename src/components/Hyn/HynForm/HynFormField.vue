@@ -1,0 +1,57 @@
+<template>
+  <component :is="rendererComponent" v-bind="rendererProps" />
+</template>
+
+<script setup lang="ts">
+import type { Component } from 'vue';
+import ChoiceRenderer from './renderers/ChoiceRenderer.vue';
+import CronRenderer from './renderers/CronRenderer.vue';
+import DateRenderer from './renderers/DateRenderer.vue';
+import DisplayRenderer from './renderers/DisplayRenderer.vue';
+import InputRenderer from './renderers/InputRenderer.vue';
+import NumberRenderer from './renderers/NumberRenderer.vue';
+import SelectRenderer from './renderers/SelectRenderer.vue';
+import SwitchRenderer from './renderers/SwitchRenderer.vue';
+import type { HynFormField, HynFormModel, HynFormRendererProps } from './types';
+
+const EditorRenderer = defineAsyncComponent(() => import('./renderers/EditorRenderer.vue'));
+const FileUploadRenderer = defineAsyncComponent(() => import('./renderers/FileUploadRenderer.vue'));
+const IconSelectRenderer = defineAsyncComponent(() => import('./renderers/IconSelectRenderer.vue'));
+const ImageUploadRenderer = defineAsyncComponent(() => import('./renderers/ImageUploadRenderer.vue'));
+const RemoteSelectRenderer = defineAsyncComponent(() => import('./renderers/RemoteSelectRenderer.vue'));
+const TreeSelectRenderer = defineAsyncComponent(() => import('./renderers/TreeSelectRenderer.vue'));
+
+const props = defineProps<{
+  field: HynFormField;
+  model: HynFormModel;
+  disabled: boolean;
+}>();
+
+const rendererMap: Record<HynFormField['type'], Component> = {
+  input: InputRenderer,
+  textarea: InputRenderer,
+  number: NumberRenderer,
+  select: SelectRenderer,
+  radio: ChoiceRenderer,
+  checkbox: ChoiceRenderer,
+  switch: SwitchRenderer,
+  date: DateRenderer,
+  dateRange: DateRenderer,
+  treeSelect: TreeSelectRenderer,
+  remoteSelect: RemoteSelectRenderer,
+  iconSelect: IconSelectRenderer,
+  editor: EditorRenderer,
+  imageUpload: ImageUploadRenderer,
+  fileUpload: FileUploadRenderer,
+  cron: CronRenderer,
+  display: DisplayRenderer,
+  slot: DisplayRenderer
+};
+
+const rendererComponent = computed(() => rendererMap[props.field.type]);
+const rendererProps = computed<HynFormRendererProps>(() => ({
+  field: props.field,
+  model: props.model,
+  disabled: props.disabled
+}));
+</script>

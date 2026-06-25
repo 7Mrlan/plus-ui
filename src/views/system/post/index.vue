@@ -124,12 +124,15 @@
 
 <script setup name="Post" lang="ts">
 import { Delete, Edit } from '@element-plus/icons-vue';
-import type { HynDialogField } from '@/components/HynDialog/types';
-import type { HynTableColumn, HynTableKey, HynTableSelectionChange } from '@/components/HynTable/types';
+import type {
+  HynDialogExpose,
+  HynDialogField,
+  HynTableColumn,
+  HynTableKey,
+  HynTableSelectionChange
+} from '@/components/Hyn/types';
 import { listPost, addPost, delPost, getPost, updatePost } from '@/api/system/post';
 import { PostForm, PostQuery, PostVO } from '@/api/system/post/types';
-import HynDialog from '@/components/HynDialog/index.vue';
-import HynTable from '@/components/HynTable/index.vue';
 import { useLoading } from '@/hooks/async/useLoading';
 import { useFormDialog } from '@/hooks/dialog/useFormDialog';
 import { useSearchReset } from '@/hooks/form/useSearchReset';
@@ -147,7 +150,7 @@ const { showSearch } = useSearchToggle();
 const { ids, single, multiple, handleSelectionChange } = useTableSelection<PostVO>(item => item.postId);
 const selectedRowKeys = ref<HynTableKey[]>([]);
 const total = ref(0);
-const postDialogRef = ref<InstanceType<typeof HynDialog>>();
+const postDialogRef = ref<HynDialogExpose>();
 const queryFormRef = ref<ElFormInstance>();
 
 const initFormData: PostForm = {

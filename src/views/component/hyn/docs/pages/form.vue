@@ -144,8 +144,7 @@
 
 <script setup name="HynFormDoc" lang="ts">
 import type { FormRules } from 'element-plus';
-import HynForm from '@/components/HynForm/index.vue';
-import type { HynFormExpose, HynFormField } from '@/components/HynForm/types';
+import type { HynFormExpose, HynFormField } from '@/components/Hyn/types';
 import DocCodeBlock from '../DocCodeBlock.vue';
 
 interface DemoForm {
@@ -249,9 +248,6 @@ const apiRows: DocApiRow[] = [
 
 const scriptCloseTag = ['</', 'script>'].join('');
 const formExample = `<script setup lang="ts">
-import type { FormRules } from 'element-plus';
-import HynForm from '@/components/HynForm/index.vue';
-import type { HynFormField } from '@/components/HynForm/types';
 
 interface PostForm {
   postName: string;

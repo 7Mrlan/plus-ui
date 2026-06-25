@@ -418,8 +418,7 @@ import {
   update${BusinessName}
 } from '@/api/${moduleName}/${businessName}';
 import { ${BusinessName}Form, ${BusinessName}Query, ${BusinessName}VO } from '@/api/${moduleName}/${businessName}/types';
-import HynVirtualTreeTable from '@/components/HynVirtualTreeTable/index.vue';
-import type { HynVirtualTreeTableColumn } from '@/components/HynVirtualTreeTable/types';
+import type { HynVirtualTreeTableColumn } from '@/components/Hyn/types';
 import { useLoading } from '@/hooks/async/useLoading';
 import { useFormDialog } from '@/hooks/dialog/useFormDialog';
 #if($needAddDateRange)
@@ -427,7 +426,7 @@ import { useDateRangeQuery } from '@/hooks/form/useDateRangeQuery';
 #end
 import { useSearchReset } from '@/hooks/form/useSearchReset';
 import { useSearchToggle } from '@/hooks/form/useSearchToggle';
-import { useHynVirtualTreeTable } from '@/hooks/table/useHynVirtualTreeTable';
+import { useHynVirtualTreeTable } from '@/components/Hyn/composables/useHynVirtualTreeTable';
 #if(${dicts} != '')
 import { useDict } from '@/utils/dict';
 #end

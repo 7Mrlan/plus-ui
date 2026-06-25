@@ -104,7 +104,7 @@ function showReloginDialog(): boolean {
  */
 function rejectUnauthorizedSession(config: UnauthorizedSessionConfig | undefined): Promise<never> {
   const message = '无效的会话，或者会话已过期，请重新登录。';
-  useUserStore().clearSession();
+  useUserStore().clearAuthState();
   if (isSilentUnauthorizedRequest(config) || isAuthenticationRoute()) {
     resetReloginState();
     return Promise.reject(createHandledError(message));

@@ -4,6 +4,16 @@
 
 > 本文和 HYN 组件文档页都是本地开发资产，已加入 `.gitignore`，生产远端不应携带这些文档文件。
 
+## HYN 命名空间与导入边界
+
+- HYN 根目录固定为 `src/components/Hyn`，使用 `Hyn` 大小写，不使用全大写 `HYN` 目录，避免 Windows/Git 大小写与跨平台路径问题。
+- 公共组件入口固定为 `src/components/Hyn/HynXxx/index.vue`。业务页面、生成模板和文档示例只在模板中使用 `<hyn-table>`、`<hyn-form>`、`<hyn-dialog>`、`<hyn-cron-expression>`、`<hyn-virtual-table>` 等标签，不写组件默认 import。
+- Vite 组件自动按需导入只扫描公共入口：`src/components/Hyn/Hyn*/index.vue`。`internal/`、`renderers/`、私有子组件和非入口 `.vue` 文件不是公共 API，不得被页面或生成模板直接 import。
+- 公共 HYN 类型唯一入口是 `@/components/Hyn/types`，用于页面、模板、文档示例和外部业务组件导入 `HynTableColumn`、`HynDialogField`、`HynDialogExpose`、`HynFormField`、`HynVirtualTableColumn`、`HynEntityAdapter` 等公共契约。
+- HYN adapter 显式从 `@/components/Hyn/adapters/*` 导入，HYN composable 显式从 `@/components/Hyn/composables/*` 导入，已文档化的 HYN 运行时工具从 `@/components/Hyn/*` 公共入口导入。类型、adapter、composable、运行时工具、i18n 不做自动导入，因为它们表达业务依赖语义。
+- `HynForm/renderers` 是表单字段私有渲染层，`HynDialog/internal` 是旧兼容桥接层，`HynTable/internal` 是表格私有单元格层；业务页面不得把这些内部实现当成公共组件。
+- 不保留旧路径兼容 barrel。新旧公共路径并存会让页面、生成模板和 AI 示例继续扩散错误入口。
+
 ## 目标
 
 HYN 组件只服务三类目标：
@@ -94,6 +104,11 @@ HYN 文档是人类和 AI 的共同开发协议，不是只给页面展示的 de
 
 ## 事实依据
 
+- Vue 组件注册文档明确提醒：全局注册会阻止构建系统移除未使用组件，并让大型项目依赖关系不清；局部注册依赖更显式，也更利于 tree-shaking。https://vuejs.org/guide/components/registration.html
+- Vue 性能文档把更小的 bundle、tree-shaking 和 code splitting 列为页面加载优化重点。HYN 自动按需导入的目标是让构建工具只导入真实使用的公共组件入口，不是运行时粗暴全局注册。https://vuejs.org/guide/best-practices/performance.html
+- Element Plus 官方快速开始推荐 `unplugin-vue-components` 和 `unplugin-auto-import` 做按需导入，说明自动按需是 Vue 3/Vite 生态主流实践。https://element-plus.org/en-US/guide/quickstart.html
+- `unplugin-vue-components` 支持按需组件自动导入，并提供 `dirs`、`globs`、negative globs 控制扫描边界；本项目用 globs 限定 HYN 只暴露公共 `index.vue` 入口。https://github.com/unplugin/unplugin-vue-components
+- `unplugin-auto-import` 定位是 on-demand transform、tree-shakable、no global population，适合 Vue API 和 Element Plus service API；HYN 类型、adapter、composable 和公共运行时工具仍保持显式 import。https://github.com/unplugin/unplugin-auto-import
 - OpenAI Codex AGENTS.md：项目根规则保持短小，细节进入项目文件和 references。https://developers.openai.com/codex/guides/agents-md
 - Vue Performance：大列表推荐虚拟化以降低大量 DOM 渲染压力。https://vuejs.org/guide/best-practices/performance.html
 - web.dev virtualized lists：虚拟列表只渲染可见窗口附近的项目。https://web.dev/articles/virtualize-long-lists-react-window
@@ -111,4 +126,4 @@ HYN 文档是人类和 AI 的共同开发协议，不是只给页面展示的 de
 - Cron 行协议固定为 `radio 24px / 选项标题 156px / 参数区 minmax(0, 1fr)`；所有数字和选择控件必须有可见短标签，不能出现裸数字框。
 - 秒、分、时、日期、星期、月份、年份的“指定值”必须使用网格选择器，触发器宽度稳定，不允许退回过长的 `el-select multiple`。
 - 内部私有组件职责：`CronOptionRow` 负责三列行协议，`CronNumberUnit` 负责短标签数字参数，`CronValuePicker` 负责固定宽度网格多选，`HynCronVisualEditor` 负责 tab 与模式编排，`HynCronExpressionDialog` 负责解析、同步和摘要。
-- 业务页不得手写 `#cronExpression` slot、`.cron-expression-field` 或独立 Cron 弹窗；提交前如需校验，动态导入 `@/components/HynCronExpression/quartzCron`。
+- 业务页不得手写 `#cronExpression` slot、`.cron-expression-field` 或独立 Cron 弹窗；提交前如需校验，动态导入公共运行时入口 `@/components/Hyn/cron`。

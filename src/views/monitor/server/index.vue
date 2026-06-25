@@ -95,8 +95,7 @@
 <script setup name="Server" lang="ts">
 import { getServer } from '@/api/monitor/server';
 import type { ServerMetricValue, ServerVO, SysFileInfo } from '@/api/monitor/server/types';
-import HynTable from '@/components/HynTable/index.vue';
-import type { HynTableColumn, HynTableKey } from '@/components/HynTable/types';
+import type { HynTableColumn, HynTableKey } from '@/components/Hyn/types';
 
 interface MemoryRow {
   label: string;
