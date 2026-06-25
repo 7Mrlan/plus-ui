@@ -153,6 +153,7 @@ type ListClassOption = {
 };
 
 const route = useRoute();
+const currentViewPath = route.path;
 const { sys_normal_disable } = toRefs(useDict('sys_normal_disable'));
 
 const dataList = ref<DictDataVO[]>([]);
@@ -280,6 +281,11 @@ const resolveRouteDictId = (): string => {
   return rawDictId ? String(rawDictId) : '';
 };
 
+/** 判断当前全局路由是否仍对应本字典数据缓存实例。 */
+const isCurrentDictDataView = (): boolean => {
+  return route.name === 'DictData' && route.path === currentViewPath;
+};
+
 /** 同步 HYN 表格选择状态，用于顶部按钮禁用态和批量操作。 */
 const syncSelection = (nextKeys: HynVirtualTableKey[]): void => {
   ids.value = nextKeys;
@@ -289,6 +295,9 @@ const syncSelection = (nextKeys: HynVirtualTableKey[]): void => {
 
 /** 根据路由字典编号加载字典类型上下文，再查询数据列表。 */
 const loadDictContext = async (): Promise<void> => {
+  if (!isCurrentDictDataView()) {
+    return;
+  }
   loading.value = true;
   try {
     const dictId = resolveRouteDictId();
@@ -435,7 +444,7 @@ const handleClose = (): void => {
 };
 
 watch(
-  () => route.params.dictId,
+  () => [route.path, route.params.dictId] as const,
   () => {
     void loadDictContext();
   }
