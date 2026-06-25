@@ -129,6 +129,7 @@ export default defineConfig(({ mode, command }) => {
         onLog: handleBuildLog,
         output: {
           codeSplitting: {
+            includeDependenciesRecursively: false,
             groups: [
               {
                 name: 'vendor-vue',
@@ -138,9 +139,19 @@ export default defineConfig(({ mode, command }) => {
               },
               {
                 name: 'vendor-element',
-                test: /node_modules[\\/].*(?:element-plus|@element-plus[\\/]icons-vue)/,
+                test: /node_modules[\\/](?:\.pnpm[\\/])?(?:element-plus@|element-plus[\\/])/,
                 // Element Plus 内部模块存在初始化依赖，保持单 chunk 避免 Rolldown 二次拆分。
                 priority: 55
+              },
+              {
+                name: 'vendor-element-icons',
+                test: /node_modules[\\/].*(?:@element-plus[+]icons-vue|@element-plus[\\/]icons-vue)/,
+                priority: 52
+              },
+              {
+                name: 'vendor-element-deps',
+                test: /node_modules[\\/](?:\.pnpm[\\/])?(?:@floating-ui[+]core@|@floating-ui[+]dom@|@sxzz[+]popperjs-es@|async-validator@|dayjs@|lodash-unified@|memoize-one@|normalize-wheel-es@|@floating-ui[\\/]core|@floating-ui[\\/]dom|@sxzz[\\/]popperjs-es|async-validator[\\/]|dayjs[\\/]|lodash-unified[\\/]|memoize-one[\\/]|normalize-wheel-es[\\/])/,
+                priority: 51
               },
               {
                 name: 'vendor-editor',
@@ -150,15 +161,19 @@ export default defineConfig(({ mode, command }) => {
               },
               {
                 name: 'vendor-echarts',
-                test: /node_modules[\\/].*echarts/,
-                priority: 45,
-                maxSize: buildChunkMaxSize
+                test: /node_modules[\\/](?:\.pnpm[\\/])?(?:echarts@|zrender@|echarts[\\/]|zrender[\\/])/,
+                priority: 45
               },
               {
                 name: 'vendor-cron',
                 test: /node_modules[\\/].*(?:croner|cronstrue)/,
                 priority: 40,
                 maxSize: buildChunkMaxSize
+              },
+              {
+                name: 'vendor-lodash',
+                test: /node_modules[\\/](?:\.pnpm[\\/])?(?:lodash-es@|lodash@|lodash-es[\\/]|lodash[\\/])/,
+                priority: 35
               },
               {
                 name: 'vendor-utils',
