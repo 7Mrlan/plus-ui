@@ -105,6 +105,10 @@ export type MenuFormBinaryFlag = '0' | '1';
  */
 export interface MenuQuery {
   /**
+   * 应用主键，用于按所属应用筛选菜单。
+   */
+  appId?: string | number;
+  /**
    * 接口契约字段 keywords；前端按后端返回或提交形态透传，具体业务语义以 Swagger/OpenAPI 为准。
    */
   keywords?: string;

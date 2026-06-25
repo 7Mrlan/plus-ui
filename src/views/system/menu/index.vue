@@ -19,6 +19,16 @@
               @keyup.enter="handleQuery"
             />
           </el-form-item>
+          <el-form-item label="应用类型" prop="appId">
+            <el-select v-model="queryParams.appId" placeholder="请选择应用类型" clearable filterable>
+              <el-option
+                v-for="application in applicationOptions"
+                :key="application.value"
+                :label="application.label"
+                :value="application.value"
+              />
+            </el-select>
+          </el-form-item>
           <el-form-item label="状态" prop="status">
             <el-select v-model="queryParams.status" placeholder="菜单状态" clearable>
               <el-option v-for="dict in sys_normal_disable" :key="dict.value" :label="dict.label" :value="dict.value" />
@@ -98,6 +108,8 @@
 <script setup name="Menu" lang="ts">
 import { Delete, Edit, Plus } from '@element-plus/icons-vue';
 import type { HynDialogExpose, HynDialogField, HynDialogOption, HynVirtualTreeTableColumn } from '@/components/Hyn/types';
+import type { ApplicationVO } from '@/api/sso/application/types';
+import { listApplication } from '@/api/sso/application';
 import { addMenu, delMenu, getMenu, listMenu, updateMenu } from '@/api/system/menu';
 import { MenuForm, MenuQuery, MenuVO } from '@/api/system/menu/types';
 import { MenuTypeEnum } from '@/enums/MenuTypeEnum';
@@ -116,12 +128,18 @@ interface MenuOptionsType {
   children: MenuOptionsType[] | undefined;
 }
 
+interface ApplicationOption {
+  label: string;
+  value: string | number;
+}
+
 const { sys_show_hide, sys_normal_disable } = toRefs<any>(useDict('sys_show_hide', 'sys_normal_disable'));
 
 const menuList = ref<MenuVO[]>([]);
 const { loading, withLoading } = useLoading(true);
 const { showSearch } = useSearchToggle();
 const menuOptions = ref<MenuOptionsType[]>([]);
+const applicationOptions = ref<ApplicationOption[]>([]);
 
 const queryFormRef = ref<ElFormInstance>();
 const menuDialogRef = ref<HynDialogExpose>();
@@ -144,6 +162,7 @@ const initFormData: MenuForm = {
 const data = reactive<PageData<MenuForm, MenuQuery>>({
   form: { ...initFormData },
   queryParams: {
+    appId: undefined,
     menuName: undefined,
     status: undefined
   },
@@ -371,6 +390,14 @@ const getTreeselect = async () => {
   menu.children = handleTree<MenuOptionsType>(response.data, 'menuId');
   menuOptions.value.push(menu);
 };
+/** 加载应用下拉选项，用应用主键作为菜单查询的 appId。 */
+const getApplicationOptions = async () => {
+  const response = await listApplication({ pageNum: 1, pageSize: 500 });
+  applicationOptions.value = (response.data?.rows ?? []).map((application: ApplicationVO) => ({
+    label: application.appName || String(application.appId),
+    value: application.appId
+  }));
+};
 /** 取消按钮 */
 const cancel = () => {
   reset();
@@ -435,6 +462,7 @@ const handleDelete = async (row: Partial<MenuVO>) => {
 
 onMounted(() => {
   getList();
+  getApplicationOptions();
 });
 </script>
 
