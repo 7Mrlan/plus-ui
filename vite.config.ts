@@ -129,7 +129,6 @@ export default defineConfig(({ mode, command }) => {
         onLog: handleBuildLog,
         output: {
           codeSplitting: {
-            includeDependenciesRecursively: false,
             groups: [
               {
                 name: 'vendor-vue',
@@ -149,11 +148,6 @@ export default defineConfig(({ mode, command }) => {
                 priority: 52
               },
               {
-                name: 'vendor-element-deps',
-                test: /node_modules[\\/](?:\.pnpm[\\/])?(?:@floating-ui[+]core@|@floating-ui[+]dom@|@sxzz[+]popperjs-es@|async-validator@|dayjs@|lodash-unified@|memoize-one@|normalize-wheel-es@|@floating-ui[\\/]core|@floating-ui[\\/]dom|@sxzz[\\/]popperjs-es|async-validator[\\/]|dayjs[\\/]|lodash-unified[\\/]|memoize-one[\\/]|normalize-wheel-es[\\/])/,
-                priority: 51
-              },
-              {
                 name: 'vendor-editor',
                 test: /node_modules[\\/].*(?:@wangeditor-next|highlight\.js|prismjs)/,
                 priority: 50,
@@ -169,11 +163,6 @@ export default defineConfig(({ mode, command }) => {
                 test: /node_modules[\\/].*(?:croner|cronstrue)/,
                 priority: 40,
                 maxSize: buildChunkMaxSize
-              },
-              {
-                name: 'vendor-lodash',
-                test: /node_modules[\\/](?:\.pnpm[\\/])?(?:lodash-es@|lodash@|lodash-es[\\/]|lodash[\\/])/,
-                priority: 35
               },
               {
                 name: 'vendor-utils',
