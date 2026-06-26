@@ -139,6 +139,7 @@ export default {
     rawModeTitle: 'Raw Expression Mode',
     rawModeMessage: 'The current expression contains Quartz syntax that the visual panel cannot edit safely. You can keep editing and validating it manually.',
     previewUnavailable: 'The expression passed validation, but the frontend cannot calculate upcoming run times for it.',
+    highFrequencyWarning: 'The next run interval is no more than 1 minute. Please confirm task duration and scheduler load.',
     actions: {
       confirm: 'Save',
       cancel: 'Close',
@@ -153,7 +154,8 @@ export default {
       hour: 'Hour',
       day: 'Day',
       month: 'Month',
-      year: 'Year'
+      year: 'Year',
+      configured: 'Configured in expression'
     },
     units: {
       second: 'second',
