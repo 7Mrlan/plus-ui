@@ -381,7 +381,6 @@ function closeDialog(): void {
 
 .hyn-cron-dialog__descriptions {
   display: grid;
-  min-height: 58px;
   min-width: 0;
   align-content: start;
   gap: 7px;
@@ -390,7 +389,7 @@ function closeDialog(): void {
 .hyn-cron-dialog__description {
   display: flex;
   min-width: 0;
-  align-items: center;
+  align-items: flex-start;
   gap: 9px;
   font-size: 13px;
   line-height: 1.55;
@@ -420,9 +419,7 @@ function closeDialog(): void {
 }
 
 .hyn-cron-dialog__description p {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .hyn-cron-dialog__error {

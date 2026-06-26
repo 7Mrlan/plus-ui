@@ -351,6 +351,26 @@ export function resolveQuartzCronActiveTab(model: QuartzCronModel): QuartzCronTa
   return 'day';
 }
 
+/** 判断指定页签字段是否限制了自身取值范围，用于可视化页签的绿色状态。 */
+export function isQuartzCronTabConstrained(model: QuartzCronModel, tabKey: QuartzCronTabKey): boolean {
+  if (tabKey === 'second') {
+    return isSimpleFieldConstrained(model.second, 'every');
+  }
+  if (tabKey === 'minute') {
+    return isSimpleFieldConstrained(model.minute, 'every');
+  }
+  if (tabKey === 'hour') {
+    return isSimpleFieldConstrained(model.hour, 'every');
+  }
+  if (tabKey === 'day') {
+    return isDayFieldConstrained(model.day);
+  }
+  if (tabKey === 'month') {
+    return isSimpleFieldConstrained(model.month, 'every');
+  }
+  return isSimpleFieldConstrained(model.year, 'notSpecified');
+}
+
 /** 按本地时区格式化最近执行时间，展示给用户核对调度预期。 */
 export function formatQuartzRunTime(date: Date): string {
   const year = date.getFullYear();
@@ -462,6 +482,31 @@ function hasSinglePointTime(model: QuartzCronModel): boolean {
     model.hour.mode === 'specific' &&
     model.hour.specificValues.length === 1
   );
+}
+
+/** 判断普通字段是否限制了自身取值范围，`*` 和不指定年份都属于未限制。 */
+function isSimpleFieldConstrained(field: QuartzSimpleFieldModel, neutralMode: QuartzSimpleFieldMode): boolean {
+  if (field.mode === neutralMode) {
+    return false;
+  }
+  if (field.mode === 'specific') {
+    return field.specificValues.length > 0;
+  }
+  return true;
+}
+
+/** 判断日/周字段是否限制了日期取值范围，每天和不指定都属于未限制。 */
+function isDayFieldConstrained(field: QuartzDayFieldModel): boolean {
+  if (field.mode === 'every' || field.mode === 'notSpecified') {
+    return false;
+  }
+  if (field.mode === 'daySpecific') {
+    return field.specificDays.length > 0;
+  }
+  if (field.mode === 'weekSpecific') {
+    return field.specificWeekdays.length > 0;
+  }
+  return true;
 }
 
 /** 判断字段是否是指定的固定单值，这类字段通常只是 Cron 时间锚点。 */
