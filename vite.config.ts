@@ -139,9 +139,8 @@ export default defineConfig(({ mode, command }) => {
               {
                 name: 'vendor-element',
                 test: /node_modules[\\/](?:\.pnpm[\\/])?(?:element-plus@|element-plus[\\/])/,
-                // Element Plus 体积接近告警阈值，交给 Rolldown 按模块依赖安全拆分。
-                priority: 55,
-                maxSize: buildChunkMaxSize
+                // Element Plus 内部存在运行时初始化依赖，禁止 maxSize 二次拆分，避免生产环境构造函数/闭包绑定异常。
+                priority: 55
               },
               {
                 name: 'vendor-element-icons',
