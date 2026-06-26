@@ -31,15 +31,16 @@
 ## OAuth2 接口契约
 
 - 前端请求不要硬编码内网后端地址；通过 `.env.development` 的 `VITE_APP_BASE_API` 与 Vite proxy 访问后端。
-- 钉钉二维码配置：`GET /oauth2/clientId?authSource=DINGTALK_OAUTH2`，响应体包含 `clientId` 与 `redirectUri`。
-- 钉钉扫码登录：`POST /oauth2/dingtalk/oauth2/login`，请求体为 `{ authCode, appId? }`。
-- 绑定查询：`GET /oauth2/dingtalk/binding?dingtalkUserId=...`。扫码登录成功后先查询绑定状态。
-- 钉钉绑定：`POST /oauth2/dingtalk/bind`，请求体为 `{ dingTalkUserId, dingTalkUsername, adUsername, adPassword }`。
-- 后端没有返回 RuoYi 兼容系统 token 时，前端不得伪造登录，不得自动进入系统。
+- OAuth/钉钉接口也必须返回标准 `{ code, msg, data }`，不再接受 `ret`、`message`、`code=2000` 或顶层 token。
+- 钉钉二维码配置：`GET /oauth2/clientId?authSource=DINGTALK_OAUTH2`，`data` 包含 `clientId` 与 `redirectUri`。
+- 钉钉扫码登录：`POST /oauth2/dingtalk/oauth2/login`，请求体为 `{ authCode, appId? }`，系统登录 token 只从 `data.systemToken` 等已确认字段读取。
+- 绑定查询：`GET /oauth2/dingtalk/binding?dingtalkUserId=...`。扫码登录成功后先查询绑定状态；非 200 `code` 视为失败，不再作为“未绑定”的正常分支。
+- 钉钉绑定：`POST /oauth2/dingtalk/bind`，请求体为 `{ dingTalkUserId, dingTalkUsername, adUsername, adPassword }`，绑定后系统登录 token 只从 `data` 内字段读取。
+- 后端没有在标准 `data` 中返回 RuoYi 兼容系统 token 时，前端不得伪造登录，不得自动进入系统。
 
 ## 实现边界
 
-- OAuth 接口与响应归一化集中在 `src/api/oauth/*`；页面组件只消费阶段状态和归一化结果。
+- OAuth 请求入口是 `src/utils/oauth-request.ts`，接口适配集中在 `src/api/oauth/*`；页面组件只消费阶段状态和 `data` 内的业务结果。
 - 钉钉 iframe 全局类型应放在独立 `.d.ts`。
 - 脚本加载应是独立工具函数。
 - 不允许把登录页写成超大单文件。
@@ -48,7 +49,7 @@
 
 ## 观测样例
 
-以下是历史扫码样例，只能辅助推导字段含义，不能当作完整后端契约：
+以下是历史扫码样例，只能辅助推导字段含义，不能当作当前后端契约。当前接口必须改为标准 `{ code: 200, msg, data }`，不得返回 `code=2000`：
 
 ```json
 {
