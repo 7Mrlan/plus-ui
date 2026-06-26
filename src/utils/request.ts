@@ -26,6 +26,18 @@ interface ReloginState {
   handled: boolean;
 }
 
+interface RequestErrorFlags {
+  /** 当前错误是否来自未授权会话。 */
+  isUnauthorizedSession?: boolean;
+  /** 当前 401 是否已经展示重新登录确认框。 */
+  reloginDialogShown?: boolean;
+}
+
+interface HandledRequestError extends Error, RequestErrorFlags {
+  /** 错误是否已经由统一请求层处理过用户提示。 */
+  isHandled?: boolean;
+}
+
 interface UnauthorizedSessionConfig {
   /** 401 时是否静默拒绝，主要用于登录入口校验残留 token。 */
   silentUnauthorized?: boolean;
@@ -47,9 +59,11 @@ export const resetReloginState = (): void => {
 /**
  * 创建已经在请求层提示过的错误，避免路由守卫或页面再次弹出重复消息。
  */
-function createHandledError(message: string): Error & { isHandled?: boolean } {
-  const error = new Error(message) as Error & { isHandled?: boolean };
+function createHandledError(message: string, flags: RequestErrorFlags): HandledRequestError {
+  const error = new Error(message) as HandledRequestError;
   error.isHandled = true;
+  error.isUnauthorizedSession = flags.isUnauthorizedSession;
+  error.reloginDialogShown = flags.reloginDialogShown;
   return error;
 }
 
@@ -59,6 +73,30 @@ function createHandledError(message: string): Error & { isHandled?: boolean } {
 export function isHandledRequestError(error: unknown): boolean {
   return Boolean((error as { isHandled?: boolean } | undefined)?.isHandled);
 }
+
+/**
+ * 判断错误是否来自统一 401 会话过期处理。
+ */
+export function isUnauthorizedSessionError(error: unknown): boolean {
+  return Boolean((error as HandledRequestError | undefined)?.isUnauthorizedSession);
+}
+
+/**
+ * 判断 401 会话过期错误是否已经展示重新登录确认框。
+ */
+export function hasReloginDialogShown(error: unknown): boolean {
+  return Boolean((error as HandledRequestError | undefined)?.reloginDialogShown);
+}
+
+/**
+ * 关闭业务页残留的会话过期确认框，避免认证入口承载旧弹窗。
+ */
+export const closeReloginDialog = (): void => {
+  if (isRelogin.show) {
+    ElMessageBox.close();
+  }
+  resetReloginState();
+};
 
 /**
  * 认证页已经处于重新登录流程，收到 401 时不再展示会话过期确认框。
@@ -110,11 +148,23 @@ function rejectUnauthorizedSession(config: UnauthorizedSessionConfig | undefined
   const message = '无效的会话，或者会话已过期，请重新登录。';
   useUserStore().clearAuthState();
   if (isSilentUnauthorizedRequest(config) || isAuthenticationRoute()) {
-    resetReloginState();
-    return Promise.reject(createHandledError(message));
+    if (isAuthenticationRoute()) {
+      closeReloginDialog();
+    }
+    return Promise.reject(
+      createHandledError(message, {
+        isUnauthorizedSession: true,
+        reloginDialogShown: false
+      })
+    );
   }
   if (showReloginDialog()) {
-    return Promise.reject(createHandledError(message));
+    return Promise.reject(
+      createHandledError(message, {
+        isUnauthorizedSession: true,
+        reloginDialogShown: true
+      })
+    );
   }
   return Promise.reject(new Error(message));
 }
@@ -158,7 +208,7 @@ function isBinaryResponse(response: any): boolean {
 /** 将响应契约错误标记为已处理，避免页面层再弹重复提示。 */
 function rejectHandledMessage(message: string): Promise<never> {
   ElMessage({ message, type: 'error' });
-  return Promise.reject(createHandledError(message));
+  return Promise.reject(createHandledError(message, {}));
 }
 
 /**
@@ -332,7 +382,7 @@ service.interceptors.response.use(
       return rejectUnauthorizedSession(res.config);
     } else if (code !== HttpStatus.SUCCESS) {
       ElMessage({ message: msg, type: code === HttpStatus.WARN ? 'warning' : 'error' });
-      return Promise.reject(createHandledError(msg));
+      return Promise.reject(createHandledError(msg, {}));
     } else {
       return Promise.resolve(apiResponse);
     }
