@@ -1,7 +1,7 @@
 import type { PageResult } from '@/api/types';
-import type { ApiResult, AxiosPromise } from '@/utils/api-types';
+import type { AxiosPromise } from '@/utils/api-types';
 import request from '@/utils/request';
-import type { UserOAuthAppForm, UserOAuthAppListLike, UserOAuthAppQuery, UserOAuthAppVO } from './types';
+import type { UserOAuthAppForm, UserOAuthAppQuery, UserOAuthAppVO } from './types';
 
 const userOAuthAppEndpoints = {
   list: '/app/user-oauth-app/list',
@@ -34,38 +34,14 @@ const isUserOAuthAppList = (value: unknown): value is UserOAuthAppVO[] => {
   return Array.isArray(value) && value.every(isUserOAuthAppVO);
 };
 
-const readRowsFromListLike = (value: unknown): UserOAuthAppVO[] | undefined => {
-  if (!isRecord(value)) {
-    return undefined;
-  }
-  const listLike = value as UserOAuthAppListLike;
-  if (isUserOAuthAppList(listLike.rows)) {
-    return listLike.rows;
-  }
-  return undefined;
-};
-
 /**
- * recent/favorites 的 Swagger 响应未声明 schema，统一只接受数组或分页 rows 两类真实列表形状。
+ * 校验用户应用列表业务数据，recent/favorites 必须直接把数组放入标准 data 字段。
  */
-const normalizeUserOAuthAppList = (payload: unknown): UserOAuthAppVO[] => {
+const assertUserOAuthAppList = (payload: unknown, endpoint: string): UserOAuthAppVO[] => {
   if (isUserOAuthAppList(payload)) {
     return payload;
   }
-  const topRows = readRowsFromListLike(payload);
-  if (topRows) {
-    return topRows;
-  }
-  if (isRecord(payload)) {
-    const dataRows = readRowsFromListLike(payload.data);
-    if (dataRows) {
-      return dataRows;
-    }
-    if (isUserOAuthAppList(payload.data)) {
-      return payload.data;
-    }
-  }
-  throw new Error('用户应用列表响应结构不支持');
+  throw new Error(`${endpoint} 响应 data 必须是用户应用数组`);
 };
 
 /**
@@ -158,7 +134,7 @@ export function setUserOAuthAppFavorite(
 }
 
 /**
- * 查询当前用户最近访问应用，接口响应形状由适配器统一收窄。
+ * 查询当前用户最近访问应用。
  */
 export async function listRecentUserOAuthApps(limit: number): Promise<UserOAuthAppVO[]> {
   const response = (await request({
@@ -167,19 +143,19 @@ export async function listRecentUserOAuthApps(limit: number): Promise<UserOAuthA
     params: {
       limit
     }
-  })) as ApiResult<UserOAuthAppVO[] | UserOAuthAppListLike> | UserOAuthAppVO[] | UserOAuthAppListLike;
-  return normalizeUserOAuthAppList(response);
+  })) as Awaited<AxiosPromise<UserOAuthAppVO[]>>;
+  return assertUserOAuthAppList(response.data, userOAuthAppEndpoints.recent);
 }
 
 /**
- * 查询当前用户收藏应用，接口响应形状由适配器统一收窄。
+ * 查询当前用户收藏应用。
  */
 export async function listFavoriteUserOAuthApps(): Promise<UserOAuthAppVO[]> {
   const response = (await request({
     url: userOAuthAppEndpoints.favorites,
     method: 'get'
-  })) as ApiResult<UserOAuthAppVO[] | UserOAuthAppListLike> | UserOAuthAppVO[] | UserOAuthAppListLike;
-  return normalizeUserOAuthAppList(response);
+  })) as Awaited<AxiosPromise<UserOAuthAppVO[]>>;
+  return assertUserOAuthAppList(response.data, userOAuthAppEndpoints.favorites);
 }
 
 /**

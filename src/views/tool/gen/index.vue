@@ -255,8 +255,8 @@ const handleTableSelectionChange = (payload: HynTableSelectionChange<TableVO>): 
 const getList = async () => {
   await withLoading(async () => {
     const res = await listTable(applyDateRange(queryParams.value));
-    tableList.value = res.data?.rows;
-    total.value = res.data?.total;
+    tableList.value = res.data.rows;
+    total.value = res.data.total;
   });
 };
 /** 搜索按钮操作 */

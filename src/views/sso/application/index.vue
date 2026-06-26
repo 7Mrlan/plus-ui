@@ -556,8 +556,8 @@ function createSubmitPayload(source: ApplicationForm): ApplicationForm {
 async function getList(): Promise<void> {
   await withLoading(async () => {
     const res = await listApplication(queryParams.value);
-    applicationList.value = res.data?.rows ?? [];
-    total.value = res.data?.total ?? 0;
+    applicationList.value = res.data.rows;
+    total.value = res.data.total;
   });
 }
 

@@ -98,7 +98,40 @@ textarea:-webkit-autofill:focus {
 }
 
 .el-radio,
-.el-checkbox,
+.el-checkbox {
+  display: inline-flex;
+  min-height: var(--app-control-height);
+  align-items: center;
+  line-height: var(--app-line-height-base);
+}
+
+.el-radio__input,
+.el-checkbox__input {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  line-height: 1;
+}
+
+.el-radio__inner,
+.el-checkbox__inner {
+  flex: 0 0 auto;
+  box-sizing: border-box;
+}
+
+.el-checkbox__inner::after {
+  box-sizing: content-box;
+}
+
+.el-radio__label,
+.el-checkbox__label {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+  line-height: var(--app-line-height-base);
+}
+
 .el-radio-group,
 .el-checkbox-group {
   min-height: var(--app-control-height);

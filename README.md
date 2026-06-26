@@ -36,3 +36,7 @@ pnpm build:prod
 - 字典、参数、通知公告维护
 - 操作日志、登录日志、在线用户与任务监控
 - 代码生成与系统工具入口
+
+## API 契约
+
+内部 JSON API 统一使用 `{ code, msg, data }` 标准响应结构。前端请求层会拒绝非标准响应，分页、登录、用户信息、OAuth 和上传接口都必须把业务字段放入 `data`。详见 `docs/api-result-contract.md`。

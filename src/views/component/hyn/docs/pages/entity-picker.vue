@@ -408,8 +408,8 @@ const adapterExample = `export const roleEntityAdapter: HynEntityAdapter<RoleVO,
   async fetchPage(query) {
     const res = await listRole(query);
     return {
-      total: res.total ?? 0,
-      rows: res.rows ?? []
+      total: res.data.total,
+      rows: res.data.rows
     };
   },
   async fetchByKeys(keys) {
@@ -417,7 +417,7 @@ const adapterExample = `export const roleEntityAdapter: HynEntityAdapter<RoleVO,
       return [];
     }
     const res = await listRoleByIds(keys);
-    return res.data ?? [];
+    return res.data;
   },
   getKey: row => row.roleId,
   getLabel: row => row.roleName,

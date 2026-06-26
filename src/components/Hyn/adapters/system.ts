@@ -9,7 +9,7 @@ import api from '@/api/system/user';
 /** 将详情接口并发结果按传入 key 顺序返回，缺失实体会直接过滤。 */
 async function fetchEntitiesByKeys<TRow>(
   keys: HynEntityKey[],
-  fetchOne: (key: HynEntityKey) => Promise<{ data?: TRow }>
+  fetchOne: (key: HynEntityKey) => Promise<{ data: TRow }>
 ): Promise<TRow[]> {
   const responses = await Promise.all(keys.map(key => fetchOne(key)));
   return responses.map(response => response.data).filter((row): row is TRow => Boolean(row));
@@ -24,12 +24,12 @@ async function fetchEntitiesByKeys<TRow>(
 export const userEntityAdapter: HynEntityAdapter<UserVO, UserQuery> = {
   async fetchPage(query) {
     const response = await api.listUser(query);
-    return response.data ?? { rows: [], total: 0 };
+    return response.data;
   },
   async fetchByKeys(keys) {
     const responses = await Promise.all(keys.map(key => api.getUser(key)));
     return responses
-      .map(response => response.data ?? response.user)
+      .map(response => response.data.user)
       .filter((row): row is UserVO => Boolean(row));
   },
   getKey: row => row.userId,
@@ -56,7 +56,7 @@ export const userEntityAdapter: HynEntityAdapter<UserVO, UserQuery> = {
 export const roleEntityAdapter: HynEntityAdapter<RoleVO, RoleQuery> = {
   async fetchPage(query) {
     const response = await listRole(query);
-    return response.data ?? { rows: [], total: 0 };
+    return response.data;
   },
   fetchByKeys: keys => fetchEntitiesByKeys<RoleVO>(keys, key => getRole(key)),
   getKey: row => row.roleId,
@@ -80,7 +80,7 @@ export const roleEntityAdapter: HynEntityAdapter<RoleVO, RoleQuery> = {
 export const postEntityAdapter: HynEntityAdapter<PostVO, PostQuery> = {
   async fetchPage(query) {
     const response = await listPost(query);
-    return response.data ?? { rows: [], total: 0 };
+    return response.data;
   },
   fetchByKeys: keys => fetchEntitiesByKeys<PostVO>(keys, key => getPost(key)),
   getKey: row => row.postId,

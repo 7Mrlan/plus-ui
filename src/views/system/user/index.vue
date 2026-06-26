@@ -266,7 +266,7 @@ import { DeptTreeVO } from '@/api/system/dept/types';
 import { PostVO } from '@/api/system/post/types';
 import { RoleVO } from '@/api/system/role/types';
 import api from '@/api/system/user';
-import { UserDetailResponse, UserForm, UserQuery, UserVO } from '@/api/system/user/types';
+import { UserDetailPayload, UserForm, UserQuery, UserVO } from '@/api/system/user/types';
 import { postEntityAdapter, roleEntityAdapter } from '@/components/Hyn/adapters/system';
 import TreePanel from '@/components/TreePanel/index.vue';
 import { useLoading } from '@/hooks/async/useLoading';
@@ -336,14 +336,14 @@ interface ResolvedUserInfo {
   roleIds: Array<string | number>;
 }
 
-const resolveUserInfoPayload = (response: UserDetailResponse): ResolvedUserInfo => {
-  const user = response.data ?? response.user;
+const resolveUserInfoPayload = (data: UserDetailPayload): ResolvedUserInfo => {
+  const user = data.user;
   return {
     user,
-    posts: response.posts ?? [],
-    postIds: response.postIds ?? user?.postIds ?? [],
-    roles: response.roles ?? [],
-    roleIds: response.roleIds ?? user?.roleIds ?? []
+    posts: data.posts ?? [],
+    postIds: data.postIds ?? user?.postIds ?? [],
+    roles: data.roles ?? [],
+    roleIds: data.roleIds ?? user?.roleIds ?? []
   };
 };
 
@@ -397,8 +397,8 @@ function canEditUserRelations(model: UserForm): boolean {
   );
 }
 
-const resolveConfigValue = (response: { data?: string; msg?: string }): string => {
-  return response.data ?? response.msg ?? '';
+const resolveConfigValue = (response: { data: string }): string => {
+  return response.data;
 };
 
 const initFormData: UserForm = {
@@ -648,8 +648,8 @@ const handleUserSelectionChange = (payload: HynTableSelectionChange<UserVO>): vo
 const getList = async () => {
   await withLoading(async () => {
     const res = await api.listUser(applyDateRange(queryParams.value));
-    userList.value = res.data?.rows ?? [];
-    total.value = res.data?.total ?? 0;
+    userList.value = res.data.rows;
+    total.value = res.data.total;
   });
 };
 
@@ -859,7 +859,7 @@ const handleUpdate = async (row?: Partial<UserVO>) => {
   openUserDialog();
   await withDialogLoading(async () => {
     const response = await api.getUser(userId);
-    const data = resolveUserInfoPayload(response);
+    const data = resolveUserInfoPayload(response.data);
     Object.assign(form.value, pickUserFormFields(data.user));
     form.value.postIds = data.postIds ?? selectedRow?.postIds ?? [];
     form.value.roleIds = data.roleIds ?? selectedRow?.roleIds ?? [];

@@ -1,52 +1,4 @@
 /**
- * OAuthMessagePayload接口类型。
- *
- * @remarks
- * 当前前端按后端契约使用该类型，不在类型层推断未确认语义。
- */
-export interface OAuthMessagePayload {
-  /**
-   * 接口契约字段 message；前端按后端返回或提交形态透传，具体业务语义以 Swagger/OpenAPI 为准。
-   */
-  message?: string | null;
-  /**
-   * 日志消息。
-   */
-  msg?: string | null;
-}
-/**
- * OAuthCode接口类型。
- *
- * @remarks
- * 当前前端按后端契约使用该类型，不在类型层推断未确认语义。
- */
-export interface OAuthCodeResult<T> extends OAuthMessagePayload {
-  /**
-   * OAuth 授权码或验证码。
-   */
-  code: number;
-  /**
-   * 接口契约字段 data；前端按后端返回或提交形态透传，具体业务语义以 Swagger/OpenAPI 为准。
-   */
-  data: T | null;
-}
-/**
- * OAuthRet接口类型。
- *
- * @remarks
- * 当前前端按后端契约使用该类型，不在类型层推断未确认语义。
- */
-export interface OAuthRetResult<T> extends OAuthMessagePayload {
-  /**
-   * 接口契约字段 ret；前端按后端返回或提交形态透传，具体业务语义以 Swagger/OpenAPI 为准。
-   */
-  ret: number;
-  /**
-   * 接口契约字段 data；前端按后端返回或提交形态透传，具体业务语义以 Swagger/OpenAPI 为准。
-   */
-  data?: T;
-}
-/**
  * OAuthTokenPayload接口类型。
  *
  * @remarks
@@ -54,9 +6,9 @@ export interface OAuthRetResult<T> extends OAuthMessagePayload {
  */
 export interface OAuthTokenPayload {
   /**
-   * 认证令牌，用于换取或校验登录态。
+   * 钉钉 OAuth 原始令牌对象；系统登录 token 不允许从顶层兼容读取。
    */
-  token?: DingTalkOAuthToken | string | null;
+  token?: DingTalkOAuthToken | null;
   /**
    * 接口契约字段 systemToken；前端按后端返回或提交形态透传，具体业务语义以 Swagger/OpenAPI 为准。
    */
@@ -95,12 +47,12 @@ export interface DingTalkQrConfig {
   redirectUri: string;
 }
 /**
- * DingTalkQrConfig接口响应结构。
+ * 钉钉扫码配置接口业务数据。
  *
  * @remarks
- * 用于描述当前前端已兼容的后端返回包装。
+ * 外层响应必须由统一 `ApiResult<DingTalkQrConfigResponse>` 包装。
  */
-export interface DingTalkQrConfigResponse extends OAuthMessagePayload {
+export interface DingTalkQrConfigResponse {
   /**
    * clientId 主键字段；具体实体含义以当前接口契约为准。
    */

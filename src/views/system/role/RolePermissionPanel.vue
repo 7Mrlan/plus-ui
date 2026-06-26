@@ -26,7 +26,7 @@
             ref="menuRef"
             class="menu-tree-panel"
             :data="menuOptions"
-            :indent="0"
+            :indent="MENU_TREE_INDENT"
             show-checkbox
             node-key="id"
             :check-strictly="!form.menuCheckStrictly"
@@ -133,7 +133,6 @@ const props = defineProps<{
   deptOptions: DeptTreeOption[];
   dataScopeOptions: DataScopeOption[];
   isMenuPermissionHidden: (menu: MenuTreeOption) => boolean;
-  getMenuNodeLabelStyle: (level: number) => CSSProperties;
   isPermissionChecked: (permissionId: string | number) => boolean;
   handleMenuTreeCheck: () => void;
   handleButtonPermissionChange: (
@@ -158,6 +157,20 @@ const emit = defineEmits<{
 const dataScopeRef = ref<ElFormInstance>();
 const menuRef = ref<ElTreeInstance>();
 const deptRef = ref<ElTreeInstance>();
+const MENU_TREE_INDENT = 18;
+
+interface MenuNodeLabelStyle extends CSSProperties {
+  '--menu-tree-node-offset': string;
+}
+
+/**
+ * 根据 Element Plus 树缩进收窄菜单名称列，避免按钮权限列随子级节点右移。
+ */
+function getMenuNodeLabelStyle(level: number): MenuNodeLabelStyle {
+  return {
+    '--menu-tree-node-offset': `${Math.max(0, level - 1) * MENU_TREE_INDENT}px`
+  };
+}
 
 const permissionTabModel = computed({
   get: () => props.permissionTab,
@@ -294,7 +307,7 @@ defineExpose({
 <style lang="scss" scoped>
 .role-permission-panel {
   --menu-name-col-width: 220px;
-  --menu-tree-leading-offset: 44px;
+  --menu-tree-leading-offset: 46px;
 
   :deep(.el-tabs__header) {
     margin-bottom: 16px;
@@ -324,11 +337,15 @@ defineExpose({
   }
 
   :deep(.menu-tree-panel .el-tree-node__content) {
-    min-height: 28px;
+    min-height: var(--app-control-height);
     height: auto;
     align-items: flex-start;
-    padding-top: 3px;
-    padding-bottom: 3px;
+    padding-top: 0;
+    padding-bottom: 0;
+  }
+
+  :deep(.menu-tree-panel .el-tree-node__content > .el-tree-node__expand-icon) {
+    margin-top: calc((var(--app-control-height) - 24px) / 2);
   }
 
   .menu-tree-permission-wrap .menu-tree-header {
@@ -357,19 +374,21 @@ defineExpose({
 
   :deep(.menu-tree-node-row) {
     width: 100%;
-    min-height: 22px;
+    min-height: var(--app-control-height);
     display: flex;
     align-items: flex-start;
     gap: 12px;
   }
 
   :deep(.menu-tree-node-label) {
-    width: var(--menu-name-col-width);
+    width: calc(var(--menu-name-col-width) - var(--menu-tree-node-offset, 0px));
+    min-width: 0;
     flex: none;
     display: inline-flex;
     align-items: center;
+    min-height: var(--app-control-height);
     gap: 6px;
-    line-height: 24px;
+    line-height: var(--app-line-height-base);
     color: var(--el-text-color-primary);
     box-sizing: border-box;
   }
@@ -384,14 +403,14 @@ defineExpose({
 
   :deep(.menu-visibility-icon) {
     flex: 0 0 auto;
-    margin-top: 1px;
+    margin-top: 0;
     font-size: 14px;
     color: var(--el-text-color-secondary);
   }
 
   :deep(.menu-disabled-icon) {
     flex: 0 0 auto;
-    margin-top: 1px;
+    margin-top: 0;
     font-size: 14px;
     color: var(--el-color-danger);
   }
@@ -400,7 +419,9 @@ defineExpose({
     flex: 1;
     display: flex;
     flex-wrap: wrap;
+    align-items: center;
     gap: 8px 12px;
+    min-height: var(--app-control-height);
   }
 
   :deep(.menu-button-label) {
@@ -415,7 +436,7 @@ defineExpose({
 
   :deep(.menu-button-disabled-icon) {
     flex: 0 0 auto;
-    margin-top: 1px;
+    margin-top: 0;
     font-size: 14px;
     color: var(--el-color-danger);
   }

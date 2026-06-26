@@ -276,8 +276,8 @@ const getList = async (): Promise<void> => {
   loading.value = true;
   try {
     const res = await listType(queryParams.value);
-    typeList.value = res.data?.rows ?? [];
-    total.value = res.data?.total ?? 0;
+    typeList.value = res.data.rows;
+    total.value = res.data.total;
     selectedRowKeys.value = [];
     syncSelection([]);
   } finally {

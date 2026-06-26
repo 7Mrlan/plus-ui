@@ -324,7 +324,7 @@ const getList = async () => {
     if (requestId !== listRequestId) {
       return;
     }
-    setDeptRows(res.data ?? []);
+    setDeptRows(res.data);
   } finally {
     if (requestId === listRequestId) {
       setLoading(false);

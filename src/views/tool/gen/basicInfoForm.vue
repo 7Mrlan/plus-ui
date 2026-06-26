@@ -1,63 +1,37 @@
 <template>
-  <el-form ref="formRef" :model="infoForm" :rules="rules" label-width="150px">
-    <el-row>
-      <el-col :span="12">
-        <el-form-item label="表名称" prop="tableName">
-          <el-input v-model="infoForm.tableName" placeholder="请输入仓库名称" />
-        </el-form-item>
-      </el-col>
-      <el-col :span="12">
-        <el-form-item label="表描述" prop="tableComment">
-          <el-input v-model="infoForm.tableComment" placeholder="请输入" />
-        </el-form-item>
-      </el-col>
-      <el-col :span="12">
-        <el-form-item label="实体类名称" prop="className">
-          <el-input v-model="infoForm.className" placeholder="请输入" />
-        </el-form-item>
-      </el-col>
-      <el-col :span="12">
-        <el-form-item label="作者" prop="functionAuthor">
-          <el-input v-model="infoForm.functionAuthor" placeholder="请输入" />
-        </el-form-item>
-      </el-col>
-      <el-col :span="24">
-        <el-form-item label="备注" prop="remark">
-          <el-input v-model="infoForm.remark" type="textarea" :rows="3"></el-input>
-        </el-form-item>
-      </el-col>
-    </el-row>
-  </el-form>
+  <hyn-form ref="formRef" :model="infoForm" :fields="basicInfoFields" :rules="rules" label-width="150px" />
 </template>
 
 <script setup lang="ts">
-import type { FormInstance } from 'element-plus';
-import { propTypes } from '@/utils/propTypes';
+import type { FormRules } from 'element-plus';
+import type { DbTableVO } from '@/api/tool/gen/types';
+import type { HynFormExpose, HynFormField } from '@/components/Hyn/types';
 
-const prop = defineProps({
-  info: propTypes.any.def({})
-});
+const props = defineProps<{
+  info: Partial<DbTableVO>;
+}>();
 
-const infoForm = computed(() => prop.info);
-const formRef = ref<FormInstance>();
+const infoForm = computed(() => props.info);
+const formRef = ref<HynFormExpose>();
 
-// 表单校验
-const rules = ref({
+const rules: FormRules<Partial<DbTableVO>> = {
   tableName: [{ required: true, message: '请输入表名称', trigger: 'blur' }],
   tableComment: [{ required: true, message: '请输入表描述', trigger: 'blur' }],
   className: [{ required: true, message: '请输入实体类名称', trigger: 'blur' }],
   functionAuthor: [{ required: true, message: '请输入作者', trigger: 'blur' }]
-});
+};
 
-/** Element Plus 推荐：通过 validate() 的 Promise 做校验 */
+const basicInfoFields = computed<HynFormField<Partial<DbTableVO>>[]>(() => [
+  { key: 'tableName', label: '表名称', prop: 'tableName', type: 'input', placeholder: '请输入仓库名称' },
+  { key: 'tableComment', label: '表描述', prop: 'tableComment', type: 'input', placeholder: '请输入' },
+  { key: 'className', label: '实体类名称', prop: 'className', type: 'input', placeholder: '请输入' },
+  { key: 'functionAuthor', label: '作者', prop: 'functionAuthor', type: 'input', placeholder: '请输入' },
+  { key: 'remark', label: '备注', prop: 'remark', type: 'textarea', placeholder: '请输入', rows: 3 }
+]);
+
+/** 校验代码生成基础信息表单，供父级提交前串行检查。 */
 async function validate(): Promise<boolean> {
-  if (!formRef.value) return false;
-  try {
-    await formRef.value.validate();
-    return true;
-  } catch {
-    return false;
-  }
+  return (await formRef.value?.validate()) ?? false;
 }
 
 defineExpose({ validate });

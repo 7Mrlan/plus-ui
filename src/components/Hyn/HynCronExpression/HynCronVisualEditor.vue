@@ -2,7 +2,7 @@
   <el-tabs v-model="activeTabModel" type="border-card" class="quartz-cron-editor">
     <el-tab-pane v-for="tab in cronTabs" :key="tab.key" :name="tab.key">
       <template #label>
-        <span class="quartz-cron-editor__tab-label">
+        <span class="quartz-cron-editor__tab-label" :class="{ 'is-configured': isConfiguredTab(tab) }" :title="getTabTitle(tab)">
           <el-icon><Calendar /></el-icon>
           {{ tab.label }}
         </span>
@@ -28,22 +28,24 @@
             @select="setSimpleMode(tab.key, 'interval')"
           >
             <cron-number-unit
-              v-model="model[tab.key].intervalStep"
+              :model-value="model[tab.key].intervalStep"
               :label="t('quartzCron.simple.controls.interval')"
               :unit="tab.intervalUnit"
               :min="1"
               :max="tab.max - tab.min + 1"
               :disabled="disabled || model[tab.key].mode !== 'interval'"
               :input-width="tab.numberWidth"
+              @update:model-value="value => updateSimpleField(tab.key, 'intervalStep', value)"
             />
             <cron-number-unit
-              v-model="model[tab.key].intervalStart"
+              :model-value="model[tab.key].intervalStart"
               :label="tab.intervalStartLabel"
               :unit="tab.startUnit"
               :min="tab.min"
               :max="tab.max"
               :disabled="disabled || model[tab.key].mode !== 'interval'"
               :input-width="tab.numberWidth"
+              @update:model-value="value => updateSimpleField(tab.key, 'intervalStart', value)"
             />
           </cron-option-row>
 
@@ -56,7 +58,7 @@
             @select="setSimpleMode(tab.key, 'specific')"
           >
             <cron-value-picker
-              v-model="model[tab.key].specificValues"
+              :model-value="model[tab.key].specificValues"
               :options="tab.options"
               :placeholder="t('quartzCron.picker.placeholder')"
               :ariaLabel="t('quartzCron.simple.specific', { unit: tab.controlName })"
@@ -64,6 +66,7 @@
               :trigger-width="tab.pickerTriggerWidth"
               :popover-width="tab.pickerPopoverWidth"
               :columns="tab.pickerColumns"
+              @update:model-value="value => updateSimpleField(tab.key, 'specificValues', value)"
             />
           </cron-option-row>
 
@@ -76,22 +79,24 @@
             @select="setSimpleMode(tab.key, 'range')"
           >
             <cron-number-unit
-              v-model="model[tab.key].rangeStart"
+              :model-value="model[tab.key].rangeStart"
               :label="t('quartzCron.simple.controls.rangeStart', { unit: tab.controlName })"
               :unit="tab.startUnit"
               :min="tab.min"
               :max="tab.max"
               :disabled="disabled || model[tab.key].mode !== 'range'"
               :input-width="tab.numberWidth"
+              @update:model-value="value => updateSimpleField(tab.key, 'rangeStart', value)"
             />
             <cron-number-unit
-              v-model="model[tab.key].rangeEnd"
+              :model-value="model[tab.key].rangeEnd"
               :label="t('quartzCron.simple.controls.rangeEnd', { unit: tab.controlName })"
               :unit="tab.startUnit"
               :min="tab.min"
               :max="tab.max"
               :disabled="disabled || model[tab.key].mode !== 'range'"
               :input-width="tab.numberWidth"
+              @update:model-value="value => updateSimpleField(tab.key, 'rangeEnd', value)"
             />
           </cron-option-row>
         </el-radio-group>
@@ -137,22 +142,24 @@
             @select="setDayMode('dayInterval')"
           >
             <cron-number-unit
-              v-model="model.day.dayIntervalStep"
+              :model-value="model.day.dayIntervalStep"
               :label="t('quartzCron.day.controls.interval')"
               :unit="t('quartzCron.day.units.day')"
               :min="1"
               :max="31"
               :disabled="disabled || model.day.mode !== 'dayInterval'"
               input-width="92px"
+              @update:model-value="value => updateDayField('dayIntervalStep', value)"
             />
             <cron-number-unit
-              v-model="model.day.dayIntervalStart"
+              :model-value="model.day.dayIntervalStart"
               :label="t('quartzCron.day.controls.startDay')"
               :unit="t('quartzCron.day.units.dayOfMonth')"
               :min="1"
               :max="31"
               :disabled="disabled || model.day.mode !== 'dayInterval'"
               input-width="92px"
+              @update:model-value="value => updateDayField('dayIntervalStart', value)"
             />
           </cron-option-row>
 
@@ -165,7 +172,7 @@
             @select="setDayMode('daySpecific')"
           >
             <cron-value-picker
-              v-model="model.day.specificDays"
+              :model-value="model.day.specificDays"
               :options="dayOptions"
               :placeholder="t('quartzCron.picker.placeholder')"
               :ariaLabel="t('quartzCron.day.specificDay')"
@@ -173,6 +180,7 @@
               trigger-width="208px"
               :popover-width="340"
               :columns="7"
+              @update:model-value="value => updateDayField('specificDays', value)"
             />
           </cron-option-row>
 
@@ -185,13 +193,14 @@
             @select="setDayMode('nearestWorkDay')"
           >
             <cron-number-unit
-              v-model="model.day.nearestWorkDay"
+              :model-value="model.day.nearestWorkDay"
               :label="t('quartzCron.day.controls.nearestDay')"
               :unit="t('quartzCron.day.units.dayOfMonth')"
               :min="1"
               :max="31"
               :disabled="disabled || model.day.mode !== 'nearestWorkDay'"
               input-width="92px"
+              @update:model-value="value => updateDayField('nearestWorkDay', value)"
             />
           </cron-option-row>
 
@@ -206,7 +215,7 @@
             @select="setDayMode('weekSpecific')"
           >
             <cron-value-picker
-              v-model="model.day.specificWeekdays"
+              :model-value="model.day.specificWeekdays"
               :options="weekPickerOptions"
               :placeholder="t('quartzCron.picker.placeholder')"
               :ariaLabel="t('quartzCron.day.specificWeek')"
@@ -214,6 +223,7 @@
               trigger-width="208px"
               :popover-width="280"
               :columns="1"
+              @update:model-value="value => updateDayField('specificWeekdays', value)"
             />
           </cron-option-row>
 
@@ -228,21 +238,23 @@
             <label class="quartz-cron-editor__select-unit">
               <span>{{ t('quartzCron.day.controls.startWeek') }}</span>
               <el-select
-                v-model="model.day.weekIntervalStart"
+                :model-value="model.day.weekIntervalStart"
                 :disabled="disabled || model.day.mode !== 'weekInterval'"
                 class="quartz-cron-editor__week-select"
+                @update:model-value="value => updateDayField('weekIntervalStart', value)"
               >
                 <el-option v-for="item in weekOptions" :key="item.value" :label="item.label" :value="item.value" />
               </el-select>
             </label>
             <cron-number-unit
-              v-model="model.day.weekIntervalStep"
+              :model-value="model.day.weekIntervalStep"
               :label="t('quartzCron.day.controls.interval')"
               :unit="t('quartzCron.day.units.weekIndex')"
               :min="1"
               :max="7"
               :disabled="disabled || model.day.mode !== 'weekInterval'"
               input-width="92px"
+              @update:model-value="value => updateDayField('weekIntervalStep', value)"
             />
           </cron-option-row>
 
@@ -257,9 +269,10 @@
             <label class="quartz-cron-editor__select-unit">
               <span>{{ t('quartzCron.day.controls.weekday') }}</span>
               <el-select
-                v-model="model.day.lastSpecificWeekday"
+                :model-value="model.day.lastSpecificWeekday"
                 :disabled="disabled || model.day.mode !== 'lastSpecificWeek'"
                 class="quartz-cron-editor__week-select"
+                @update:model-value="value => updateDayField('lastSpecificWeekday', value)"
               >
                 <el-option v-for="item in weekOptions" :key="item.value" :label="item.label" :value="item.value" />
               </el-select>
@@ -275,20 +288,22 @@
             @select="setDayMode('nthWeek')"
           >
             <cron-number-unit
-              v-model="model.day.nthWeek"
+              :model-value="model.day.nthWeek"
               :label="t('quartzCron.day.controls.nth')"
               :unit="t('quartzCron.day.units.ordinal')"
               :min="1"
               :max="5"
               :disabled="disabled || model.day.mode !== 'nthWeek'"
               input-width="92px"
+              @update:model-value="value => updateDayField('nthWeek', value)"
             />
             <label class="quartz-cron-editor__select-unit">
               <span>{{ t('quartzCron.day.controls.weekday') }}</span>
               <el-select
-                v-model="model.day.nthWeekday"
+                :model-value="model.day.nthWeekday"
                 :disabled="disabled || model.day.mode !== 'nthWeek'"
                 class="quartz-cron-editor__week-select"
+                @update:model-value="value => updateDayField('nthWeekday', value)"
               >
                 <el-option v-for="item in weekOptions" :key="item.value" :label="item.label" :value="item.value" />
               </el-select>
@@ -306,7 +321,16 @@ import { useAppI18n } from '@/utils/i18n';
 import CronNumberUnit from './CronNumberUnit.vue';
 import CronOptionRow from './CronOptionRow.vue';
 import CronValuePicker from './CronValuePicker.vue';
-import type { QuartzCronModel, QuartzDayFieldMode, QuartzSimpleFieldKey, QuartzSimpleFieldMode } from './quartzCron';
+import type {
+  QuartzCronModel,
+  QuartzCronTabKey,
+  QuartzDayFieldMode,
+  QuartzDayFieldModel,
+  QuartzSimpleFieldKey,
+  QuartzSimpleFieldModel,
+  QuartzSimpleFieldMode
+} from './quartzCron';
+import { ensureQuartzCalendarTimeSafety } from './quartzCron';
 
 /** Quartz Cron 可视化编辑器参数。 */
 interface Props {
@@ -363,7 +387,6 @@ interface WeekOption {
   value: number;
 }
 
-type QuartzCronTabKey = QuartzSimpleFieldKey | 'day';
 type CronTabConfig = SimpleFieldConfig | DayFieldConfig;
 
 const props = defineProps<Props>();
@@ -395,6 +418,36 @@ const weekOptions = computed<WeekOption[]>(() => [
   { label: t('quartzCron.week.saturday'), value: 7 }
 ]);
 const weekPickerOptions = computed<PickerOption[]>(() => weekOptions.value.map(item => ({ label: item.label, value: item.value })));
+
+/** 返回页签悬停说明，帮助用户识别组合表达式中还有其他字段参与生效。 */
+function getTabTitle(tab: CronTabConfig): string {
+  return isConfiguredTab(tab) ? `${tab.label} - ${t('quartzCron.tabs.configured')}` : tab.label;
+}
+
+/** 判断页签是否包含非中性规则，用绿色文字提示组合表达式并非只由当前页签决定。 */
+function isConfiguredTab(tab: CronTabConfig): boolean {
+  if (tab.type === 'day') {
+    return props.model.day.mode !== 'every';
+  }
+  if (tab.key === 'second') {
+    return !isFixedSpecificSimpleField(props.model.second, 0);
+  }
+  if (tab.key === 'minute') {
+    return !isFixedSpecificSimpleField(props.model.minute, 0);
+  }
+  if (tab.key === 'hour') {
+    return props.model.hour.mode !== 'every' && !isFixedSpecificSimpleField(props.model.hour, 0);
+  }
+  if (tab.key === 'month') {
+    return props.model.month.mode !== 'every';
+  }
+  return props.model.year.mode !== 'notSpecified';
+}
+
+/** 判断普通字段是否只是固定锚点值，这类值不单独作为组合规则标记。 */
+function isFixedSpecificSimpleField(field: QuartzSimpleFieldModel, value: number): boolean {
+  return field.mode === 'specific' && field.specificValues.length === 1 && field.specificValues[0] === value;
+}
 
 /** 创建普通 Cron 字段配置，集中约束标题、控件宽度和弹层网格规格。 */
 function createSimpleTabConfig(
@@ -477,11 +530,47 @@ function formatYearValue(value: number): string {
 /** 普通字段行点击时显式写入模式，输入控件不再包进 radio label。 */
 function setSimpleMode(key: QuartzSimpleFieldKey, mode: QuartzSimpleFieldMode): void {
   props.model[key].mode = mode;
+  if (key === 'month' || key === 'year') {
+    applyCalendarTimeSafety();
+  }
+}
+
+/** 普通字段参数变化时集中写回；月和年属于日历规则，需要同步时间安全基线。 */
+function updateSimpleField<TKey extends keyof QuartzSimpleFieldModel>(
+  fieldKey: QuartzSimpleFieldKey,
+  valueKey: TKey,
+  value: QuartzSimpleFieldModel[TKey]
+): void {
+  props.model[fieldKey][valueKey] = value;
+  if (fieldKey === 'month' || fieldKey === 'year') {
+    applyCalendarTimeSafety();
+  }
 }
 
 /** 天字段行点击时显式写入模式，保持日规则和星期规则互斥。 */
 function setDayMode(mode: QuartzDayFieldMode): void {
   props.model.day.mode = mode;
+  applyCalendarTimeSafety();
+}
+
+/** 日/周参数变化后同步安全规则，避免复杂行只改参数时留下每秒触发。 */
+function updateDayField<TKey extends keyof QuartzDayFieldModel>(key: TKey, value: QuartzDayFieldModel[TKey]): void {
+  props.model.day[key] = value;
+  applyCalendarTimeSafety();
+}
+
+/** 将安全化后的模型写回当前可视化状态，保持 props.model 引用不变。 */
+function applyCalendarTimeSafety(): void {
+  const nextModel = ensureQuartzCalendarTimeSafety(props.model);
+  if (nextModel === props.model) {
+    return;
+  }
+  props.model.second = nextModel.second;
+  props.model.minute = nextModel.minute;
+  props.model.hour = nextModel.hour;
+  props.model.day = nextModel.day;
+  props.model.month = nextModel.month;
+  props.model.year = nextModel.year;
 }
 </script>
 
@@ -502,6 +591,18 @@ function setDayMode(mode: QuartzDayFieldMode): void {
   display: inline-flex;
   align-items: center;
   gap: 4px;
+  transition:
+    color 0.16s ease;
+}
+
+.quartz-cron-editor__tab-label.is-configured {
+  color: #24745f;
+  font-weight: 600;
+}
+
+.quartz-cron-editor :deep(.el-tabs__item.is-active) .quartz-cron-editor__tab-label.is-configured,
+.quartz-cron-editor :deep(.el-tabs__item:hover) .quartz-cron-editor__tab-label.is-configured {
+  color: #1f7a62;
 }
 
 .quartz-cron-editor__panel {

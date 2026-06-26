@@ -117,8 +117,8 @@ export function useWorkspaceDashboard() {
         listRecentUserOAuthApps(expandedRecentLimit),
         listFavoriteUserOAuthApps()
       ]);
-      allApplications.value = dedupeApplications(applicationResponse.data?.rows ?? []);
-      applicationTotal.value = applicationResponse.data?.total ?? allApplications.value.length;
+      allApplications.value = dedupeApplications(applicationResponse.data.rows);
+      applicationTotal.value = applicationResponse.data.total;
       recentApps.value = dedupeApplications(recentRows).slice(0, expandedRecentLimit);
       favoriteApps.value = dedupeApplications(favoriteRows);
       playMetricAnimation();
@@ -183,8 +183,8 @@ export function useWorkspaceDashboard() {
         listUserOAuthApps(createDashboardQuery()),
         listFavoriteUserOAuthApps()
       ]);
-      allApplications.value = dedupeApplications(applicationResponse.data?.rows ?? []);
-      applicationTotal.value = applicationResponse.data?.total ?? allApplications.value.length;
+      allApplications.value = dedupeApplications(applicationResponse.data.rows);
+      applicationTotal.value = applicationResponse.data.total;
       favoriteApps.value = dedupeApplications(favoriteRows);
       playMetricAnimation();
     } finally {

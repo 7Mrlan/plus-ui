@@ -139,6 +139,7 @@ export default {
     rawModeTitle: '原始表达式模式',
     rawModeMessage: '当前表达式包含可视化面板暂不支持的 Quartz 写法，可以继续手动编辑并保存校验。',
     previewUnavailable: '当前表达式已校验通过，但前端无法计算最近执行时间。',
+    highFrequencyWarning: '当前表达式最近触发间隔不超过 1 分钟，请确认任务执行耗时和调度压力。',
     actions: {
       confirm: '保存',
       cancel: '关闭',
@@ -153,7 +154,8 @@ export default {
       hour: '时',
       day: '天',
       month: '月',
-      year: '年'
+      year: '年',
+      configured: '已参与表达式'
     },
     units: {
       second: '秒',

@@ -176,7 +176,7 @@ const getCacheNames = async () => {
   loading.value = true;
   try {
     const res = await listCacheName();
-    cacheNames.value = res.data ?? [];
+    cacheNames.value = res.data;
   } finally {
     loading.value = false;
   }
@@ -189,7 +189,7 @@ const getCacheKeys = async (cacheName = currentCacheName.value) => {
   keyLoading.value = true;
   try {
     const res = await listCacheKey(cacheName);
-    cacheKeys.value = (res.data ?? []).map(cacheKey => ({ cacheKey }));
+    cacheKeys.value = res.data.map(cacheKey => ({ cacheKey }));
     currentCacheName.value = cacheName;
   } finally {
     keyLoading.value = false;
@@ -221,11 +221,7 @@ const handleCacheKeyClick = async (row: CacheKeyRow) => {
   }
   const cacheKey = row.cacheKey;
   const res = await getCacheValue(currentCacheName.value, cacheKey);
-  cacheForm.value = res.data ?? {
-    cacheName: currentCacheName.value,
-    cacheKey,
-    cacheValue: ''
-  };
+  cacheForm.value = res.data;
 };
 
 const handleClearCacheName = async (cacheNameRow: CacheNameVO) => {
