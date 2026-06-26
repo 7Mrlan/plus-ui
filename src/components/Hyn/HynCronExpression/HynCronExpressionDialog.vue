@@ -63,6 +63,15 @@
           </div>
 
           <el-alert
+            v-if="summary.highFrequency"
+            class="hyn-cron-dialog__alert"
+            type="warning"
+            :closable="false"
+            show-icon
+            :title="t('quartzCron.highFrequencyWarning')"
+          />
+
+          <el-alert
             v-if="!summary.previewSupported"
             class="hyn-cron-dialog__alert"
             type="warning"
@@ -95,14 +104,15 @@ import HynDialog from '../HynDialog/index.vue';
 import modal from '@/plugins/modal';
 import { useAppI18n } from '@/utils/i18n';
 import HynCronVisualEditor from './HynCronVisualEditor.vue';
-import type { QuartzCronModel, QuartzSimpleFieldKey } from './quartzCron';
+import type { QuartzCronModel, QuartzCronTabKey } from './quartzCron';
 import {
   buildQuartzCronExpression,
   createDefaultQuartzCronModel,
   getDefaultQuartzExpression,
   getQuartzCronSummary,
   normalizeQuartzExpression,
-  parseQuartzExpressionToModel
+  parseQuartzExpressionToModel,
+  resolveQuartzCronActiveTab
 } from './quartzCron';
 
 /** Cron 可视化生成器弹窗参数。 */
@@ -126,7 +136,7 @@ const emit = defineEmits<Emits>();
 const { t } = useAppI18n();
 
 const currentYear = new Date().getFullYear();
-const activeTab = ref<QuartzSimpleFieldKey | 'day'>('second');
+const activeTab = ref<QuartzCronTabKey>('second');
 const draftExpression = ref('');
 const cronModel = ref<QuartzCronModel>(createDefaultQuartzCronModel(currentYear));
 const visualEditable = ref(true);
@@ -205,6 +215,7 @@ function applyParseResult(expression: string): void {
   rawModeReason.value = parseResult.reason ?? '';
   if (parseResult.editable) {
     cronModel.value = parseResult.model;
+    activeTab.value = resolveQuartzCronActiveTab(parseResult.model);
   }
 }
 
@@ -373,23 +384,33 @@ function closeDialog(): void {
   min-height: 58px;
   min-width: 0;
   align-content: start;
-  gap: 8px;
+  gap: 7px;
 }
 
 .hyn-cron-dialog__description {
-  display: grid;
+  display: flex;
   min-width: 0;
-  grid-template-columns: 72px minmax(0, 1fr);
-  align-items: start;
-  gap: 8px;
+  align-items: center;
+  gap: 9px;
   font-size: 13px;
-  line-height: 1.6;
+  line-height: 1.55;
 }
 
 .hyn-cron-dialog__description span,
 .hyn-cron-dialog__runs-title {
   color: var(--el-text-color-secondary);
   font-weight: 600;
+}
+
+.hyn-cron-dialog__description span {
+  flex: none;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: rgba(31, 86, 71, 0.06);
+  box-shadow: inset 0 0 0 1px rgba(31, 86, 71, 0.08);
+  color: #6f7b75;
+  font-size: 12px;
+  line-height: 18px;
 }
 
 .hyn-cron-dialog__description p,
@@ -448,7 +469,9 @@ function closeDialog(): void {
   }
 
   .hyn-cron-dialog__description {
-    grid-template-columns: minmax(0, 1fr);
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 4px;
   }
 
   .hyn-cron-dialog__run-list {

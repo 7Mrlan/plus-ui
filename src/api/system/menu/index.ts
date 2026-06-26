@@ -1,6 +1,6 @@
 import type { AxiosPromise } from '@/utils/api-types';
 import request from '@/utils/request';
-import type { MenuForm, MenuQuery, MenuTreeOption, MenuVO, RoleMenuTree } from './types';
+import type { MenuForm, MenuQuery, MenuTreeOption, MenuVO, RoleAppMenuTree } from './types';
 
 // 查询菜单列表
 /**
@@ -45,16 +45,15 @@ export const treeselect = (): AxiosPromise<MenuTreeOption[]> => {
   });
 };
 
-// 根据角色ID查询菜单下拉树结构
 /**
- * 调用MenuTreeselect接口。
+ * 查询角色可分配的应用菜单树。
  *
  * @remarks
- * 请求路径和参数保持当前后端契约，前端不在 API 层改写业务语义。
+ * 新接口按 apps 分组返回菜单树，调用方需要保持应用分组和菜单权限语义分离。
  */
-export const roleMenuTreeselect = (roleId: string | number): Promise<RoleMenuTree> => {
+export const roleAppMenuTreeselect = (roleId: string | number): AxiosPromise<RoleAppMenuTree> => {
   return request({
-    url: '/system/menu/roleMenuTreeselect/' + roleId,
+    url: '/system/menu/roleAppMenuTreeselect/' + roleId,
     method: 'get'
   });
 };

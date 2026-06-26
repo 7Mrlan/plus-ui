@@ -155,8 +155,8 @@ const handleAuthUserSelectionChange = (payload: HynTableSelectionChange<UserVO>)
 const getList = async () => {
   await withLoading(async () => {
     const res = await allocatedUserList(queryParams);
-    userList.value = res.data?.rows ?? [];
-    total.value = res.data?.total ?? 0;
+    userList.value = res.data.rows;
+    total.value = res.data.total;
   });
 };
 // 返回按钮

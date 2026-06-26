@@ -54,6 +54,7 @@ import { propTypes } from '@/utils/propTypes';
 import { globalHeaders } from '@/utils/request';
 import type { CommonUploadResponse, UploadExtraData } from '@/utils/upload';
 import {
+  assertCommonUploadResponse,
   buildUploadUrl,
   getUploadDisplayBaseUrl,
   normalizeUploadExtraData,
@@ -168,7 +169,18 @@ const handleUploadError = (_error: unknown, file: UploadFile) => {
 };
 
 // 上传成功回调
-const handleUploadSuccess = (res: CommonUploadResponse, file: UploadFile) => {
+const handleUploadSuccess = (rawResponse: unknown, file: UploadFile) => {
+  let res: CommonUploadResponse;
+  try {
+    res = assertCommonUploadResponse(rawResponse, {
+      method: 'POST',
+      url: uploadFileUrl.value,
+      requestData: uploadData.value
+    });
+  } catch (error) {
+    handleUploadFailure(file, `上传文件响应异常：${formatUploadErrorMessage(error)}`);
+    return;
+  }
   if (res.code === 200) {
     try {
       const storedPath = resolveUploadedPath(res);
@@ -182,7 +194,7 @@ const handleUploadSuccess = (res: CommonUploadResponse, file: UploadFile) => {
       handleUploadFailure(file, `上传文件响应异常：${formatUploadErrorMessage(error)}`);
     }
   } else {
-    handleUploadFailure(file, res.message || res.msg || '上传文件失败');
+    handleUploadFailure(file, res.msg || '上传文件失败');
   }
 };
 

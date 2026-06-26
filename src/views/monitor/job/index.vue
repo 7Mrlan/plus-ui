@@ -289,6 +289,8 @@ const {
   handleSelectionChange: handleJobSelectionChange
 } = useTableSelection<JobVO>(item => item.jobId);
 const selectedJobRowKeys = ref<HynTableKey[]>([]);
+const enabledJobStatus = '0';
+const enabledJobEditBlockedMessage = '运行中的定时任务不能直接修改，请先停用任务后再调整配置。';
 
 const initFormData: JobForm = {
   jobId: undefined,
@@ -499,6 +501,20 @@ const handleSelectionChange = (payload: HynTableSelectionChange<JobVO>): void =>
   handleJobSelectionChange(payload.selectedRows);
 };
 
+/** 判断任务是否处于启用状态，启用中的任务不允许进入编辑弹窗。 */
+const isEnabledJob = (row: Partial<JobVO> | undefined): boolean => row?.status === enabledJobStatus;
+
+/** 获取当前工具栏修改按钮对应的单选任务行，用于在请求详情前拦截启用状态。 */
+const getSelectedJobRow = (): JobVO | undefined => {
+  const selectedJobId = ids.value[0];
+  return jobList.value.find(item => String(item.jobId) === String(selectedJobId));
+};
+
+/** 用轻量提示告知用户先停用任务，不打开编辑弹窗打断当前列表视线。 */
+const showEnabledJobEditBlockedMessage = (): void => {
+  modal.msgWarning(enabledJobEditBlockedMessage);
+};
+
 
 /** 保存任务前校验 Cron 表达式，并把规范化后的表达式写回表单。 */
 const validateCronExpressionBeforeSubmit = async (): Promise<boolean> => {
@@ -516,8 +532,8 @@ const validateCronExpressionBeforeSubmit = async (): Promise<boolean> => {
 const getList = async () => {
   await withLoading(async () => {
     const res = await listJob(queryParams.value);
-    jobList.value = res.data?.rows ?? [];
-    total.value = res.data?.total ?? 0;
+    jobList.value = res.data.rows;
+    total.value = res.data.total;
   });
 };
 
@@ -545,9 +561,18 @@ const handleAdd = () => {
 };
 
 const handleUpdate = async (row?: Partial<JobVO>) => {
-  resetForm();
-  const jobId = row?.jobId || ids.value[0];
+  const targetRow = row ?? getSelectedJobRow();
+  if (isEnabledJob(targetRow)) {
+    showEnabledJobEditBlockedMessage();
+    return;
+  }
+  const jobId = targetRow?.jobId ?? ids.value[0];
   const res = await getJob(jobId);
+  if (isEnabledJob(res.data)) {
+    showEnabledJobEditBlockedMessage();
+    return;
+  }
+  resetForm();
   Object.assign(form.value, res.data);
   showDialog('修改任务');
 };
@@ -609,8 +634,8 @@ const getJobLogList = async () => {
   logLoading.value = true;
   try {
     const res = await listJobLog(logQueryParams.value);
-    jobLogList.value = res.data?.rows ?? [];
-    logTotal.value = res.data?.total ?? 0;
+    jobLogList.value = res.data.rows;
+    logTotal.value = res.data.total;
   } finally {
     logLoading.value = false;
   }

@@ -284,7 +284,7 @@ const loadApplicationPool = async (): Promise<void> => {
       listUserOAuthApps(createAppSearchQuery()),
       listRecentUserOAuthApps(quickAppLimit)
     ]);
-    state.appList = dedupeApplications(applicationResponse.data?.rows ?? []);
+    state.appList = dedupeApplications(applicationResponse.data.rows);
     state.recentApps = dedupeApplications(recentRows);
   } catch (error: unknown) {
     state.loadError = `应用搜索数据加载失败：${normalizeErrorMessage(error)}`;

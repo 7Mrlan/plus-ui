@@ -1,6 +1,5 @@
 import type { PostVO } from '@/api/system/post/types';
 import type { RoleVO } from '@/api/system/role/types';
-import type { ApiResult } from '@/utils/api-types';
 
 /**
  * 用户信息
@@ -220,9 +219,7 @@ export interface UserProfileForm {
   avatar?: string;
 }
 
-/**
- * 用户详情接口的顶层选项数据。
- */
+/** 用户详情接口业务数据。 */
 export interface UserDetailOptions {
   /**
    * 接口契约字段 user；前端按后端返回或提交形态透传，具体业务语义以 Swagger/OpenAPI 为准。
@@ -246,15 +243,13 @@ export interface UserDetailOptions {
   postIds?: Array<string | number>;
 }
 
-/**
- * RuoYi.Net 用户详情响应，data 为用户对象，岗位和角色选项在顶层返回。
- */
-export interface UserDetailResponse extends ApiResult<UserVO>, UserDetailOptions {}
+/** 用户详情接口业务数据，必须整体放在标准 ApiResult.data 内返回。 */
+export interface UserDetailPayload extends UserDetailOptions {}
 
-/**
- * RuoYi.Net 个人资料响应，data 为用户对象，角色/岗位分组在顶层返回。
- */
-export interface UserProfileResponse extends ApiResult<UserVO> {
+/** 个人资料接口业务数据，必须整体放在标准 ApiResult.data 内返回。 */
+export interface UserProfilePayload {
+  /** 当前用户资料对象。 */
+  user: UserVO;
   /**
    * 接口契约字段 roleGroup；前端按后端返回或提交形态透传，具体业务语义以 Swagger/OpenAPI 为准。
    */
@@ -263,6 +258,12 @@ export interface UserProfileResponse extends ApiResult<UserVO> {
    * 接口契约字段 postGroup；前端按后端返回或提交形态透传，具体业务语义以 Swagger/OpenAPI 为准。
    */
   postGroup?: string;
+}
+
+/** 头像上传接口业务数据。 */
+export interface AvatarUploadPayload {
+  /** 后端保存后的头像资源路径。 */
+  imgUrl: string;
 }
 /**
  * ResetPwd新增和编辑表单对象。

@@ -4,7 +4,15 @@ import type { AxiosPromise } from '@/utils/api-types';
 import { parseStrEmpty } from '@/utils/platform';
 import request from '@/utils/request';
 import type { DeptTreeVO } from './../dept/types';
-import type { UserDetailResponse, UserForm, UserProfileForm, UserProfileResponse, UserQuery, UserVO } from './types';
+import type {
+  AvatarUploadPayload,
+  UserDetailPayload,
+  UserForm,
+  UserProfileForm,
+  UserProfilePayload,
+  UserQuery,
+  UserVO
+} from './types';
 
 /**
  * 查询用户分页列表。
@@ -24,7 +32,7 @@ export const listUser = (query: UserQuery): AxiosPromise<PageResult<UserVO>> => 
  * 获取用户详情
  * @param userId
  */
-export const getUser = (userId?: string | number): Promise<UserDetailResponse> => {
+export const getUser = (userId?: string | number): AxiosPromise<UserDetailPayload> => {
   return request({
     url: '/system/user/' + parseStrEmpty(userId),
     method: 'get'
@@ -107,7 +115,7 @@ export const changeUserStatus = (userId: number | string, status: string) => {
 /**
  * 查询用户个人信息
  */
-export const getUserProfile = (): Promise<UserProfileResponse> => {
+export const getUserProfile = (): AxiosPromise<UserProfilePayload> => {
   return request({
     url: '/system/user/profile',
     method: 'get'
@@ -147,7 +155,7 @@ export const updateUserPwd = (oldPassword: string, newPassword: string) => {
  * 用户头像上传
  * @param data FormData
  */
-export const uploadAvatar = (data: FormData) => {
+export const uploadAvatar = (data: FormData): AxiosPromise<AvatarUploadPayload> => {
   return request({
     url: '/system/user/profile/avatar',
     method: 'post',

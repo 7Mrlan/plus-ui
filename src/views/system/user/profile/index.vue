@@ -111,14 +111,15 @@ const deptDisplayName = computed(() => state.value.user.deptName ?? state.value.
 
 const getUser = async () => {
   const res = await getUserProfile();
-  const user = res.data;
+  const data = res.data;
+  const user = data.user;
   if (!user) {
-    throw new Error('/system/user/profile 响应缺少 data 用户对象');
+    throw new Error('/system/user/profile 响应 data 缺少 user');
   }
   state.value.user = user;
   userForm.value = { ...user };
-  state.value.roleGroup = res.roleGroup ?? '';
-  state.value.postGroup = res.postGroup ?? '';
+  state.value.roleGroup = data.roleGroup ?? '';
+  state.value.postGroup = data.postGroup ?? '';
 };
 
 const handleProfileSaved = (profile: UserProfileForm) => {

@@ -1,0 +1,132 @@
+/** 标准后端响应结构，所有内部 JSON API 都必须只返回这三个顶层字段。 */
+export interface ApiResult<T = unknown> {
+  /** 后端业务状态码，200 表示成功，其他值由请求层统一拒绝。 */
+  code: number;
+  /** 后端业务消息，错误提示和契约诊断都只读取该字段。 */
+  msg: string;
+  /** 后端业务数据，空数据也必须显式返回 null。 */
+  data: T;
+}
+
+/** API 响应校验上下文，用于把契约错误定位到具体请求。 */
+export interface ApiResponseContext {
+  /** HTTP 方法。 */
+  method?: string;
+  /** 请求地址。 */
+  url?: string;
+  /** HTTP 状态码。 */
+  status?: number;
+  /** 请求 query 参数摘要来源。 */
+  params?: unknown;
+  /** 请求体摘要来源。 */
+  requestData?: unknown;
+}
+
+const apiResultKeys = ['code', 'msg', 'data'];
+const summaryMaxLength = 240;
+
+/** 判断值是否是可读取顶层字段的普通响应对象。 */
+function isResponseRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+/** 裁剪过长文本，避免错误提示携带大响应体。 */
+function truncateText(value: string): string {
+  if (value.length <= summaryMaxLength) {
+    return value;
+  }
+  return `${value.slice(0, summaryMaxLength)}...`;
+}
+
+/** 生成请求或响应值的短摘要，避免在错误里输出敏感或超长内容。 */
+function summarizeValue(value: unknown): string {
+  if (value === undefined) {
+    return 'undefined';
+  }
+  if (value === null) {
+    return 'null';
+  }
+  if (value instanceof FormData) {
+    return 'FormData';
+  }
+  if (value instanceof Blob) {
+    return `Blob(type=${value.type || 'unknown'}, size=${value.size})`;
+  }
+  if (value instanceof ArrayBuffer) {
+    return `ArrayBuffer(byteLength=${value.byteLength})`;
+  }
+  if (Array.isArray(value)) {
+    return `array(length=${value.length})`;
+  }
+  if (isResponseRecord(value)) {
+    return `object(keys=${Object.keys(value).join(',') || 'none'})`;
+  }
+  if (typeof value === 'string') {
+    return truncateText(value);
+  }
+  return String(value);
+}
+
+/** 将响应上下文转换为可读诊断信息。 */
+function formatContext(context: ApiResponseContext): string {
+  const parts = [
+    `method=${context.method?.toUpperCase() || 'UNKNOWN'}`,
+    `url=${context.url || 'UNKNOWN'}`,
+    `status=${context.status ?? 'UNKNOWN'}`,
+    `params=${summarizeValue(context.params)}`,
+    `requestData=${summarizeValue(context.requestData)}`
+  ];
+  return parts.join('; ');
+}
+
+/** 创建标准响应契约错误，消息包含请求定位和响应字段摘要。 */
+function createApiResultContractError(payload: unknown, context: ApiResponseContext, reasons: string[]): Error {
+  const responseSummary = summarizeValue(payload);
+  const reasonText = reasons.join('; ');
+  return new Error(`API 响应格式不符合 { code, msg, data } 契约: ${reasonText}; ${formatContext(context)}; response=${responseSummary}`);
+}
+
+/** 按严格契约校验后端响应，只接受顶层 code/msg/data 三个字段。 */
+export function assertApiResult<T>(payload: unknown, context: ApiResponseContext): ApiResult<T> {
+  if (!isResponseRecord(payload)) {
+    throw createApiResultContractError(payload, context, ['响应必须是对象']);
+  }
+
+  const keys = Object.keys(payload);
+  const missingKeys = apiResultKeys.filter(key => !Object.prototype.hasOwnProperty.call(payload, key));
+  const extraKeys = keys.filter(key => !apiResultKeys.includes(key));
+  const invalidTypes: string[] = [];
+
+  if (Object.prototype.hasOwnProperty.call(payload, 'code') && typeof payload.code !== 'number') {
+    invalidTypes.push(`code 应为 number，实际为 ${typeof payload.code}`);
+  }
+  if (Object.prototype.hasOwnProperty.call(payload, 'msg') && typeof payload.msg !== 'string') {
+    invalidTypes.push(`msg 应为 string，实际为 ${typeof payload.msg}`);
+  }
+
+  const reasons = [
+    missingKeys.length > 0 ? `缺少字段 ${missingKeys.join(',')}` : '',
+    extraKeys.length > 0 ? `存在额外字段 ${extraKeys.join(',')}` : '',
+    ...invalidTypes
+  ].filter(Boolean);
+
+  if (reasons.length > 0) {
+    throw createApiResultContractError(payload, context, reasons);
+  }
+
+  return {
+    code: payload.code as number,
+    msg: payload.msg as string,
+    data: payload.data as T
+  };
+}
+
+/** 从标准响应中读取后端错误消息；非标准响应会返回契约错误消息。 */
+export function resolveApiResultMessage(payload: unknown, context: ApiResponseContext): string {
+  try {
+    const response = assertApiResult<unknown>(payload, context);
+    return response.msg;
+  } catch (error) {
+    return error instanceof Error ? error.message : String(error);
+  }
+}

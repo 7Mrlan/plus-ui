@@ -200,8 +200,8 @@ const loginInfoTableColumns = computed<HynTableColumn<LoginInfoVO>[]>(() => [
 const getList = async () => {
   await withLoading(async () => {
     const res = await list(applyDateRange(queryParams.value));
-    loginInfoList.value = res.data?.rows;
-    total.value = res.data?.total;
+    loginInfoList.value = res.data.rows;
+    total.value = res.data.total;
   });
 };
 const { defaultSort, handleSortChange, resetSort } = useTableSortQuery<LoginInfoQuery>({

@@ -288,8 +288,8 @@ const noticeTableColumns = computed<HynTableColumn<NoticeVO>[]>(() => [
 const getList = async () => {
   await withLoading(async () => {
     const res = await listNotice(queryParams.value);
-    noticeList.value = res.data?.rows;
-    total.value = res.data?.total;
+    noticeList.value = res.data.rows;
+    total.value = res.data.total;
   });
 };
 /** 取消按钮 */

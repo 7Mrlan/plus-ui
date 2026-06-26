@@ -381,7 +381,7 @@ const lazyExample = `const {
     hasChildren: row => row.hasChildren === true,
     loadChildren: async row => {
       const res = await listDeptChildren(row.deptId);
-      return res.data ?? [];
+      return res.data;
     }
   }
 });`;

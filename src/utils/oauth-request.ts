@@ -1,6 +1,9 @@
 import axiosModule from 'axios';
+import { HttpStatus } from '@/enums/RespEnum';
+import { assertApiResult, resolveApiResultMessage, type ApiResponseContext, type ApiResult } from '@/utils/api-response';
+import { errorCode } from '@/utils/errorCode';
 
-/** OAuth/钉钉适配接口的轻量请求配置，不走普通 RuoYi 响应码拦截。 */
+/** OAuth/钉钉适配接口的轻量请求配置，响应仍强制遵循统一 ApiResult 契约。 */
 export interface OAuthRequestConfig {
   /** 接口相对路径或完整路径，由 OAuth 专用 axios 实例解析 baseURL。 */
   url: string;
@@ -14,24 +17,33 @@ export interface OAuthRequestConfig {
 
 interface OAuthAxiosResponse<T> {
   data: T;
+  status?: number;
+  config?: OAuthRequestConfig;
 }
 
 interface OAuthAxiosError {
   config?: {
     url?: string;
+    method?: string;
+    params?: unknown;
+    data?: unknown;
   };
   response?: {
     status?: number;
     data?: unknown;
+    config?: OAuthRequestConfig;
   };
   message: string;
 }
 
 interface OAuthAxiosInstance {
-  <T>(config: OAuthRequestConfig): Promise<T>;
+  <T>(config: OAuthRequestConfig): Promise<ApiResult<T>>;
   interceptors: {
     response: {
-      use(onFulfilled: (response: OAuthAxiosResponse<unknown>) => unknown, onRejected: (error: OAuthAxiosError) => Promise<never>): void;
+      use(
+        onFulfilled: (response: OAuthAxiosResponse<unknown>) => ApiResult<unknown> | Promise<never>,
+        onRejected: (error: OAuthAxiosError) => Promise<never>
+      ): void;
     };
   };
 }
@@ -67,6 +79,27 @@ const normalizeOAuthTransportMessage = (message: string): string => {
   return message;
 };
 
+const buildOAuthResponseContext = (response: OAuthAxiosResponse<unknown>): ApiResponseContext => {
+  return {
+    method: response.config?.method,
+    url: response.config?.url,
+    status: response.status,
+    params: response.config?.params,
+    requestData: response.config?.data
+  };
+};
+
+const buildOAuthErrorContext = (error: OAuthAxiosError): ApiResponseContext => {
+  const responseConfig = error.response?.config;
+  return {
+    method: responseConfig?.method || error.config?.method,
+    url: responseConfig?.url || error.config?.url,
+    status: error.response?.status,
+    params: responseConfig?.params || error.config?.params,
+    requestData: responseConfig?.data || error.config?.data
+  };
+};
+
 const resolveOAuthErrorResponseMessage = (data: unknown): string | undefined => {
   if (typeof data === 'string') {
     const message = data.trim();
@@ -75,14 +108,15 @@ const resolveOAuthErrorResponseMessage = (data: unknown): string | undefined => 
   if (!data || typeof data !== 'object' || Array.isArray(data)) {
     return undefined;
   }
-  const payload = data as Record<string, unknown>;
-  const message = typeof payload.message === 'string' ? payload.message.trim() : '';
-  const msg = typeof payload.msg === 'string' ? payload.msg.trim() : '';
-  return message || msg || undefined;
+  return resolveApiResultMessage(data, {});
 };
 
 const buildOAuthErrorMessage = (error: OAuthAxiosError): string => {
-  return resolveOAuthErrorResponseMessage(error.response?.data) || normalizeOAuthTransportMessage(error.message);
+  return (
+    resolveOAuthErrorResponseMessage(error.response?.data) ||
+    normalizeOAuthTransportMessage(error.message) ||
+    `OAuth 接口请求失败: ${buildOAuthErrorContext(error).url || 'UNKNOWN'}`
+  );
 };
 
 const service = axios.create({
@@ -94,13 +128,20 @@ const service = axios.create({
 });
 
 service.interceptors.response.use(
-  (response: OAuthAxiosResponse<unknown>) => response.data,
+  (response: OAuthAxiosResponse<unknown>) => {
+    const apiResponse = assertApiResult<unknown>(response.data, buildOAuthResponseContext(response));
+    if (apiResponse.code !== HttpStatus.SUCCESS) {
+      const message = apiResponse.msg || errorCode[String(apiResponse.code)] || errorCode['default'];
+      return Promise.reject(new Error(message));
+    }
+    return apiResponse;
+  },
   (error: OAuthAxiosError) => Promise.reject(new Error(buildOAuthErrorMessage(error)))
 );
 
 /**
- * 调用 OAuth/钉钉适配接口，保留原始响应结构，避免被 RuoYi code=200 拦截器误判。
+ * 调用 OAuth/钉钉适配接口，并强制要求后端返回标准 ApiResult。
  */
-export function oauthRequest<T>(config: OAuthRequestConfig): Promise<T> {
+export function oauthRequest<T>(config: OAuthRequestConfig): Promise<ApiResult<T>> {
   return service<T>(config);
 }

@@ -234,8 +234,8 @@ const { resetQuery } = useSearchReset({
 const getList = async () => {
   await withLoading(async () => {
     const res = await listPost(queryParams.value);
-    postList.value = res.data?.rows;
-    total.value = res.data?.total;
+    postList.value = res.data.rows;
+    total.value = res.data.total;
   });
 };
 

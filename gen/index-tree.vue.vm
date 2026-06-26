@@ -252,147 +252,21 @@
       </hyn-virtual-tree-table>
     </el-card>
     <!-- 添加或修改${functionName}对话框 -->
-    <el-dialog :title="dialog.title" v-model="dialog.visible" width="500px" append-to-body>
-      <el-form ref="${businessName}FormRef" :model="form" :rules="rules" label-width="80px" class="dialog-form">
-#foreach($column in $columns)
-#set($field=$column.javaField)
-#if(($column.insert || $column.edit) && !$column.pk)
-#set($parentheseIndex=$column.columnComment.indexOf("（"))
-#if($parentheseIndex != -1)
-#set($comment=$column.columnComment.substring(0, $parentheseIndex))
-#else
-#set($comment=$column.columnComment)
-#end
-#set($dictType=$column.dictType)
-#if("" != $treeParentCode && $column.javaField == $treeParentCode)
-        <el-form-item label="${comment}" prop="${treeParentCode}">
-          <el-tree-select
-            v-model="form.${treeParentCode}"
-            :data="${businessName}Options"
-            :props="{ value: '${treeCode}', label: '${treeName}', children: 'children' }"
-            value-key="${treeCode}"
-            placeholder="请选择${comment}"
-            check-strictly
-          />
-        </el-form-item>
-#elseif($column.htmlType == "input")
-        <el-form-item label="${comment}" prop="${field}">
-          <el-input v-model="form.${field}" placeholder="请输入${comment}" />
-        </el-form-item>
-#elseif($column.htmlType == "inputNumber")
-        <el-form-item label="${comment}" prop="${field}">
-          <el-input-number v-model="form.${field}" controls-position="right" />
-        </el-form-item>
-#elseif($column.htmlType == "imageUpload")
-        <el-form-item label="${comment}" prop="${field}">
-          <image-upload v-model="form.${field}"/>
-        </el-form-item>
-#elseif($column.htmlType == "fileUpload")
-        <el-form-item label="${comment}" prop="${field}">
-          <file-upload v-model="form.${field}"/>
-        </el-form-item>
-#elseif($column.htmlType == "editor")
-        <el-form-item label="${comment}">
-          <editor v-model="form.${field}" :min-height="192"/>
-        </el-form-item>
-#elseif($column.htmlType == "select" && "" != $dictType)
-        <el-form-item label="${comment}" prop="${field}">
-          <el-select v-model="form.${field}" placeholder="请选择${comment}">
-            <el-option
-              v-for="dict in ${dictType}"
-              :key="dict.value"
-              :label="dict.label"
-#if($column.javaType == "Integer" || $column.javaType == "Long")
-              :value="parseInt(dict.value)"
-#else
-              :value="dict.value"
-#end
-            ></el-option>
-          </el-select>
-        </el-form-item>
-#elseif($column.htmlType == "select" && $dictType)
-        <el-form-item label="${comment}" prop="${field}">
-          <el-select v-model="form.${field}" placeholder="请选择${comment}">
-            <el-option label="请选择字典生成" value="" />
-          </el-select>
-        </el-form-item>
-#elseif($column.htmlType == "checkbox" && "" != $dictType)
-        <el-form-item label="${comment}" prop="${field}">
-          <el-checkbox-group v-model="form.${field}">
-            <el-checkbox
-              v-for="dict in ${dictType}"
-              :key="dict.value"
-              :label="dict.value">
-              {{dict.label}}
-            </el-checkbox>
-          </el-checkbox-group>
-        </el-form-item>
-#elseif($column.htmlType == "checkbox" && $dictType)
-        <el-form-item label="${comment}" prop="${field}">
-          <el-checkbox-group v-model="form.${field}">
-            <el-checkbox>请选择字典生成</el-checkbox>
-          </el-checkbox-group>
-        </el-form-item>
-#elseif($column.htmlType == "radio" && "" != $dictType)
-        <el-form-item label="${comment}" prop="${field}">
-          <el-radio-group v-model="form.${field}">
-            <el-radio
-              v-for="dict in ${dictType}"
-              :key="dict.value"
-#if($column.javaType == "Integer" || $column.javaType == "Long")
-              :value="parseInt(dict.value)"
-#else
-              :value="dict.value"
-#end
-            >{{dict.label}}</el-radio>
-          </el-radio-group>
-        </el-form-item>
-#elseif($column.htmlType == "radio" && $dictType)
-        <el-form-item label="${comment}" prop="${field}">
-          <el-radio-group v-model="form.${field}">
-            <el-radio value="1">请选择字典生成</el-radio>
-          </el-radio-group>
-        </el-form-item>
-#elseif($column.htmlType == "switch")
-        <el-form-item label="${comment}" prop="${field}">
-          <el-switch
-            v-model="form.${field}"
-#if($column.javaType == "Boolean")
-            :active-value="true"
-            :inactive-value="false"
-#elseif($column.javaType == "Integer" || $column.javaType == "Long")
-            :active-value="0"
-            :inactive-value="1"
-#else
-            active-value="0"
-            inactive-value="1"
-#end
-          />
-        </el-form-item>
-#elseif($column.htmlType == "datetime")
-        <el-form-item label="${comment}" prop="${field}">
-          <el-date-picker clearable
-            v-model="form.${field}"
-            type="datetime"
-            value-format="YYYY-MM-DD HH:mm:ss"
-            placeholder="选择${comment}"
-          />
-        </el-form-item>
-#elseif($column.htmlType == "textarea")
-        <el-form-item label="${comment}" prop="${field}">
-          <el-input v-model="form.${field}" type="textarea" placeholder="请输入内容" />
-        </el-form-item>
-#end
-#end
-#end
-      </el-form>
-      <template #footer>
-        <div class="dialog-footer">
-          <el-button :loading="buttonLoading" type="primary" @click="submitForm">确 定</el-button>
-          <el-button @click="cancel">取 消</el-button>
-        </div>
-      </template>
-    </el-dialog>
+    <hyn-dialog
+      ref="${businessName}DialogRef"
+      v-model="dialog.visible"
+      :title="dialog.title"
+      width="500px"
+      :model="form"
+      :fields="${businessName}FormFields"
+      :rules="rules"
+      label-width="80px"
+      :form-loading="buttonLoading"
+      :confirm-loading="buttonLoading"
+      @submit="submitForm"
+      @cancel="cancel"
+      @closed="reset"
+    />
   </div>
 </template>
 
@@ -418,7 +292,7 @@ import {
   update${BusinessName}
 } from '@/api/${moduleName}/${businessName}';
 import { ${BusinessName}Form, ${BusinessName}Query, ${BusinessName}VO } from '@/api/${moduleName}/${businessName}/types';
-import type { HynVirtualTreeTableColumn } from '@/components/Hyn/types';
+import type { HynDialogExpose, HynDialogField, HynVirtualTreeTableColumn } from '@/components/Hyn/types';
 import { useLoading } from '@/hooks/async/useLoading';
 import { useFormDialog } from '@/hooks/dialog/useFormDialog';
 #if($needAddDateRange)
@@ -460,7 +334,7 @@ const { showSearch } = useSearchToggle();
 const { loading, setLoading, withLoading } = useLoading();
 
 const queryFormRef = ref<ElFormInstance>();
-const ${businessName}FormRef = ref<ElFormInstance>();
+const ${businessName}DialogRef = ref<HynDialogExpose>();
 #set($firstTreeListField = "")
 #foreach($tempColumn in $columns)
 #if(!$tempColumn.pk && $tempColumn.list && "" != $tempColumn.javaField && $firstTreeListField == "")
@@ -633,9 +507,99 @@ const data = reactive<PageData<${BusinessName}Form, ${BusinessName}Query>>({
 const { queryParams, form, rules } = toRefs(data);
 const { dialog, resetForm: reset, openDialog, showDialog, closeDialog } = useFormDialog({
   form,
-  formRef: ${businessName}FormRef,
+  formRef: ${businessName}DialogRef,
   initialFormData: initFormData
 });
+const ${businessName}FormFields = computed<HynDialogField<${BusinessName}Form>[]>(() => [
+#foreach($column in $columns)
+#set($field=$column.javaField)
+#if(($column.insert || $column.edit) && !$column.pk)
+#set($parentheseIndex=$column.columnComment.indexOf("（"))
+#if($parentheseIndex != -1)
+#set($comment=$column.columnComment.substring(0, $parentheseIndex))
+#else
+#set($comment=$column.columnComment)
+#end
+#set($dictType=$column.dictType)
+#if("" != $treeParentCode && $column.javaField == $treeParentCode)
+  {
+    key: '${field}',
+    label: '${comment}',
+    prop: '${treeParentCode}',
+    type: 'treeSelect',
+    data: ${businessName}Options.value,
+    props: { value: '${treeCode}', label: '${treeName}', children: 'children' },
+    valueKey: '${treeCode}',
+    placeholder: '请选择${comment}'
+  },
+#elseif($column.htmlType == "input")
+  { key: '${field}', label: '${comment}', prop: '${field}', type: 'input', placeholder: '请输入${comment}' },
+#elseif($column.htmlType == "inputNumber")
+  { key: '${field}', label: '${comment}', prop: '${field}', type: 'number' },
+#elseif($column.htmlType == "imageUpload")
+  { key: '${field}', label: '${comment}', prop: '${field}', type: 'imageUpload' },
+#elseif($column.htmlType == "fileUpload")
+  { key: '${field}', label: '${comment}', prop: '${field}', type: 'fileUpload' },
+#elseif($column.htmlType == "editor")
+  { key: '${field}', label: '${comment}', prop: '${field}', type: 'editor', minHeight: 192 },
+#elseif($column.htmlType == "select" && "" != $dictType)
+  {
+    key: '${field}',
+    label: '${comment}',
+    prop: '${field}',
+    type: 'select',
+#if($column.javaType == "Integer" || $column.javaType == "Long")
+    options: ${dictType}.value.map(dict => ({ label: dict.label, value: parseInt(dict.value) })),
+#else
+    options: ${dictType}.value,
+#end
+    placeholder: '请选择${comment}'
+  },
+#elseif($column.htmlType == "select" && $dictType)
+  { key: '${field}', label: '${comment}', prop: '${field}', type: 'select', options: [{ label: '请选择字典生成', value: '' }], placeholder: '请选择${comment}' },
+#elseif($column.htmlType == "checkbox" && "" != $dictType)
+  { key: '${field}', label: '${comment}', prop: '${field}', type: 'checkbox', options: ${dictType}.value },
+#elseif($column.htmlType == "checkbox" && $dictType)
+  { key: '${field}', label: '${comment}', prop: '${field}', type: 'checkbox', options: [{ label: '请选择字典生成', value: '' }] },
+#elseif($column.htmlType == "radio" && "" != $dictType)
+  {
+    key: '${field}',
+    label: '${comment}',
+    prop: '${field}',
+    type: 'radio',
+#if($column.javaType == "Integer" || $column.javaType == "Long")
+    options: ${dictType}.value.map(dict => ({ label: dict.label, value: parseInt(dict.value) }))
+#else
+    options: ${dictType}.value
+#end
+  },
+#elseif($column.htmlType == "radio" && $dictType)
+  { key: '${field}', label: '${comment}', prop: '${field}', type: 'radio', options: [{ label: '请选择字典生成', value: '1' }] },
+#elseif($column.htmlType == "switch")
+  {
+    key: '${field}',
+    label: '${comment}',
+    prop: '${field}',
+    type: 'switch',
+#if($column.javaType == "Boolean")
+    activeValue: true,
+    inactiveValue: false
+#elseif($column.javaType == "Integer" || $column.javaType == "Long")
+    activeValue: 0,
+    inactiveValue: 1
+#else
+    activeValue: '0',
+    inactiveValue: '1'
+#end
+  },
+#elseif($column.htmlType == "datetime")
+  { key: '${field}', label: '${comment}', prop: '${field}', type: 'date', dateType: 'datetime', valueFormat: 'YYYY-MM-DD HH:mm:ss', placeholder: '请选择${comment}' },
+#elseif($column.htmlType == "textarea")
+  { key: '${field}', label: '${comment}', prop: '${field}', type: 'textarea', placeholder: '请输入内容' },
+#end
+#end
+#end
+]);
 
 /** 查询${functionName}列表 */
 const getList = async () => {
@@ -721,25 +685,25 @@ const handleUpdate = async (row: Partial<${BusinessName}VO>) => {
 };
 
 /** 提交按钮 */
-const submitForm = () => {
-  ${businessName}FormRef.value?.validate(async (valid: boolean) => {
-    if (valid) {
-      buttonLoading.value = true;
+const submitForm = async () => {
+  buttonLoading.value = true;
+  try {
 #foreach ($column in $columns)
 #if($column.htmlType == "checkbox")
-      form.value.$column.javaField = form.value.${column.javaField}.join(",");
+    form.value.$column.javaField = form.value.${column.javaField}.join(",");
 #end
 #end
-      if (form.value.${pkColumn.javaField}) {
-        await update${BusinessName}(form.value).finally(() => (buttonLoading.value = false));
-      } else {
-        await add${BusinessName}(form.value).finally(() => (buttonLoading.value = false));
-      }
-      modal.msgSuccess('操作成功');
-      closeDialog();
-      await getList();
+    if (form.value.${pkColumn.javaField}) {
+      await update${BusinessName}(form.value);
+    } else {
+      await add${BusinessName}(form.value);
     }
-  });
+    modal.msgSuccess('操作成功');
+    closeDialog();
+    await getList();
+  } finally {
+    buttonLoading.value = false;
+  }
 };
 
 /** 删除按钮操作 */

@@ -279,7 +279,7 @@ async function refreshApplications(): Promise<void> {
     listUserOAuthApps(createApplicationCenterQuery()),
     listFavoriteUserOAuthApps()
   ]);
-  allApplications.value = dedupeApplications(applicationResponse.data?.rows ?? []);
+  allApplications.value = dedupeApplications(applicationResponse.data.rows);
   favoriteApps.value = dedupeApplications(favoriteRows);
 }
 

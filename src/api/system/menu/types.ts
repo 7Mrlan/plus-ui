@@ -25,6 +25,10 @@ export interface MenuTreeOption {
    */
   menuType?: MenuTypeEnum | string;
   /**
+   * 权限标识。
+   */
+  perms?: string;
+  /**
    * 菜单是否可见。
    */
   visible?: string;
@@ -42,20 +46,35 @@ export interface MenuTreeOption {
   children?: MenuTreeOption[];
 }
 /**
- * RoleMenuTree接口类型。
- *
- * @remarks
- * 当前前端按后端契约使用该类型，不在类型层推断未确认语义。
+ * 角色菜单权限按应用分组的菜单树。
  */
-export interface RoleMenuTree {
+export interface RoleAppMenuGroup {
   /**
-   * 接口契约字段 menus；前端按后端返回或提交形态透传，具体业务语义以 Swagger/OpenAPI 为准。
+   * 应用主键；仅用于区分菜单来源，不作为菜单权限节点提交。
+   */
+  appId: string | number;
+  /**
+   * 应用名称。
+   */
+  appName: string;
+  /**
+   * 当前应用下的真实菜单树节点。
    */
   menus: MenuTreeOption[];
+}
+
+/**
+ * 角色菜单权限树接口类型。
+ */
+export interface RoleAppMenuTree {
   /**
-   * 接口契约字段 checkedKeys；前端按后端返回或提交形态透传，具体业务语义以 Swagger/OpenAPI 为准。
+   * 后端返回的已选菜单和按钮权限主键。
    */
   checkedKeys: Array<string | number>;
+  /**
+   * 按应用分组返回的菜单树集合。
+   */
+  apps: RoleAppMenuGroup[];
 }
 
 /**
@@ -104,6 +123,10 @@ export type MenuFormBinaryFlag = '0' | '1';
  * 菜单查询参数类型
  */
 export interface MenuQuery {
+  /**
+   * 应用主键，用于按所属应用筛选菜单。
+   */
+  appId?: string | number;
   /**
    * 接口契约字段 keywords；前端按后端返回或提交形态透传，具体业务语义以 Swagger/OpenAPI 为准。
    */

@@ -33,6 +33,22 @@ export interface ApplicationQueryParam {
   dataScopeSql?: string;
 }
 /**
+ * `/app/oauth/all` 返回的归属应用下拉项。
+ *
+ * @remarks
+ * 该接口当前确认响应为 `{ code, msg, data: [{ appId, appName }] }`，页面使用 `appId` 作为菜单筛选和导入提交值。
+ */
+export interface AppOAuthAllOption {
+  /**
+   * 归属应用主键，菜单查询和导入表单提交时原样作为 `appId` 使用。
+   */
+  appId: string | number;
+  /**
+   * 归属应用展示名称。
+   */
+  appName: string;
+}
+/**
  * SSO 应用返回对象。
  *
  * @remarks

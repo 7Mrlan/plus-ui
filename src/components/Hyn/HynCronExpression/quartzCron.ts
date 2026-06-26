@@ -158,6 +158,9 @@ export interface QuartzCronParseResult {
   reason?: string;
 }
 
+/** Cron 可视化编辑器可切换的字段页签键。 */
+export type QuartzCronTabKey = QuartzSimpleFieldKey | 'day';
+
 /** Cron 表达式校验、说明和执行预览的展示摘要。 */
 export interface QuartzCronSummary {
   /** 经过空白规范化后的表达式。 */
@@ -176,6 +179,8 @@ export interface QuartzCronSummary {
   advanced: boolean;
   /** 前端是否能计算最近执行时间；部分 Quartz 扩展只做合法性校验。 */
   previewSupported: boolean;
+  /** 最近预览间隔是否不超过 1 分钟，用于提示用户确认高频任务压力。 */
+  highFrequency: boolean;
   /** 预览不可用但表达式有效时的提示信息。 */
   previewWarning?: string;
   /** 表达式无效时面向页面展示的错误信息。 */
@@ -230,6 +235,25 @@ export function buildQuartzCronExpression(model: QuartzCronModel): string {
     parts.push(yearExpression);
   }
   return parts.join(' ');
+}
+
+/**
+ * 日历规则变更后收敛危险的全通配时间字段。
+ *
+ * @remarks
+ * Quartz 的秒、分、时字段会和日历字段叠加生效；当三者都是 `*` 时，用户再选择“每天”或“最后一个工作日”
+ * 会得到每秒执行的任务。该函数只处理这种没有明确时间意图的状态，已有固定时间或间隔规则会原样保留。
+ */
+export function ensureQuartzCalendarTimeSafety(model: QuartzCronModel): QuartzCronModel {
+  if (hasExplicitQuartzTimeRule(model)) {
+    return model;
+  }
+  return {
+    ...cloneQuartzCronModel(model),
+    second: createSpecificSimpleFieldModel(0, 0, 59),
+    minute: createSpecificSimpleFieldModel(0, 0, 59),
+    hour: createSpecificSimpleFieldModel(0, 0, 23)
+  };
 }
 
 /** 尝试把原始 Quartz 表达式回显为可视化模型；复杂或不支持的写法会保留原始表达式模式。 */
@@ -295,6 +319,38 @@ export function isSafelyEditableQuartzExpression(expression: string): boolean {
   return parseQuartzExpressionToModel(expression, new Date().getFullYear()).editable;
 }
 
+/** 根据解析后的模型推导最值得展示的页签，避免打开弹窗时停留在无业务差异的秒字段。 */
+export function resolveQuartzCronActiveTab(model: QuartzCronModel): QuartzCronTabKey {
+  if (hasSinglePointTime(model) && model.day.mode !== 'every') {
+    return 'day';
+  }
+  if (hasSinglePointTime(model) && model.month.mode !== 'every') {
+    return 'month';
+  }
+  if (hasSinglePointTime(model) && model.year.mode !== 'notSpecified') {
+    return 'year';
+  }
+  if (!isFixedSpecificField(model.second, 0)) {
+    return 'second';
+  }
+  if (!isFixedSpecificField(model.minute, 0)) {
+    return 'minute';
+  }
+  if (!isFixedSpecificField(model.hour, 0)) {
+    return 'hour';
+  }
+  if (model.day.mode !== 'every') {
+    return 'day';
+  }
+  if (model.month.mode !== 'every') {
+    return 'month';
+  }
+  if (model.year.mode !== 'notSpecified') {
+    return 'year';
+  }
+  return 'day';
+}
+
 /** 按本地时区格式化最近执行时间，展示给用户核对调度预期。 */
 export function formatQuartzRunTime(date: Date): string {
   const year = date.getFullYear();
@@ -329,7 +385,8 @@ export function getQuartzCronSummary(expression: string): QuartzCronSummary {
     const cron = new Cron(previewResolution.expression, quartzCronOptions);
     const descriptionZh = describeQuartzCron(normalizedExpression, 'zh_CN');
     const descriptionEn = describeQuartzCron(normalizedExpression, 'en');
-    const nextRuns = previewResolution.supported ? cron.nextRuns(5).map(formatQuartzRunTime) : [];
+    const nextRunDates = previewResolution.supported ? cron.nextRuns(5) : [];
+    const nextRuns = nextRunDates.map(formatQuartzRunTime);
 
     return {
       expression: normalizedExpression,
@@ -340,6 +397,7 @@ export function getQuartzCronSummary(expression: string): QuartzCronSummary {
       nextRuns,
       advanced: !isSafelyEditableQuartzExpression(normalizedExpression) || !previewResolution.supported,
       previewSupported: previewResolution.supported,
+      highFrequency: hasHighFrequencyPreview(nextRunDates),
       previewWarning: previewResolution.warningMessage
     };
   } catch (error) {
@@ -378,6 +436,65 @@ function createSimpleFieldModel(mode: QuartzSimpleFieldMode, min: number, max: n
     specificValues: [min],
     rangeStart: min,
     rangeEnd: max
+  };
+}
+
+/** 创建固定单值字段模型，避免日历规则回退时生成秒级通配任务。 */
+function createSpecificSimpleFieldModel(value: number, min: number, max: number): QuartzSimpleFieldModel {
+  return {
+    ...createSimpleFieldModel('specific', min, max),
+    specificValues: [normalizeInteger(value, min, max)]
+  };
+}
+
+/** 判断秒、分、时是否已经有明确规则；只有三者全通配才需要自动收敛。 */
+function hasExplicitQuartzTimeRule(model: QuartzCronModel): boolean {
+  return model.second.mode !== 'every' || model.minute.mode !== 'every' || model.hour.mode !== 'every';
+}
+
+/** 判断秒、分、时是否都是固定单值，用于把日历规则作为打开弹窗后的主焦点。 */
+function hasSinglePointTime(model: QuartzCronModel): boolean {
+  return (
+    model.second.mode === 'specific' &&
+    model.second.specificValues.length === 1 &&
+    model.minute.mode === 'specific' &&
+    model.minute.specificValues.length === 1 &&
+    model.hour.mode === 'specific' &&
+    model.hour.specificValues.length === 1
+  );
+}
+
+/** 判断字段是否是指定的固定单值，这类字段通常只是 Cron 时间锚点。 */
+function isFixedSpecificField(field: QuartzSimpleFieldModel, value: number): boolean {
+  return field.mode === 'specific' && field.specificValues.length === 1 && field.specificValues[0] === value;
+}
+
+/** 克隆完整模型，保证导出的安全化函数不改写调用方传入对象。 */
+function cloneQuartzCronModel(model: QuartzCronModel): QuartzCronModel {
+  return {
+    second: cloneSimpleFieldModel(model.second),
+    minute: cloneSimpleFieldModel(model.minute),
+    hour: cloneSimpleFieldModel(model.hour),
+    day: cloneDayFieldModel(model.day),
+    month: cloneSimpleFieldModel(model.month),
+    year: cloneSimpleFieldModel(model.year)
+  };
+}
+
+/** 克隆普通字段模型，避免数组字段被返回模型共享。 */
+function cloneSimpleFieldModel(field: QuartzSimpleFieldModel): QuartzSimpleFieldModel {
+  return {
+    ...field,
+    specificValues: [...field.specificValues]
+  };
+}
+
+/** 克隆日/周字段模型，避免多选数组在安全化后共享引用。 */
+function cloneDayFieldModel(field: QuartzDayFieldModel): QuartzDayFieldModel {
+  return {
+    ...field,
+    specificDays: [...field.specificDays],
+    specificWeekdays: [...field.specificWeekdays]
   };
 }
 
@@ -522,7 +639,7 @@ function parseSimpleFieldExpression(expression: string, min: number, max: number
     return createSimpleFieldModel('every', min, max);
   }
 
-  const interval = parseNumericPair(normalizedExpression, '/', min, max, 1, max - min + 1);
+  const interval = parseStepFieldExpression(normalizedExpression, min, max, 1, max - min + 1);
   if (interval) {
     return {
       ...createSimpleFieldModel('interval', min, max),
@@ -599,7 +716,7 @@ function parseDayOfMonthField(dayExpression: string): QuartzDayFieldModel | unde
     };
   }
 
-  const interval = parseNumericPair(dayExpression, '/', 1, 31, 1, 31);
+  const interval = parseStepFieldExpression(dayExpression, 1, 31, 1, 31);
   if (interval) {
     return {
       ...createDefaultDayFieldModel(),
@@ -652,7 +769,7 @@ function parseDayOfWeekField(weekExpression: string): QuartzDayFieldModel | unde
     };
   }
 
-  const interval = parseWeekPair(weekExpression, '/', 1, 7);
+  const interval = parseWeekStepFieldExpression(weekExpression, 1, 7);
   if (interval) {
     return {
       ...createDefaultDayFieldModel(),
@@ -705,8 +822,17 @@ function createInvalidSummary(expression: string, errorMessage: string, advanced
     nextRuns: [],
     advanced,
     previewSupported: false,
+    highFrequency: false,
     errorMessage
   };
+}
+
+/** 根据最近执行时间判断是否属于用户需要额外确认的高频任务。 */
+function hasHighFrequencyPreview(nextRuns: Date[]): boolean {
+  if (nextRuns.length < 2) {
+    return false;
+  }
+  return nextRuns.slice(1).some((runTime, index) => runTime.getTime() - nextRuns[index].getTime() <= 60_000);
 }
 
 /** 解析 Croner 可预览表达式；L-N 只做合法性校验，不伪造最近执行时间。 */
@@ -740,6 +866,44 @@ function describeQuartzCron(expression: string, locale: 'zh_CN' | 'en'): string 
     use24HourTimeFormat: true,
     dayOfWeekStartIndexZero: false
   });
+}
+
+/** 解析步进字段，支持 `N/M` 和星号起点步进写法。 */
+function parseStepFieldExpression(
+  expression: string,
+  firstMin: number,
+  firstMax: number,
+  secondMin: number,
+  secondMax: number
+): { first: number; second: number } | undefined {
+  const pair = expression.split('/');
+  if (pair.length !== 2) {
+    return undefined;
+  }
+  const first = pair[0] === '*' ? firstMin : parseInteger(pair[0], firstMin, firstMax);
+  const second = parseInteger(pair[1], secondMin, secondMax);
+  if (first === undefined || second === undefined) {
+    return undefined;
+  }
+  return { first, second };
+}
+
+/** 解析星期步进字段，支持 `MON/2`、`2/2` 和星号起点步进写法。 */
+function parseWeekStepFieldExpression(
+  expression: string,
+  secondMin: number,
+  secondMax: number
+): { first: number; second: number } | undefined {
+  const pair = expression.split('/');
+  if (pair.length !== 2) {
+    return undefined;
+  }
+  const first = pair[0] === '*' ? 1 : parseWeekValue(pair[0]);
+  const second = parseInteger(pair[1], secondMin, secondMax) ?? parseWeekValue(pair[1]);
+  if (first === undefined || second === undefined) {
+    return undefined;
+  }
+  return { first, second };
 }
 
 /** 解析用固定分隔符连接的两个数值。 */
