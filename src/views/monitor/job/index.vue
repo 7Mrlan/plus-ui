@@ -516,8 +516,8 @@ const validateCronExpressionBeforeSubmit = async (): Promise<boolean> => {
 const getList = async () => {
   await withLoading(async () => {
     const res = await listJob(queryParams.value);
-    jobList.value = res.data?.rows ?? [];
-    total.value = res.data?.total ?? 0;
+    jobList.value = res.data.rows;
+    total.value = res.data.total;
   });
 };
 
@@ -609,8 +609,8 @@ const getJobLogList = async () => {
   logLoading.value = true;
   try {
     const res = await listJobLog(logQueryParams.value);
-    jobLogList.value = res.data?.rows ?? [];
-    logTotal.value = res.data?.total ?? 0;
+    jobLogList.value = res.data.rows;
+    logTotal.value = res.data.total;
   } finally {
     logLoading.value = false;
   }

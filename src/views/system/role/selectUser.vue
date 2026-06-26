@@ -64,7 +64,7 @@ const adapter: HynEntityAdapter<UserVO, UserQuery> = {
       ...query,
       roleId: props.roleId
     });
-    return response.data ?? { rows: [], total: 0 };
+    return response.data;
   },
   async fetchByKeys(): Promise<UserVO[]> {
     return [];

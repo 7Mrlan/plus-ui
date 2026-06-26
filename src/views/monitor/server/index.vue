@@ -171,7 +171,7 @@ const getList = async () => {
   loading.value = true;
   try {
     const res = await getServer();
-    server.value = res.data ?? {};
+    server.value = res.data;
   } finally {
     loading.value = false;
   }

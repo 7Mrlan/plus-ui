@@ -1,6 +1,7 @@
 import type { LoadingInstance } from 'element-plus';
 import axiosModule from 'axios';
 import errorCode from '@/utils/errorCode';
+import { assertApiResult } from '@/utils/api-response';
 import { extractErrorMessage, globalHeaders } from '@/utils/request';
 import { blobValidate } from '@/utils/platform';
 import { saveBlob } from '@/utils/save';
@@ -30,7 +31,7 @@ export default {
         const blob = new Blob([res.data], { type: 'application/zip' });
         saveBlob(blob, name);
       } else {
-        this.printErrMsg(res.data);
+        await this.printErrMsg(res.data);
       }
       downloadLoadingInstance?.close();
     } catch (r) {
@@ -42,8 +43,11 @@ export default {
   },
   async printErrMsg(data: any) {
     const resText = await data.text();
-    const rspObj = JSON.parse(resText);
-    const errMsg = rspObj.message || rspObj.msg || errorCode[rspObj.code] || errorCode['default'];
+    const rspObj = assertApiResult<unknown>(JSON.parse(resText), {
+      method: 'GET',
+      url: 'download zip'
+    });
+    const errMsg = rspObj.msg || errorCode[String(rspObj.code)] || errorCode['default'];
     ElMessage.error(errMsg);
   }
 };

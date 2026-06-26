@@ -12,39 +12,16 @@ import { getToken, removeToken, setToken } from '@/utils/auth';
 import { toUploadResourceDisplayUrl } from '@/utils/upload';
 
 /**
- * 登录接口兼容响应结构。
- *
- * @remarks
- * 当前前端同时兼容 token 在顶层和 `data.token` 中的两种后端返回形态。
+ * 从标准登录响应 data 中读取 token。
  */
-interface LoginApiResponse extends ApiResult<LoginResult>, LoginResult {}
-
-/**
- * 用户信息接口兼容响应结构。
- *
- * @remarks
- * 当前前端同时兼容用户资料在顶层和 `data` 中的两种后端返回形态。
- */
-interface UserInfoApiResponse extends ApiResult<UserInfo>, Partial<UserInfo> {}
-
-/**
- * 从两种受支持的登录响应结构中读取 token。
- */
-const resolveLoginToken = (res: LoginApiResponse): string | undefined => {
-  return res.token ?? res.data?.token;
+const resolveLoginToken = (res: ApiResult<LoginResult>): string | undefined => {
+  return res.data.token;
 };
 
 /**
- * 从直接载荷或嵌套 data 载荷中读取用户资料。
+ * 从标准用户信息响应 data 中读取用户资料。
  */
-const resolveUserInfo = (res: UserInfoApiResponse): UserInfo | undefined => {
-  if (res.user) {
-    return {
-      user: res.user,
-      roles: res.roles ?? [],
-      permissions: res.permissions ?? []
-    };
-  }
+const resolveUserInfo = (res: ApiResult<UserInfo>): UserInfo => {
   return res.data;
 };
 
@@ -104,7 +81,7 @@ export const useUserStore = defineStore('user', () => {
   const login = async (userInfo: LoginData): Promise<void> => {
     const [err, res] = await to(loginApi(userInfo));
     if (res) {
-      const loginToken = resolveLoginToken(res as LoginApiResponse);
+      const loginToken = resolveLoginToken(res);
       if (!loginToken) {
         return Promise.reject(new Error('Login response did not contain token'));
       }
@@ -131,7 +108,7 @@ export const useUserStore = defineStore('user', () => {
   /**
    * 将后端用户资料写入当前认证状态。
    */
-  const applyUserInfo = (res: UserInfoApiResponse): void => {
+  const applyUserInfo = (res: ApiResult<UserInfo>): void => {
     const data = resolveUserInfo(res);
     if (!data?.user) {
       throw new Error('User info response did not contain user');
@@ -158,7 +135,7 @@ export const useUserStore = defineStore('user', () => {
   const getInfo = async (): Promise<void> => {
     const [err, res] = await to(getUserInfo());
     if (res) {
-      applyUserInfo(res as UserInfoApiResponse);
+      applyUserInfo(res);
       return Promise.resolve();
     }
     return Promise.reject(err);
@@ -170,7 +147,7 @@ export const useUserStore = defineStore('user', () => {
   const getInfoSilently = async (): Promise<void> => {
     const [err, res] = await to(getUserInfoSilently());
     if (res) {
-      applyUserInfo(res as UserInfoApiResponse);
+      applyUserInfo(res);
       return Promise.resolve();
     }
     return Promise.reject(err);

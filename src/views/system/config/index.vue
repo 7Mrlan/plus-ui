@@ -259,8 +259,8 @@ const { resetQuery } = useSearchReset({
 const getList = async () => {
   await withLoading(async () => {
     const res = await listConfig(applyDateRange(queryParams.value));
-    configList.value = res.data?.rows;
-    total.value = res.data?.total;
+    configList.value = res.data.rows;
+    total.value = res.data.total;
   });
 };
 /** 取消按钮 */

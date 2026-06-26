@@ -1,19 +1,12 @@
+import { assertApiResult, type ApiResponseContext, type ApiResult } from '@/utils/api-response';
+
 /** 通用上传接口路径，组件默认把文件提交到该后端入口。 */
 export const UPLOAD_FILE_PATH = '/uploadFile';
 const API_PATH_SUFFIX = '/api';
 const ABSOLUTE_URL_PATTERN = /^(https?:)?\/\//;
 
-/** 通用上传接口响应结构，兼容 RuoYi 和公司上传服务的消息字段。 */
-export interface CommonUploadResponse {
-  /** 上传响应业务码，由调用方判断是否成功。 */
-  code: number;
-  /** 部分上传服务返回的提示消息字段。 */
-  message?: string;
-  /** RuoYi 风格上传服务返回的提示消息字段。 */
-  msg?: string;
-  /** 上传成功后的文件信息。 */
-  data?: CommonUploadData;
-}
+/** 通用上传接口响应结构，必须遵循标准 ApiResult 契约。 */
+export type CommonUploadResponse = ApiResult<CommonUploadData>;
 
 /** 上传附加参数最终可提交到 URLSearchParams 的原始值类型。 */
 export type UploadExtraPrimitive = string | number | boolean;
@@ -207,11 +200,16 @@ export function buildUploadUrl(
 
 /** 解析后端上传响应里的持久化文件路径。 */
 export function resolveCommonUploadPath(response: CommonUploadResponse, uploadPath: string): string {
-  const fileName = response.data?.fileName || response.data?.url;
+  const fileName = response.data.fileName || response.data.url;
   if (!fileName) {
     throw new Error(`${uploadPath} 响应 data 缺少 fileName/url`);
   }
   return fileName;
+}
+
+/** 校验上传接口响应结构，避免 Element Plus 直连上传绕过统一请求拦截器。 */
+export function assertCommonUploadResponse(payload: unknown, context: ApiResponseContext): CommonUploadResponse {
+  return assertApiResult<CommonUploadData>(payload, context);
 }
 
 /** 将后端相对路径拼成浏览器可访问地址。 */

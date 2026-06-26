@@ -87,13 +87,6 @@ interface Options {
   outputType: string;
 }
 
-interface AvatarUploadResponse {
-  imgUrl?: string;
-  data?: {
-    imgUrl?: string;
-  };
-}
-
 const userStore = useUserStore();
 
 const open = ref(false);
@@ -182,10 +175,10 @@ const getCroppedAvatarBlob = (): Promise<Blob> => {
 const uploadCroppedAvatar = async (data: Blob): Promise<void> => {
   const formData = new FormData();
   formData.append('avatarfile', data, options.fileName || 'avatar.png');
-  const res = (await uploadAvatar(formData)) as AvatarUploadResponse;
-  const imgUrl = res.imgUrl ?? res.data?.imgUrl;
+  const res = await uploadAvatar(formData);
+  const imgUrl = res.data.imgUrl;
   if (!imgUrl) {
-    throw new Error('/system/user/profile/avatar 响应缺少 imgUrl/data.imgUrl');
+    throw new Error('/system/user/profile/avatar 响应 data 缺少 imgUrl');
   }
   const displayUrl = toUploadResourceDisplayUrl(imgUrl);
   options.img = displayUrl;

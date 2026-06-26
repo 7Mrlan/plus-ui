@@ -158,7 +158,7 @@ export const authUserSelectAll = (data: AuthUserBatchPayload) => {
  * @remarks
  * 请求路径和参数保持当前后端契约，前端不在 API 层改写业务语义。
  */
-export const deptTreeSelect = (roleId: string | number): Promise<RoleDeptTree> => {
+export const deptTreeSelect = (roleId: string | number): AxiosPromise<RoleDeptTree> => {
   return request({
     url: '/system/role/deptTree/' + roleId,
     method: 'get'

@@ -258,8 +258,8 @@ const operLogTableColumns = computed<HynTableColumn<OperLogVO>[]>(() => [
 const getList = async () => {
   await withLoading(async () => {
     const res = await list(applyDateRange(queryParams.value));
-    operlogList.value = res.data?.rows;
-    total.value = res.data?.total;
+    operlogList.value = res.data.rows;
+    total.value = res.data.total;
   });
 };
 const { defaultSort, handleSortChange, resetSort } = useTableSortQuery<OperLogQuery>({

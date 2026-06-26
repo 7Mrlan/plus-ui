@@ -55,7 +55,7 @@ export interface VerifyCodeResult {
  * RuoYi 风格分页返回结果。
  *
  * @remarks
- * `src/utils/request` 会把顶层 `rows/total` 规范化到 `data` 内，API 适配器通常读取 `response.data`。
+ * 列表接口必须通过标准 `ApiResult<PageResult<T>>` 返回，页面读取 `response.data.rows`。
  */
 export interface PageResult<T = unknown> {
   /** 符合当前查询条件的总记录数。 */

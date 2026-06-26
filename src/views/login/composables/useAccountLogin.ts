@@ -6,14 +6,7 @@ import { useRouter } from 'vue-router';
 import { getCodeImg } from '@/api/login';
 import type { LoginData, VerifyCodeResult } from '@/api/types';
 import { useUserStore } from '@/store/modules/user';
-import type { ApiResult } from '@/utils/api-types';
 import { readLoginRedirectQuery, redirectAfterLogin } from '@/utils/loginRedirect';
-
-interface CaptchaResponse extends ApiResult<VerifyCodeResult>, VerifyCodeResult {}
-
-const resolveCaptchaData = (response: CaptchaResponse): VerifyCodeResult => {
-  return response.data ?? response;
-};
 
 /**
  * 管理 RuoYi.Net 域账号登录、验证码、记住账号和 redirect 行为。
@@ -75,7 +68,7 @@ export function useAccountLogin() {
       ElMessage.error(err instanceof Error ? err.message : '验证码加载失败');
       return;
     }
-    const data = resolveCaptchaData(response as CaptchaResponse);
+    const data = response.data;
     captchaEnabled.value = data.captchaEnabled ?? true;
     if (captchaEnabled.value) {
       codeUrl.value = data.img ? `data:image/gif;base64,${data.img}` : '';

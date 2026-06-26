@@ -78,12 +78,16 @@ async function openDrawer(userId: string | number) {
   loading.value = true;
   try {
     const response = await api.getUser(userId);
-    const user = response.data ?? response.user;
+    const data = response.data;
+    const user = data.user;
+    if (!user) {
+      throw new Error('/system/user/{userId} 响应 data 缺少 user');
+    }
     info.value = user ?? null;
-    postOptions.value = response.posts || [];
-    roleOptions.value = response.roles || [];
-    postIds.value = (response.postIds || user?.postIds || []).map(String);
-    roleIds.value = (response.roleIds || user?.roleIds || []).map(String);
+    postOptions.value = data.posts || [];
+    roleOptions.value = data.roles || [];
+    postIds.value = (data.postIds || user.postIds || []).map(String);
+    roleIds.value = (data.roleIds || user.roleIds || []).map(String);
   } catch (error) {
     console.error('获取用户信息失败:', error);
   } finally {

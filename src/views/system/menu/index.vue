@@ -54,6 +54,9 @@
             <el-button v-hasPermi="['system:menu:add']" type="primary" plain icon="Plus" @click="handleAdd()">
               新增
             </el-button>
+            <el-button v-hasPermi="['system:menu:import']" type="info" plain icon="Upload" @click="handleImport">
+              导入
+            </el-button>
             <right-toolbar v-model:show-search="showSearch" :search="false" @query-table="getList"></right-toolbar>
           </div>
         </div>
@@ -102,14 +105,63 @@
       @cancel="cancel"
       @closed="reset"
     />
+
+    <hyn-dialog
+      v-model="menuImport.open"
+      :title="menuImport.title"
+      width="430px"
+      confirm-text="上传"
+      :confirm-loading="menuImport.isUploading"
+      destroy-on-close
+      @confirm="submitMenuImport"
+      @cancel="closeMenuImport"
+      @closed="resetMenuImport"
+    >
+      <el-form ref="menuImportFormRef" :model="menuImportForm" :rules="menuImportRules" label-width="90px">
+        <el-form-item label="归属应用" prop="appId">
+          <el-select v-model="menuImportForm.appId" placeholder="请选择归属应用" clearable filterable class="w-full">
+            <el-option
+              v-for="application in applicationOptions"
+              :key="application.value"
+              :label="application.label"
+              :value="application.value"
+            />
+          </el-select>
+        </el-form-item>
+        <el-form-item class="upload-container" label="上传文件" required>
+          <el-upload
+            ref="menuImportUploadRef"
+            :limit="1"
+            :action="menuImportUploadAction"
+            :auto-upload="false"
+            accept=".xlsx, .xls"
+            drag
+            @change="handleMenuImportFileChange"
+            @remove="handleMenuImportFileRemove"
+          >
+            <el-icon class="el-icon--upload">
+              <UploadFilled />
+            </el-icon>
+            <div class="el-upload__text">
+              将文件拖到此处，或
+              <em>点击上传</em>
+            </div>
+            <template #tip>
+              <div class="el-upload__tip">仅允许导入 xls、xlsx 格式文件。</div>
+            </template>
+          </el-upload>
+        </el-form-item>
+      </el-form>
+    </hyn-dialog>
   </div>
 </template>
 
 <script setup name="Menu" lang="ts">
-import { Delete, Edit, Plus } from '@element-plus/icons-vue';
+import type { FormRules, UploadFile } from 'element-plus';
+import { Delete, Edit, Plus, UploadFilled } from '@element-plus/icons-vue';
 import type { HynDialogExpose, HynDialogField, HynDialogOption, HynVirtualTreeTableColumn } from '@/components/Hyn/types';
-import type { ApplicationVO } from '@/api/sso/application/types';
-import { listApplication } from '@/api/sso/application';
+import type { AppOAuthAllOption } from '@/api/sso/application/types';
+import { listAppOAuthAll } from '@/api/sso/application';
 import { addMenu, delMenu, getMenu, listMenu, updateMenu } from '@/api/system/menu';
 import { MenuForm, MenuQuery, MenuVO } from '@/api/system/menu/types';
 import { MenuTypeEnum } from '@/enums/MenuTypeEnum';
@@ -133,6 +185,10 @@ interface ApplicationOption {
   value: string | number;
 }
 
+interface MenuImportForm {
+  appId: string | number | undefined;
+}
+
 const { sys_show_hide, sys_normal_disable } = toRefs<any>(useDict('sys_show_hide', 'sys_normal_disable'));
 
 const menuList = ref<MenuVO[]>([]);
@@ -143,6 +199,21 @@ const applicationOptions = ref<ApplicationOption[]>([]);
 
 const queryFormRef = ref<ElFormInstance>();
 const menuDialogRef = ref<HynDialogExpose>();
+const menuImportFormRef = ref<ElFormInstance>();
+const menuImportUploadRef = ref<ElUploadInstance>();
+const menuImportUploadAction = '#';
+const selectedMenuImportFile = ref<UploadFile>();
+const menuImport = reactive({
+  open: false,
+  title: '菜单导入',
+  isUploading: false
+});
+const menuImportForm = reactive<MenuImportForm>({
+  appId: undefined
+});
+const menuImportRules: FormRules<MenuImportForm> = {
+  appId: [{ required: true, message: '请选择归属应用', trigger: 'change' }]
+};
 const initFormData: MenuForm = {
   path: '',
   menuId: undefined,
@@ -379,7 +450,7 @@ const normalizeMenuForm = (menu: MenuVO): MenuForm => {
 const getList = async () => {
   await withLoading(async () => {
     const res = await listMenu(queryParams.value);
-    setMenuRows(res.data ?? []);
+    setMenuRows(res.data);
   });
 };
 /** 查询菜单下拉树结构 */
@@ -392,9 +463,9 @@ const getTreeselect = async () => {
 };
 /** 加载应用下拉选项，用应用主键作为菜单查询的 appId。 */
 const getApplicationOptions = async () => {
-  const response = await listApplication({ pageNum: 1, pageSize: 500 });
-  applicationOptions.value = (response.data?.rows ?? []).map((application: ApplicationVO) => ({
-    label: application.appName || String(application.appId),
+  const response = await listAppOAuthAll();
+  applicationOptions.value = response.data.map((application: AppOAuthAllOption) => ({
+    label: application.appName,
     value: application.appId
   }));
 };
@@ -458,6 +529,42 @@ const handleDelete = async (row: Partial<MenuVO>) => {
   await delMenu(row.menuId);
   await getList();
   modal.msgSuccess('删除成功');
+};
+/** 打开菜单导入弹窗。 */
+const handleImport = () => {
+  menuImport.open = true;
+};
+/** 关闭菜单导入弹窗。 */
+const closeMenuImport = () => {
+  menuImport.open = false;
+};
+/** 重置菜单导入表单和文件选择。 */
+const resetMenuImport = () => {
+  menuImportForm.appId = undefined;
+  selectedMenuImportFile.value = undefined;
+  menuImport.isUploading = false;
+  menuImportFormRef.value?.clearValidate();
+  menuImportUploadRef.value?.clearFiles();
+};
+/** 记录当前导入文件，提交前必须同时选择归属应用和文件。 */
+const handleMenuImportFileChange = (file: UploadFile) => {
+  selectedMenuImportFile.value = file;
+};
+/** 清空当前导入文件。 */
+const handleMenuImportFileRemove = () => {
+  selectedMenuImportFile.value = undefined;
+};
+/** 提交菜单导入文件。 */
+const submitMenuImport = async () => {
+  const valid = (await menuImportFormRef.value?.validate()) ?? false;
+  if (!valid) {
+    return;
+  }
+  if (!selectedMenuImportFile.value) {
+    modal.msgError('请选择要导入的文件');
+    return;
+  }
+  modal.msgError('菜单导入上传接口契约未确认，请提供接口路径、请求方法、文件字段名和 appId 参数名。');
 };
 
 onMounted(() => {

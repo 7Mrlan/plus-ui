@@ -78,14 +78,6 @@ const form = ref<Partial<UserForm>>({
   userId: undefined
 });
 
-type AuthRoleResponse = {
-  data?: {
-    user?: Partial<UserForm>;
-    roles?: RoleVO[];
-  };
-  user?: Partial<UserForm>;
-  roles?: RoleVO[];
-};
 const pagedRoles = computed(() => roles.value.slice((pageNum.value - 1) * pageSize.value, pageNum.value * pageSize.value));
 const authRoleTableColumns = computed<HynVirtualTableColumn<RoleVO>[]>(() => [
   { key: 'index', title: '序号', width: 70, align: 'center', slot: 'index' },
@@ -155,8 +147,8 @@ const getList = async () => {
   const userId = route.params && route.params.userId;
   if (userId) {
     loading.value = true;
-    const res = (await getAuthRole(userId as string)) as AuthRoleResponse;
-    const data = res.data ?? res;
+    const res = await getAuthRole(userId as string);
+    const data = res.data;
     Object.assign(form.value, data.user);
     roles.value = data.roles ?? [];
     total.value = roles.value.length;

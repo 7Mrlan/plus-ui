@@ -22,6 +22,7 @@ import { propTypes } from '@/utils/propTypes';
 import { globalHeaders } from '@/utils/request';
 import type { CommonUploadResponse } from '@/utils/upload';
 import {
+  assertCommonUploadResponse,
   buildUploadUrl,
   getUploadDisplayBaseUrl,
   resolveCommonUploadPath,
@@ -100,10 +101,14 @@ const uploadToCommon = async (file: File, url: string, uploadPath: string): Prom
     headers: globalHeaders(),
     body: formData
   });
-  const data = (await res.json()) as CommonUploadResponse;
+  const data = assertCommonUploadResponse(await res.json(), {
+    method: 'POST',
+    url,
+    requestData: formData
+  });
 
   if (!res.ok || data.code !== 200) {
-    throw new Error(data.message || data.msg || '上传失败');
+    throw new Error(data.msg || '上传失败');
   }
 
   const fileName = resolveCommonUploadPath(data, uploadPath);

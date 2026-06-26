@@ -5,6 +5,7 @@ import { getLanguage } from '@/lang';
 import cache from '@/plugins/cache';
 import router from '@/router';
 import { useUserStore } from '@/store/modules/user';
+import { assertApiResult, resolveApiResultMessage, type ApiResponseContext, type ApiResult } from '@/utils/api-response';
 import { getToken } from '@/utils/auth';
 import { decryptBase64, decryptWithAes, encryptBase64, encryptWithAes, generateAesKey } from '@/utils/crypto';
 import { errorCode } from '@/utils/errorCode';
@@ -137,27 +138,27 @@ function normalizeErrorMessage(message?: string) {
   return message;
 }
 
-/**
- * 规范化 rows/total 位于顶层的列表响应。
- */
-function normalizeApiResponseData(data: unknown): unknown {
-  if (!data || typeof data !== 'object') {
-    return data;
-  }
+/** 构建响应校验上下文，便于格式错误直接定位到请求。 */
+function buildApiResponseContext(response: any): ApiResponseContext {
+  return {
+    method: response?.config?.method,
+    url: response?.config?.url,
+    status: response?.status,
+    params: response?.config?.params,
+    requestData: response?.config?.data
+  };
+}
 
-  const payload = data as Record<string, unknown>;
-  if (payload.data === undefined && Array.isArray(payload.rows)) {
-    const { rows, total, ...rest } = payload;
-    return {
-      ...rest,
-      data: {
-        rows,
-        total: typeof total === 'number' ? total : 0
-      }
-    };
-  }
+/** 判断响应是否是文件流通道，文件流成功响应不走 JSON 契约校验。 */
+function isBinaryResponse(response: any): boolean {
+  const responseType = response?.request?.responseType || response?.config?.responseType;
+  return responseType === 'blob' || responseType === 'arraybuffer';
+}
 
-  return data;
+/** 将响应契约错误标记为已处理，避免页面层再弹重复提示。 */
+function rejectHandledMessage(message: string): Promise<never> {
+  ElMessage({ message, type: 'error' });
+  return Promise.reject(createHandledError(message));
 }
 
 /**
@@ -189,10 +190,7 @@ async function parseResponseErrorData(data: unknown): Promise<string | undefined
   }
 
   if (typeof data === 'object') {
-    const payload = data as Record<string, unknown>;
-    const message = typeof payload.message === 'string' ? payload.message.trim() : '';
-    const msg = typeof payload.msg === 'string' ? payload.msg.trim() : '';
-    return message || msg || errorCode[String(payload.code)] || errorCode['default'];
+    return resolveApiResultMessage(data, {});
   }
 
   return undefined;
@@ -317,28 +315,26 @@ service.interceptors.response.use(
         res.data = JSON.parse(decryptData);
       }
     }
-    res.data = normalizeApiResponseData(res.data);
-    // 未设置状态码则默认成功状态
-    const code = res.data.code || HttpStatus.SUCCESS;
-    // 获取错误信息
-    const msg = res.data.message || res.data.msg || errorCode[code] || errorCode['default'];
     // 二进制数据则直接返回
-    if (res.request.responseType === 'blob' || res.request.responseType === 'arraybuffer') {
+    if (isBinaryResponse(res)) {
       return res.data;
     }
+    let apiResponse: ApiResult<unknown>;
+    try {
+      apiResponse = assertApiResult<unknown>(res.data, buildApiResponseContext(res));
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      return rejectHandledMessage(message);
+    }
+    const code = apiResponse.code;
+    const msg = apiResponse.msg || errorCode[String(code)] || errorCode['default'];
     if (code === HttpStatus.UNAUTHORIZED) {
       return rejectUnauthorizedSession(res.config);
-    } else if (code === HttpStatus.SERVER_ERROR) {
-      ElMessage({ message: msg, type: 'error' });
-      return Promise.reject(createHandledError(msg));
-    } else if (code === HttpStatus.WARN) {
-      ElMessage({ message: msg, type: 'warning' });
-      return Promise.reject(createHandledError(msg));
     } else if (code !== HttpStatus.SUCCESS) {
-      ElNotification.error({ title: msg });
+      ElMessage({ message: msg, type: code === HttpStatus.WARN ? 'warning' : 'error' });
       return Promise.reject(createHandledError(msg));
     } else {
-      return Promise.resolve(res.data);
+      return Promise.resolve(apiResponse);
     }
   },
   async (error: any) => {
@@ -378,15 +374,20 @@ export function download(url: string, params: any, fileName: string) {
 			} else {
 				const blob = new Blob([resp]);
 				const resText = await blob.text();
-				const rspObj = JSON.parse(resText);
-				const errMsg =
-					rspObj.message || rspObj.msg || errorCode[rspObj.code] || errorCode["default"];
+				const rspObj = assertApiResult<unknown>(JSON.parse(resText), {
+					method: "post",
+					url,
+					requestData: params,
+				});
+				const errMsg = rspObj.msg || errorCode[String(rspObj.code)] || errorCode["default"];
 				ElMessage.error(errMsg);
 			}
 			downloadLoadingInstance?.close();
 		})
-		.catch((r: any) => {
+		.catch(async (r: any) => {
 			console.error(r);
+			const message = (await extractErrorMessage(r)) || '下载文件出现错误，请联系管理员！';
+			ElMessage.error(message);
 			downloadLoadingInstance?.close();
 		});
 }
