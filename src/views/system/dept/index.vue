@@ -41,9 +41,6 @@
             <p>支持树形层级维护、负责人绑定和部门状态管理。</p>
           </div>
           <div class="toolbar-actions">
-            <el-button v-hasPermi="['system:dept:add']" type="primary" plain icon="Plus" @click="handleAdd()">
-              新增
-            </el-button>
             <el-button
               type="info"
               plain
@@ -99,7 +96,6 @@
 </template>
 
 <script setup name="Dept" lang="ts">
-import { Delete, Edit, Plus } from '@element-plus/icons-vue';
 import type { HynDialogExpose, HynDialogField, HynVirtualTreeTableColumn } from '@/components/Hyn/types';
 import { listDept, getDept, delDept, addDept, updateDept, listDeptExcludeChild } from '@/api/system/dept';
 import { DeptForm, DeptQuery, DeptVO } from '@/api/system/dept/types';
@@ -160,36 +156,6 @@ const deptTableColumns = computed<HynVirtualTreeTableColumn<DeptVO>[]>(() => [
     width: 200,
     align: 'center',
     slot: 'createTime'
-  },
-  {
-    key: 'action',
-    title: '操作',
-    align: 'center',
-    sticky: 'right',
-    actions: [
-      {
-        key: 'edit',
-        label: '修改',
-        icon: Edit,
-        permissions: ['system:dept:edit'],
-        onClick: handleUpdate
-      },
-      {
-        key: 'add',
-        label: '新增',
-        icon: Plus,
-        permissions: ['system:dept:add'],
-        onClick: handleAdd
-      },
-      {
-        key: 'delete',
-        label: '删除',
-        icon: Delete,
-        type: 'danger',
-        permissions: ['system:dept:remove'],
-        onClick: handleDelete
-      }
-    ]
   }
 ]);
 

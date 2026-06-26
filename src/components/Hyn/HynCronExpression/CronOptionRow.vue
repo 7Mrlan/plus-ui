@@ -9,7 +9,6 @@
     </div>
     <div class="cron-option-row__copy">
       <span class="cron-option-row__title">{{ title }}</span>
-      <span v-if="description" class="cron-option-row__description">{{ description }}</span>
     </div>
     <div class="cron-option-row__params">
       <slot />
@@ -24,8 +23,6 @@ interface Props {
   value: string;
   /** 规则标题，作为 radio 的可访问名称和行内主文案。 */
   title: string;
-  /** 规则说明文案，用于解释该模式生成的 Cron 语义。 */
-  description: string;
   /** 当前规则是否被选中，用于高亮行和同步 radio 状态。 */
   active: boolean;
   /** 是否禁止选择该规则，通常继承外层 Cron 编辑器禁用态。 */
@@ -54,12 +51,12 @@ function selectRow(): void {
 .cron-option-row {
   position: relative;
   display: grid;
-  grid-template-columns: 24px 156px minmax(0, 1fr);
+  grid-template-columns: 24px minmax(104px, 128px) minmax(0, 1fr);
   min-width: 0;
   min-height: 42px;
   align-items: center;
-  gap: 10px;
-  padding: 5px 10px 5px 8px;
+  gap: 8px;
+  padding: 5px 8px;
   border: 1px solid transparent;
   border-left: 3px solid transparent;
   border-radius: 6px;
@@ -103,30 +100,18 @@ function selectRow(): void {
 }
 
 .cron-option-row__copy {
-  display: grid;
+  display: flex;
   min-width: 0;
-  gap: 2px;
+  align-items: center;
 }
 
 .cron-option-row__title {
   min-width: 0;
-  overflow: hidden;
   color: var(--el-text-color-primary);
   font-size: 13px;
   font-weight: 600;
-  line-height: 18px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.cron-option-row__description {
-  min-width: 0;
-  overflow: hidden;
-  color: var(--el-text-color-secondary);
-  font-size: 12px;
-  line-height: 16px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 19px;
+  overflow-wrap: break-word;
 }
 
 .cron-option-row__params {

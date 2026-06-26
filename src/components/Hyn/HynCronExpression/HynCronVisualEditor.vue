@@ -2,7 +2,7 @@
   <el-tabs v-model="activeTabModel" type="border-card" class="quartz-cron-editor">
     <el-tab-pane v-for="tab in cronTabs" :key="tab.key" :name="tab.key">
       <template #label>
-        <span class="quartz-cron-editor__tab-label" :class="{ 'is-configured': isConfiguredTab(tab) }" :title="getTabTitle(tab)">
+        <span class="quartz-cron-editor__tab-label" :class="{ 'is-constrained': isConstrainedTab(tab) }" :title="getTabTitle(tab)">
           <el-icon><Calendar /></el-icon>
           {{ tab.label }}
         </span>
@@ -13,7 +13,6 @@
           <cron-option-row
             :value="tab.primaryMode"
             :title="tab.primaryTitle"
-            :description="tab.primaryDescription"
             :active="model[tab.key].mode === tab.primaryMode"
             :disabled="disabled"
             @select="setSimpleMode(tab.key, tab.primaryMode)"
@@ -22,7 +21,6 @@
           <cron-option-row
             value="interval"
             :title="t('quartzCron.simple.intervalLabel')"
-            :description="tab.intervalDescription"
             :active="model[tab.key].mode === 'interval'"
             :disabled="disabled"
             @select="setSimpleMode(tab.key, 'interval')"
@@ -52,7 +50,6 @@
           <cron-option-row
             value="specific"
             :title="t('quartzCron.simple.specific', { unit: tab.controlName })"
-            :description="tab.specificDescription"
             :active="model[tab.key].mode === 'specific'"
             :disabled="disabled"
             @select="setSimpleMode(tab.key, 'specific')"
@@ -73,7 +70,6 @@
           <cron-option-row
             value="range"
             :title="t('quartzCron.simple.rangeLabel')"
-            :description="tab.rangeDescription"
             :active="model[tab.key].mode === 'range'"
             :disabled="disabled"
             @select="setSimpleMode(tab.key, 'range')"
@@ -109,7 +105,6 @@
           <cron-option-row
             value="every"
             :title="t('quartzCron.day.every')"
-            :description="t('quartzCron.day.descriptions.every')"
             :active="model.day.mode === 'every'"
             :disabled="disabled"
             @select="setDayMode('every')"
@@ -118,7 +113,6 @@
           <cron-option-row
             value="lastDay"
             :title="t('quartzCron.day.lastDay')"
-            :description="t('quartzCron.day.descriptions.lastDay')"
             :active="model.day.mode === 'lastDay'"
             :disabled="disabled"
             @select="setDayMode('lastDay')"
@@ -127,7 +121,6 @@
           <cron-option-row
             value="lastWorkDay"
             :title="t('quartzCron.day.lastWorkDay')"
-            :description="t('quartzCron.day.descriptions.lastWorkDay')"
             :active="model.day.mode === 'lastWorkDay'"
             :disabled="disabled"
             @select="setDayMode('lastWorkDay')"
@@ -136,7 +129,6 @@
           <cron-option-row
             value="dayInterval"
             :title="t('quartzCron.day.dayIntervalLabel')"
-            :description="t('quartzCron.day.descriptions.dayInterval')"
             :active="model.day.mode === 'dayInterval'"
             :disabled="disabled"
             @select="setDayMode('dayInterval')"
@@ -166,7 +158,6 @@
           <cron-option-row
             value="daySpecific"
             :title="t('quartzCron.day.specificDay')"
-            :description="t('quartzCron.day.descriptions.daySpecific')"
             :active="model.day.mode === 'daySpecific'"
             :disabled="disabled"
             @select="setDayMode('daySpecific')"
@@ -187,7 +178,6 @@
           <cron-option-row
             value="nearestWorkDay"
             :title="t('quartzCron.day.nearestWorkDayLabel')"
-            :description="t('quartzCron.day.descriptions.nearestWorkDay')"
             :active="model.day.mode === 'nearestWorkDay'"
             :disabled="disabled"
             @select="setDayMode('nearestWorkDay')"
@@ -209,7 +199,6 @@
           <cron-option-row
             value="weekSpecific"
             :title="t('quartzCron.day.specificWeek')"
-            :description="t('quartzCron.day.descriptions.weekSpecific')"
             :active="model.day.mode === 'weekSpecific'"
             :disabled="disabled"
             @select="setDayMode('weekSpecific')"
@@ -230,7 +219,6 @@
           <cron-option-row
             value="weekInterval"
             :title="t('quartzCron.day.weekIntervalLabel')"
-            :description="t('quartzCron.day.descriptions.weekInterval')"
             :active="model.day.mode === 'weekInterval'"
             :disabled="disabled"
             @select="setDayMode('weekInterval')"
@@ -261,7 +249,6 @@
           <cron-option-row
             value="lastSpecificWeek"
             :title="t('quartzCron.day.lastSpecificWeekLabel')"
-            :description="t('quartzCron.day.descriptions.lastSpecificWeek')"
             :active="model.day.mode === 'lastSpecificWeek'"
             :disabled="disabled"
             @select="setDayMode('lastSpecificWeek')"
@@ -282,7 +269,6 @@
           <cron-option-row
             value="nthWeek"
             :title="t('quartzCron.day.nthWeekLabel')"
-            :description="t('quartzCron.day.descriptions.nthWeek')"
             :active="model.day.mode === 'nthWeek'"
             :disabled="disabled"
             @select="setDayMode('nthWeek')"
@@ -330,7 +316,7 @@ import type {
   QuartzSimpleFieldModel,
   QuartzSimpleFieldMode
 } from './quartzCron';
-import { ensureQuartzCalendarTimeSafety } from './quartzCron';
+import { ensureQuartzCalendarTimeSafety, isQuartzCronTabConstrained } from './quartzCron';
 
 /** Quartz Cron 可视化编辑器参数。 */
 interface Props {
@@ -362,11 +348,7 @@ interface SimpleFieldConfig {
   intervalUnit: string;
   primaryMode: QuartzSimpleFieldMode;
   primaryTitle: string;
-  primaryDescription: string;
   intervalStartLabel: string;
-  intervalDescription: string;
-  specificDescription: string;
-  rangeDescription: string;
   min: number;
   max: number;
   numberWidth: string;
@@ -421,32 +403,12 @@ const weekPickerOptions = computed<PickerOption[]>(() => weekOptions.value.map(i
 
 /** 返回页签悬停说明，帮助用户识别组合表达式中还有其他字段参与生效。 */
 function getTabTitle(tab: CronTabConfig): string {
-  return isConfiguredTab(tab) ? `${tab.label} - ${t('quartzCron.tabs.configured')}` : tab.label;
+  return isConstrainedTab(tab) ? `${tab.label} - ${t('quartzCron.tabs.constrained')}` : tab.label;
 }
 
-/** 判断页签是否包含非中性规则，用绿色文字提示组合表达式并非只由当前页签决定。 */
-function isConfiguredTab(tab: CronTabConfig): boolean {
-  if (tab.type === 'day') {
-    return props.model.day.mode !== 'every';
-  }
-  if (tab.key === 'second') {
-    return !isFixedSpecificSimpleField(props.model.second, 0);
-  }
-  if (tab.key === 'minute') {
-    return !isFixedSpecificSimpleField(props.model.minute, 0);
-  }
-  if (tab.key === 'hour') {
-    return props.model.hour.mode !== 'every' && !isFixedSpecificSimpleField(props.model.hour, 0);
-  }
-  if (tab.key === 'month') {
-    return props.model.month.mode !== 'every';
-  }
-  return props.model.year.mode !== 'notSpecified';
-}
-
-/** 判断普通字段是否只是固定锚点值，这类值不单独作为组合规则标记。 */
-function isFixedSpecificSimpleField(field: QuartzSimpleFieldModel, value: number): boolean {
-  return field.mode === 'specific' && field.specificValues.length === 1 && field.specificValues[0] === value;
+/** 判断页签对应字段是否限制了自身取值范围，绿色仅承载这一种语义。 */
+function isConstrainedTab(tab: CronTabConfig): boolean {
+  return isQuartzCronTabConstrained(props.model, tab.key);
 }
 
 /** 创建普通 Cron 字段配置，集中约束标题、控件宽度和弹层网格规格。 */
@@ -471,11 +433,7 @@ function createSimpleTabConfig(
     intervalUnit: t(`quartzCron.simple.intervalUnits.${key}`),
     primaryMode,
     primaryTitle: key === 'year' ? t('quartzCron.simple.notSpecifiedYear') : t(`quartzCron.simple.everyTitles.${key}`),
-    primaryDescription: key === 'year' ? t('quartzCron.simple.descriptions.notSpecifiedYear') : t('quartzCron.simple.descriptions.every'),
     intervalStartLabel: t('quartzCron.simple.controls.intervalStart', { unit: controlName }),
-    intervalDescription: t(`quartzCron.simple.descriptions.${key}.interval`),
-    specificDescription: t('quartzCron.simple.descriptions.specific'),
-    rangeDescription: t('quartzCron.simple.descriptions.range'),
     min,
     max,
     numberWidth,
@@ -530,6 +488,7 @@ function formatYearValue(value: number): string {
 /** 普通字段行点击时显式写入模式，输入控件不再包进 radio label。 */
 function setSimpleMode(key: QuartzSimpleFieldKey, mode: QuartzSimpleFieldMode): void {
   props.model[key].mode = mode;
+  ensureSpecificValuesWhenModeSelected(key, mode);
   if (key === 'month' || key === 'year') {
     applyCalendarTimeSafety();
   }
@@ -542,6 +501,7 @@ function updateSimpleField<TKey extends keyof QuartzSimpleFieldModel>(
   value: QuartzSimpleFieldModel[TKey]
 ): void {
   props.model[fieldKey][valueKey] = value;
+  normalizeEmptySimpleSelection(fieldKey, valueKey);
   if (fieldKey === 'month' || fieldKey === 'year') {
     applyCalendarTimeSafety();
   }
@@ -550,13 +510,68 @@ function updateSimpleField<TKey extends keyof QuartzSimpleFieldModel>(
 /** 天字段行点击时显式写入模式，保持日规则和星期规则互斥。 */
 function setDayMode(mode: QuartzDayFieldMode): void {
   props.model.day.mode = mode;
+  ensureDayValuesWhenModeSelected(mode);
   applyCalendarTimeSafety();
 }
 
 /** 日/周参数变化后同步安全规则，避免复杂行只改参数时留下每秒触发。 */
 function updateDayField<TKey extends keyof QuartzDayFieldModel>(key: TKey, value: QuartzDayFieldModel[TKey]): void {
   props.model.day[key] = value;
+  normalizeEmptyDaySelection(key);
   applyCalendarTimeSafety();
+}
+
+/** 指定值被清空时回到中性模式，避免 UI 显示指定状态但表达式已经退成通配符。 */
+function normalizeEmptySimpleSelection<TKey extends keyof QuartzSimpleFieldModel>(fieldKey: QuartzSimpleFieldKey, valueKey: TKey): void {
+  if (valueKey !== 'specificValues' || props.model[fieldKey].specificValues.length > 0) {
+    return;
+  }
+  props.model[fieldKey].mode = getNeutralSimpleMode(fieldKey);
+}
+
+/** 重新选择指定模式时补齐合法默认值，避免出现空指定值生成通配语义。 */
+function ensureSpecificValuesWhenModeSelected(fieldKey: QuartzSimpleFieldKey, mode: QuartzSimpleFieldMode): void {
+  if (mode !== 'specific' || props.model[fieldKey].specificValues.length > 0) {
+    return;
+  }
+  props.model[fieldKey].specificValues = [getDefaultSpecificValue(fieldKey)];
+}
+
+/** 日/周多选清空后回到每天，保证选中行、页签颜色和最终表达式一致。 */
+function normalizeEmptyDaySelection<TKey extends keyof QuartzDayFieldModel>(key: TKey): void {
+  const dayField = props.model.day;
+  if (key === 'specificDays' && dayField.mode === 'daySpecific' && dayField.specificDays.length === 0) {
+    dayField.mode = 'every';
+    return;
+  }
+  if (key === 'specificWeekdays' && dayField.mode === 'weekSpecific' && dayField.specificWeekdays.length === 0) {
+    dayField.mode = 'every';
+  }
+}
+
+/** 重新进入日/周指定模式时补齐一个合法默认值，避免空数组继续生成通配字段。 */
+function ensureDayValuesWhenModeSelected(mode: QuartzDayFieldMode): void {
+  if (mode === 'daySpecific' && props.model.day.specificDays.length === 0) {
+    props.model.day.specificDays = [1];
+    return;
+  }
+  if (mode === 'weekSpecific' && props.model.day.specificWeekdays.length === 0) {
+    props.model.day.specificWeekdays = [1];
+  }
+}
+
+/** 返回普通字段清空指定值后的中性模式。 */
+function getNeutralSimpleMode(fieldKey: QuartzSimpleFieldKey): QuartzSimpleFieldMode {
+  return fieldKey === 'year' ? 'notSpecified' : 'every';
+}
+
+/** 返回重新选择指定模式时的默认值，优先沿用字段已有边界。 */
+function getDefaultSpecificValue(fieldKey: QuartzSimpleFieldKey): number {
+  const field = props.model[fieldKey];
+  if (fieldKey === 'year') {
+    return field.rangeStart;
+  }
+  return fieldKey === 'month' ? 1 : 0;
 }
 
 /** 将安全化后的模型写回当前可视化状态，保持 props.model 引用不变。 */
@@ -595,13 +610,13 @@ function applyCalendarTimeSafety(): void {
     color 0.16s ease;
 }
 
-.quartz-cron-editor__tab-label.is-configured {
+.quartz-cron-editor__tab-label.is-constrained {
   color: #24745f;
   font-weight: 600;
 }
 
-.quartz-cron-editor :deep(.el-tabs__item.is-active) .quartz-cron-editor__tab-label.is-configured,
-.quartz-cron-editor :deep(.el-tabs__item:hover) .quartz-cron-editor__tab-label.is-configured {
+.quartz-cron-editor :deep(.el-tabs__item.is-active) .quartz-cron-editor__tab-label.is-constrained,
+.quartz-cron-editor :deep(.el-tabs__item:hover) .quartz-cron-editor__tab-label.is-constrained {
   color: #1f7a62;
 }
 
