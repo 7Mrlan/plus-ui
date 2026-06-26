@@ -155,7 +155,7 @@ export default {
       day: '天',
       month: '月',
       year: '年',
-      configured: '已参与表达式'
+      constrained: '字段已限制'
     },
     units: {
       second: '秒',
@@ -218,27 +218,6 @@ export default {
         intervalStart: '起始{unit}',
         rangeStart: '起始{unit}',
         rangeEnd: '结束{unit}'
-      },
-      descriptions: {
-        every: '使用该字段的全部可用值',
-        notSpecifiedYear: '不输出年份字段，长期生效',
-        specific: '选择一个或多个固定值',
-        range: '按起始值和结束值组成闭区间',
-        second: {
-          interval: '每隔指定秒数执行，从指定秒开始'
-        },
-        minute: {
-          interval: '每隔指定分钟执行，从指定分钟开始'
-        },
-        hour: {
-          interval: '每隔指定小时执行，从指定整点开始'
-        },
-        month: {
-          interval: '每隔指定月份执行，从指定月份开始'
-        },
-        year: {
-          interval: '每隔指定年份执行，从指定年份开始'
-        }
       }
     },
     day: {
@@ -287,18 +266,6 @@ export default {
         dayOfMonth: '日',
         weekIndex: '个星期编号',
         ordinal: '个'
-      },
-      descriptions: {
-        every: '每天执行，不限制日期',
-        lastDay: '每月最后一天执行',
-        lastWorkDay: '每月最后一个工作日执行',
-        dayInterval: '每隔指定天数，从本月指定日期开始',
-        daySpecific: '选择每月固定日期',
-        nearestWorkDay: '匹配最接近指定日期的工作日',
-        weekSpecific: '选择固定星期几执行',
-        weekInterval: 'Quartz 高级写法，按星期编号步进',
-        lastSpecificWeek: '匹配本月最后一个指定星期',
-        nthWeek: '匹配本月第 N 个指定星期'
       }
     },
     month: {

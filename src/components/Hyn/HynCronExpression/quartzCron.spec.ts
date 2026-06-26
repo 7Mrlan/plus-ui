@@ -4,12 +4,15 @@ import {
   ensureQuartzCalendarTimeSafety,
   getDefaultQuartzExpression,
   getQuartzCronSummary,
+  isQuartzCronTabConstrained,
   parseQuartzExpressionToModel,
   resolveQuartzCronActiveTab,
-  type QuartzCronModel
+  type QuartzCronModel,
+  type QuartzCronTabKey
 } from './quartzCron';
 
 const testYear = 2026;
+const tabOrder: QuartzCronTabKey[] = ['second', 'minute', 'hour', 'day', 'month', 'year'];
 
 /** 解析测试表达式并确保它处于可视化可编辑模式，失败时直接暴露契约问题。 */
 function parseEditableModel(expression: string): QuartzCronModel {
@@ -29,6 +32,12 @@ function buildExpressionAfterDayMode(expression: string, mode: QuartzCronModel['
     }
   });
   return buildQuartzCronExpression(safeModel);
+}
+
+/** 返回表达式中已限制自身取值范围的页签，确保绿色状态只表达一种语义。 */
+function getConstrainedTabs(expression: string): QuartzCronTabKey[] {
+  const model = parseEditableModel(expression);
+  return tabOrder.filter(tab => isQuartzCronTabConstrained(model, tab));
 }
 
 describe('quartzCron', () => {
@@ -68,5 +77,33 @@ describe('quartzCron', () => {
     expect(summary.descriptionEn).toContain('24');
     expect(summary.descriptionEn).toContain('13');
     expect(summary.highFrequency).toBe(true);
+  });
+
+  it('treats wildcard time fields as unconstrained while keeping high frequency warnings', () => {
+    const summary = getQuartzCronSummary('* * * * * ?');
+
+    expect(getConstrainedTabs('* * * * * ?')).toEqual([]);
+    expect(summary.valid).toBe(true);
+    expect(summary.highFrequency).toBe(true);
+    expect(summary.descriptionEn).toContain('Every second');
+  });
+
+  it('marks fixed seconds as constrained without marking wildcard minutes or hours', () => {
+    expect(getConstrainedTabs('0 * * * * ?')).toEqual(['second']);
+  });
+
+  it('marks fixed seconds and minutes for hourly schedules', () => {
+    expect(getConstrainedTabs('0 0 * * * ?')).toEqual(['second', 'minute']);
+  });
+
+  it('marks fixed seconds minutes and hours for midnight schedules', () => {
+    expect(getConstrainedTabs('0 0 0 * * ?')).toEqual(['second', 'minute', 'hour']);
+  });
+
+  it('marks interval minutes while keeping the default active tab on minute', () => {
+    const model = parseEditableModel('0 0/5 * * * ?');
+
+    expect(tabOrder.filter(tab => isQuartzCronTabConstrained(model, tab))).toEqual(['second', 'minute']);
+    expect(resolveQuartzCronActiveTab(model)).toBe('minute');
   });
 });

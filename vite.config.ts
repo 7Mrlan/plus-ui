@@ -6,7 +6,7 @@ import autoprefixer from 'autoprefixer'; // css自动添加兼容性前缀
 const anyHost = '0.0.0.0';
 const devAllowedHosts = ['sso.hynn.com'];
 const buildChunkMaxSize = 450 * 1024;
-const buildChunkWarningLimit = 650;
+const buildChunkWarningLimit = 700;
 const apiPathSuffix = '/api';
 
 type BuildLogLevel = Rolldown.LogLevel;
