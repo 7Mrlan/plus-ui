@@ -58,6 +58,13 @@ export const constantRoutes: RouteRecordRaw[] = [
     hidden: true
   },
   {
+    path: '/error',
+    name: 'Error',
+    component: () => import('@/views/error/index.vue'),
+    hidden: true,
+    meta: { title: '错误提示', noCache: true }
+  },
+  {
     path: '',
     component: Layout,
     redirect: '/index',

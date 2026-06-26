@@ -153,12 +153,34 @@
       @submit="submitForm"
       @cancel="cancel"
       @closed="resetForm"
-    />
+    >
+      <template #appSecret>
+        <el-input
+          class="application-secret-copy"
+          :model-value="formatApplicationSecretDisplay(form.appSecret)"
+          placeholder="系统生成后展示"
+          readonly
+        >
+          <template #suffix>
+            <el-tooltip content="复制应用密钥" placement="top">
+              <el-button
+                class="application-secret-copy__button"
+                link
+                :icon="DocumentCopy"
+                aria-label="复制应用密钥"
+                :disabled="!resolveApplicationSecretText(form.appSecret)"
+                @click.stop="copyApplicationSecret()"
+              />
+            </el-tooltip>
+          </template>
+        </el-input>
+      </template>
+    </hyn-dialog>
   </div>
 </template>
 
 <script setup name="SsoApplication" lang="ts">
-import { Delete, Edit, Plus, Refresh, Search } from '@element-plus/icons-vue';
+import { Delete, DocumentCopy, Edit, Plus, Refresh, Search } from '@element-plus/icons-vue';
 import type { Ref } from 'vue';
 import type {
   ApplicationForm,
@@ -292,13 +314,6 @@ const applicationStatusDialogOptions: HynDialogOption[] = applicationStatusOptio
 }));
 const applicationFormFields = computed<HynDialogField<ApplicationForm>[]>(() => [
   {
-    key: 'appId',
-    label: '应用ID',
-    prop: 'appId',
-    type: 'display',
-    visible: model => model.appId !== undefined && model.appId !== ''
-  },
-  {
     key: 'appKey',
     label: 'AppKey',
     prop: 'appKey',
@@ -321,8 +336,7 @@ const applicationFormFields = computed<HynDialogField<ApplicationForm>[]>(() => 
     key: 'appSecret',
     label: '应用密钥',
     prop: 'appSecret',
-    type: 'display',
-    formatter: model => formatApplicationSecretDisplay(model.appSecret),
+    type: 'slot',
     span: 1
   },
   {
@@ -497,6 +511,25 @@ function formatApplicationSecretDisplay(appSecret: string | undefined): string {
     return '';
   }
   return '********';
+}
+
+/** 提取当前可复制的应用密钥原文，空值不触发剪贴板写入。 */
+function resolveApplicationSecretText(appSecret: string | undefined): string {
+  return appSecret ?? '';
+}
+
+/** 复制当前应用密钥，失败时显式提示浏览器剪贴板权限或运行环境问题。 */
+async function copyApplicationSecret(): Promise<void> {
+  const appSecret = resolveApplicationSecretText(form.value.appSecret);
+  if (!appSecret) {
+    return;
+  }
+  try {
+    await navigator.clipboard.writeText(appSecret);
+    modal.msgSuccess('复制成功');
+  } catch (error) {
+    modal.msgError(`复制失败：${String(error)}`);
+  }
 }
 
 /** 生成无图标应用的头像文字。 */
@@ -817,6 +850,36 @@ onMounted(() => {
     --el-tag-bg-color: #f4e8ff;
     --el-tag-border-color: #f4e8ff;
     --el-tag-text-color: #8b3ff2;
+  }
+}
+
+.application-secret-copy {
+  width: 100%;
+
+  :deep(.el-input__wrapper) {
+    background-color: var(--el-disabled-bg-color);
+    box-shadow: 0 0 0 1px var(--el-disabled-border-color) inset;
+    cursor: default;
+  }
+
+  :deep(.el-input__inner) {
+    color: var(--el-disabled-text-color);
+    cursor: default;
+    -webkit-text-fill-color: var(--el-disabled-text-color);
+  }
+}
+
+.application-secret-copy__button {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  color: #276653;
+
+  &:hover,
+  &:focus-visible {
+    background: rgb(47 125 103 / 12%);
+    color: #1f5647;
   }
 }
 

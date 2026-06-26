@@ -9,14 +9,21 @@ import { useUserStore } from '@/store/modules/user';
 import { getToken } from '@/utils/auth';
 import { readLoginRedirectQuery, resolveLoginRedirectTarget } from '@/utils/loginRedirect';
 import { markNavigationIntent } from '@/utils/navigationIntent';
-import { isHandledRequestError, resetReloginState } from '@/utils/request';
+import {
+  closeReloginDialog,
+  hasReloginDialogShown,
+  isHandledRequestError,
+  isUnauthorizedSessionError,
+  resetReloginState
+} from '@/utils/request';
 import { isPathMatch } from '@/utils/validate';
 import router from './router';
 
 const NProgress = ('default' in NProgressModule ? NProgressModule.default : NProgressModule) as typeof NProgressModule;
 
 NProgress.configure({ showSpinner: false });
-const whiteList = ['/login', '/oauth2/callback', '/register', '/register*', '/register/*'];
+const whiteList = ['/login', '/oauth2/callback', '/register', '/register*', '/register/*', '/error'];
+const authenticationEntryPaths = ['/login', '/oauth2/callback'];
 const hynComponentDocsEnabled = import.meta.env.VITE_ENABLE_HYN_COMPONENT_DOCS === 'true';
 const hynComponentDocsWhiteList = ['/component/hyn', '/component/hyn/*'];
 
@@ -26,6 +33,13 @@ const hynComponentDocsWhiteList = ['/component/hyn', '/component/hyn/*'];
 const isWhiteList = (path: string): boolean => {
   const routeWhiteList = hynComponentDocsEnabled ? [...whiteList, ...hynComponentDocsWhiteList] : whiteList;
   return routeWhiteList.some(pattern => isPathMatch(pattern, path));
+};
+
+/**
+ * 判断当前路径是否为认证入口，认证入口不承载业务页遗留的会话过期弹窗。
+ */
+const isAuthenticationEntry = (path: string): boolean => {
+  return authenticationEntryPaths.includes(path);
 };
 
 const finishRouteFeedbackAfterPaint = (fullPath: string): void => {
@@ -103,6 +117,9 @@ const ensureSystemRouteSession = async (userStore: UserStore, permissionStore: P
 
 router.beforeEach(async to => {
   NProgress.start();
+  if (isAuthenticationEntry(to.path)) {
+    closeReloginDialog();
+  }
   if (!isWhiteList(to.path) && !to.meta.link) {
     markNavigationIntent({ path: to.path, query: to.query, hash: to.hash });
   }
@@ -116,14 +133,14 @@ router.beforeEach(async to => {
       const target = resolveLoginRedirectTarget(redirect);
       const err = await ensureLoginRouteUserInfo(userStore);
       if (err) {
-        resetReloginState();
+        closeReloginDialog();
         userStore.clearSession();
         return true;
       }
       if (target.type === 'internal') {
         const [routeErr] = await tos(ensurePermissionRoutes(permissionStore));
         if (routeErr) {
-          resetReloginState();
+          closeReloginDialog();
           userStore.clearSession();
           return true;
         }
@@ -143,6 +160,9 @@ router.beforeEach(async to => {
         // 判断当前用户是否已拉取完 user_info 信息
         const err = await ensureSystemRouteSession(userStore, permissionStore);
         if (err) {
+          if (isUnauthorizedSessionError(err) && hasReloginDialogShown(err)) {
+            return false;
+          }
           const handledError = isHandledRequestError(err);
           if (!handledError) {
             resetReloginState();

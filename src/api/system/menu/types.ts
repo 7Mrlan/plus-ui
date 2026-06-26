@@ -146,6 +146,10 @@ export interface MenuQuery {
  */
 export interface MenuVO extends BaseEntity {
   /**
+   * 归属应用主键，来源于 OAuth 应用下拉接口并用于区分不同应用下的菜单树。
+   */
+  appId?: string | number;
+  /**
    * 父级节点名称。
    */
   parentName: string;
@@ -229,6 +233,10 @@ export interface MenuVO extends BaseEntity {
  * 字段用于提交到后端保存接口，主键字段存在时表示编辑。
  */
 export interface MenuForm {
+  /**
+   * 归属应用主键，新增或编辑菜单时提交给后端绑定菜单所属应用。
+   */
+  appId?: string | number;
   /**
    * 父级节点名称。
    */

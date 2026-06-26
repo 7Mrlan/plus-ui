@@ -215,6 +215,7 @@ const menuImportRules: FormRules<MenuImportForm> = {
   appId: [{ required: true, message: '请选择归属应用', trigger: 'change' }]
 };
 const initFormData: MenuForm = {
+  appId: undefined,
   path: '',
   menuId: undefined,
   parentId: 0,
@@ -238,6 +239,7 @@ const data = reactive<PageData<MenuForm, MenuQuery>>({
     status: undefined
   },
   rules: {
+    appId: [{ required: true, message: '请选择归属应用', trigger: 'change' }],
     menuName: [{ required: true, message: '菜单名称不能为空', trigger: 'blur' }],
     orderNum: [{ required: true, message: '菜单顺序不能为空', trigger: 'blur' }],
     path: [{ required: true, message: '路由地址不能为空', trigger: 'blur' }]
@@ -260,6 +262,15 @@ const cacheOptions: HynDialogOption[] = [
   { label: '不缓存', value: '1' }
 ];
 const menuFormFields = computed<HynDialogField<MenuForm>[]>(() => [
+  {
+    key: 'appId',
+    label: '归属应用',
+    prop: 'appId',
+    type: 'select',
+    options: applicationOptions.value,
+    placeholder: '请选择归属应用',
+    filterable: true
+  },
   {
     key: 'parentId',
     label: '上级菜单',
@@ -453,10 +464,17 @@ const getList = async () => {
     setMenuRows(res.data);
   });
 };
-/** 查询菜单下拉树结构 */
-const getTreeselect = async () => {
+let menuTreeRequestId = 0;
+
+/** 查询指定应用下的菜单下拉树结构，未选择应用时保持现有全量树行为。 */
+const getTreeselect = async (appId: string | number | undefined) => {
+  const requestId = ++menuTreeRequestId;
+  const menuQuery: MenuQuery | undefined = appId === undefined ? undefined : { appId };
   menuOptions.value = [];
-  const response = await listMenu();
+  const response = await listMenu(menuQuery);
+  if (requestId !== menuTreeRequestId) {
+    return;
+  }
   const menu: MenuOptionsType = { menuId: 0, menuName: '主类目', children: [] };
   menu.children = handleTree<MenuOptionsType>(response.data, 'menuId');
   menuOptions.value.push(menu);
@@ -494,11 +512,12 @@ const { resetQuery } = useSearchReset({
 /** 新增按钮操作 */
 const handleAdd = async (row?: Partial<MenuVO>) => {
   reset();
+  form.value.appId = row?.appId ?? queryParams.value.appId;
   row && row.menuId ? (form.value.parentId = row.menuId) : (form.value.parentId = 0);
   setTitle('添加菜单');
   openDialog();
   await withDialogLoading(async () => {
-    await getTreeselect();
+    await getTreeselect(form.value.appId);
   });
 };
 /** 修改按钮操作 */
@@ -508,10 +527,11 @@ const handleUpdate = async (row: Partial<MenuVO>) => {
   openDialog();
   await withDialogLoading(async () => {
     const detailRequest = row.menuId ? getMenu(row.menuId) : Promise.resolve(undefined);
-    const [, detailResponse] = await Promise.all([getTreeselect(), detailRequest]);
+    const detailResponse = await detailRequest;
     if (detailResponse) {
       form.value = normalizeMenuForm(detailResponse.data);
     }
+    await getTreeselect(form.value.appId);
   });
 };
 /** 提交按钮 */
@@ -571,6 +591,17 @@ onMounted(() => {
   getList();
   getApplicationOptions();
 });
+
+watch(
+  () => form.value.appId,
+  async (appId, previousAppId) => {
+    if (!dialog.visible || appId === previousAppId) {
+      return;
+    }
+    form.value.parentId = 0;
+    await getTreeselect(appId);
+  }
+);
 </script>
 
 <style lang="scss" scoped>
