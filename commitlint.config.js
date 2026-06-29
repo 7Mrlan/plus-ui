@@ -11,10 +11,30 @@ const commitTypes = [
   'build', // 打包、构建系统或依赖变更
   'revert' // 回退提交
 ];
+const commitTypePattern = commitTypes.join('|');
+
+// 运维远端允许 type 后接冒号、空格或直接接中文标题；直接拼接只允许非 ASCII 标题，避免把 fixture 误判为 fix。
+const commitHeaderSeparatorPattern = '(?::\\s*|\\s+|(?=[^\\x00-\\x7F]))';
+const commitHeaderPattern = new RegExp(
+  `^(?<type>${commitTypePattern})(?:\\((?<scope>[^)]+)\\))?!?${commitHeaderSeparatorPattern}(?<subject>\\S.*)$`
+);
+const breakingCommitHeaderPattern = new RegExp(
+  `^(?<type>${commitTypePattern})(?:\\((?<scope>[^)]+)\\))!${commitHeaderSeparatorPattern}(?<subject>\\S.*)$`
+);
 
 export default {
   // 继承标准提交解析规则，只覆盖本项目与运维一致的校验项。
   extends: ['@commitlint/config-conventional'],
+  parserPreset: {
+    parserOpts: {
+      // headerPattern 负责把提交标题拆成 type、scope、subject，必须覆盖运维允许的 4 种 type 前缀写法。
+      headerPattern: commitHeaderPattern,
+      // breakingHeaderPattern 负责解析 fix!: 这类破坏性变更标题，分隔符规则保持与普通标题一致。
+      breakingHeaderPattern: breakingCommitHeaderPattern,
+      // headerCorrespondence 指定正则命名分组和 commitlint 内部字段的对应关系。
+      headerCorrespondence: ['type', 'scope', 'subject']
+    }
+  },
   rules: {
     // type-enum 要求提交信息必须以白名单 type 开头，不符合时本地 commit-msg 钩子会拒绝提交。
     'type-enum': [2, 'always', commitTypes],
