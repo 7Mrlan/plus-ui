@@ -15,6 +15,8 @@
     "build:dev": "vite build --mode development",
     "build:prod": "vite build --mode production",
     "comment:audit": "node tools/comment-audit.mjs",
+    "commitlint": "commitlint --edit",
+    "commitlint:install-hook": "node tools/install-git-hooks.mjs",
     "design:extract": "node tools/design-image-to-json/index.mjs",
     "design:mcp": "node tools/design-context-mcp/server.mjs",
     "dev": "vite serve --mode development",
@@ -22,6 +24,7 @@
     "lint": "oxlint src && pnpm run lint:hyn-form",
     "lint:fix": "oxlint --fix src",
     "lint:hyn-form": "node tools/check-hyn-form-guards.mjs",
+    "prepare": "node tools/install-git-hooks.mjs",
     "preview": "vite preview",
     "upstream:scan": "node tools/upstream-sync-check/index.mjs"
   },
@@ -52,6 +55,8 @@
     "vue-types": "7.0.0"
   },
   "devDependencies": {
+    "@commitlint/cli": "^21.1.0",
+    "@commitlint/config-conventional": "^21.1.0",
     "@types/node": "^25.9.2",
     "@types/nprogress": "0.2.3",
     "@unocss/preset-attributify": "66.7.0",
@@ -80,7 +85,7 @@
     "Firefox >= 78"
   ],
   "engines": {
-    "node": ">=20.19.0",
+    "node": ">=22.13.0",
     "pnpm": ">=10.0.0"
   },
   "pnpm": {

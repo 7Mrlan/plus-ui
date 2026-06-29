@@ -52,7 +52,7 @@
       <div class="hyn-doc-section__heading">
         <span class="hyn-doc-kicker">AI Copy Block</span>
         <h2 data-doc-heading>标准 CRUD 弹窗模板</h2>
-        <p>普通新增/编辑页面复制这个结构即可，页面只维护 model、fields、rules 和提交函数。</p>
+        <p>普通新增/编辑页面复制这个结构即可；标准两列表单使用 640px / 92px，小型单列表单才显式收窄。</p>
       </div>
       <doc-code-block title="HynDialog + fields" :code="crudDialogExample" />
     </section>
@@ -235,15 +235,20 @@ const demoFields: HynDialogField<DemoDialogForm>[] = [
 const dialogApiRows: DocApiRow[] = [
   { name: 'v-model', type: 'boolean', description: '控制弹窗显示隐藏。' },
   { name: 'title', type: 'string', description: '弹窗标题，新增、编辑、详情应使用清晰业务名。' },
-  { name: 'width / top', type: 'string', description: '弹窗宽度和顶部距离；普通表单优先使用 500px 到 720px 的稳定宽度。' },
+  {
+    name: 'width / top',
+    type: 'string',
+    description:
+      '弹窗宽度和顶部距离；配置化表单默认 640px，纯 slot 弹窗默认 560px。小型单列表单可显式收窄，复杂内容由调用方显式放宽。'
+  },
   { name: 'confirmText / cancelText', type: 'string', description: '底部按钮文案，默认“确定 / 取消”。' },
   { name: 'confirmLoading', type: 'boolean', description: '确认按钮 loading 状态，提交期间必须由业务页控制。' },
   { name: 'showFooter', type: 'boolean', description: '详情弹窗或完全自定义 footer 时可关闭默认 footer。' },
   { name: 'model', type: 'TModel', description: '配置化表单的数据对象。传入 model 和 fields 后，确认按钮会先执行表单校验。' },
   { name: 'fields', type: 'HynDialogField<TModel>[]', description: '字段配置数组，每个 type 有自己的 props 类型。' },
   { name: 'rules', type: 'FormRules<TModel>', description: 'Element Plus 表单校验规则，继续复用官方 Form 能力。' },
-  { name: 'columns', type: '1 | 2', description: '表单列数，默认两列；小屏由 HYN 样式自动收敛为一列。' },
-  { name: 'labelWidth', type: 'string | number', description: '统一 label 宽度，不在页面写局部 label 样式。' },
+  { name: 'columns', type: '1 | 2', description: '表单列数，默认两列；小屏由 HYN 样式自动收敛为一列。小型弹窗收窄时必须显式使用一列。' },
+  { name: 'labelWidth', type: 'string | number', description: '统一 label 宽度，配置化弹窗默认 92px，不在页面写局部 label 样式。' },
   { name: '@submit', type: '(model) => void', description: '配置化表单校验通过后触发。普通新增/编辑优先使用这个事件。' },
   { name: '@confirm', type: '() => void', description: 'slot 弹窗使用的确认事件，不做内部表单校验。' },
   { name: 'expose', type: 'validate/resetFields/clearValidate/scrollToField/getFormRef', description: '替代页面直接拿 el-form ref。' }

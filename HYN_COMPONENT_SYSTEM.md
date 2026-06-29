@@ -88,8 +88,10 @@ HYN 文档是人类和 AI 的共同开发协议，不是只给页面展示的 de
 ## HynForm / HynDialog 配置化边界
 
 - 普通新增、编辑弹窗默认传入 `model`、`fields`、`rules`，确认按钮由 `HynDialog` 内部委托 `HynForm.validate()`，校验通过后触发 `@submit`。
+- 配置化表单弹窗默认按标准两列表单处理：宽度 `640px`、label 宽度 `92px`；小型单列表单可显式使用 `columns=1` 和 `430px-500px` 宽度。
+- 复杂表单、富文本、权限树、预览和列表类弹窗由调用方显式放宽到 `720px-900px` 或使用专属弹窗组件，不做字段数量驱动的运行时自动变宽。
 - `HynForm` 内部负责字段网格、label tooltip、控件宽度、`el-select` 多选 tag 对齐、`el-input-number` 右侧按钮、校验错误滚动和移动端单列布局。
-- `HynDialog` 只负责弹窗壳和提交流程；有 `model + fields` 时组合 `HynForm`，纯 slot 弹窗继续触发 `@confirm`。
+- `HynDialog` 只负责弹窗壳和提交流程；有 `model + fields` 时组合 `HynForm`，纯 slot 弹窗继续触发 `@confirm`。内容超过视口时由 body 内部滚动，不为消除滚动条无限放大弹窗。
 - `fileUpload` / `imageUpload` 用于通用上传并写回后端文件路径；`filePicker` 只选择本地文件并写回 `File`，适合简单 Excel 导入在 `@submit` 中自行构造 `FormData`。
 - `slot` 只作为逃生口，用于详情、复杂导入、预览、权限树、代码预览等非标准表单内容；普通表单字段不得回退到页面级 `.dialog-form` 样式。
 - Cron 可视化配置这类复杂选项编辑器应抽成专属业务组件，使用 HYN 表单/行级样式协议组织内容，不硬塞进 `fields`。
