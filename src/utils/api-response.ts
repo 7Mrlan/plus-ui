@@ -1,11 +1,11 @@
-/** 标准后端响应结构，所有内部 JSON API 都必须只返回这三个顶层字段。 */
+/** 标准后端响应结构，内部 JSON API 只允许返回这些顶层字段。 */
 export interface ApiResult<T = unknown> {
   /** 后端业务状态码，200 表示成功，其他值由请求层统一拒绝。 */
   code: number;
   /** 后端业务消息，错误提示和契约诊断都只读取该字段。 */
   msg: string;
-  /** 后端业务数据，空数据也必须显式返回 null。 */
-  data: T;
+  /** 后端业务数据；后端省略该字段时由前端归一化为 null。 */
+  data: T | null;
 }
 
 /** API 响应校验上下文，用于把契约错误定位到具体请求。 */
@@ -22,7 +22,8 @@ export interface ApiResponseContext {
   requestData?: unknown;
 }
 
-const apiResultKeys = ['code', 'msg', 'data'];
+const apiResultRequiredKeys = ['code', 'msg'];
+const apiResultAllowedKeys = [...apiResultRequiredKeys, 'data'];
 const summaryMaxLength = 240;
 
 /** 判断值是否是可读取顶层字段的普通响应对象。 */
@@ -83,18 +84,19 @@ function formatContext(context: ApiResponseContext): string {
 function createApiResultContractError(payload: unknown, context: ApiResponseContext, reasons: string[]): Error {
   const responseSummary = summarizeValue(payload);
   const reasonText = reasons.join('; ');
-  return new Error(`API 响应格式不符合 { code, msg, data } 契约: ${reasonText}; ${formatContext(context)}; response=${responseSummary}`);
+  return new Error(`API 响应格式不符合 { code, msg, data? } 契约: ${reasonText}; ${formatContext(context)}; response=${responseSummary}`);
 }
 
-/** 按严格契约校验后端响应，只接受顶层 code/msg/data 三个字段。 */
+/** 按响应契约校验后端响应，缺少业务数据字段时补为 null。 */
 export function assertApiResult<T>(payload: unknown, context: ApiResponseContext): ApiResult<T> {
   if (!isResponseRecord(payload)) {
     throw createApiResultContractError(payload, context, ['响应必须是对象']);
   }
 
   const keys = Object.keys(payload);
-  const missingKeys = apiResultKeys.filter(key => !Object.prototype.hasOwnProperty.call(payload, key));
-  const extraKeys = keys.filter(key => !apiResultKeys.includes(key));
+  const hasData = Object.prototype.hasOwnProperty.call(payload, 'data');
+  const missingKeys = apiResultRequiredKeys.filter(key => !Object.prototype.hasOwnProperty.call(payload, key));
+  const extraKeys = keys.filter(key => !apiResultAllowedKeys.includes(key));
   const invalidTypes: string[] = [];
 
   if (Object.prototype.hasOwnProperty.call(payload, 'code') && typeof payload.code !== 'number') {
@@ -117,7 +119,7 @@ export function assertApiResult<T>(payload: unknown, context: ApiResponseContext
   return {
     code: payload.code as number,
     msg: payload.msg as string,
-    data: payload.data as T
+    data: hasData ? (payload.data as T) : null
   };
 }
 
