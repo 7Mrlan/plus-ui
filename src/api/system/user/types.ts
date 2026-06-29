@@ -54,6 +54,23 @@ export interface UserQuery extends PageQuery {
 }
 
 /**
+ * AD 用户同步请求体。
+ *
+ * @remarks
+ * 该请求体只用于同步指定部门范围内的域账号用户，不触发部门同步。
+ */
+export interface SyncUserFromAdRequest {
+  /** 作为同步范围的部门主键，来自部门树表当前选中行。 */
+  deptId: string | number;
+  /** AD 组织过滤 DN；当前页面按已确认接口示例传空字符串。 */
+  orgFilterDn: string;
+  /** 是否同步选中部门下级部门用户。 */
+  includeChildren: boolean;
+  /** 是否包含禁用用户或禁用部门下用户，具体删除/停用语义以后端为准。 */
+  includeDisabled: boolean;
+}
+
+/**
  * 用户返回对象
  */
 export interface UserVO extends BaseEntity {

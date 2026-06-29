@@ -88,3 +88,16 @@ export const delDept = (deptId: number | string) => {
     method: 'delete'
   });
 };
+
+/**
+ * 从 AD 同步部门数据。
+ *
+ * @remarks
+ * 该接口不接收页面参数，只负责同步部门数据。
+ */
+export const syncDeptFromAd = (): AxiosPromise<unknown> => {
+  return request({
+    url: '/system/dept/sync/ad',
+    method: 'post'
+  });
+};

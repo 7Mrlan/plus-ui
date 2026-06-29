@@ -6,6 +6,7 @@ import request from '@/utils/request';
 import type { DeptTreeVO } from './../dept/types';
 import type {
   AvatarUploadPayload,
+  SyncUserFromAdRequest,
   UserDetailPayload,
   UserForm,
   UserProfileForm,
@@ -196,6 +197,20 @@ export const deptTreeSelect = (): AxiosPromise<DeptTreeVO[]> => {
   });
 };
 
+/**
+ * 从 AD 同步指定部门范围内的用户数据。
+ *
+ * @remarks
+ * 请求体由部门列表当前选择构造，只负责同步域账号用户数据。
+ */
+export const syncUserFromAd = (data: SyncUserFromAdRequest): AxiosPromise<unknown> => {
+  return request({
+    url: '/system/user/sync-ad',
+    method: 'post',
+    data: data
+  });
+};
+
 export default {
   listUser,
   getUser,
@@ -210,5 +225,6 @@ export default {
   uploadAvatar,
   getAuthRole,
   updateAuthRole,
-  deptTreeSelect
+  deptTreeSelect,
+  syncUserFromAd
 };

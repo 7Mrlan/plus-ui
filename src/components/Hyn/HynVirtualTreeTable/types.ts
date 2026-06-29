@@ -40,6 +40,38 @@ export interface HynVirtualTreeTableColumn<TRow> {
 }
 
 /**
+ * 虚拟树表行禁用判断函数。
+ *
+ * @remarks
+ * 只影响树列内选择框和批量选择，不改变展开按钮、滚动或普通单元格渲染。
+ */
+export type HynVirtualTreeTableRowDisabled<TRow> = (row: TRow) => boolean;
+
+/**
+ * 虚拟树表单行选择变化事件载荷。
+ */
+export interface HynVirtualTreeTableSelectionChange<TRow> {
+  /** 本次切换的业务行。 */
+  row: TRow;
+  /** 本次切换后该行是否处于选中状态。 */
+  selected: boolean;
+  /** 当前全部已选节点主键。 */
+  selectedRowKeys: HynVirtualTreeTableKey[];
+}
+
+/**
+ * 虚拟树表表头批量选择事件载荷。
+ */
+export interface HynVirtualTreeTableSelectAllChange<TRow> {
+  /** 本次表头选择框是否切换为选中。 */
+  selected: boolean;
+  /** 当前可见且未禁用的业务行。 */
+  rows: TRow[];
+  /** 当前全部已选节点主键。 */
+  selectedRowKeys: HynVirtualTreeTableKey[];
+}
+
+/**
  * 虚拟树表内部可见行模型。
  */
 export interface HynVirtualTreeTableRow<TRow> {
