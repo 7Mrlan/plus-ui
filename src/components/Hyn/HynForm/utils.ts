@@ -11,6 +11,7 @@ const fullSpanFieldTypes = new Set<HynFormField['type']>([
   'editor',
   'imageUpload',
   'fileUpload',
+  'filePicker',
   'cron'
 ]);
 

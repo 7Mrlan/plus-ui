@@ -401,13 +401,8 @@ service.interceptors.response.use(
     const msg = apiResponse.msg || errorCode[String(code)] || errorCode['default'];
     if (code === HttpStatus.UNAUTHORIZED) {
       return rejectUnauthorizedSession(res.config);
-  } else if (code !== HttpStatus.SUCCESS) {
-    if (router.currentRoute.value.path === '/error') {
-      router.replace({ path: '/error', query: { msg } });
-    } else {
-      router.push({ path: '/error', query: { msg } });
-    }
-    return Promise.reject(createHandledError(msg, {}));
+    } else if (code !== HttpStatus.SUCCESS) {
+      return rejectHandledMessage(msg);
     } else {
       return Promise.resolve(apiResponse);
     }
@@ -417,13 +412,7 @@ service.interceptors.response.use(
       return rejectUnauthorizedSession(error?.config ?? error?.response?.config);
     }
     const message = (await extractErrorMessage(error)) || errorCode['default'];
-    if (router.currentRoute.value.path === '/error') {
-      router.replace({ path: '/error', query: { msg: message } });
-    } else {
-      router.push({ path: '/error', query: { msg: message } });
-    }
-    error.isHandled = true;
-    return Promise.reject(error);
+    return rejectHandledMessage(message);
   }
 );
 /**

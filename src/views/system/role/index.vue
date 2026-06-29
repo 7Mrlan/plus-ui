@@ -179,7 +179,13 @@ import type {
   HynTableSelectionChange
 } from '@/components/Hyn/types';
 import { listMenu, roleAppMenuTreeselect } from '@/api/system/menu';
-import { MenuTreeOption, MenuVO, RoleAppMenuGroup, RoleAppMenuTree, RoleMenuButtonOption } from '@/api/system/menu/types';
+import {
+  MenuTreeOption,
+  MenuVO,
+  RoleAppMenuGroup,
+  RoleAppMenuTree,
+  RoleMenuButtonOption
+} from '@/api/system/menu/types';
 import {
   addRole,
   changeRoleStatus,
@@ -190,7 +196,15 @@ import {
   updateRole,
   deptTreeSelect
 } from '@/api/system/role';
-import { RoleVO, RoleForm, RoleQuery, DeptTreeOption, RoleDeptTree } from '@/api/system/role/types';
+import {
+  RoleVO,
+  RoleForm,
+  RoleQuery,
+  DeptTreeOption,
+  RoleDeptTree,
+  RoleMenuAppMap,
+  RoleSubmitForm
+} from '@/api/system/role/types';
 import { MenuTypeEnum } from '@/enums/MenuTypeEnum';
 import { useLoading } from '@/hooks/async/useLoading';
 import { useDialogState } from '@/hooks/dialog/useDialogState';
@@ -207,7 +221,11 @@ import RolePermissionPanel from './RolePermissionPanel.vue';
 const router = useRouter();
 const { sys_normal_disable } = toRefs<any>(useDict('sys_normal_disable'));
 
+type RoleMenuPermissionNodeType = 'app' | 'menu';
+
 interface RoleMenuPermissionOption extends MenuTreeOption {
+  nodeType: RoleMenuPermissionNodeType;
+  appId?: string | number;
   buttonPermissions: RoleMenuButtonOption[];
   disabled?: boolean;
   children?: RoleMenuPermissionOption[];
@@ -215,12 +233,16 @@ interface RoleMenuPermissionOption extends MenuTreeOption {
 
 interface RoleMenuPermissionMeta {
   treeOptions: RoleMenuPermissionOption[];
+  appIds: Array<string | number>;
   buttonIds: Set<string>;
   disabledButtonIds: Set<string>;
   buttonParentMap: Map<string, string>;
+  permissionAppIdMap: Map<string, string | number>;
   menuAncestorMap: Map<string, Array<string | number>>;
   menuButtonIdsMap: Map<string, Array<string | number>>;
 }
+
+const APP_PERMISSION_NODE_PREFIX = 'app:';
 
 const roleList = ref<RoleVO[]>([]);
 const { loading, withLoading } = useLoading(true);
@@ -229,9 +251,11 @@ const total = ref(0);
 const { dateRange, applyDateRange, resetDateRange } = useDateRangeQuery();
 const menuPermissionMeta = ref<RoleMenuPermissionMeta>({
   treeOptions: [],
+  appIds: [],
   buttonIds: new Set<string>(),
   disabledButtonIds: new Set<string>(),
   buttonParentMap: new Map<string, string>(),
+  permissionAppIdMap: new Map<string, string | number>(),
   menuAncestorMap: new Map<string, Array<string | number>>(),
   menuButtonIdsMap: new Map<string, Array<string | number>>()
 });
@@ -242,6 +266,9 @@ const deptNodeAll = ref(false);
 const deptOptions = ref<DeptTreeOption[]>([]);
 const openDataScope = ref(false);
 const permissionLoading = ref(false);
+const deptPermissionLoaded = ref(false);
+const deptPermissionLoading = ref(false);
+const dataPermissionTouched = ref(false);
 /**
  * 权限分配弹窗 Tab：
  * data=数据权限，menu=菜单权限
@@ -264,8 +291,20 @@ const selectedMenuPermissionIds = ref<Array<string | number>>([]);
 const selectedButtonPermissionIds = ref<Array<string | number>>([]);
 const lastCheckedMenuKeys = ref<string[]>([]);
 const syncingMenuTree = ref(false);
+let deptPermissionLoadPromise: Promise<void> | undefined;
 
 const menuOptions = computed(() => menuPermissionMeta.value.treeOptions);
+
+/** 生成权限树中的应用分组节点主键，避免与真实菜单主键冲突。 */
+const createAppPermissionNodeId = (appId: string | number): string => `${APP_PERMISSION_NODE_PREFIX}${String(appId)}`;
+
+/** 判断权限树主键是否为前端生成的应用分组节点。 */
+const isAppPermissionKey = (permissionId: string | number): boolean => {
+  return String(permissionId).startsWith(APP_PERMISSION_NODE_PREFIX);
+};
+
+/** 判断权限树节点是否为应用分组节点。 */
+const isAppPermissionNode = (node: RoleMenuPermissionOption): boolean => node.nodeType === 'app';
 
 /** 判断当前角色行是否为后端保护的管理员角色。 */
 const isProtectedAdminRole = (row: Partial<RoleVO>): boolean => {
@@ -299,18 +338,22 @@ const isMenuPermissionHidden = (menu: MenuTreeOption) => menu.visible === '1';
 const getCheckedMenuKeys = () => {
   const checkedKeys = permissionPanelRef.value?.getMenuCheckedKeys(false) ?? [];
   const halfCheckedKeys = permissionPanelRef.value?.getMenuHalfCheckedKeys() ?? [];
+  const realCheckedKeys = checkedKeys.filter(key => !isAppPermissionKey(key));
+  const realHalfCheckedKeys = halfCheckedKeys.filter(key => !isAppPermissionKey(key));
   return {
-    checkedKeys,
-    halfCheckedKeys,
-    allCheckedKeys: [...halfCheckedKeys, ...checkedKeys]
+    checkedKeys: realCheckedKeys,
+    halfCheckedKeys: realHalfCheckedKeys,
+    allCheckedKeys: [...realHalfCheckedKeys, ...realCheckedKeys]
   };
 };
 
 const createEmptyMenuPermissionMeta = (): RoleMenuPermissionMeta => ({
   treeOptions: [],
+  appIds: [],
   buttonIds: new Set<string>(),
   disabledButtonIds: new Set<string>(),
   buttonParentMap: new Map<string, string>(),
+  permissionAppIdMap: new Map<string, string | number>(),
   menuAncestorMap: new Map<string, Array<string | number>>(),
   menuButtonIdsMap: new Map<string, Array<string | number>>()
 });
@@ -322,6 +365,8 @@ const buildRoleMenuPermissionOptions = (
   disabledButtonIds: Set<string>,
   buttonIds: Set<string>,
   buttonParentMap: Map<string, string>,
+  permissionAppIdMap: Map<string, string | number>,
+  appId: string | number,
   ancestorDirectoryDisabled = false
 ): RoleMenuPermissionOption[] => {
   return menuTree.reduce<RoleMenuPermissionOption[]>((options, menu) => {
@@ -339,6 +384,7 @@ const buildRoleMenuPermissionOptions = (
           const buttonDisabled = nodeDisabled || isMenuPermissionDisabledByStatus(button);
           buttonIds.add(String(button.id));
           buttonParentMap.set(String(button.id), String(menu.id));
+          permissionAppIdMap.set(String(button.id), appId);
           if (buttonDisabled) {
             disabledButtonIds.add(String(button.id));
           }
@@ -357,11 +403,16 @@ const buildRoleMenuPermissionOptions = (
           disabledButtonIds,
           buttonIds,
           buttonParentMap,
+          permissionAppIdMap,
+          appId,
           nextDirectoryDisabled
         )
       : [];
+    permissionAppIdMap.set(String(menu.id), appId);
     options.push({
       ...menu,
+      nodeType: 'menu',
+      appId,
       disabled: nodeDisabled,
       buttonPermissions,
       children
@@ -370,19 +421,47 @@ const buildRoleMenuPermissionOptions = (
   }, []);
 };
 
-const buildMenuPermissionMeta = (menuTree: MenuTreeOption[]): RoleMenuPermissionMeta => {
+const buildMenuPermissionMeta = (
+  apps: RoleAppMenuGroup[],
+  metadataMap: Map<string, MenuVO>
+): RoleMenuPermissionMeta => {
+  const appIds = apps.map(app => app.appId);
   const buttonIds = new Set<string>();
   const disabledButtonIds = new Set<string>();
   const buttonParentMap = new Map<string, string>();
-  const treeOptions = buildRoleMenuPermissionOptions(menuTree, disabledButtonIds, buttonIds, buttonParentMap);
+  const permissionAppIdMap = new Map<string, string | number>();
+  const treeOptions = apps.map((app, index): RoleMenuPermissionOption => {
+    const appNodeId = createAppPermissionNodeId(app.appId);
+    const children = buildRoleMenuPermissionOptions(
+      app.menus.map(menu => normalizeRoleAppMenuNode(menu, metadataMap, 0)),
+      disabledButtonIds,
+      buttonIds,
+      buttonParentMap,
+      permissionAppIdMap,
+      app.appId
+    );
+
+    return {
+      id: appNodeId,
+      label: app.appName,
+      parentId: 0,
+      weight: index,
+      nodeType: 'app',
+      appId: app.appId,
+      disabled: children.length === 0,
+      buttonPermissions: [],
+      children: children.length ? children : undefined
+    };
+  });
   const menuAncestorMap = new Map<string, Array<string | number>>();
   const menuButtonIdsMap = new Map<string, Array<string | number>>();
 
   const collectMenuMeta = (nodes: RoleMenuPermissionOption[], ancestors: Array<string | number> = []) => {
     return nodes.reduce<Array<string | number>>((permissionIds, node) => {
       menuAncestorMap.set(String(node.id), ancestors);
-      const childButtonIds = node.children?.length ? collectMenuMeta(node.children, [...ancestors, node.id]) : [];
-      const ownButtonIds = node.buttonPermissions.map(button => button.menuId);
+      const childAncestors = isAppPermissionNode(node) ? ancestors : [...ancestors, node.id];
+      const childButtonIds = node.children?.length ? collectMenuMeta(node.children, childAncestors) : [];
+      const ownButtonIds = isAppPermissionNode(node) ? [] : node.buttonPermissions.map(button => button.menuId);
       const currentButtonIds = [...ownButtonIds, ...childButtonIds];
       menuButtonIdsMap.set(String(node.id), currentButtonIds);
       permissionIds.push(...currentButtonIds);
@@ -393,9 +472,11 @@ const buildMenuPermissionMeta = (menuTree: MenuTreeOption[]): RoleMenuPermission
   collectMenuMeta(treeOptions);
   return {
     treeOptions,
+    appIds,
     buttonIds,
     disabledButtonIds,
     buttonParentMap,
+    permissionAppIdMap,
     menuAncestorMap,
     menuButtonIdsMap
   };
@@ -405,14 +486,14 @@ const collectMenuNodeIds = (
   nodes: RoleMenuPermissionOption[] = menuOptions.value,
   includeDisabled = true
 ): Array<string | number> => {
-  return nodes.reduce<Array<string | number>>((menuIds, node) => {
-    if (includeDisabled || !node.disabled) {
-      menuIds.push(node.id);
+  return nodes.reduce<Array<string | number>>((nodeIds, node) => {
+    if (!isAppPermissionNode(node) && (includeDisabled || !node.disabled)) {
+      nodeIds.push(node.id);
     }
     if (node.children?.length) {
-      menuIds.push(...collectMenuNodeIds(node.children, includeDisabled));
+      nodeIds.push(...collectMenuNodeIds(node.children, includeDisabled));
     }
-    return menuIds;
+    return nodeIds;
   }, []);
 };
 
@@ -475,8 +556,23 @@ const setSelectedMenuPermissionIds = (permissionIds: Iterable<string | number>) 
   selectedMenuPermissionIds.value = normalizePermissionIds(permissionIds);
 };
 
-const syncFormMenuPermissionIds = () => {
-  form.value.menuIds = getMenuAllCheckedKeys();
+const syncFormMenuAppMap = () => {
+  const permissionIds = getMenuAllCheckedKeys();
+  form.value.menuAppMap = buildRoleMenuAppMap(
+    permissionIds,
+    menuPermissionMeta.value.appIds,
+    menuPermissionMeta.value.permissionAppIdMap
+  );
+};
+
+/** 判断当前数据权限 Tab 是否需要部门树。 */
+const shouldLoadDeptPermissionTree = (): boolean => {
+  return openDataScope.value && permissionTab.value === 'data' && form.value.dataScope === '2';
+};
+
+/** 判断本次确认是否需要提交数据权限接口。 */
+const shouldSubmitDataPermission = (): boolean => {
+  return dataPermissionTouched.value || deptPermissionLoaded.value;
 };
 
 const initPermissionState = (permissionIds: Array<string | number>) => {
@@ -496,8 +592,8 @@ const updateMenuCheckAllState = () => {
     );
 };
 
-const updateMenuPermissionOptions = (menuTree: MenuTreeOption[]) => {
-  menuPermissionMeta.value = buildMenuPermissionMeta(menuTree);
+const updateMenuPermissionOptions = (apps: RoleAppMenuGroup[], metadataMap: Map<string, MenuVO>) => {
+  menuPermissionMeta.value = buildMenuPermissionMeta(apps, metadataMap);
 };
 
 /**
@@ -523,12 +619,12 @@ const buildMenuMetadataMap = (menus: MenuVO[]): Map<string, MenuVO> => {
  * 收集角色应用菜单树中的真实菜单主键，用于校验元数据是否完整。
  */
 const collectRoleAppMenuIds = (nodes: MenuTreeOption[]): Array<string | number> => {
-  return nodes.reduce<Array<string | number>>((menuIds, node) => {
-    menuIds.push(node.id);
+  return nodes.reduce<Array<string | number>>((nodeIds, node) => {
+    nodeIds.push(node.id);
     if (node.children?.length) {
-      menuIds.push(...collectRoleAppMenuIds(node.children));
+      nodeIds.push(...collectRoleAppMenuIds(node.children));
     }
-    return menuIds;
+    return nodeIds;
   }, []);
 };
 
@@ -570,11 +666,71 @@ const normalizeRoleAppMenuNode = (
   };
 };
 
+/** 收集应用菜单树里每个权限主键所属的应用，供角色保存时构建 menuAppMap。 */
+const buildPermissionAppIdMapFromApps = (apps: RoleAppMenuGroup[]): Map<string, string | number> => {
+  const permissionAppIdMap = new Map<string, string | number>();
+
+  const collectPermissionAppIds = (nodes: MenuTreeOption[], appId: string | number): void => {
+    nodes.forEach(node => {
+      permissionAppIdMap.set(String(node.id), appId);
+      if (node.children?.length) {
+        collectPermissionAppIds(node.children, appId);
+      }
+    });
+  };
+
+  apps.forEach(app => {
+    collectPermissionAppIds(app.menus, app.appId);
+  });
+  return permissionAppIdMap;
+};
+
+/** 创建包含所有应用键的空权限映射，确保取消某个应用全部权限时后端能收到空数组。 */
+const createEmptyRoleMenuAppMap = (appIds: Array<string | number>): RoleMenuAppMap => {
+  return appIds.reduce<RoleMenuAppMap>((menuAppMap, appId) => {
+    menuAppMap[String(appId)] = [];
+    return menuAppMap;
+  }, {});
+};
+
 /**
- * 从应用分组接口中提取真实菜单树，避免把应用分组节点混入菜单权限提交。
+ * 将已勾选的菜单和按钮权限按应用分组为后端保存结构。
+ *
+ * @throws 当已选权限无法映射到应用时抛错，避免把跨应用权限静默丢失。
  */
-const getRoleAppMenuOptions = (apps: RoleAppMenuGroup[], metadataMap: Map<string, MenuVO>): MenuTreeOption[] => {
-  return apps.flatMap(app => app.menus.map(menu => normalizeRoleAppMenuNode(menu, metadataMap, 0)));
+const buildRoleMenuAppMap = (
+  permissionIds: Iterable<string | number>,
+  appIds: Array<string | number>,
+  permissionAppIdMap: Map<string, string | number>
+): RoleMenuAppMap => {
+  const menuAppMap = createEmptyRoleMenuAppMap(appIds);
+  const missingPermissionIds: Array<string | number> = [];
+
+  normalizePermissionIds(permissionIds)
+    .filter(permissionId => !isAppPermissionKey(permissionId))
+    .forEach(permissionId => {
+      const appId = permissionAppIdMap.get(String(permissionId));
+      if (appId === undefined) {
+        missingPermissionIds.push(permissionId);
+        return;
+      }
+      menuAppMap[String(appId)].push(permissionId);
+    });
+
+  if (missingPermissionIds.length > 0) {
+    throw new Error(`角色菜单应用映射缺失，无法提交权限: ${missingPermissionIds.slice(0, 20).join(', ')}`);
+  }
+
+  return menuAppMap;
+};
+
+/** 根据角色应用菜单接口响应构建保存请求中的 menuAppMap。 */
+const buildRoleMenuAppMapFromTree = (roleAppMenuTree: RoleAppMenuTree): RoleMenuAppMap => {
+  return buildRoleMenuAppMap(
+    roleAppMenuTree.checkedKeys,
+    roleAppMenuTree.apps.map(app => app.appId),
+    buildPermissionAppIdMapFromApps(roleAppMenuTree.apps)
+  );
 };
 
 const getDisplayCheckedMenuKeys = (checkedKeys: Array<string | number>) => {
@@ -713,7 +869,7 @@ const initForm: RoleForm = {
   deptCheckStrictly: true,
   remark: '',
   dataScope: '1',
-  menuIds: [],
+  menuAppMap: {},
   deptIds: []
 };
 
@@ -908,7 +1064,7 @@ const handleAuthUser = (row: Partial<RoleVO>) => {
 };
 
 /** 所有部门节点数据 */
-const getDeptAllCheckedKeys = (): any => {
+const getDeptAllCheckedKeys = (): Array<string | number> => {
   // 目前被选中的部门节点
   const checkedKeys = permissionPanelRef.value?.getDeptCheckedKeys() ?? [];
   // 半选中的部门节点
@@ -924,6 +1080,11 @@ const reset = () => {
   menuPermissionMeta.value = createEmptyMenuPermissionMeta();
   setSelectedMenuPermissionIds([]);
   setSelectedButtonPermissionIds([]);
+  deptOptions.value = [];
+  deptPermissionLoaded.value = false;
+  deptPermissionLoading.value = false;
+  deptPermissionLoadPromise = undefined;
+  dataPermissionTouched.value = false;
   lastCheckedMenuKeys.value = [];
   syncingMenuTree.value = false;
   menuExpand.value = false;
@@ -960,30 +1121,70 @@ const handleUpdate = async (row?: Partial<RoleVO>) => {
     const [roleResponse, menuResponse] = await Promise.all([getRole(roleId), roleAppMenuTreeselect(roleId)]);
     Object.assign(form.value, roleResponse.data);
     form.value.roleSort = Number(form.value.roleSort);
-    // 菜单分配已迁移到“分配权限”弹窗，这里预置已有菜单，避免基础信息保存时误清空菜单权限。
-    form.value.menuIds = menuResponse.data.checkedKeys;
+    // 菜单分配已迁移到“分配权限”弹窗，这里预置已有权限，避免基础信息保存时误清空菜单权限。
+    form.value.menuAppMap = buildRoleMenuAppMapFromTree(menuResponse.data);
   });
 };
 /** 根据角色ID查询菜单树结构 */
 const getRoleAppMenuTreeselect = (roleId: string | number): Promise<RoleAppMenuTree> => {
-  return Promise.all([roleAppMenuTreeselect(roleId), listMenu()]).then(([roleAppMenuResponse, menuListResponse]): RoleAppMenuTree => {
-    const data = roleAppMenuResponse.data;
-    const menuList = menuListResponse.data;
-    if (!menuList) {
-      throw new Error('菜单元数据接口未返回 data，无法构建角色权限树');
+  return Promise.all([roleAppMenuTreeselect(roleId), listMenu()]).then(
+    ([roleAppMenuResponse, menuListResponse]): RoleAppMenuTree => {
+      const data = roleAppMenuResponse.data;
+      const menuList = menuListResponse.data;
+      if (!menuList) {
+        throw new Error('菜单元数据接口未返回 data，无法构建角色权限树');
+      }
+      const metadataMap = buildMenuMetadataMap(menuList);
+      assertRoleAppMenuMetadata(data.apps, metadataMap);
+      updateMenuPermissionOptions(data.apps, metadataMap);
+      form.value.menuAppMap = buildRoleMenuAppMap(
+        data.checkedKeys,
+        menuPermissionMeta.value.appIds,
+        menuPermissionMeta.value.permissionAppIdMap
+      );
+      return data;
     }
-    const metadataMap = buildMenuMetadataMap(menuList);
-    assertRoleAppMenuMetadata(data.apps, metadataMap);
-    updateMenuPermissionOptions(getRoleAppMenuOptions(data.apps, metadataMap));
-    return data;
-  });
+  );
 };
 /** 根据角色ID查询部门树结构 */
 const getRoleDeptTreeSelect = async (roleId: string | number) => {
   const response = await deptTreeSelect(roleId);
-  const data = response.data;
-  deptOptions.value = data.depts;
-  return data;
+  return response.data;
+};
+
+/** 懒加载自定义数据权限部门树，避免打开菜单权限时提前请求数据权限接口。 */
+const ensureRoleDeptPermissionLoaded = async (force: boolean): Promise<void> => {
+  if (!form.value.roleId || deptPermissionLoaded.value || (!force && !shouldLoadDeptPermissionTree())) {
+    return;
+  }
+
+  if (deptPermissionLoadPromise) {
+    await deptPermissionLoadPromise;
+    return;
+  }
+
+  const roleId = form.value.roleId;
+  deptPermissionLoadPromise = (async (): Promise<void> => {
+    deptPermissionLoading.value = true;
+    permissionLoading.value = true;
+    try {
+      const data = await getRoleDeptTreeSelect(roleId);
+      if (!openDataScope.value || String(form.value.roleId) !== String(roleId)) {
+        return;
+      }
+      deptOptions.value = data.depts;
+      await nextTick();
+      permissionPanelRef.value?.setDeptCheckedKeys(data.checkedKeys ?? []);
+      handleCheckedTreeExpand(deptExpand.value, 'dept');
+      deptPermissionLoaded.value = true;
+    } finally {
+      deptPermissionLoading.value = false;
+      permissionLoading.value = false;
+      deptPermissionLoadPromise = undefined;
+    }
+  })();
+
+  await deptPermissionLoadPromise;
 };
 /** 树权限（展开/折叠）*/
 const handleCheckedTreeExpand = (value: unknown, type: string) => {
@@ -1027,13 +1228,20 @@ const handleCheckedTreeConnect = async (value: unknown, type: string) => {
   }
 };
 /** 所有菜单节点数据 */
-const getMenuAllCheckedKeys = (): any => {
+const getMenuAllCheckedKeys = (): Array<string | number> => {
   return normalizePermissionIds([...getCheckedMenuKeys().allCheckedKeys, ...getSelectedButtonPermissionIds()]);
+};
+/** 创建角色保存请求体，避免把数据权限字段提交给角色保存接口。 */
+const createRoleSubmitForm = (roleForm: RoleForm): RoleSubmitForm => {
+  const { deptIds: _deptIds, ...submitForm } = roleForm;
+  void _deptIds;
+  return submitForm;
 };
 /** 提交按钮 */
 const submitForm = async () => {
   await withDialogLoading(async () => {
-    form.value.roleId ? await updateRole(form.value) : await addRole(form.value);
+    const submitPayload = createRoleSubmitForm(form.value);
+    form.value.roleId ? await updateRole(submitPayload) : await addRole(submitPayload);
   });
   modal.msgSuccess('操作成功');
   closeDialog();
@@ -1046,9 +1254,12 @@ const cancel = () => {
 };
 /** 选择角色权限范围触发 */
 const dataScopeSelectChange = (value: string) => {
+  dataPermissionTouched.value = true;
   if (value !== '2') {
     permissionPanelRef.value?.setDeptCheckedKeys([]);
+    return;
   }
+  void ensureRoleDeptPermissionLoaded(false);
 };
 /** 分配数据权限操作 */
 const handleDataScope = async (row: Partial<RoleVO>) => {
@@ -1067,14 +1278,12 @@ const handleDataScope = async (row: Partial<RoleVO>) => {
   try {
     const response = await getRole(row.roleId);
     Object.assign(form.value, response.data);
-    const [menuRes, res] = await Promise.all([getRoleAppMenuTreeselect(row.roleId), getRoleDeptTreeSelect(row.roleId)]);
+    const menuRes = await getRoleAppMenuTreeselect(row.roleId);
     await nextTick(() => {
       initPermissionState(menuRes.checkedKeys ?? []);
-      syncFormMenuPermissionIds();
+      syncFormMenuAppMap();
       refreshMenuTreeCheckedState(getPermissionStateIds());
-      permissionPanelRef.value?.setDeptCheckedKeys(res.checkedKeys ?? []);
       handleCheckedTreeExpand(menuExpand.value, 'menu');
-      handleCheckedTreeExpand(deptExpand.value, 'dept');
     });
   } finally {
     permissionLoading.value = false;
@@ -1084,10 +1293,17 @@ const handleDataScope = async (row: Partial<RoleVO>) => {
 const submitDataScope = async () => {
   if (form.value.roleId) {
     // 后端将菜单权限和数据范围拆成两个接口，提交时保持两个契约都更新。
-    syncFormMenuPermissionIds();
-    form.value.deptIds = getDeptAllCheckedKeys();
-    await updateRole(form.value);
-    await dataScope(form.value);
+    syncFormMenuAppMap();
+    await updateRole(createRoleSubmitForm(form.value));
+    if (shouldSubmitDataPermission()) {
+      if (form.value.dataScope === '2') {
+        await ensureRoleDeptPermissionLoaded(true);
+        form.value.deptIds = getDeptAllCheckedKeys();
+      } else {
+        form.value.deptIds = [];
+      }
+      await dataScope(form.value);
+    }
     modal.msgSuccess('修改成功');
     openDataScope.value = false;
     getList();
@@ -1103,6 +1319,11 @@ const cancelDataScope = () => {
   menuPermissionMeta.value = createEmptyMenuPermissionMeta();
   setSelectedMenuPermissionIds([]);
   setSelectedButtonPermissionIds([]);
+  deptOptions.value = [];
+  deptPermissionLoaded.value = false;
+  deptPermissionLoading.value = false;
+  deptPermissionLoadPromise = undefined;
+  dataPermissionTouched.value = false;
   lastCheckedMenuKeys.value = [];
   syncingMenuTree.value = false;
   menuExpand.value = false;
@@ -1111,6 +1332,10 @@ const cancelDataScope = () => {
   deptNodeAll.value = false;
   openDataScope.value = false;
 };
+
+watch([permissionTab, () => form.value.dataScope], async () => {
+  await ensureRoleDeptPermissionLoaded(false);
+});
 
 onMounted(() => {
   getList();

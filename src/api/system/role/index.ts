@@ -2,7 +2,15 @@ import type { UserQuery, UserVO } from '@/api/system/user/types';
 import type { PageResult } from '@/api/types';
 import type { AxiosPromise } from '@/utils/api-types';
 import request from '@/utils/request';
-import type { AuthUserBatchPayload, AuthUserCancelPayload, RoleDeptTree, RoleForm, RoleQuery, RoleVO } from './types';
+import type {
+  AuthUserBatchPayload,
+  AuthUserCancelPayload,
+  RoleDeptTree,
+  RoleForm,
+  RoleQuery,
+  RoleSubmitForm,
+  RoleVO
+} from './types';
 /**
  * 查询角色列表。
  *
@@ -34,9 +42,9 @@ export const getRole = (roleId: string | number): AxiosPromise<RoleVO> => {
  * 新增系统角色。
  *
  * @remarks
- * 请求体使用角色表单对象，角色权限字符串和数据权限字段需保持后端契约。
+ * 请求体使用角色保存对象，菜单权限按后端契约通过 menuAppMap 分应用提交。
  */
-export const addRole = (data: RoleForm) => {
+export const addRole = (data: RoleSubmitForm) => {
   return request({
     url: '/system/role',
     method: 'post',
@@ -48,12 +56,12 @@ export const addRole = (data: RoleForm) => {
  * 修改角色基础信息。
  *
  * @remarks
- * 请求体必须包含角色主键，数据权限变更应走 `dataScope` 接口。
+ * 后端当前角色保存接口统一使用 POST /system/role；请求体必须包含角色主键，数据权限变更应走 `dataScope` 接口。
  */
-export const updateRole = (data: RoleForm) => {
+export const updateRole = (data: RoleSubmitForm) => {
   return request({
     url: '/system/role',
-    method: 'put',
+    method: 'post',
     data: data
   });
 };

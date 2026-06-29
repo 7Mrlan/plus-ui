@@ -90,9 +90,10 @@ HYN 文档是人类和 AI 的共同开发协议，不是只给页面展示的 de
 - 普通新增、编辑弹窗默认传入 `model`、`fields`、`rules`，确认按钮由 `HynDialog` 内部委托 `HynForm.validate()`，校验通过后触发 `@submit`。
 - `HynForm` 内部负责字段网格、label tooltip、控件宽度、`el-select` 多选 tag 对齐、`el-input-number` 右侧按钮、校验错误滚动和移动端单列布局。
 - `HynDialog` 只负责弹窗壳和提交流程；有 `model + fields` 时组合 `HynForm`，纯 slot 弹窗继续触发 `@confirm`。
-- `slot` 只作为逃生口，用于详情、导入、预览、权限树、代码预览等非标准表单内容；普通表单字段不得回退到页面级 `.dialog-form` 样式。
+- `fileUpload` / `imageUpload` 用于通用上传并写回后端文件路径；`filePicker` 只选择本地文件并写回 `File`，适合简单 Excel 导入在 `@submit` 中自行构造 `FormData`。
+- `slot` 只作为逃生口，用于详情、复杂导入、预览、权限树、代码预览等非标准表单内容；普通表单字段不得回退到页面级 `.dialog-form` 样式。
 - Cron 可视化配置这类复杂选项编辑器应抽成专属业务组件，使用 HYN 表单/行级样式协议组织内容，不硬塞进 `fields`。
-- 角色权限树、用户导入、头像裁剪、图片预览等复杂业务内容应抽到专属子组件或专属组件内部，不覆盖 `.hyn-dialog`、`.hyn-table`、`.data-table` 等全局协议。
+- 角色权限树、含模板下载或错误报告的复杂导入、头像裁剪、图片预览等复杂业务内容应抽到专属子组件或专属组件内部，不覆盖 `.hyn-dialog`、`.hyn-table`、`.data-table` 等全局协议。
 
 ## HynTableDialog 表格弹窗边界
 
