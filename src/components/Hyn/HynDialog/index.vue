@@ -2,7 +2,7 @@
   <el-dialog
     :model-value="modelValue"
     :title="title"
-    :width="width"
+    :width="dialogWidth"
     :top="top"
     :destroy-on-close="destroyOnClose"
     :close-on-click-modal="closeOnClickModal"
@@ -54,7 +54,7 @@ import HynForm from '../HynForm/index.vue';
 import type { HynFormExpose } from '../HynForm/types';
 
 const props = withDefaults(defineProps<HynDialogProps>(), {
-  width: '560px',
+  width: undefined,
   top: undefined,
   bodyClass: undefined,
   scrollMode: 'auto',
@@ -67,7 +67,7 @@ const props = withDefaults(defineProps<HynDialogProps>(), {
   model: undefined,
   fields: undefined,
   rules: undefined,
-  labelWidth: '96px',
+  labelWidth: '92px',
   columns: 2,
   formLoading: false,
   scrollToError: true,
@@ -81,6 +81,7 @@ const formRef = ref<HynFormExpose>();
 const isConfigForm = computed(() => Boolean(props.model && props.fields?.length));
 const fields = computed<HynDialogField[]>(() => (props.fields ?? []) as HynDialogField[]);
 const formModel = computed(() => (props.model ?? {}) as HynDialogModel);
+const dialogWidth = computed(() => props.width ?? (isConfigForm.value ? '640px' : '560px'));
 const dialogClass = computed(() => ['hyn-dialog', `is-scroll-${props.scrollMode}`]);
 const bodyClassList = computed(() => [props.bodyClass, `is-scroll-${props.scrollMode}`]);
 const forwardedSlotNames = computed(() =>

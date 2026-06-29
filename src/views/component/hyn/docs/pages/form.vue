@@ -93,8 +93,9 @@
         <article class="hyn-doc-card">
           <span class="hyn-doc-tag is-mint">Do</span>
           <ul class="hyn-doc-check-list">
-            <li>普通新增、编辑弹窗继续使用 HynDialog + fields。</li>
+            <li>普通新增、编辑弹窗继续使用 HynDialog + fields，标准两列表单由 HynDialog 统一尺寸。</li>
             <li>非弹窗标准表单直接使用 HynForm。</li>
+            <li>小型弹窗确需收窄时使用 `columns=1`，不要把两列表单压进窄弹窗。</li>
             <li>复杂区域用 HynForm slot 承载业务子组件，但不在页面 deep 覆盖 Element Plus。</li>
             <li>Cron 这类选项编辑器抽成专属组件，radio label 和输入控件分离布局。</li>
           </ul>

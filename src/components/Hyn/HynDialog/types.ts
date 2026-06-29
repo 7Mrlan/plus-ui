@@ -111,7 +111,11 @@ export interface HynDialogProps {
   modelValue: boolean;
   /** 弹窗标题。 */
   title: string;
-  /** 弹窗宽度，透传给 Element Plus Dialog。 */
+  /**
+   * 弹窗宽度，透传给 Element Plus Dialog。
+   *
+   * @defaultValue 配置化表单弹窗为 `640px`，纯 slot 弹窗为 `560px`。
+   */
   width?: string;
   /** 弹窗顶部距离，透传给 Element Plus Dialog。 */
   top?: string;
@@ -137,7 +141,11 @@ export interface HynDialogProps {
   fields?: unknown[];
   /** Element Plus 表单校验规则。 */
   rules?: FormRules;
-  /** 表单 label 宽度。 */
+  /**
+   * 表单 label 宽度。
+   *
+   * @defaultValue `92px`
+   */
   labelWidth?: string | number;
   /** 表单列数，普通弹窗只支持一列或两列。 */
   columns?: 1 | 2;

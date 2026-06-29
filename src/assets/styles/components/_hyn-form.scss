@@ -197,6 +197,11 @@
   gap: 0 16px;
 }
 
+.hyn-form .el-radio,
+.hyn-form .el-checkbox {
+  margin-right: 0;
+}
+
 @media (max-width: 640px) {
   .hyn-form__grid {
     grid-template-columns: minmax(0, 1fr);
