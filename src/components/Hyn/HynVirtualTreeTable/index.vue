@@ -119,6 +119,7 @@
                   v-if="isTreeSelectionColumn(column)"
                   class="hyn-virtual-tree-table__checkbox hyn-virtual-tree-table__tree-checkbox"
                   :model-value="isTreeRowSelected(rows[virtualRow.index])"
+                  :indeterminate="isTreeRowIndeterminate(rows[virtualRow.index])"
                   :disabled="isTreeRowDisabled(rows[virtualRow.index])"
                   :aria-label="`选择第 ${virtualRow.index + 1} 行`"
                   @click.stop
@@ -245,6 +246,25 @@ const scrollElement = ref<HTMLDivElement | null>(null);
 const hasHorizontalOverflow = ref(false);
 let scrollResizeObserver: ResizeObserver | null = null;
 const selectedKeySet = computed(() => new Set(props.selectedRowKeys.map(key => String(key))));
+const indeterminateKeySet = computed(() => {
+  const keys = new Set<string>();
+  const ancestorStack: HynVirtualTreeTableRow<TRow>[] = [];
+  props.rows.forEach(treeRow => {
+    while (ancestorStack.length > 0 && ancestorStack[ancestorStack.length - 1].depth >= treeRow.depth) {
+      ancestorStack.pop();
+    }
+    if (selectedKeySet.value.has(String(treeRow.key))) {
+      ancestorStack.forEach(ancestor => {
+        const key = String(ancestor.key);
+        if (!selectedKeySet.value.has(key)) {
+          keys.add(key);
+        }
+      });
+    }
+    ancestorStack.push(treeRow);
+  });
+  return keys;
+});
 
 const rowVirtualizer = useVirtualizer<HTMLDivElement, HTMLDivElement>(
   computed(() => ({
@@ -458,6 +478,14 @@ const isTreeRowSelected = (treeRow: HynVirtualTreeTableRow<TRow> | undefined): b
     return false;
   }
   return selectedKeySet.value.has(String(treeRow.key));
+};
+
+/** 判断可见祖先节点是否需要展示半选态，半选态不写入 selectedRowKeys。 */
+const isTreeRowIndeterminate = (treeRow: HynVirtualTreeTableRow<TRow> | undefined): boolean => {
+  if (!treeRow) {
+    return false;
+  }
+  return indeterminateKeySet.value.has(String(treeRow.key));
 };
 
 /** 判断业务行是否禁用，禁用行会跳过表头批量选择并阻止手动选择。 */
