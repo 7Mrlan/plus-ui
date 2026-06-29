@@ -1,6 +1,6 @@
 import axiosModule from 'axios';
 import { HttpStatus } from '@/enums/RespEnum';
-import { assertApiResult, resolveApiResultMessage, type ApiResponseContext, type ApiResult } from '@/utils/api-response';
+import { assertApiResult, tryExtractErrorMessage, type ApiResponseContext, type ApiResult } from '@/utils/api-response';
 import { errorCode } from '@/utils/errorCode';
 
 /** OAuth/钉钉适配接口的轻量请求配置，响应仍强制遵循统一 ApiResult 契约。 */
@@ -101,14 +101,7 @@ const buildOAuthErrorContext = (error: OAuthAxiosError): ApiResponseContext => {
 };
 
 const resolveOAuthErrorResponseMessage = (data: unknown): string | undefined => {
-  if (typeof data === 'string') {
-    const message = data.trim();
-    return message || undefined;
-  }
-  if (!data || typeof data !== 'object' || Array.isArray(data)) {
-    return undefined;
-  }
-  return resolveApiResultMessage(data, {});
+  return tryExtractErrorMessage(data);
 };
 
 const buildOAuthErrorMessage = (error: OAuthAxiosError): string => {

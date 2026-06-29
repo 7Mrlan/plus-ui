@@ -5,7 +5,7 @@ import { getLanguage } from '@/lang';
 import cache from '@/plugins/cache';
 import router from '@/router';
 import { useUserStore } from '@/store/modules/user';
-import { assertApiResult, resolveApiResultMessage, type ApiResponseContext, type ApiResult } from '@/utils/api-response';
+import { assertApiResult, tryExtractErrorMessage, type ApiResponseContext, type ApiResult } from '@/utils/api-response';
 import { getToken } from '@/utils/auth';
 import { decryptBase64, decryptWithAes, encryptBase64, encryptWithAes, generateAesKey } from '@/utils/crypto';
 import { errorCode } from '@/utils/errorCode';
@@ -41,6 +41,8 @@ interface HandledRequestError extends Error, RequestErrorFlags {
 interface UnauthorizedSessionConfig {
   /** 401 时是否静默拒绝，主要用于登录入口校验残留 token。 */
   silentUnauthorized?: boolean;
+  /** 成功响应契约异常时是否静默拒绝，避免登录入口残留 token 校验打扰用户。 */
+  silentContractError?: boolean;
 }
 
 /**
@@ -113,7 +115,14 @@ function isSilentUnauthorizedRequest(config: UnauthorizedSessionConfig | undefin
 }
 
 /**
- * 打开会话过期确认框；若已有请求层弹窗在处理，则复用其 handled 状态。
+ * 判断当前请求是否要求静默处理成功响应契约错误，避免依赖路由切换时序判断登录入口。
+ */
+function isSilentContractErrorRequest(config: UnauthorizedSessionConfig | undefined): boolean {
+  return Boolean(config?.silentContractError);
+}
+
+/**
+ * 打开会话过期确认框；用户确认重新登录后再清理本地会话，取消时保留当前页面状态。
  */
 function showReloginDialog(): boolean {
   if (isRelogin.show) {
@@ -127,11 +136,13 @@ function showReloginDialog(): boolean {
     type: 'warning'
   })
     .then(() => {
+      const redirect = router.currentRoute.value.fullPath || '/';
+      useUserStore().clearSession();
       resetReloginState();
       void router.replace({
         path: '/login',
         query: {
-          redirect: router.currentRoute.value.fullPath || '/'
+          redirect
         }
       });
     })
@@ -146,8 +157,8 @@ function showReloginDialog(): boolean {
  */
 function rejectUnauthorizedSession(config: UnauthorizedSessionConfig | undefined): Promise<never> {
   const message = '无效的会话，或者会话已过期，请重新登录。';
-  useUserStore().clearAuthState();
   if (isSilentUnauthorizedRequest(config) || isAuthenticationRoute()) {
+    useUserStore().clearAuthState();
     if (isAuthenticationRoute()) {
       closeReloginDialog();
     }
@@ -240,7 +251,7 @@ async function parseResponseErrorData(data: unknown): Promise<string | undefined
   }
 
   if (typeof data === 'object') {
-    return resolveApiResultMessage(data, {});
+    return tryExtractErrorMessage(data);
   }
 
   return undefined;
@@ -374,15 +385,29 @@ service.interceptors.response.use(
       apiResponse = assertApiResult<unknown>(res.data, buildApiResponseContext(res));
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
+      if (isSilentContractErrorRequest(res.config)) {
+        console.warn('Silent authentication response contract error suppressed', {
+          error,
+          method: res.config?.method,
+          url: res.config?.url,
+          route: router.currentRoute.value.fullPath,
+          status: res.status
+        });
+        return Promise.reject(createHandledError(message, {}));
+      }
       return rejectHandledMessage(message);
     }
     const code = apiResponse.code;
     const msg = apiResponse.msg || errorCode[String(code)] || errorCode['default'];
     if (code === HttpStatus.UNAUTHORIZED) {
       return rejectUnauthorizedSession(res.config);
-    } else if (code !== HttpStatus.SUCCESS) {
-      ElMessage({ message: msg, type: code === HttpStatus.WARN ? 'warning' : 'error' });
-      return Promise.reject(createHandledError(msg, {}));
+  } else if (code !== HttpStatus.SUCCESS) {
+    if (router.currentRoute.value.path === '/error') {
+      router.replace({ path: '/error', query: { msg } });
+    } else {
+      router.push({ path: '/error', query: { msg } });
+    }
+    return Promise.reject(createHandledError(msg, {}));
     } else {
       return Promise.resolve(apiResponse);
     }
@@ -392,7 +417,11 @@ service.interceptors.response.use(
       return rejectUnauthorizedSession(error?.config ?? error?.response?.config);
     }
     const message = (await extractErrorMessage(error)) || errorCode['default'];
-    ElMessage({ message: message, type: 'error', duration: 5 * 1000 });
+    if (router.currentRoute.value.path === '/error') {
+      router.replace({ path: '/error', query: { msg: message } });
+    } else {
+      router.push({ path: '/error', query: { msg: message } });
+    }
     error.isHandled = true;
     return Promise.reject(error);
   }

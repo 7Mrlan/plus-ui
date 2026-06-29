@@ -59,10 +59,16 @@ export const constantRoutes: RouteRecordRaw[] = [
   },
   {
     path: '/error',
-    name: 'Error',
-    component: () => import('@/views/error/index.vue'),
+    component: Layout,
     hidden: true,
-    meta: { title: '错误提示', noCache: true }
+    children: [
+      {
+        path: '',
+        name: 'Error',
+        component: () => import('@/views/error/index.vue'),
+        meta: { title: '错误提示', noCache: true }
+      }
+    ]
   },
   {
     path: '',

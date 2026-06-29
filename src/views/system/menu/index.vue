@@ -110,7 +110,7 @@
       v-model="menuImport.open"
       :title="menuImport.title"
       width="430px"
-      confirm-text="上传"
+      confirm-text="导入"
       :confirm-loading="menuImport.isUploading"
       destroy-on-close
       @confirm="submitMenuImport"
@@ -144,7 +144,7 @@
             </el-icon>
             <div class="el-upload__text">
               将文件拖到此处，或
-              <em>点击上传</em>
+              <em>点击选择</em>
             </div>
             <template #tip>
               <div class="el-upload__tip">仅允许导入 xls、xlsx 格式文件。</div>
@@ -162,7 +162,7 @@ import { Delete, Edit, Plus, UploadFilled } from '@element-plus/icons-vue';
 import type { HynDialogExpose, HynDialogField, HynDialogOption, HynVirtualTreeTableColumn } from '@/components/Hyn/types';
 import type { AppOAuthAllOption } from '@/api/sso/application/types';
 import { listAppOAuthAll } from '@/api/sso/application';
-import { addMenu, delMenu, getMenu, listMenu, updateMenu } from '@/api/system/menu';
+import { addMenu, delMenu, getMenu, importMenu, listMenu, updateMenu } from '@/api/system/menu';
 import { MenuForm, MenuQuery, MenuVO } from '@/api/system/menu/types';
 import { MenuTypeEnum } from '@/enums/MenuTypeEnum';
 import { useLoading } from '@/hooks/async/useLoading';
@@ -574,17 +574,38 @@ const handleMenuImportFileChange = (file: UploadFile) => {
 const handleMenuImportFileRemove = () => {
   selectedMenuImportFile.value = undefined;
 };
+/** 构建菜单导入接口要求的 multipart 请求体，文件字段名必须与后端 `file` 参数保持一致。 */
+const buildMenuImportFormData = (file: UploadFile): FormData => {
+  if (!file.raw) {
+    throw new Error('未读取到导入文件内容，请重新选择文件');
+  }
+  const formData = new FormData();
+  formData.append('file', file.raw);
+  return formData;
+};
 /** 提交菜单导入文件。 */
 const submitMenuImport = async () => {
   const valid = (await menuImportFormRef.value?.validate()) ?? false;
   if (!valid) {
     return;
   }
+  if (menuImportForm.appId === undefined) {
+    modal.msgError('请选择归属应用');
+    return;
+  }
   if (!selectedMenuImportFile.value) {
     modal.msgError('请选择要导入的文件');
     return;
   }
-  modal.msgError('菜单导入上传接口契约未确认，请提供接口路径、请求方法、文件字段名和 appId 参数名。');
+  menuImport.isUploading = true;
+  try {
+    const response = await importMenu(menuImportForm.appId, buildMenuImportFormData(selectedMenuImportFile.value));
+    menuImport.open = false;
+    modal.msgSuccess(response.msg || '导入成功');
+    await getList();
+  } finally {
+    menuImport.isUploading = false;
+  }
 };
 
 onMounted(() => {

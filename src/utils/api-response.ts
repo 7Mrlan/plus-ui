@@ -121,6 +121,36 @@ export function assertApiResult<T>(payload: unknown, context: ApiResponseContext
   };
 }
 
+/**
+ * 从 HTTP 错误响应体中读取可展示消息，不参与标准 ApiResult 契约判断。
+ *
+ * @remarks
+ * 仅用于 axios 错误分支处理网关、代理或非业务接口返回体；成功响应仍必须使用 `assertApiResult` 严格校验。
+ */
+export function tryExtractErrorMessage(payload: unknown): string | undefined {
+  if (typeof payload === 'string') {
+    const message = payload.trim();
+    return message || undefined;
+  }
+
+  if (!isResponseRecord(payload)) {
+    return undefined;
+  }
+
+  const fields = ['msg', 'message', 'error'];
+  for (const field of fields) {
+    const value = payload[field];
+    if (typeof value === 'string') {
+      const message = value.trim();
+      if (message) {
+        return message;
+      }
+    }
+  }
+
+  return undefined;
+}
+
 /** 从标准响应中读取后端错误消息；非标准响应会返回契约错误消息。 */
 export function resolveApiResultMessage(payload: unknown, context: ApiResponseContext): string {
   try {
