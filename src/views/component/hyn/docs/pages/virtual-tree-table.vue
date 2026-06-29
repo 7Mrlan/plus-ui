@@ -312,7 +312,7 @@ const treeApiRows: DocApiRow[] = [
   { name: 'height', type: 'string | number', description: '显式树表高度，传入后优先于 visibleRowCount；标准 table-panel 可继续由页面壳控制 100% 高度。' },
   { name: 'rowHeight', type: 'number', description: '虚拟行预估高度，默认 48，必须与视觉行高接近。' },
   { name: 'overscan', type: 'number', description: '视口外额外渲染行数，默认 12，越大滚动越稳但 DOM 越多。' },
-  { name: 'selectedRowKeys', type: 'string[] | number[]', description: '受控选择主键，可通过 v-model:selected-row-keys 使用。' },
+  { name: 'selectedRowKeys', type: 'string[] | number[]', description: '受控选择主键，可通过 v-model:selected-row-keys 使用；祖先半选态只用于视觉，不写入该数组。' },
   { name: 'selection / multiple', type: 'boolean', description: '开启树列内选择框和多选能力；单选场景传 multiple=false。' },
   { name: 'rowDisabled', type: '(row) => boolean', description: '按业务行禁用选择，禁用行不会参与表头批量选择。' },
   { name: 'selection-change', type: 'event', description: '单行选择变化时触发，返回当前行、选中状态和全部已选主键。' },
@@ -332,7 +332,7 @@ const lazyApiRows: DocApiRow[] = [
 const visualRules: DocVisualRule[] = [
   { kind: 'Rows', title: '统一行高', description: '普通表、虚拟表和虚拟树表行高、字体、hover、current 背景保持一致。' },
   { kind: 'Actions', title: '统一操作列', description: '树表操作按钮继续复用 HynTableActionCell，不在页面内手写按钮尺寸和 tooltip。' },
-  { kind: 'Selection', title: '树列选择', description: '选择框属于树主列，放在展开按钮右侧；选中态由 selectedRowKeys 主键驱动。' },
+  { kind: 'Selection', title: '树列选择', description: '选择框属于树主列，放在展开按钮右侧；选中态由 selectedRowKeys 主键驱动，可见祖先随子节点选中展示半选态。' },
   { kind: 'Fixed', title: '固定列不透底', description: '横向滚动时 sticky 操作列必须有稳定背景，并继承 hover 与选中态。' },
   { kind: 'Tooltip', title: '省略有提示', description: '树主列和普通文本列被省略时要保留 tooltip 策略，未溢出内容不弹无意义提示。' }
 ];
