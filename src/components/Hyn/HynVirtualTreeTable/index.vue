@@ -23,6 +23,17 @@
           :style="getColumnStyle(column)"
           role="columnheader"
         >
+          <template v-if="isTreeSelectionColumn(column)">
+            <el-checkbox
+              v-if="multiple"
+              class="hyn-virtual-tree-table__checkbox hyn-virtual-tree-table__tree-checkbox"
+              :model-value="allVisibleRowsSelected"
+              :indeterminate="someVisibleRowsSelected"
+              :disabled="selectableTreeRows.length === 0"
+              aria-label="选择全部"
+              @change="checked => handleSelectAllChange(Boolean(checked))"
+            />
+          </template>
           {{ column.title }}
         </div>
       </div>
@@ -40,6 +51,7 @@
             :class="getCellClasses(column)"
             :style="getColumnStyle(column)"
           >
+            <span v-if="isTreeSelectionColumn(column)" class="hyn-virtual-tree-table__skeleton-dot" />
             <span class="hyn-virtual-tree-table__skeleton-bar" :style="{ width: getSkeletonWidth(column, rowIndex) }" />
           </div>
         </div>
@@ -63,6 +75,10 @@
           v-for="virtualRow in virtualRows"
           :key="getVirtualRowKey(virtualRow.index, virtualRow.key)"
           class="hyn-virtual-tree-table__row"
+          :class="{
+            'is-selected': isTreeRowSelected(rows[virtualRow.index]),
+            'is-disabled': isTreeRowDisabled(rows[virtualRow.index])
+          }"
           :style="getVirtualRowStyle(virtualRow.start, virtualRow.size)"
           role="row"
         >
@@ -99,6 +115,15 @@
                   <span class="hyn-virtual-tree-table__caret" aria-hidden="true"></span>
                 </button>
                 <span v-else class="hyn-virtual-tree-table__toggle-spacer" aria-hidden="true"></span>
+                <el-checkbox
+                  v-if="isTreeSelectionColumn(column)"
+                  class="hyn-virtual-tree-table__checkbox hyn-virtual-tree-table__tree-checkbox"
+                  :model-value="isTreeRowSelected(rows[virtualRow.index])"
+                  :disabled="isTreeRowDisabled(rows[virtualRow.index])"
+                  :aria-label="`选择第 ${virtualRow.index + 1} 行`"
+                  @click.stop
+                  @change="checked => handleRowSelectionChange(rows[virtualRow.index], Boolean(checked))"
+                />
                 <div class="hyn-virtual-tree-table__cell-text" :title="formatCellValue(resolveColumnValue(rows[virtualRow.index].row, column))">
                   <slot
                     :name="getSlotName(column)"
@@ -148,7 +173,10 @@ import type {
   HynVirtualTreeTableColumnStyle,
   HynVirtualTreeTableHeight,
   HynVirtualTreeTableKey,
+  HynVirtualTreeTableRowDisabled,
   HynVirtualTreeTableRow,
+  HynVirtualTreeTableSelectAllChange,
+  HynVirtualTreeTableSelectionChange,
   HynVirtualTreeTableSlotScope
 } from './types';
 
@@ -169,8 +197,17 @@ const props = withDefaults(
     headerHeight?: number;
     overscan?: number;
     treeIndent?: number;
+    /** 受控选择主键；选择框渲染在树主列展开按钮右侧，不新增独立选择列。 */
+    selectedRowKeys?: HynVirtualTreeTableKey[];
+    /** 是否开启树节点选择能力。 */
+    selection?: boolean;
+    /** 是否允许多选；单选会在选中下一行时自动替换已有主键。 */
+    multiple?: boolean;
+    /** 按业务行禁用选择，禁用行不参与表头批量选择。 */
+    rowDisabled?: HynVirtualTreeTableRowDisabled<TRow>;
   }>(),
   {
+    selectedRowKeys: () => [],
     loading: false,
     busy: false,
     busyText: '',
@@ -181,11 +218,17 @@ const props = withDefaults(
     rowHeight: 48,
     headerHeight: 48,
     overscan: 12,
-    treeIndent: 22
+    treeIndent: 22,
+    selection: false,
+    multiple: true,
+    rowDisabled: undefined
   }
 );
 
 const emit = defineEmits<{
+  'update:selectedRowKeys': [selectedRowKeys: HynVirtualTreeTableKey[]];
+  'selection-change': [payload: HynVirtualTreeTableSelectionChange<TRow>];
+  'select-all-change': [payload: HynVirtualTreeTableSelectAllChange<TRow>];
   'toggle-row': [treeRow: HynVirtualTreeTableRow<TRow>];
 }>();
 
@@ -201,6 +244,7 @@ const skeletonRows = [0, 1, 2, 3, 4, 5, 6, 7];
 const scrollElement = ref<HTMLDivElement | null>(null);
 const hasHorizontalOverflow = ref(false);
 let scrollResizeObserver: ResizeObserver | null = null;
+const selectedKeySet = computed(() => new Set(props.selectedRowKeys.map(key => String(key))));
 
 const rowVirtualizer = useVirtualizer<HTMLDivElement, HTMLDivElement>(
   computed(() => ({
@@ -235,6 +279,14 @@ const tableStyle = computed<CSSProperties>(() => {
 const progressStyle = computed<CSSProperties>(() => ({
   transform: `scaleX(${Math.min(Math.max(props.progress, 0), 1)})`
 }));
+const selectableTreeRows = computed(() => props.rows.filter(treeRow => !isTreeRowDisabled(treeRow)));
+const selectableRowKeys = computed(() => selectableTreeRows.value.map(treeRow => String(treeRow.key)));
+const allVisibleRowsSelected = computed(
+  () => selectableRowKeys.value.length > 0 && selectableRowKeys.value.every(key => selectedKeySet.value.has(key))
+);
+const someVisibleRowsSelected = computed(
+  () => selectableRowKeys.value.some(key => selectedKeySet.value.has(key)) && !allVisibleRowsSelected.value
+);
 
 watch(
   () => [props.rows.length, props.rowHeight, props.headerHeight, props.visibleRowCount, props.height, tableMinWidth.value],
@@ -328,6 +380,11 @@ const getCellClasses = (column: HynVirtualTreeTableColumn<TRow>): Array<string |
   ];
 };
 
+/** 判断当前列是否承载选择框；树表选择必须跟随树主列缩进和展开控件。 */
+const isTreeSelectionColumn = (column: HynVirtualTreeTableColumn<TRow>): boolean => {
+  return props.selection && column.tree === true;
+};
+
 const getSlotName = (column: HynVirtualTreeTableColumn<TRow>): string => {
   return column.slot ?? column.key;
 };
@@ -396,6 +453,67 @@ const getSkeletonWidth = (column: HynVirtualTreeTableColumn<TRow>, rowIndex: num
   return rowIndex % 3 === 0 ? '58%' : '72%';
 };
 
+const isTreeRowSelected = (treeRow: HynVirtualTreeTableRow<TRow> | undefined): boolean => {
+  if (!treeRow) {
+    return false;
+  }
+  return selectedKeySet.value.has(String(treeRow.key));
+};
+
+/** 判断业务行是否禁用，禁用行会跳过表头批量选择并阻止手动选择。 */
+const isTreeRowDisabled = (treeRow: HynVirtualTreeTableRow<TRow> | undefined): boolean => {
+  if (!treeRow || props.rowDisabled === undefined) {
+    return false;
+  }
+  return props.rowDisabled(treeRow.row);
+};
+
+/** 统一向父组件回写受控选择主键，组件内部不持有业务选择状态。 */
+const emitSelectedKeys = (keys: HynVirtualTreeTableKey[]): void => {
+  emit('update:selectedRowKeys', keys);
+};
+
+/** 切换单个树节点选择状态，单选模式下只保留本次选中的节点。 */
+const handleRowSelectionChange = (treeRow: HynVirtualTreeTableRow<TRow>, checked: boolean): void => {
+  if (isTreeRowDisabled(treeRow)) {
+    return;
+  }
+  const rowKey = treeRow.key;
+  const nextKeys = props.multiple ? [...props.selectedRowKeys] : [];
+  const existingIndex = nextKeys.findIndex(key => String(key) === String(rowKey));
+  if (checked && existingIndex === -1) {
+    nextKeys.push(rowKey);
+  }
+  if (!checked && existingIndex !== -1) {
+    nextKeys.splice(existingIndex, 1);
+  }
+  emitSelectedKeys(nextKeys);
+  emit('selection-change', {
+    row: treeRow.row,
+    selected: checked,
+    selectedRowKeys: nextKeys
+  });
+};
+
+/** 批量切换当前可见且未禁用节点，避免隐藏节点或禁用节点被误改。 */
+const handleSelectAllChange = (checked: boolean): void => {
+  const currentKeys = [...props.selectedRowKeys];
+  const nextKeys = checked
+    ? [
+        ...currentKeys,
+        ...selectableTreeRows.value
+          .map(treeRow => treeRow.key)
+          .filter(key => !currentKeys.some(currentKey => String(currentKey) === String(key)))
+      ]
+    : currentKeys.filter(key => !selectableRowKeys.value.includes(String(key)));
+  emitSelectedKeys(nextKeys);
+  emit('select-all-change', {
+    selected: checked,
+    rows: selectableTreeRows.value.map(treeRow => treeRow.row),
+    selectedRowKeys: nextKeys
+  });
+};
+
 const measure = (): void => {
   rowVirtualizer.value.measure();
 };
@@ -428,6 +546,7 @@ defineExpose({
 
 <style lang="scss" scoped>
 .hyn-virtual-tree-table {
+  --hyn-virtual-tree-table-current-row-bg: var(--el-table-current-row-bg-color, var(--el-color-primary-light-9));
   --hyn-virtual-tree-table-row-hover-bg: var(--el-table-row-hover-bg-color, var(--el-fill-color-light));
   --hyn-virtual-tree-table-scrollbar-size: 10px;
   --hyn-virtual-tree-table-scrollbar-thumb: transparent;
@@ -597,8 +716,30 @@ defineExpose({
   background: var(--hyn-virtual-tree-table-row-hover-bg);
 }
 
+.hyn-virtual-tree-table__row.is-selected {
+  background-color: var(--hyn-virtual-tree-table-current-row-bg);
+}
+
+.hyn-virtual-tree-table__row.is-selected .hyn-virtual-tree-table__cell {
+  background-color: var(--hyn-virtual-tree-table-current-row-bg) !important;
+}
+
+.hyn-virtual-tree-table__row.is-selected .hyn-virtual-tree-table__cell.is-sticky-right {
+  background-color: var(--hyn-virtual-tree-table-current-row-bg) !important;
+}
+
 .hyn-virtual-tree-table__row:hover .hyn-virtual-tree-table__cell.is-sticky-right {
   background: var(--hyn-virtual-tree-table-row-hover-bg);
+}
+
+.hyn-virtual-tree-table__row.is-disabled {
+  color: var(--el-text-color-disabled);
+  cursor: not-allowed;
+}
+
+.hyn-virtual-tree-table__row.is-disabled:hover,
+.hyn-virtual-tree-table__row.is-disabled:hover .hyn-virtual-tree-table__cell {
+  background-color: var(--el-bg-color) !important;
 }
 
 .hyn-virtual-tree-table__body-spacer {
@@ -685,6 +826,22 @@ defineExpose({
   overflow: visible;
 }
 
+.hyn-virtual-tree-table__checkbox {
+  display: inline-flex;
+  height: var(--app-control-height);
+  min-height: var(--app-control-height);
+  align-items: center;
+  justify-content: center;
+}
+
+.hyn-virtual-tree-table__checkbox :deep(.el-checkbox__label) {
+  display: none;
+}
+
+.hyn-virtual-tree-table__tree-checkbox {
+  flex: 0 0 20px;
+}
+
 .hyn-virtual-tree-table__load-error {
   margin-left: 8px;
   color: var(--el-color-danger);
@@ -712,9 +869,9 @@ defineExpose({
   transform: none;
 }
 
+.hyn-virtual-tree-table__skeleton-dot,
 .hyn-virtual-tree-table__skeleton-bar {
   display: block;
-  height: 14px;
   border-radius: 999px;
   background: linear-gradient(
     90deg,
@@ -724,6 +881,16 @@ defineExpose({
   );
   background-size: 220% 100%;
   animation: hyn-virtual-tree-table-skeleton 1.1s ease-in-out infinite;
+}
+
+.hyn-virtual-tree-table__skeleton-dot {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 16px;
+}
+
+.hyn-virtual-tree-table__skeleton-bar {
+  height: 14px;
 }
 
 @keyframes hyn-virtual-tree-table-skeleton {

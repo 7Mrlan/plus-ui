@@ -41,6 +41,31 @@
             <p>支持树形层级维护、负责人绑定和部门状态管理。</p>
           </div>
           <div class="toolbar-actions">
+            <el-button v-hasPermi="['system:dept:add']" type="primary" plain icon="Plus" @click="handleAdd()">
+              新增
+            </el-button>
+            <el-button
+              v-hasPermi="['system:dept:sync']"
+              type="warning"
+              plain
+              icon="Refresh"
+              :loading="syncingDeptAd"
+              :disabled="syncDeptAdDisabled"
+              @click="handleSyncDeptAd"
+            >
+              同步部门
+            </el-button>
+            <el-button
+              v-hasPermi="['system:user:sync']"
+              type="success"
+              plain
+              icon="UserFilled"
+              :loading="syncingDomainUser"
+              :disabled="syncDomainUserDisabled"
+              @click="handleSyncDomainUser"
+            >
+              同步域账号用户
+            </el-button>
             <el-button
               type="info"
               plain
@@ -58,12 +83,15 @@
       </template>
 
       <hyn-virtual-tree-table
+        v-model:selected-row-keys="selectedDeptKeys"
         :rows="visibleDeptRows"
         :columns="deptTableColumns"
         :loading="isInitialTableLoading"
         :busy="expanding"
         :busy-text="expandBusyText"
         :progress="expandProgress"
+        selection
+        :multiple="false"
         empty-text="暂无部门数据"
         @toggle-row="handleToggleDeptRow"
       >
@@ -96,9 +124,12 @@
 </template>
 
 <script setup name="Dept" lang="ts">
-import type { HynDialogExpose, HynDialogField, HynVirtualTreeTableColumn } from '@/components/Hyn/types';
-import { listDept, getDept, delDept, addDept, updateDept, listDeptExcludeChild } from '@/api/system/dept';
+import { Delete, Edit, Plus } from '@element-plus/icons-vue';
+import type { HynDialogExpose, HynDialogField, HynVirtualTreeTableColumn, HynVirtualTreeTableKey } from '@/components/Hyn/types';
+import { listDept, getDept, delDept, addDept, updateDept, listDeptExcludeChild, syncDeptFromAd } from '@/api/system/dept';
 import { DeptForm, DeptQuery, DeptVO } from '@/api/system/dept/types';
+import { syncUserFromAd } from '@/api/system/user';
+import type { SyncUserFromAdRequest } from '@/api/system/user/types';
 import { useLoading } from '@/hooks/async/useLoading';
 import { useDialogState } from '@/hooks/dialog/useDialogState';
 import { useSearchReset } from '@/hooks/form/useSearchReset';
@@ -120,6 +151,9 @@ const deptList = ref<DeptVO[]>([]);
 const { loading, setLoading } = useLoading(true);
 const { showSearch } = useSearchToggle();
 const deptOptions = ref<DeptOptionsType[]>([]);
+const selectedDeptKeys = ref<HynVirtualTreeTableKey[]>([]);
+const syncingDeptAd = ref(false);
+const syncingDomainUser = ref(false);
 const isInitialTableLoading = computed(() => loading.value && deptList.value.length === 0);
 let listRequestId = 0;
 let hasCleanedCurrentLeave = false;
@@ -156,6 +190,36 @@ const deptTableColumns = computed<HynVirtualTreeTableColumn<DeptVO>[]>(() => [
     width: 200,
     align: 'center',
     slot: 'createTime'
+  },
+  {
+    key: 'action',
+    title: '操作',
+    align: 'center',
+    sticky: 'right',
+    actions: [
+      {
+        key: 'edit',
+        label: '修改',
+        icon: Edit,
+        permissions: ['system:dept:edit'],
+        onClick: handleUpdate
+      },
+      {
+        key: 'add',
+        label: '新增',
+        icon: Plus,
+        permissions: ['system:dept:add'],
+        onClick: handleAdd
+      },
+      {
+        key: 'delete',
+        label: '删除',
+        icon: Delete,
+        type: 'danger',
+        permissions: ['system:dept:remove'],
+        onClick: handleDelete
+      }
+    ]
   }
 ]);
 
@@ -236,6 +300,16 @@ const {
   batchSize: 64
 });
 const expandToggleText = computed(() => (rootLevelExpanded.value ? '收起全部' : '展开一级'));
+const selectedDept = computed(() => {
+  const selectedKey = selectedDeptKeys.value[0];
+  if (selectedKey === undefined) {
+    return undefined;
+  }
+  return deptList.value.find(dept => String(dept.deptId) === String(selectedKey));
+});
+const syncingAnyAdTask = computed(() => syncingDeptAd.value || syncingDomainUser.value);
+const syncDeptAdDisabled = computed(() => loading.value || expanding.value || syncingAnyAdTask.value);
+const syncDomainUserDisabled = computed(() => loading.value || expanding.value || syncingAnyAdTask.value || selectedDept.value === undefined);
 
 const waitForNextPaint = (): Promise<void> => {
   return new Promise(resolve => {
@@ -291,10 +365,54 @@ const getList = async () => {
       return;
     }
     setDeptRows(res.data);
+    if (selectedDept.value === undefined) {
+      selectedDeptKeys.value = [];
+    }
   } finally {
     if (requestId === listRequestId) {
       setLoading(false);
     }
+  }
+};
+
+/** 构造 AD 用户同步请求体，字段严格按已确认接口示例传递。 */
+const buildSyncUserFromAdRequest = (dept: DeptVO): SyncUserFromAdRequest => {
+  return {
+    deptId: dept.deptId,
+    orgFilterDn: '',
+    includeChildren: true,
+    includeDisabled: true
+  };
+};
+
+/** 同步 AD 部门数据；接口不接收任何页面参数。 */
+const handleSyncDeptAd = async (): Promise<void> => {
+  await modal.confirm('确认从 AD 组织架构同步部门数据吗？');
+  syncingDeptAd.value = true;
+  try {
+    await syncDeptFromAd();
+    modal.msgSuccess('部门同步成功');
+    await getList();
+  } finally {
+    syncingDeptAd.value = false;
+  }
+};
+
+/** 按当前选中部门同步域账号用户数据；失败由请求层继续抛出。 */
+const handleSyncDomainUser = async (): Promise<void> => {
+  const dept = selectedDept.value;
+  if (!dept) {
+    modal.msgError('请选择要同步的部门');
+    return;
+  }
+  await modal.confirm('确认同步"' + dept.deptName + '"部门下的域账号用户吗？');
+  syncingDomainUser.value = true;
+  try {
+    await syncUserFromAd(buildSyncUserFromAdRequest(dept));
+    modal.msgSuccess('域账号用户同步成功');
+    await getList();
+  } finally {
+    syncingDomainUser.value = false;
   }
 };
 

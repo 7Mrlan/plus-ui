@@ -30,17 +30,22 @@
           <span class="hyn-doc-kicker">Live Sample</span>
           <h2 data-doc-heading>运行示例</h2>
           <p>展开一级不会创建全量 DOM，真实 DOM 行数仍由视口高度和 overscan 决定。</p>
+          <p class="hyn-doc-muted">当前已选 {{ selectedTreeRowCount }} 个可操作节点。</p>
         </div>
         <el-button type="primary" plain :loading="expanding" @click="handleToggleTreeRows">{{ expandToggleText }}</el-button>
       </div>
       <div class="hyn-doc-demo-frame is-virtual-table-demo">
         <hyn-virtual-tree-table
+          v-model:selected-row-keys="selectedTreeRowKeys"
           :rows="visibleRows"
           :columns="treeColumns"
           :busy="expanding"
           :busy-text="expandBusyText"
           :progress="expandProgress"
+          :row-disabled="isDemoTreeRowDisabled"
+          selection
           empty-text="暂无组织数据"
+          @selection-change="handleTreeSelectionChange"
           @toggle-row="toggleRow"
         >
           <template #status="{ row }">
@@ -181,6 +186,7 @@
           <ul class="hyn-doc-check-list">
             <li>列表 API 返回数组时优先用 `useHynVirtualTreeTable` 构建可见行。</li>
             <li>树主列必须设置 `tree: true`。</li>
+            <li>选择状态用 `v-model:selected-row-keys` 保存主键。</li>
             <li>懒加载必须保留 loading、loaded、error 状态。</li>
             <li>操作列继续使用 `actions`，不要手写按钮样式。</li>
           </ul>
@@ -190,6 +196,7 @@
           <ul class="hyn-doc-check-list">
             <li>不要生成 `el-table tree-props + default-expand-all` 作为默认方案。</li>
             <li>不要用数组索引当 row key 或 parent key。</li>
+            <li>不要为树表选择生成最左独立选择列。</li>
             <li>不要默认展开几千节点。</li>
             <li>不要静默吞掉懒加载接口失败。</li>
           </ul>
@@ -200,7 +207,11 @@
 </template>
 
 <script setup name="HynVirtualTreeTableDoc" lang="ts">
-import type { HynVirtualTreeTableColumn } from '@/components/Hyn/types';
+import type {
+  HynVirtualTreeTableColumn,
+  HynVirtualTreeTableKey,
+  HynVirtualTreeTableSelectionChange
+} from '@/components/Hyn/types';
 import { useHynVirtualTreeTable } from '@/components/Hyn/composables/useHynVirtualTreeTable';
 import { Delete, Edit, Plus } from '@element-plus/icons-vue';
 import DocCodeBlock from '../DocCodeBlock.vue';
@@ -247,6 +258,8 @@ const treeRows = ref<DemoTreeRow[]>([
   { id: 21, parentId: 2, name: '华东区域', owner: '区域一组', status: '启用' },
   { id: 22, parentId: 2, name: '历史归档', owner: '数据组', status: '停用' }
 ]);
+const selectedTreeRowKeys = ref<HynVirtualTreeTableKey[]>([]);
+const selectedTreeRowCount = computed(() => selectedTreeRowKeys.value.length);
 
 const treeColumns: HynVirtualTreeTableColumn<DemoTreeRow>[] = [
   { key: 'name', title: '组织名称', field: 'name', minWidth: 260, tree: true },
@@ -299,6 +312,11 @@ const treeApiRows: DocApiRow[] = [
   { name: 'height', type: 'string | number', description: '显式树表高度，传入后优先于 visibleRowCount；标准 table-panel 可继续由页面壳控制 100% 高度。' },
   { name: 'rowHeight', type: 'number', description: '虚拟行预估高度，默认 48，必须与视觉行高接近。' },
   { name: 'overscan', type: 'number', description: '视口外额外渲染行数，默认 12，越大滚动越稳但 DOM 越多。' },
+  { name: 'selectedRowKeys', type: 'string[] | number[]', description: '受控选择主键，可通过 v-model:selected-row-keys 使用。' },
+  { name: 'selection / multiple', type: 'boolean', description: '开启树列内选择框和多选能力；单选场景传 multiple=false。' },
+  { name: 'rowDisabled', type: '(row) => boolean', description: '按业务行禁用选择，禁用行不会参与表头批量选择。' },
+  { name: 'selection-change', type: 'event', description: '单行选择变化时触发，返回当前行、选中状态和全部已选主键。' },
+  { name: 'select-all-change', type: 'event', description: '多选表头选择变化时触发，只作用于当前可见且未禁用的树行。' },
   { name: 'toggle-row', type: 'event', description: '点击展开按钮时触发，通常直接绑定 hook 的 toggleRow。' }
 ];
 
@@ -314,6 +332,7 @@ const lazyApiRows: DocApiRow[] = [
 const visualRules: DocVisualRule[] = [
   { kind: 'Rows', title: '统一行高', description: '普通表、虚拟表和虚拟树表行高、字体、hover、current 背景保持一致。' },
   { kind: 'Actions', title: '统一操作列', description: '树表操作按钮继续复用 HynTableActionCell，不在页面内手写按钮尺寸和 tooltip。' },
+  { kind: 'Selection', title: '树列选择', description: '选择框属于树主列，放在展开按钮右侧；选中态由 selectedRowKeys 主键驱动。' },
   { kind: 'Fixed', title: '固定列不透底', description: '横向滚动时 sticky 操作列必须有稳定背景，并继承 hover 与选中态。' },
   { kind: 'Tooltip', title: '省略有提示', description: '树主列和普通文本列被省略时要保留 tooltip 策略，未溢出内容不弹无意义提示。' }
 ];
@@ -321,6 +340,7 @@ const visualRules: DocVisualRule[] = [
 const expandToggleText = computed(() => (rootLevelExpanded.value ? '收起全部' : '展开一级'));
 
 const treeTemplateExample = `<hyn-virtual-tree-table
+  v-model:selected-row-keys="selectedDeptKeys"
   :rows="visibleDeptRows"
   :columns="deptTableColumns"
   :loading="loading && deptList.length === 0"
@@ -328,6 +348,8 @@ const treeTemplateExample = `<hyn-virtual-tree-table
   :busy-text="expandBusyText"
   :progress="expandProgress"
   :visible-row-count="10"
+  selection
+  :multiple="false"
   empty-text="暂无部门数据"
   @toggle-row="handleToggleDeptRow"
 >
@@ -350,7 +372,9 @@ const deptTableColumns = computed<HynVirtualTreeTableColumn<DeptVO>[]>(() => [
       { key: 'delete', label: '删除', icon: Delete, type: 'danger', permissions: ['system:dept:remove'], onClick: handleDelete }
     ]
   }
-]);`;
+]);
+
+const selectedDeptKeys = ref<HynVirtualTreeTableKey[]>([]);`;
 
 const treeHookExample = `const deptList = ref<DeptVO[]>([]);
 
@@ -387,6 +411,7 @@ const lazyExample = `const {
 });`;
 
 const aiTreeExample = `<hyn-virtual-tree-table
+  v-model:selected-row-keys="selectedDeptKeys"
   :rows="visibleDeptRows"
   :columns="deptTableColumns"
   :loading="loading && deptList.length === 0"
@@ -394,6 +419,8 @@ const aiTreeExample = `<hyn-virtual-tree-table
   :busy-text="expandBusyText"
   :progress="expandProgress"
   :visible-row-count="10"
+  selection
+  :multiple="false"
   empty-text="暂无部门数据"
   @toggle-row="handleToggleDeptRow"
 >
@@ -423,7 +450,9 @@ const deptTableColumns = computed<HynVirtualTreeTableColumn<DeptVO>[]>(() => [
   { key: 'orderNum', title: '排序', field: 'orderNum', width: 100, align: 'center' },
   { key: 'status', title: '状态', field: 'status', width: 100, align: 'center', slot: 'status' },
   { key: 'action', title: '操作', sticky: 'right', align: 'center', actions: deptActions }
-]);`;
+]);
+
+const selectedDeptKeys = ref<HynVirtualTreeTableKey[]>([]);`;
 
 const fullBackendExample = `[
   {
@@ -459,6 +488,16 @@ const lazyBackendExample = `[
 
 const handleToggleTreeRows = (): void => {
   void toggleRootLevel();
+};
+
+/** 文档示例中停用节点不可选，验证选择框禁用态和表头批量选择边界。 */
+const isDemoTreeRowDisabled = (row: DemoTreeRow): boolean => {
+  return row.status === '停用';
+};
+
+/** 文档示例保留事件闭环，业务页可在这里同步按钮禁用态或统计信息。 */
+const handleTreeSelectionChange = (payload: HynVirtualTreeTableSelectionChange<DemoTreeRow>): void => {
+  void payload;
 };
 
 /** 文档演示操作只保留点击闭环，真实业务页在 onClick 中调用弹窗或接口。 */

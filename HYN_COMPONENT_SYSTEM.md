@@ -31,7 +31,7 @@ HYN 不是 Element Plus 的替代品。普通按钮、输入框、表单项、�
 - `HynDialog` / `<hyn-dialog>`：普通新增、编辑、详情和确认类弹窗，底层使用 Element Plus Dialog；普通新增/编辑表单通过 `fields` 配置渲染，内部组合 `HynForm`，统一 footer、loading、关闭、定位和弹窗滚动。
 - `HynTableDialog` / `<hyn-table-dialog>`：日志、审计、授权、选择器等“筛选 + 批量操作 + 表格 + 分页”弹窗，直接组合 Element Plus Dialog，通过 `filters`、`summary`、`actions`、`table`、`pagination`、`footer` 具名插槽统一表格弹窗布局；后端分页和小页默认接 `HynTable`，前端驻留大列表才接 `HynVirtualTable`。
 - `HynVirtualTable` / `<hyn-virtual-table>`：高数据量平铺列表、授权弹窗、日志、审计、用户、角色等可能超过几百行的场景。
-- `HynVirtualTreeTable` / `<hyn-virtual-tree-table>`：部门、组织、区域、分类、权限、目录、机构等可能增长到几百或几千节点的树表。
+- `HynVirtualTreeTable` / `<hyn-virtual-tree-table>`：部门、组织、区域、分类、权限、目录、机构等可能增长到几百或几千节点的树表，支持树列内受控选择。
 - `useHynVirtualTreeTable`：树表可见行、展开状态和懒加载状态管理。
 - `HynRemoteSelect`：表单内远程实体选择，适合用户、角色、岗位、应用、租户等多选和稳定回显。
 - `HynEntityPicker`：弹窗式实体选择，适合授权用户、跨页多选和列表搜索后确认。
@@ -43,6 +43,7 @@ HYN 不是 Element Plus 的替代品。普通按钮、输入框、表单项、�
 - 日志、审计、授权、选择器等列表弹窗使用 `HynTableDialog` 承载筛选、批量操作、表格和分页；普通新增/编辑表单不得迁移到 `HynTableDialog`。
 - 虚拟表和虚拟树表默认通过 `visibleRowCount=10` 提供稳定 viewport；父容器没有高度时不要让虚拟表退化成全量 DOM，特殊容器可显式传 `height` 或自定义 `visibleRowCount`。
 - `HynTable`、`HynVirtualTable` 和 `HynVirtualTreeTable` 必须共享 `data-table` 视觉协议：字体、行高、hover/current 背景、checkbox、溢出 tooltip、空态、loading 和操作列按钮不能退化。
+- 虚拟树表选择框固定渲染在树主列内、展开按钮右侧；业务页通过 `selectedRowKeys` 受控维护选中主键，不新增最左独立选择列。
 - 返回数组并包含 `id/parentId`、`treeCode/treeParentCode`、`children` 等树关系字段时，优先使用 `HynVirtualTreeTable`。
 - Swagger/OpenAPI 同时提供子节点标记和按父节点查询接口时，优先配置 `useHynVirtualTreeTable.lazy`。
 - 用户、角色、岗位、部门、应用、租户、接口权限、负责人等实体多选、远程搜索、分页回显或跨页选择，优先使用 `HynRemoteSelect` 或 `HynEntityPicker`。
