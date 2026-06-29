@@ -166,7 +166,7 @@ export default defineConfig(({ mode, command }) => {
               },
               {
                 name: 'vendor-utils',
-                test: /node_modules[\\/].*(?:@vueuse|axios|crypto-js|jsencrypt|await-to-js|nprogress|vue-json-pretty|vue-types)/,
+                test: /node_modules[\\/].*(?:@vueuse|axios|await-to-js|nprogress|vue-json-pretty|vue-types)/,
                 priority: 30,
                 maxSize: buildChunkMaxSize
               }
