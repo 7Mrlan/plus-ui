@@ -567,15 +567,6 @@ const buildMenuImportFormData = (file: File): FormData => {
   formData.append('file', file);
   return formData;
 };
-/** 构建菜单导入接口要求的 multipart 请求体，文件字段名必须与后端 `file` 参数保持一致。 */
-const buildMenuImportFormData = (file: UploadFile): FormData => {
-  if (!file.raw) {
-    throw new Error('未读取到导入文件内容，请重新选择文件');
-  }
-  const formData = new FormData();
-  formData.append('file', file.raw);
-  return formData;
-};
 /** 提交菜单导入文件。 */
 const submitMenuImport = async () => {
   if (menuImportForm.appId === undefined) {
