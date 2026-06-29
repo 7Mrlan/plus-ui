@@ -22,7 +22,7 @@ import router from './router';
 const NProgress = ('default' in NProgressModule ? NProgressModule.default : NProgressModule) as typeof NProgressModule;
 
 NProgress.configure({ showSpinner: false });
-const whiteList = ['/login', '/oauth2/callback', '/register', '/register*', '/register/*', '/error'];
+const whiteList = ['/login', '/oauth2/callback', '/register', '/register*', '/register/*'];
 const authenticationEntryPaths = ['/login', '/oauth2/callback'];
 const hynComponentDocsEnabled = import.meta.env.VITE_ENABLE_HYN_COMPONENT_DOCS === 'true';
 const hynComponentDocsWhiteList = ['/component/hyn', '/component/hyn/*'];

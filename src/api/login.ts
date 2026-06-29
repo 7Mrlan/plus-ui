@@ -64,7 +64,8 @@ export function getInfoSilently(): AxiosPromise<UserInfo> {
   return request({
     url: '/getInfo',
     method: 'get',
-    silentUnauthorized: true
+    silentUnauthorized: true,
+    silentContractError: true
   });
 }
 

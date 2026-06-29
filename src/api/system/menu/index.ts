@@ -58,6 +58,20 @@ export const roleAppMenuTreeselect = (roleId: string | number): AxiosPromise<Rol
   });
 };
 
+/**
+ * 导入指定应用下的菜单 Excel 文件。
+ *
+ * @remarks
+ * 该接口不是通用文件上传入口；文件通过 multipart/form-data 的 `file` 字段提交，`appId` 作为路径变量绑定导入目标应用。
+ */
+export const importMenu = (appId: string | number, data: FormData): AxiosPromise<null> => {
+  return request({
+    url: '/system/menu/import/' + appId,
+    method: 'post',
+    data
+  });
+};
+
 // 新增菜单
 /**
  * 新增菜单。

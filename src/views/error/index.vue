@@ -1,23 +1,19 @@
 <template>
   <main class="backend-error-page" aria-labelledby="backendErrorTitle">
-    <section class="backend-error-panel">
-      <header class="backend-error-header">
-        <div class="backend-error-visual" aria-hidden="true">
-          <span class="visual-orbit visual-orbit--outer"></span>
-          <span class="visual-orbit visual-orbit--inner"></span>
-          <span class="visual-core">!</span>
-        </div>
-
-        <div class="backend-error-title">
-          <p class="backend-error-eyebrow">System Message</p>
-          <h1 id="backendErrorTitle">错误提示</h1>
-        </div>
-      </header>
-
-      <div class="backend-error-message" aria-label="后端错误信息">
-        {{ errorMessage }}
+    <header class="backend-error-header">
+      <div class="backend-error-visual" aria-hidden="true">
+        <span class="visual-orbit visual-orbit--outer"></span>
+        <span class="visual-orbit visual-orbit--inner"></span>
+        <span class="visual-core">!</span>
       </div>
-    </section>
+      <div class="backend-error-title">
+        <p class="backend-error-eyebrow">System Message</p>
+        <h1 id="backendErrorTitle">错误提示</h1>
+      </div>
+    </header>
+    <div class="backend-error-message" aria-label="后端错误信息">
+      {{ errorMessage }}
+    </div>
   </main>
 </template>
 
@@ -49,36 +45,15 @@ const errorMessage = computed<string>(() => {
   --error-accent: #007aff;
   --error-danger: #ff3b30;
 
-  display: grid;
-  min-height: 100vh;
-  padding: clamp(14px, 3vw, 42px);
-  place-items: center;
-  overflow: auto;
-  background:
-    radial-gradient(circle at 50% -10%, rgb(255 255 255 / 92%) 0, transparent 34%),
-    radial-gradient(circle at 18% 20%, rgb(0 122 255 / 14%) 0, transparent 28%),
-    radial-gradient(circle at 82% 18%, rgb(255 59 48 / 10%) 0, transparent 24%),
-    linear-gradient(180deg, #ffffff 0%, var(--error-bg) 48%, #eceff4 100%);
-  color: var(--error-ink);
-  font-family:
-    -apple-system,
-    BlinkMacSystemFont,
-    'Segoe UI',
-    sans-serif;
-}
-
-.backend-error-panel {
   position: relative;
   display: grid;
-  width: min(1240px, 100%);
-  height: min(760px, calc(100vh - clamp(28px, 6vw, 84px)));
-  min-height: min(560px, calc(100vh - 28px));
   grid-template-rows: auto minmax(0, 1fr);
   gap: clamp(18px, 3vw, 28px);
   align-items: stretch;
+  width: 100%;
+  height: 100%;
   padding: clamp(24px, 3.6vw, 46px);
   overflow: hidden;
-  border: 1px solid var(--error-line);
   border-radius: 28px;
   background:
     linear-gradient(180deg, var(--error-surface-strong), var(--error-surface)),
@@ -87,6 +62,12 @@ const errorMessage = computed<string>(() => {
     0 28px 72px rgb(15 23 42 / 12%),
     0 1px 0 rgb(255 255 255 / 86%) inset;
   backdrop-filter: blur(22px);
+  color: var(--error-ink);
+  font-family:
+    -apple-system,
+    BlinkMacSystemFont,
+    'Segoe UI',
+    sans-serif;
 
   &::before {
     position: absolute;
@@ -250,15 +231,9 @@ h1 {
   --error-ink: #f8fafc;
   --error-accent: #0a84ff;
   --error-danger: #ff6961;
-
-  background:
-    radial-gradient(circle at 50% -10%, rgb(52 113 247 / 20%) 0, transparent 34%),
-    radial-gradient(circle at 18% 20%, rgb(10 132 255 / 16%) 0, transparent 28%),
-    radial-gradient(circle at 82% 18%, rgb(255 105 97 / 12%) 0, transparent 24%),
-    linear-gradient(180deg, #111827 0%, var(--error-bg) 52%, #030712 100%);
 }
 
-:global(html.dark) .backend-error-panel {
+:global(html.dark) .backend-error-page {
   box-shadow:
     0 30px 80px rgb(0 0 0 / 32%),
     0 1px 0 rgb(255 255 255 / 8%) inset;
@@ -274,18 +249,16 @@ h1 {
 }
 
 @media (max-width: 860px) {
-  .backend-error-panel {
-    height: min(820px, calc(100vh - 28px));
+  .backend-error-page {
+    height: 100%;
+    max-height: 100%;
   }
 }
 
 @media (max-width: 560px) {
   .backend-error-page {
-    padding: 12px;
-  }
-
-  .backend-error-panel {
-    height: calc(100vh - 24px);
+    height: 100%;
+    max-height: 100%;
     padding: 24px 16px;
     border-radius: 22px;
   }
