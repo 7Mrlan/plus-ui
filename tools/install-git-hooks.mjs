@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 
 const hookMarker = '# managed by tools/install-git-hooks.mjs';
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const ciEnvironmentKeys = ['CI', 'JENKINS_URL', 'JENKINS_HOME', 'BUILD_ID', 'BUILD_NUMBER'];
 
 const commitMsgHook = `#!/bin/sh
 ${hookMarker}
@@ -16,6 +17,11 @@ fi
 
 pnpm exec commitlint --edit "$1"
 `;
+
+/**
+ * 判断当前是否运行在 CI 环境，CI 构建只需要校验代码，不应该安装本地 Git 钩子。
+ */
+const isCiEnvironment = () => ciEnvironmentKeys.some((key) => Boolean(process.env[key]));
 
 /**
  * 执行 Git 命令并返回标准输出，失败时携带命令和错误输出便于定位环境问题。
@@ -35,9 +41,24 @@ const runGit = (args) => {
 const resolveHookPath = (hookName) => resolve(repoRoot, runGit(['rev-parse', '--git-path', `hooks/${hookName}`]));
 
 /**
+ * 判断 hooks 路径是否指向系统空设备，避免在 Jenkins 等环境里对 /dev/null 或 NUL 执行目录写入。
+ */
+const isNullDevicePath = (hookPath) => {
+  const normalizedPath = hookPath.replaceAll('\\', '/').toLowerCase();
+  const pathSegments = normalizedPath.split('/').filter(Boolean);
+
+  return normalizedPath === '/dev/null' || normalizedPath.startsWith('/dev/null/') || pathSegments.includes('nul');
+};
+
+/**
  * 安装由本脚本托管的 commit-msg 钩子；若已存在人工钩子则显式报错，避免静默覆盖。
  */
 const installManagedHook = (hookPath, content) => {
+  if (isNullDevicePath(hookPath)) {
+    console.log(`Skip Git hook installation because hook path is not writable: ${hookPath}`);
+    return;
+  }
+
   if (existsSync(hookPath)) {
     const existing = readFileSync(hookPath, 'utf8');
     if (!existing.includes(hookMarker)) {
@@ -49,5 +70,10 @@ const installManagedHook = (hookPath, content) => {
   writeFileSync(hookPath, content, { encoding: 'utf8' });
   chmodSync(hookPath, 0o755);
 };
+
+if (isCiEnvironment()) {
+  console.log('Skip Git hook installation in CI.');
+  process.exit(0);
+}
 
 installManagedHook(resolveHookPath('commit-msg'), commitMsgHook);
