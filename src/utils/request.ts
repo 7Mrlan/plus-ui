@@ -7,16 +7,13 @@ import router from '@/router';
 import { useUserStore } from '@/store/modules/user';
 import { assertApiResult, tryExtractErrorMessage, type ApiResponseContext, type ApiResult } from '@/utils/api-response';
 import { getToken } from '@/utils/auth';
-import { decryptBase64, decryptWithAes, encryptBase64, encryptWithAes, generateAesKey } from '@/utils/crypto';
 import { errorCode } from '@/utils/errorCode';
-import { decrypt, encrypt } from '@/utils/jsencrypt';
 import { blobValidate, tansParams } from '@/utils/platform';
 import { saveBlob } from '@/utils/save';
 
 /** axios 1.13 + TS6：默认导出在类型上会被解析为不可调用的 export= 形态 */
 const axios = axiosModule as any;
 
-const encryptHeader = 'encrypt-key';
 let downloadLoadingInstance: LoadingInstance | undefined;
 
 interface ReloginState {
@@ -288,7 +285,7 @@ const service = axios.create({
   }
 });
 
-// 请求前添加认证、语言、重复提交保护和可选加密。
+// 请求前添加认证、语言和重复提交保护。
 service.interceptors.request.use(
   (config: any) => {
     // 对应国际化资源文件后缀
@@ -297,8 +294,6 @@ service.interceptors.request.use(
     const isToken = config.headers?.isToken === false;
     // 是否需要防止数据重复提交
     const isRepeatSubmit = config.headers?.repeatSubmit === false;
-    // 是否需要加密
-    const isEncrypt = config.headers?.isEncrypt === 'true';
 
     if (getToken() && !isToken) {
       config.headers['Authorization'] = 'Bearer ' + getToken(); // 让每个请求携带自定义token 请根据实际情况自行修改
@@ -334,18 +329,6 @@ service.interceptors.request.use(
         }
       }
     }
-    if (import.meta.env.VITE_APP_ENCRYPT === 'true') {
-      // 当开启参数加密
-      if (isEncrypt && (config.method === 'post' || config.method === 'put')) {
-        // 生成一个 AES 密钥
-        const aesKey = generateAesKey();
-        config.headers[encryptHeader] = encrypt(encryptBase64(aesKey));
-        config.data =
-          typeof config.data === 'object'
-            ? encryptWithAes(JSON.stringify(config.data), aesKey)
-            : encryptWithAes(config.data, aesKey);
-      }
-    }
     // FormData数据去请求头Content-Type
     if (config.data instanceof FormData) {
       delete config.headers['Content-Type'];
@@ -360,22 +343,6 @@ service.interceptors.request.use(
 // 规范化响应、处理会话过期，并统一抛出后端错误。
 service.interceptors.response.use(
   (res: any) => {
-    if (import.meta.env.VITE_APP_ENCRYPT === 'true') {
-      // 加密后的 AES 秘钥
-      const keyStr = res.headers[encryptHeader];
-      // 加密
-      if (keyStr != null && keyStr != '') {
-        const data = res.data;
-        // 请求体 AES 解密
-        const base64Str = decrypt(keyStr);
-        // base64 解码 得到请求头的 AES 秘钥
-        const aesKey = decryptBase64(base64Str.toString());
-        // aesKey 解码 data
-        const decryptData = decryptWithAes(data, aesKey);
-        // 将结果 (得到的是 JSON 字符串) 转为 JSON
-        res.data = JSON.parse(decryptData);
-      }
-    }
     // 二进制数据则直接返回
     if (isBinaryResponse(res)) {
       return res.data;

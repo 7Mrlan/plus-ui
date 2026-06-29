@@ -146,7 +146,7 @@ import { useDict } from '@/utils/dict';
 import { handleTree } from '@/utils/platform';
 
 interface MenuOptionsType {
-  menuId: number;
+  menuId: string | number;
   menuName: string;
   children: MenuOptionsType[] | undefined;
 }
@@ -168,6 +168,7 @@ const { loading, withLoading } = useLoading(true);
 const { showSearch } = useSearchToggle();
 const menuOptions = ref<MenuOptionsType[]>([]);
 const applicationOptions = ref<ApplicationOption[]>([]);
+const initializingMenuForm = ref(false);
 
 const queryFormRef = ref<ElFormInstance>();
 const menuDialogRef = ref<HynDialogExpose>();
@@ -507,28 +508,44 @@ const { resetQuery } = useSearchReset({
 });
 /** 新增按钮操作 */
 const handleAdd = async (row?: Partial<MenuVO>) => {
+  initializingMenuForm.value = true;
   reset();
   form.value.appId = row?.appId ?? queryParams.value.appId;
   row && row.menuId ? (form.value.parentId = row.menuId) : (form.value.parentId = 0);
   setTitle('添加菜单');
   openDialog();
-  await withDialogLoading(async () => {
-    await getTreeselect(form.value.appId);
-  });
+  try {
+    await withDialogLoading(async () => {
+      await getTreeselect(form.value.appId);
+    });
+  } finally {
+    initializingMenuForm.value = false;
+  }
 };
 /** 修改按钮操作 */
 const handleUpdate = async (row: Partial<MenuVO>) => {
+  initializingMenuForm.value = true;
   reset();
   setTitle('修改菜单');
   openDialog();
-  await withDialogLoading(async () => {
-    const detailRequest = row.menuId ? getMenu(row.menuId) : Promise.resolve(undefined);
-    const detailResponse = await detailRequest;
-    if (detailResponse) {
-      form.value = normalizeMenuForm(detailResponse.data);
-    }
-    await getTreeselect(form.value.appId);
-  });
+  try {
+    await withDialogLoading(async () => {
+      const detailRequest = row.menuId ? getMenu(row.menuId) : Promise.resolve(undefined);
+      const detailResponse = await detailRequest;
+      let selectedParentId: string | number | undefined;
+      if (detailResponse) {
+        const detailForm = normalizeMenuForm(detailResponse.data);
+        selectedParentId = detailForm.parentId;
+        form.value = detailForm;
+      }
+      await getTreeselect(form.value.appId);
+      if (selectedParentId !== undefined) {
+        form.value.parentId = selectedParentId;
+      }
+    });
+  } finally {
+    initializingMenuForm.value = false;
+  }
 };
 /** 提交按钮 */
 const submitForm = async () => {
@@ -596,7 +613,7 @@ onMounted(() => {
 watch(
   () => form.value.appId,
   async (appId, previousAppId) => {
-    if (!dialog.visible || appId === previousAppId) {
+    if (!dialog.visible || appId === previousAppId || initializingMenuForm.value) {
       return;
     }
     form.value.parentId = 0;

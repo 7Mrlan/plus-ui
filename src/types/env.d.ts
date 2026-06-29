@@ -32,12 +32,6 @@ interface ImportMetaEnv {
   VITE_APP_BASE_URL?: string;
   /** 前端部署上下文路径，影响路由 base 和静态资源定位。 */
   VITE_APP_CONTEXT_PATH: string;
-  /** 是否启用请求加密的开关值，具体解释由请求层读取。 */
-  VITE_APP_ENCRYPT: string;
-  /** RSA 公钥，用于请求层在提交敏感字段前执行前端加密。 */
-  VITE_APP_RSA_PUBLIC_KEY: string;
-  /** RSA 私钥，用于需要前端解密响应的场景。 */
-  VITE_APP_RSA_PRIVATE_KEY: string;
 }
 /** Vite import.meta 类型增强，暴露项目环境变量。 */
 interface ImportMeta {
