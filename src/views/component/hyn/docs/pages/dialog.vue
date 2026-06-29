@@ -108,7 +108,8 @@
           <ul class="hyn-doc-check-list">
             <li>普通新增/编辑弹窗使用 `model + fields + rules + @submit`。</li>
             <li>label 辅助说明使用字段 `tooltip`，不要手写 label slot。</li>
-            <li>详情、导入、权限树、代码预览继续 slot，但不能覆盖 HYN 弹窗壳样式。</li>
+            <li>简单导入使用 `filePicker` 暂存本地文件，再在 `@submit` 中构造 `FormData`。</li>
+            <li>详情、复杂导入、权限树、代码预览继续 slot，但不能覆盖 HYN 弹窗壳样式。</li>
             <li>需要复杂业务区域时抽子组件，slot 只承载内容，不写全局 deep 样式。</li>
           </ul>
         </article>
@@ -136,7 +137,7 @@
           <ul class="hyn-doc-check-list">
             <li>数字输入框右边框完整，controls-position 为 right。</li>
             <li>两列字段宽度稳定，小屏自动一列。</li>
-            <li>textarea、editor、imageUpload、fileUpload、treeSelect 默认整行。</li>
+            <li>textarea、editor、imageUpload、fileUpload、filePicker、treeSelect 默认整行。</li>
             <li>内容超高时 body 内部滚动，不撑破视口。</li>
             <li>submit loading 期间确认按钮 loading，取消按钮行为稳定。</li>
           </ul>
@@ -414,8 +415,16 @@ const fieldRecipes: FieldRecipe[] = [
     title: '文件上传',
     span: 'full',
     tagClass: 'is-mint',
-    description: '适合附件上传。导入流程、模板下载、错误报告应继续用业务 slot。',
+    description: '适合附件上传并写回后端文件路径，不用于导入前暂存本地文件。',
     code: `{ key: 'attachment', label: '附件', prop: 'attachment', type: 'fileUpload', limit: 3, fileSize: 20, fileType: ['pdf', 'doc', 'docx', 'xlsx'] }`
+  },
+  {
+    type: 'filePicker',
+    title: '本地文件选择',
+    span: 'full',
+    tagClass: 'is-mint',
+    description: '适合简单导入。只把 File 写入模型，提交时由页面构造 FormData 调业务接口。',
+    code: `{ key: 'file', label: '上传文件', prop: 'file', type: 'filePicker', drag: true, fileType: ['xls', 'xlsx'], buttonText: '点击选择' }`
   },
   {
     type: 'display',

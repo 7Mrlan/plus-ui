@@ -14,6 +14,7 @@ import type {
   HynFormFieldSpan,
   HynFormFieldState,
   HynFormFieldType,
+  HynFormFilePickerField,
   HynFormFileUploadField,
   HynFormIconSelectField,
   HynFormImageUploadField,
@@ -90,6 +91,8 @@ export type HynDialogEditorField<TModel extends object> = HynFormEditorField<TMo
 export type HynDialogImageUploadField<TModel extends object> = HynFormImageUploadField<TModel>;
 /** HynDialog 文件上传字段配置。 */
 export type HynDialogFileUploadField<TModel extends object> = HynFormFileUploadField<TModel>;
+/** HynDialog 本地文件选择字段配置，适合导入业务提交前暂存 `File`。 */
+export type HynDialogFilePickerField<TModel extends object> = HynFormFilePickerField<TModel>;
 /** HynDialog 只读展示字段配置。 */
 export type HynDialogDisplayField<TModel extends object> = HynFormDisplayField<TModel>;
 /** HynDialog 自定义 slot 字段配置。 */

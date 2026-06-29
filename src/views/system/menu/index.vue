@@ -107,58 +107,29 @@
     />
 
     <hyn-dialog
+      ref="menuImportDialogRef"
       v-model="menuImport.open"
       :title="menuImport.title"
       width="430px"
       confirm-text="导入"
+      :model="menuImportForm"
+      :fields="menuImportFields"
+      :rules="menuImportRules"
+      label-width="90px"
+      :columns="1"
+      :form-loading="menuImport.isUploading"
       :confirm-loading="menuImport.isUploading"
       destroy-on-close
-      @confirm="submitMenuImport"
+      @submit="submitMenuImport"
       @cancel="closeMenuImport"
       @closed="resetMenuImport"
-    >
-      <el-form ref="menuImportFormRef" :model="menuImportForm" :rules="menuImportRules" label-width="90px">
-        <el-form-item label="归属应用" prop="appId">
-          <el-select v-model="menuImportForm.appId" placeholder="请选择归属应用" clearable filterable class="w-full">
-            <el-option
-              v-for="application in applicationOptions"
-              :key="application.value"
-              :label="application.label"
-              :value="application.value"
-            />
-          </el-select>
-        </el-form-item>
-        <el-form-item class="upload-container" label="上传文件" required>
-          <el-upload
-            ref="menuImportUploadRef"
-            :limit="1"
-            :action="menuImportUploadAction"
-            :auto-upload="false"
-            accept=".xlsx, .xls"
-            drag
-            @change="handleMenuImportFileChange"
-            @remove="handleMenuImportFileRemove"
-          >
-            <el-icon class="el-icon--upload">
-              <UploadFilled />
-            </el-icon>
-            <div class="el-upload__text">
-              将文件拖到此处，或
-              <em>点击选择</em>
-            </div>
-            <template #tip>
-              <div class="el-upload__tip">仅允许导入 xls、xlsx 格式文件。</div>
-            </template>
-          </el-upload>
-        </el-form-item>
-      </el-form>
-    </hyn-dialog>
+    />
   </div>
 </template>
 
 <script setup name="Menu" lang="ts">
-import type { FormRules, UploadFile } from 'element-plus';
-import { Delete, Edit, Plus, UploadFilled } from '@element-plus/icons-vue';
+import type { FormRules } from 'element-plus';
+import { Delete, Edit, Plus } from '@element-plus/icons-vue';
 import type { HynDialogExpose, HynDialogField, HynDialogOption, HynVirtualTreeTableColumn } from '@/components/Hyn/types';
 import type { AppOAuthAllOption } from '@/api/sso/application/types';
 import { listAppOAuthAll } from '@/api/sso/application';
@@ -187,6 +158,7 @@ interface ApplicationOption {
 
 interface MenuImportForm {
   appId: string | number | undefined;
+  file: File | undefined;
 }
 
 const { sys_show_hide, sys_normal_disable } = toRefs<any>(useDict('sys_show_hide', 'sys_normal_disable'));
@@ -199,20 +171,19 @@ const applicationOptions = ref<ApplicationOption[]>([]);
 
 const queryFormRef = ref<ElFormInstance>();
 const menuDialogRef = ref<HynDialogExpose>();
-const menuImportFormRef = ref<ElFormInstance>();
-const menuImportUploadRef = ref<ElUploadInstance>();
-const menuImportUploadAction = '#';
-const selectedMenuImportFile = ref<UploadFile>();
+const menuImportDialogRef = ref<HynDialogExpose>();
 const menuImport = reactive({
   open: false,
   title: '菜单导入',
   isUploading: false
 });
 const menuImportForm = reactive<MenuImportForm>({
-  appId: undefined
+  appId: undefined,
+  file: undefined
 });
 const menuImportRules: FormRules<MenuImportForm> = {
-  appId: [{ required: true, message: '请选择归属应用', trigger: 'change' }]
+  appId: [{ required: true, message: '请选择归属应用', trigger: 'change' }],
+  file: [{ required: true, message: '请选择要导入的文件', trigger: 'change' }]
 };
 const initFormData: MenuForm = {
   appId: undefined,
@@ -375,6 +346,31 @@ const menuFormFields = computed<HynDialogField<MenuForm>[]>(() => [
     visible: model => model.visible !== '0'
   },
   { key: 'remark', label: '备注', prop: 'remark', type: 'input', placeholder: '请输入备注', maxlength: 500 }
+]);
+const menuImportFields = computed<HynDialogField<MenuImportForm>[]>(() => [
+  {
+    key: 'appId',
+    label: '归属应用',
+    prop: 'appId',
+    type: 'select',
+    options: applicationOptions.value,
+    placeholder: '请选择归属应用',
+    clearable: true,
+    filterable: true,
+    required: true
+  },
+  {
+    key: 'file',
+    label: '上传文件',
+    prop: 'file',
+    type: 'filePicker',
+    accept: '.xls,.xlsx',
+    fileType: ['xls', 'xlsx'],
+    drag: true,
+    buttonText: '点击选择',
+    tip: '仅允许导入 xls、xlsx 格式文件。',
+    required: true
+  }
 ]);
 const {
   expanding,
@@ -561,18 +557,15 @@ const closeMenuImport = () => {
 /** 重置菜单导入表单和文件选择。 */
 const resetMenuImport = () => {
   menuImportForm.appId = undefined;
-  selectedMenuImportFile.value = undefined;
+  menuImportForm.file = undefined;
   menuImport.isUploading = false;
-  menuImportFormRef.value?.clearValidate();
-  menuImportUploadRef.value?.clearFiles();
+  menuImportDialogRef.value?.clearValidate();
 };
-/** 记录当前导入文件，提交前必须同时选择归属应用和文件。 */
-const handleMenuImportFileChange = (file: UploadFile) => {
-  selectedMenuImportFile.value = file;
-};
-/** 清空当前导入文件。 */
-const handleMenuImportFileRemove = () => {
-  selectedMenuImportFile.value = undefined;
+/** 构建菜单导入接口要求的 multipart 请求体，文件字段名必须与后端 `file` 参数保持一致。 */
+const buildMenuImportFormData = (file: File): FormData => {
+  const formData = new FormData();
+  formData.append('file', file);
+  return formData;
 };
 /** 构建菜单导入接口要求的 multipart 请求体，文件字段名必须与后端 `file` 参数保持一致。 */
 const buildMenuImportFormData = (file: UploadFile): FormData => {
@@ -585,21 +578,17 @@ const buildMenuImportFormData = (file: UploadFile): FormData => {
 };
 /** 提交菜单导入文件。 */
 const submitMenuImport = async () => {
-  const valid = (await menuImportFormRef.value?.validate()) ?? false;
-  if (!valid) {
-    return;
-  }
   if (menuImportForm.appId === undefined) {
     modal.msgError('请选择归属应用');
     return;
   }
-  if (!selectedMenuImportFile.value) {
+  if (!menuImportForm.file) {
     modal.msgError('请选择要导入的文件');
     return;
   }
   menuImport.isUploading = true;
   try {
-    const response = await importMenu(menuImportForm.appId, buildMenuImportFormData(selectedMenuImportFile.value));
+    const response = await importMenu(menuImportForm.appId, buildMenuImportFormData(menuImportForm.file));
     menuImport.open = false;
     modal.msgSuccess(response.msg || '导入成功');
     await getList();

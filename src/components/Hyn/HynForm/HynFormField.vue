@@ -15,6 +15,7 @@ import SwitchRenderer from './renderers/SwitchRenderer.vue';
 import type { HynFormField, HynFormModel, HynFormRendererProps } from './types';
 
 const EditorRenderer = defineAsyncComponent(() => import('./renderers/EditorRenderer.vue'));
+const FilePickerRenderer = defineAsyncComponent(() => import('./renderers/FilePickerRenderer.vue'));
 const FileUploadRenderer = defineAsyncComponent(() => import('./renderers/FileUploadRenderer.vue'));
 const IconSelectRenderer = defineAsyncComponent(() => import('./renderers/IconSelectRenderer.vue'));
 const ImageUploadRenderer = defineAsyncComponent(() => import('./renderers/ImageUploadRenderer.vue'));
@@ -43,6 +44,7 @@ const rendererMap: Record<HynFormField['type'], Component> = {
   editor: EditorRenderer,
   imageUpload: ImageUploadRenderer,
   fileUpload: FileUploadRenderer,
+  filePicker: FilePickerRenderer,
   cron: CronRenderer,
   display: DisplayRenderer,
   slot: DisplayRenderer

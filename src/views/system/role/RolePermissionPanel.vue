@@ -38,14 +38,25 @@
               <div class="menu-tree-node-row">
                 <span
                   class="menu-tree-node-label"
-                  :class="{ 'is-hidden': isMenuPermissionHidden(data), 'is-disabled': data.disabled }"
+                  :class="{
+                    'is-hidden': !isAppPermissionNode(data) && isMenuPermissionHidden(data),
+                    'is-disabled': !isAppPermissionNode(data) && data.disabled,
+                    'is-app-node': isAppPermissionNode(data)
+                  }"
                   :style="getMenuNodeLabelStyle(node.level)"
                 >
                   <span>{{ data.label }}</span>
-                  <el-tooltip v-if="isMenuPermissionHidden(data)" content="隐藏" placement="top">
+                  <span v-if="isAppPermissionNode(data) && !data.children?.length" class="menu-app-empty-hint">
+                    暂无菜单
+                  </span>
+                  <el-tooltip
+                    v-if="!isAppPermissionNode(data) && isMenuPermissionHidden(data)"
+                    content="隐藏"
+                    placement="top"
+                  >
                     <el-icon class="menu-visibility-icon"><Hide /></el-icon>
                   </el-tooltip>
-                  <el-tooltip v-if="data.disabled" content="停用" placement="top">
+                  <el-tooltip v-if="!isAppPermissionNode(data) && data.disabled" content="停用" placement="top">
                     <el-icon class="menu-disabled-icon"><CircleCloseFilled /></el-icon>
                   </el-tooltip>
                 </span>
@@ -115,7 +126,11 @@ interface DataScopeOption {
   label: string;
 }
 
+type RoleMenuPermissionNodeType = 'app' | 'menu';
+
 interface RoleMenuPermissionOption extends MenuTreeOption {
+  nodeType: RoleMenuPermissionNodeType;
+  appId?: string | number;
   buttonPermissions: RoleMenuButtonOption[];
   disabled?: boolean;
   children?: RoleMenuPermissionOption[];
@@ -161,6 +176,11 @@ const MENU_TREE_INDENT = 18;
 
 interface MenuNodeLabelStyle extends CSSProperties {
   '--menu-tree-node-offset': string;
+}
+
+/** 判断权限树节点是否为应用分组节点。 */
+function isAppPermissionNode(menu: RoleMenuPermissionOption): boolean {
+  return menu.nodeType === 'app';
 }
 
 /**
@@ -306,7 +326,7 @@ defineExpose({
 
 <style lang="scss" scoped>
 .role-permission-panel {
-  --menu-name-col-width: 220px;
+  --menu-name-col-width: 190px;
   --menu-tree-leading-offset: 46px;
 
   :deep(.el-tabs__header) {
@@ -401,6 +421,17 @@ defineExpose({
     color: var(--el-color-danger);
   }
 
+  :deep(.menu-tree-node-label.is-app-node) {
+    color: var(--el-color-primary);
+    font-weight: 600;
+  }
+
+  :deep(.menu-app-empty-hint) {
+    color: var(--el-text-color-placeholder);
+    font-size: 12px;
+    font-weight: 400;
+  }
+
   :deep(.menu-visibility-icon) {
     flex: 0 0 auto;
     margin-top: 0;
@@ -442,7 +473,7 @@ defineExpose({
   }
 
   @media (max-width: 900px) {
-    --menu-name-col-width: 160px;
+    --menu-name-col-width: 150px;
   }
 }
 </style>

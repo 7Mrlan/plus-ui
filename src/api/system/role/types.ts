@@ -40,6 +40,13 @@ export interface RoleDeptTree {
   depts: DeptTreeOption[];
 }
 /**
+ * 角色菜单权限按应用分组的提交结构。
+ *
+ * @remarks
+ * key 为后端返回的 appId 字符串，value 为该应用下已勾选的菜单和按钮权限主键。
+ */
+export type RoleMenuAppMap = Record<string, Array<string | number>>;
+/**
  * 角色返回对象。
  *
  * @remarks
@@ -90,10 +97,6 @@ export interface RoleVO extends BaseEntity {
    * 接口契约字段 flag；前端按后端返回或提交形态透传，具体业务语义以 Swagger/OpenAPI 为准。
    */
   flag: boolean;
-  /**
-   * 菜单主键集合。
-   */
-  menuIds?: Array<string | number>;
   /**
    * 部门主键集合。
    */
@@ -165,14 +168,21 @@ export interface RoleForm {
    */
   roleId: string | number | undefined;
   /**
-   * 菜单主键集合。
+   * 按应用分组提交的菜单和按钮权限主键。
    */
-  menuIds: Array<string | number>;
+  menuAppMap: RoleMenuAppMap;
   /**
    * 部门主键集合。
    */
   deptIds: Array<string | number>;
 }
+/**
+ * 角色保存请求体。
+ *
+ * @remarks
+ * 当前后端使用 menuAppMap 接收菜单权限，deptIds 保留给数据权限接口。
+ */
+export interface RoleSubmitForm extends Omit<RoleForm, 'deptIds'> {}
 /**
  * AuthUserCancelPayload接口类型。
  *

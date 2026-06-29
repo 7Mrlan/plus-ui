@@ -33,6 +33,7 @@ export type HynFormFieldType =
   | 'editor'
   | 'imageUpload'
   | 'fileUpload'
+  | 'filePicker'
   | 'cron'
   | 'display'
   | 'slot';
@@ -332,6 +333,29 @@ export interface HynFormFileUploadField<TModel extends object> extends HynFormMo
   fileType?: string[];
 }
 
+/** 仅选择本地文件的字段配置。 */
+export interface HynFormFilePickerField<TModel extends object> extends HynFormModelField<TModel> {
+  /**
+   * 字段类型固定为本地文件选择。
+   *
+   * @remarks
+   * 该字段不调用上传接口，只把浏览器选中的 `File` 写入模型，适合导入类业务在提交时自行构造 `FormData`。
+   */
+  type: 'filePicker';
+  /** 原生文件选择器 accept 属性，例如 `.xls,.xlsx`。 */
+  accept?: string;
+  /** 允许选择的文件后缀；用于前端二次校验。 */
+  fileType?: string[];
+  /** 单文件大小上限，单位 MB。 */
+  fileSize?: number;
+  /** 是否使用拖拽上传样式；仅影响选择体验，不会自动上传。 */
+  drag?: boolean;
+  /** 选择区域下方提示文案。 */
+  tip?: string;
+  /** 选择按钮或拖拽区域强调文案。 */
+  buttonText?: string;
+}
+
 /** Quartz Cron 表达式字段配置。 */
 export interface HynFormCronField<TModel extends object> extends HynFormModelField<TModel> {
   /** 字段类型固定为 Cron 表达式。 */
@@ -383,6 +407,7 @@ export type HynFormField<TModel extends object = HynFormModel> =
   | HynFormEditorField<TModel>
   | HynFormImageUploadField<TModel>
   | HynFormFileUploadField<TModel>
+  | HynFormFilePickerField<TModel>
   | HynFormCronField<TModel>
   | HynFormDisplayField<TModel>
   | HynFormSlotField<TModel>;
