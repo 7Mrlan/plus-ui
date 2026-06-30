@@ -1,7 +1,7 @@
 <template>
-  <main class="home-workspace" aria-label="统一认证工作台">
+  <main class="home-workspace" :aria-label="$t('app.aria.workspace')">
     <div class="workspace-canvas">
-      <section class="workspace-metric-grid" aria-label="工作台指标">
+      <section class="workspace-metric-grid" :aria-label="$t('app.aria.workspaceMetrics')">
         <workspace-metric-card
           v-for="metric in metrics"
           :key="metric.key"
@@ -19,7 +19,7 @@
         :title="errorMessage"
       />
 
-      <workspace-section title-id="recentTitle" title="最近访问">
+      <workspace-section title-id="recentTitle" :title="$t('app.workspace.recent')">
         <template #action>
           <button
             type="button"
@@ -27,7 +27,7 @@
             :disabled="recentApps.length <= 5"
             @click="toggleRecentExpanded"
           >
-            {{ recentExpanded ? '收起' : '更多' }}
+            {{ recentExpanded ? $t('app.workspace.collapse') : $t('app.common.more') }}
             <el-icon><ArrowRight /></el-icon>
           </button>
         </template>
@@ -48,13 +48,13 @@
           />
           <workspace-empty-state
             v-if="!loading && recentApps.length === 0"
-            title="暂无最近访问"
-            description="打开任意应用后，这里会自动沉淀你的高频入口。"
+            :title="$t('app.workspace.emptyRecentTitle')"
+            :description="$t('app.workspace.emptyRecentDescription')"
           />
         </div>
       </workspace-section>
 
-      <workspace-section title-id="favoriteTitle" title="收藏应用">
+      <workspace-section title-id="favoriteTitle" :title="$t('app.workspace.favorite')">
         <template #action>
           <button
             type="button"
@@ -62,7 +62,7 @@
             :class="{ 'is-active': favoriteEditMode }"
             @click="toggleFavoriteEditMode"
           >
-            {{ favoriteEditMode ? '完成' : '编辑' }}
+            {{ favoriteEditMode ? $t('app.workspace.done') : $t('app.workspace.edit') }}
             <el-icon><ArrowRight /></el-icon>
           </button>
         </template>
@@ -83,13 +83,13 @@
           />
           <workspace-empty-state
             v-if="!loading && favoriteApps.length === 0"
-            title="暂无收藏应用"
-            description="把常用系统点亮收藏，工作台会保持清爽但触手可及。"
+            :title="$t('app.workspace.emptyFavoriteTitle')"
+            :description="$t('app.workspace.emptyFavoriteDescription')"
           />
         </div>
       </workspace-section>
 
-      <workspace-section title-id="allAppsTitle" title="全部应用">
+      <workspace-section title-id="allAppsTitle" :title="$t('app.workspace.allApps')">
         <workspace-category-tabs
           :categories="categories"
           :active-category="activeCategory"
@@ -113,8 +113,8 @@
           />
           <workspace-empty-state
             v-if="!loading && filteredApplications.length === 0"
-            title="没有匹配的应用"
-            description="可以切换分类，或等待后端返回可访问应用列表。"
+            :title="$t('app.workspace.emptySearchTitle')"
+            :description="$t('app.workspace.emptySearchDescription')"
           />
         </div>
       </workspace-section>

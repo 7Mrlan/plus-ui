@@ -1,13 +1,14 @@
 import type { LoadingInstance } from 'element-plus';
 import axiosModule from 'axios';
 import { HttpStatus } from '@/enums/RespEnum';
-import { getLanguage } from '@/lang';
+import { getHtmlLanguage, getLanguage } from '@/lang';
 import cache from '@/plugins/cache';
 import router from '@/router';
 import { useUserStore } from '@/store/modules/user';
 import { assertApiResult, tryExtractErrorMessage, type ApiResponseContext, type ApiResult } from '@/utils/api-response';
 import { getToken } from '@/utils/auth';
 import { errorCode } from '@/utils/errorCode';
+import { t as translate } from '@/utils/i18n';
 import { blobValidate, tansParams } from '@/utils/platform';
 import { saveBlob } from '@/utils/save';
 
@@ -127,9 +128,9 @@ function showReloginDialog(): boolean {
   }
   isRelogin.show = true;
   isRelogin.handled = true;
-  void ElMessageBox.confirm('登录状态已过期，您可以继续留在该页面，或者重新登录', '系统提示', {
-    confirmButtonText: '重新登录',
-    cancelButtonText: '取消',
+  void ElMessageBox.confirm(translate('app.request.reloginConfirm'), translate('app.modal.systemTip'), {
+    confirmButtonText: translate('app.request.relogin'),
+    cancelButtonText: translate('common.cancel'),
     type: 'warning'
   })
     .then(() => {
@@ -153,7 +154,7 @@ function showReloginDialog(): boolean {
  * 统一处理未授权响应，并且仅在请求层确实接管 401 后标记为 handled。
  */
 function rejectUnauthorizedSession(config: UnauthorizedSessionConfig | undefined): Promise<never> {
-  const message = '无效的会话，或者会话已过期，请重新登录。';
+  const message = translate('app.request.unauthorized');
   if (isSilentUnauthorizedRequest(config) || isAuthenticationRoute()) {
     useUserStore().clearAuthState();
     if (isAuthenticationRoute()) {
@@ -185,13 +186,13 @@ function normalizeErrorMessage(message?: string) {
     return undefined;
   }
   if (message === 'Network Error') {
-    return '后端接口连接异常';
+    return translate('app.request.networkError');
   }
   if (message.includes('timeout')) {
-    return '系统接口请求超时';
+    return translate('app.request.timeout');
   }
   if (message.includes('Request failed with status code')) {
-    return '系统接口' + message.slice(-3) + '异常';
+    return translate('app.request.statusError', { status: message.slice(-3) });
   }
   return message;
 }
@@ -268,9 +269,12 @@ export async function extractErrorMessage(error: any): Promise<string | undefine
 /**
  * 为直接下载请求构建通用认证请求头。
  */
-export const globalHeaders = (): { Authorization: string } => {
+export const globalHeaders = (): Record<string, string> => {
+  const language = getHtmlLanguage(getLanguage());
   return {
-    Authorization: 'Bearer ' + getToken()
+    Authorization: 'Bearer ' + getToken(),
+    'Content-Language': language,
+    'Accept-Language': language
   };
 };
 
@@ -288,8 +292,9 @@ const service = axios.create({
 // 请求前添加认证、语言和重复提交保护。
 service.interceptors.request.use(
   (config: any) => {
-    // 对应国际化资源文件后缀
-    config.headers['Content-Language'] = getLanguage();
+    const language = getHtmlLanguage(getLanguage());
+    config.headers['Content-Language'] = language;
+    config.headers['Accept-Language'] = language;
 
     const isToken = config.headers?.isToken === false;
     // 是否需要防止数据重复提交
@@ -321,7 +326,7 @@ service.interceptors.request.use(
         const s_time = sessionObj.time; // 请求时间
         const interval = 500; // 间隔时间(ms)，小于此时间视为重复提交
         if (s_data === requestObj.data && requestObj.time - s_time < interval && s_url === requestObj.url) {
-          const message = '数据正在处理，请勿重复提交';
+          const message = translate('app.request.duplicateSubmit');
           console.warn(`[${s_url}]: ` + message);
           return Promise.reject(new Error(message));
         } else {
@@ -387,7 +392,7 @@ service.interceptors.response.use(
  */
 export function download(url: string, params: any, fileName: string) {
   downloadLoadingInstance = ElLoading.service({
-    text: '正在下载数据，请稍候',
+    text: translate('app.request.downloadLoading'),
     background: 'rgba(0, 0, 0, 0.7)'
   });
   // prettier-ignore
@@ -421,7 +426,7 @@ export function download(url: string, params: any, fileName: string) {
 		})
 		.catch(async (r: any) => {
 			console.error(r);
-			const message = (await extractErrorMessage(r)) || '下载文件出现错误，请联系管理员！';
+      const message = (await extractErrorMessage(r)) || translate('app.request.downloadError');
 			ElMessage.error(message);
 			downloadLoadingInstance?.close();
 		});

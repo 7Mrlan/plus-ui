@@ -25,19 +25,19 @@
     </el-upload>
     <!-- 上传提示 -->
     <div v-if="showTip" class="el-upload__tip">
-      请上传
+      {{ t('app.upload.uploadPrefix') }}
       <template v-if="fileSize">
-        大小不超过
+        {{ t('app.upload.uploadSizePrefix') }}
         <b style="color: #f56c6c">{{ fileSize }}MB</b>
       </template>
       <template v-if="fileType">
-        格式为
+        {{ t('app.upload.uploadTypePrefix') }}
         <b style="color: #f56c6c">{{ fileType.join('/') }}</b>
       </template>
-      的文件
+      {{ t('app.upload.uploadSuffix') }}
     </div>
 
-    <el-dialog v-model="dialogVisible" title="预览" width="800px" append-to-body>
+    <el-dialog v-model="dialogVisible" :title="t('app.upload.preview')" width="800px" append-to-body>
       <img :src="dialogImageUrl" style="display: block; max-width: 100%; margin: 0 auto" />
     </el-dialog>
   </div>
@@ -47,6 +47,7 @@
 import type { UploadFile, UploadRawFile, UploadUserFile } from 'element-plus';
 import { compressAccurately } from 'image-conversion';
 import modal from '@/plugins/modal';
+import { useAppI18n } from '@/utils/i18n';
 import { propTypes } from '@/utils/propTypes';
 import { globalHeaders } from '@/utils/request';
 import type { CommonUploadResponse, UploadExtraData } from '@/utils/upload';
@@ -96,6 +97,7 @@ const props = defineProps({
 });
 
 const emit = defineEmits(['update:modelValue']);
+const { t } = useAppI18n();
 const number = ref(0);
 const uploadList = ref<ImageListItem[]>([]);
 const dialogImageUrl = ref('');
@@ -134,35 +136,35 @@ const handleBeforeUpload = (file: UploadRawFile) => {
     isImg = file.type.indexOf('image') > -1;
   }
   if (!isImg) {
-    modal.msgError(`文件格式不正确, 请上传${props.fileType.join('/')}图片格式文件!`);
+    modal.msgError(t('app.upload.imageInvalidType', { types: props.fileType.join('/') }));
     return false;
   }
   if (file.name.includes(',')) {
-    modal.msgError('文件名不正确，不能包含英文逗号!');
+    modal.msgError(t('app.upload.invalidName'));
     return false;
   }
   if (props.fileSize) {
     const isLt = file.size / 1024 / 1024 < props.fileSize;
     if (!isLt) {
-      modal.msgError(`上传头像图片大小不能超过 ${props.fileSize} MB!`);
+      modal.msgError(t('app.upload.imageInvalidSize', { size: props.fileSize }));
       return false;
     }
   }
 
   //压缩图片，开启压缩并且大于指定的压缩大小时才压缩
   if (props.compressSupport && file.size / 1024 > props.compressTargetSize) {
-    modal.loading('正在上传图片，请稍候...');
+    modal.loading(t('app.upload.imageUploading'));
     number.value++;
     return compressAccurately(file, props.compressTargetSize);
   } else {
-    modal.loading('正在上传图片，请稍候...');
+    modal.loading(t('app.upload.imageUploading'));
     number.value++;
   }
 };
 
 // 文件个数超出
 const handleExceed = () => {
-  modal.msgError(`上传文件数量不能超过 ${props.limit} 个!`);
+  modal.msgError(t('app.upload.limitExceeded', { limit: props.limit }));
 };
 
 // 上传成功回调
@@ -175,7 +177,7 @@ const handleUploadSuccess = (rawResponse: unknown, file: UploadFile) => {
       requestData: uploadData.value
     });
   } catch (error) {
-    handleUploadFailure(file, `上传图片响应异常：${formatUploadErrorMessage(error)}`);
+    handleUploadFailure(file, t('app.upload.imageResponseError', { message: formatUploadErrorMessage(error) }));
     return;
   }
   if (res.code === 200) {
@@ -188,10 +190,10 @@ const handleUploadSuccess = (rawResponse: unknown, file: UploadFile) => {
       });
       uploadedSuccessfully();
     } catch (error) {
-      handleUploadFailure(file, `上传图片响应异常：${formatUploadErrorMessage(error)}`);
+      handleUploadFailure(file, t('app.upload.imageResponseError', { message: formatUploadErrorMessage(error) }));
     }
   } else {
-    handleUploadFailure(file, res.msg || '上传图片失败');
+    handleUploadFailure(file, res.msg || t('app.upload.imageFailed'));
   }
 };
 
@@ -215,7 +217,7 @@ const formatUploadErrorMessage = (error: unknown): string => {
   if (typeof error === 'string' && error) {
     return error;
   }
-  return '未知响应解析错误';
+  return t('app.upload.unknownResponseError');
 };
 
 // 删除图片
@@ -242,7 +244,7 @@ const uploadedSuccessfully = () => {
 
 // 上传失败
 const handleUploadError = (_error: unknown, file: UploadFile) => {
-  handleUploadFailure(file, '上传图片失败');
+  handleUploadFailure(file, t('app.upload.imageFailed'));
 };
 
 // 预览

@@ -1,5 +1,5 @@
 <template>
-  <div class="workspace-category-tabs" aria-label="应用分类筛选">
+  <div class="workspace-category-tabs" :aria-label="$t('app.applicationCenter.categoryFilterAria')">
     <button
       v-for="category in categories"
       :key="category.value"

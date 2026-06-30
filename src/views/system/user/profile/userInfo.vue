@@ -1,15 +1,15 @@
 <template>
   <el-form ref="userRef" :model="userForm" :rules="rules" label-width="80px" class="profile-form">
-    <el-form-item label="用户昵称" prop="nickName">
+    <el-form-item :label="t('app.profile.field.nickName')" prop="nickName">
       <el-input v-model="userForm.nickName" maxlength="30" />
     </el-form-item>
-    <el-form-item label="手机号码" prop="phonenumber">
+    <el-form-item :label="t('app.profile.field.phonenumber')" prop="phonenumber">
       <el-input v-model="userForm.phonenumber" maxlength="11" />
     </el-form-item>
-    <el-form-item label="邮箱" prop="email">
+    <el-form-item :label="t('app.systemUser.field.email')" prop="email">
       <el-input v-model="userForm.email" maxlength="50" />
     </el-form-item>
-    <el-form-item label="性别">
+    <el-form-item :label="t('app.profile.field.sex')">
       <el-radio-group v-model="userForm.sex">
         <el-radio v-for="dict in sys_user_sex" :key="dict.value" :value="dict.value">
           {{ dict.label }}
@@ -17,20 +17,22 @@
       </el-radio-group>
     </el-form-item>
     <el-form-item class="profile-form__actions">
-      <el-button type="primary" @click="submit">保存</el-button>
-      <el-button @click="close">关闭</el-button>
+      <el-button type="primary" @click="submit">{{ t('app.profile.save') }}</el-button>
+      <el-button @click="close">{{ t('app.profile.close') }}</el-button>
     </el-form-item>
   </el-form>
 </template>
 
 <script setup lang="ts">
-import { updateUserProfile } from '@/api/system/user';
 import type { UserProfileForm } from '@/api/system/user/types';
+import { updateUserProfile } from '@/api/system/user';
 import modal from '@/plugins/modal';
 import tab from '@/plugins/tab';
 import { useDict } from '@/utils/dict';
+import { useAppI18n } from '@/utils/i18n';
 
 const { sys_user_sex } = toRefs(useDict('sys_user_sex'));
+const { t } = useAppI18n();
 const props = defineProps<{
   user: Partial<UserProfileForm>;
 }>();
@@ -39,30 +41,29 @@ const emit = defineEmits<{
 }>();
 const userForm = ref<Partial<UserProfileForm>>({});
 const userRef = ref<ElFormInstance>();
-const rule: ElFormRules = {
-  nickName: [{ required: true, message: '用户昵称不能为空', trigger: 'blur' }],
+const rules = computed<ElFormRules>(() => ({
+  nickName: [{ required: true, message: t('app.systemUser.rule.nickNameRequired'), trigger: 'blur' }],
   email: [
-    { required: true, message: '邮箱地址不能为空', trigger: 'blur' },
+    { required: true, message: t('app.systemUser.rule.emailRequired'), trigger: 'blur' },
     {
       type: 'email',
-      message: '请输入正确的邮箱地址',
+      message: t('app.systemUser.rule.emailInvalid'),
       trigger: ['blur', 'change']
     }
   ],
   phonenumber: [
     {
       required: true,
-      message: '手机号码不能为空',
+      message: t('app.systemUser.rule.phoneRequired'),
       trigger: 'blur'
     },
     {
       pattern: /^1[3456789][0-9]\d{8}$/,
-      message: '请输入正确的手机号码',
+      message: t('app.systemUser.rule.phoneInvalid'),
       trigger: 'blur'
     }
   ]
-};
-const rules = ref<ElFormRules>(rule);
+}));
 
 watch(
   () => props.user,
@@ -84,7 +85,7 @@ const submit = () => {
       };
       await updateUserProfile(profile);
       emit('saved', profile);
-      modal.msgSuccess('修改成功');
+      modal.msgSuccess(t('app.profile.profileUpdated'));
     }
   });
 };

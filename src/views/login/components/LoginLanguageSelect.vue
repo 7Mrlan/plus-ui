@@ -1,16 +1,16 @@
 <template>
   <el-dropdown trigger="click" @command="handleLanguageChange">
-    <button type="button" class="login-language-select" aria-label="切换语言">
+    <button type="button" class="login-language-select" :aria-label="t('app.aria.changeLanguage')">
       <span>{{ currentLanguageLabel }}</span>
       <span class="language-arrow" aria-hidden="true"></span>
     </button>
     <template #dropdown>
       <el-dropdown-menu>
         <el-dropdown-item :disabled="appStore.language === LanguageEnum.zh_CN" :command="LanguageEnum.zh_CN">
-          简体中文
+          {{ t('app.language.simplifiedChinese') }}
         </el-dropdown-item>
         <el-dropdown-item :disabled="appStore.language === LanguageEnum.en_US" :command="LanguageEnum.en_US">
-          English
+          {{ t('app.language.english') }}
         </el-dropdown-item>
       </el-dropdown-menu>
     </template>
@@ -24,19 +24,19 @@ import { useAppStore } from '@/store/modules/app';
 import { useAppI18n } from '@/utils/i18n';
 
 const appStore = useAppStore();
-const { locale, t } = useAppI18n();
-const languageLabels: Record<LanguageEnum, string> = {
-  [LanguageEnum.zh_CN]: '简体中文',
-  [LanguageEnum.en_US]: 'English'
-};
+const { setAppLanguage, t } = useAppI18n();
+const languageLabels = computed<Record<LanguageEnum, string>>(() => ({
+  [LanguageEnum.zh_CN]: t('app.language.simplifiedChinese'),
+  [LanguageEnum.en_US]: t('app.language.english')
+}));
 
-const currentLanguageLabel = computed<string>(() => languageLabels[appStore.language]);
+const currentLanguageLabel = computed<string>(() => languageLabels.value[appStore.language]);
 
 const resolveLanguageCommand = (command: string | number | object): LanguageEnum => {
   if (command === LanguageEnum.zh_CN || command === LanguageEnum.en_US) {
     return command;
   }
-  throw new Error(`不支持的语言切换命令: ${String(command)}`);
+  throw new Error(t('app.language.unsupportedCommand', { command: String(command) }));
 };
 
 const handleLanguageChange = (command: string | number | object): void => {
@@ -44,7 +44,7 @@ const handleLanguageChange = (command: string | number | object): void => {
   if (language === appStore.language) {
     return;
   }
-  locale.value = language;
+  setAppLanguage(language);
   appStore.changeLanguage(language);
   ElMessage.success(t('language.switchSuccess'));
 };

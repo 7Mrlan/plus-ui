@@ -1,5 +1,6 @@
 import { Clock, Grid, Stamp, TrendCharts } from '@element-plus/icons-vue';
 import type { WorkspaceMetric, WorkspaceMetricValues } from '../types';
+import type { I18nKey } from '@/utils/i18n';
 
 interface WorkspaceMetricSource {
   applicationTotal: number;
@@ -7,6 +8,8 @@ interface WorkspaceMetricSource {
   todayVisitCount: number;
   pendingCount: number;
 }
+
+type Translate = (key: I18nKey | string) => string;
 
 /**
  * 创建首页指标动画的初始值，保证每次进入首页都能从 0 开始计数。
@@ -23,37 +26,37 @@ export function createEmptyMetricValues(): WorkspaceMetricValues {
 /**
  * 根据真实接口数据生成首页指标配置，不展示后端无法确认的假指标。
  */
-export function buildWorkspaceMetrics(source: WorkspaceMetricSource): WorkspaceMetric[] {
+export function buildWorkspaceMetrics(source: WorkspaceMetricSource, translate: Translate): WorkspaceMetric[] {
   return [
     {
       key: 'total',
-      label: '应用总数',
+      label: translate('app.workspace.applicationTotal'),
       value: source.applicationTotal,
-      caption: '当前可访问',
+      caption: translate('app.workspace.currentAccessible'),
       tone: 'blue',
       icon: Grid
     },
     {
       key: 'online',
-      label: '已上线',
+      label: translate('app.workspace.online'),
       value: source.loadedApplicationCount,
-      caption: '来自应用清单',
+      caption: translate('app.workspace.fromApplicationList'),
       tone: 'green',
       icon: TrendCharts
     },
     {
       key: 'todayVisits',
-      label: '今日访问',
+      label: translate('app.workspace.todayVisits'),
       value: source.todayVisitCount,
-      caption: '按访问记录统计',
+      caption: translate('app.workspace.countedByVisitRecords'),
       tone: 'orange',
       icon: Clock
     },
     {
       key: 'pending',
-      label: '待审核',
+      label: translate('app.workspace.pendingReview'),
       value: source.pendingCount,
-      caption: '接口待补充状态',
+      caption: translate('app.workspace.pendingApiStatus'),
       tone: 'violet',
       icon: Stamp
     }

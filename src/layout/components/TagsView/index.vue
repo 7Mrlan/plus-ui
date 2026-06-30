@@ -234,7 +234,7 @@ const stringifyTitle = (value: unknown): string => {
  */
 const resolveTagTitle = (tag: VisitedRouteTag): string => {
   const rawTitle = stringifyTitle(tag.title) || stringifyTitle(tag.meta?.title);
-  const translatedTitle = translateRouteTitle(rawTitle).trim();
+  const translatedTitle = translateRouteTitle(rawTitle, tag.meta?.i18nKey).trim();
   return translatedTitle || rawTitle || stringifyTitle(tag.name) || tag.path || tag.fullPath || '';
 };
 

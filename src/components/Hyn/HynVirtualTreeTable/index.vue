@@ -30,7 +30,7 @@
               :model-value="allVisibleRowsSelected"
               :indeterminate="someVisibleRowsSelected"
               :disabled="selectableTreeRows.length === 0"
-              aria-label="选择全部"
+              :aria-label="t('app.table.selectAll')"
               @change="checked => handleSelectAllChange(Boolean(checked))"
             />
           </template>
@@ -62,7 +62,7 @@
         class="hyn-virtual-tree-table__empty"
         :style="{ minWidth: tableMinWidth }"
       >
-        {{ emptyText }}
+        {{ resolvedEmptyText }}
       </div>
 
       <div
@@ -121,7 +121,7 @@
                   :model-value="isTreeRowSelected(rows[virtualRow.index])"
                   :indeterminate="isTreeRowIndeterminate(rows[virtualRow.index])"
                   :disabled="isTreeRowDisabled(rows[virtualRow.index])"
-                  :aria-label="`选择第 ${virtualRow.index + 1} 行`"
+                  :aria-label="t('app.table.selectRow', { index: virtualRow.index + 1 })"
                   @click.stop
                   @change="checked => handleRowSelectionChange(rows[virtualRow.index], Boolean(checked))"
                 />
@@ -140,7 +140,7 @@
                   class="hyn-virtual-tree-table__load-error"
                   :title="rows[virtualRow.index].loadError"
                 >
-                  加载失败
+                  {{ t('app.table.loadFailed') }}
                 </span>
               </div>
               <div
@@ -168,6 +168,7 @@
 <script setup lang="ts" generic="TRow">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch, type CSSProperties } from 'vue';
 import { useVirtualizer, type VirtualItem } from '@tanstack/vue-virtual';
+import { useAppI18n } from '@/utils/i18n';
 import HynTableActionCell from '../HynTable/internal/HynTableActionCell.vue';
 import type {
   HynVirtualTreeTableColumn,
@@ -213,7 +214,7 @@ const props = withDefaults(
     busy: false,
     busyText: '',
     progress: 0,
-    emptyText: '暂无数据',
+    emptyText: undefined,
     height: undefined,
     visibleRowCount: defaultVisibleRowCount,
     rowHeight: 48,
@@ -243,9 +244,11 @@ const actionColumnMinWidth = 96;
 const minimumVisibleRowCount = 1;
 const skeletonRows = [0, 1, 2, 3, 4, 5, 6, 7];
 const scrollElement = ref<HTMLDivElement | null>(null);
+const { t } = useAppI18n();
 const hasHorizontalOverflow = ref(false);
 let scrollResizeObserver: ResizeObserver | null = null;
 const selectedKeySet = computed(() => new Set(props.selectedRowKeys.map(key => String(key))));
+const resolvedEmptyText = computed(() => props.emptyText ?? t('app.common.noData'));
 const indeterminateKeySet = computed(() => {
   const keys = new Set<string>();
   const ancestorStack: HynVirtualTreeTableRow<TRow>[] = [];
@@ -440,12 +443,12 @@ const emitToggleRow = (treeRow: HynVirtualTreeTableRow<TRow>): void => {
 /** 根据节点状态生成展开按钮标题，错误信息通过 title 暴露完整上下文。 */
 const getToggleTitle = (treeRow: HynVirtualTreeTableRow<TRow>): string => {
   if (treeRow.loading) {
-    return '正在加载子节点';
+    return t('app.table.loadingChildren');
   }
   if (treeRow.loadError) {
     return treeRow.loadError;
   }
-  return treeRow.expanded ? '收起' : '展开';
+  return treeRow.expanded ? t('app.table.collapseRow') : t('app.table.expandRow');
 };
 
 const getVirtualRowKey = (index: number, fallbackKey: unknown): HynVirtualTreeTableKey => {

@@ -1,12 +1,12 @@
 <template>
   <div class="scan-page">
-    <section class="scan-card" aria-label="钉钉扫码登录">
+    <section class="scan-card" :aria-label="$t('app.auth.scan.aria')">
       <div class="scan-main">
         <div class="scan-heading">
           <span class="scan-logo"><img :src="dingtalkIcon" alt="" /></span>
-          <p>Scan Login</p>
-          <h2>钉钉扫码登录</h2>
-          <small>使用钉钉完成身份授权，系统将自动校验账号绑定状态</small>
+          <p>{{ $t('app.auth.scan.kicker') }}</p>
+          <h2>{{ $t('app.auth.scan.title') }}</h2>
+          <small>{{ $t('app.auth.scan.subtitle') }}</small>
         </div>
 
         <div class="qr-shell" :class="`is-${status}`">
@@ -15,34 +15,34 @@
             <span class="qr-loading-mark">
               <img :src="dingtalkIcon" alt="" />
             </span>
-            <strong>正在生成安全二维码</strong>
-            <small>请稍候，完成后使用钉钉扫码</small>
+            <strong>{{ $t('app.auth.scan.generatingTitle') }}</strong>
+            <small>{{ $t('app.auth.scan.generatingTip') }}</small>
           </div>
           <div v-else-if="status === 'authorizing'" class="qr-status qr-status-authorizing">
             <span class="qr-loading-mark">
               <img :src="dingtalkIcon" alt="" />
             </span>
-            <strong>正在授权登录</strong>
-            <small>已获取授权码，正在校验账号绑定</small>
+            <strong>{{ $t('app.auth.scan.authorizingTitle') }}</strong>
+            <small>{{ $t('app.auth.scan.authorizingTip') }}</small>
           </div>
           <div v-else-if="status === 'error'" class="qr-status qr-status-error">
-            <strong>二维码加载失败</strong>
-            <small>请检查扫码配置接口、SDK 地址和控制台错误信息</small>
+            <strong>{{ $t('app.auth.scan.errorTitle') }}</strong>
+            <small>{{ $t('app.auth.scan.errorTip') }}</small>
           </div>
         </div>
 
         <div v-if="status === 'error'" class="scan-actions">
           <el-button type="primary" plain @click="$emit('start-real-scan')">
-            重新加载二维码
+            {{ $t('app.auth.scan.reload') }}
           </el-button>
         </div>
 
         <button type="button" class="scan-back-button" @click="$emit('account-click')">
-          ← 返回域账户登录
+          {{ $t('app.auth.scan.backAccount') }}
         </button>
 
         <div class="scan-links">
-          <span>注册账号</span>
+          <span>{{ $t('app.auth.scan.registerAccount') }}</span>
         </div>
       </div>
     </section>

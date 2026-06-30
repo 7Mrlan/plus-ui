@@ -18,6 +18,7 @@ import '@wangeditor-next/editor/dist/css/style.css';
 import type { IDomEditor, IEditorConfig, IToolbarConfig } from '@wangeditor-next/editor';
 import { Editor as WangEditor, Toolbar as EditorToolbar } from '@wangeditor-next/editor-for-vue';
 import modal from '@/plugins/modal';
+import { useAppI18n } from '@/utils/i18n';
 import { propTypes } from '@/utils/propTypes';
 import { globalHeaders } from '@/utils/request';
 import type { CommonUploadResponse } from '@/utils/upload';
@@ -54,6 +55,7 @@ const props = defineProps({
 });
 
 const emit = defineEmits(['update:modelValue']);
+const { t } = useAppI18n();
 
 const editorRef = shallowRef<IDomEditor>();
 const content = ref('');
@@ -108,7 +110,7 @@ const uploadToCommon = async (file: File, url: string, uploadPath: string): Prom
   });
 
   if (!res.ok || data.code !== 200) {
-    throw new Error(data.msg || '上传失败');
+    throw new Error(data.msg || t('app.upload.failed'));
   }
 
   const fileName = resolveCommonUploadPath(data, uploadPath);
@@ -124,14 +126,14 @@ const uploadToCommon = async (file: File, url: string, uploadPath: string): Prom
 const validateImageFile = (file: File) => {
   const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/svg', 'image/svg+xml'];
   if (!allowedTypes.includes(file.type)) {
-    modal.msgError('图片格式错误!');
+    modal.msgError(t('app.upload.imageInvalidType', { types: 'jpeg/jpg/png/svg' }));
     return false;
   }
 
   if (props.fileSize) {
     const isLt = file.size / 1024 / 1024 < props.fileSize;
     if (!isLt) {
-      modal.msgError(`上传图片大小不能超过 ${props.fileSize} MB!`);
+      modal.msgError(t('app.upload.imageInvalidSize', { size: props.fileSize }));
       return false;
     }
   }
@@ -142,14 +144,14 @@ const validateImageFile = (file: File) => {
 const validateVideoFile = (file: File) => {
   const allowedTypes = ['video/mp4', 'video/webm', 'video/ogg'];
   if (!allowedTypes.includes(file.type)) {
-    modal.msgError('视频格式错误, 请上传 mp4/webm/ogg 格式!');
+    modal.msgError(t('app.upload.videoInvalidType', { types: 'mp4/webm/ogg' }));
     return false;
   }
 
   if (props.videoSize) {
     const isLt = file.size / 1024 / 1024 < props.videoSize;
     if (!isLt) {
-      modal.msgError(`上传视频大小不能超过 ${props.videoSize} MB!`);
+      modal.msgError(t('app.upload.videoInvalidSize', { size: props.videoSize }));
       return false;
     }
   }
@@ -166,7 +168,7 @@ const getUploadImageMenuConfig = () => {
       customUpload(file: File, insertFn: (url: string, alt?: string, href?: string) => void) {
         if (!validateImageFile(file)) return;
 
-        modal.loading('正在上传图片，请稍候...');
+        modal.loading(t('app.upload.imageUploading'));
         const reader = new FileReader();
 
         reader.onload = () => {
@@ -175,7 +177,7 @@ const getUploadImageMenuConfig = () => {
         };
 
         reader.onerror = () => {
-          modal.msgError('图片插入失败');
+          modal.msgError(t('app.upload.imageInsertFailed'));
           modal.closeLoading();
         };
 
@@ -189,13 +191,13 @@ const getUploadImageMenuConfig = () => {
     async customUpload(file: File, insertFn: (url: string, alt?: string, href?: string) => void) {
       if (!validateImageFile(file)) return;
 
-      modal.loading('正在上传图片，请稍候...');
+      modal.loading(t('app.upload.imageUploading'));
       try {
         const result = await uploadToCommon(file, uploadFileUrl, UPLOAD_FILE_PATH);
         insertFn(result.url, file.name, result.url);
       } catch (error) {
         console.warn('图片上传失败', error);
-        modal.msgError(error instanceof Error ? error.message : '图片上传失败');
+        modal.msgError(error instanceof Error ? error.message : t('app.upload.imageUploadFailed'));
       } finally {
         modal.closeLoading();
       }
@@ -208,13 +210,13 @@ const getUploadVideoMenuConfig = () => ({
   async customUpload(file: File, insertFn: (url: string, poster?: string) => void) {
     if (!validateVideoFile(file)) return;
 
-    modal.loading('正在上传视频，请稍候...');
+    modal.loading(t('app.upload.videoUploading'));
     try {
       const result = await uploadToCommon(file, uploadFileUrl, UPLOAD_FILE_PATH);
       insertFn(result.url);
     } catch (error) {
       console.warn('视频上传失败', error);
-      modal.msgError(error instanceof Error ? error.message : '视频上传失败');
+      modal.msgError(error instanceof Error ? error.message : t('app.upload.videoUploadFailed'));
     } finally {
       modal.closeLoading();
     }
@@ -222,7 +224,7 @@ const getUploadVideoMenuConfig = () => ({
 });
 
 const editorConfig = computed<Partial<IEditorConfig>>(() => ({
-  placeholder: '请输入内容',
+  placeholder: t('app.upload.editorPlaceholder'),
   autoFocus: false,
   MENU_CONF: {
     uploadImage: getUploadImageMenuConfig() as any,

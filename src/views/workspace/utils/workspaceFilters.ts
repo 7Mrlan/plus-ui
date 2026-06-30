@@ -6,6 +6,11 @@ import {
 } from './applicationPresentation';
 import type { WorkspaceCategoryOption } from '../types';
 
+interface WorkspaceCategoryLabels {
+  all: string;
+  uncategorized: string;
+}
+
 /**
  * 生成收藏应用 ID 集合，供首页卡片快速判断收藏态。
  */
@@ -16,7 +21,12 @@ export function createFavoriteAppIds(apps: UserOAuthAppVO[]): Set<string> {
 /**
  * 基于应用清单和系统字典生成分类筛选项。
  */
-export function createWorkspaceCategories(apps: UserOAuthAppVO[], dictOptions: DictDataOption[], allCategoryValue: string): WorkspaceCategoryOption[] {
+export function createWorkspaceCategories(
+  apps: UserOAuthAppVO[],
+  dictOptions: DictDataOption[],
+  allCategoryValue: string,
+  labels: WorkspaceCategoryLabels
+): WorkspaceCategoryOption[] {
   const countMap = apps.reduce<Map<string, number>>((result, app) => {
     const category = normalizeCategory(app.appCategory);
     result.set(category, (result.get(category) ?? 0) + 1);
@@ -35,13 +45,13 @@ export function createWorkspaceCategories(apps: UserOAuthAppVO[], dictOptions: D
     .filter(([value]) => !dictOptionsMap.has(value))
     .map(([value, count]) => ({
       value,
-      label: getCategoryLabel(value, dictOptions),
+      label: getCategoryLabel(value, dictOptions, labels.uncategorized),
       count
     }));
   return [
     {
       value: allCategoryValue,
-      label: '全部',
+      label: labels.all,
       count: apps.length
     },
     ...Array.from(dictOptionsMap.values()),

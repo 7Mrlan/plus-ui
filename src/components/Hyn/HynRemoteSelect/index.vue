@@ -10,7 +10,7 @@
     :collapse-tags="collapseTags"
     :max-collapse-tags="maxCollapseTags"
     collapse-tags-tooltip
-    :placeholder="placeholder"
+    :placeholder="resolvedPlaceholder"
     :height="dropdownHeight"
     :item-height="optionHeight"
     :loading-text="remoteLoadingText"
@@ -31,6 +31,7 @@
 <script setup lang="ts" generic="TRow, TQuery extends HynEntityPageQuery">
 import { computed, getCurrentInstance, nextTick, ref, shallowRef, watch, type Ref } from 'vue';
 import type { PageResult } from '@/api/types';
+import { useAppI18n } from '@/utils/i18n';
 import type {
   HynEntityAdapter,
   HynEntityKey,
@@ -62,7 +63,7 @@ const props = withDefaults(
     pageSize: 20,
     dropdownHeight: 274,
     optionHeight: 34,
-    placeholder: '请选择',
+    placeholder: undefined,
     disabled: false,
     clearable: true,
     collapseTags: true,
@@ -82,6 +83,7 @@ const emit = defineEmits<{
 const instanceUid = getCurrentInstance()?.uid ?? 'default';
 const selectPopperScopeClass = `hyn-remote-select-popper-${instanceUid}`;
 const selectPopperClass = `hyn-remote-select-popper ${selectPopperScopeClass}`;
+const { t } = useAppI18n();
 const loadedRows = shallowRef<TRow[]>([]);
 const selectOptions = shallowRef<HynEntityRemoteOption[]>([]);
 const loading = ref(false);
@@ -110,7 +112,8 @@ const {
 );
 
 const hasMoreOptions = computed(() => loadedRows.value.length < total.value);
-const remoteLoadingText = computed(() => (loadingMore.value ? '加载更多...' : '加载中...'));
+const remoteLoadingText = computed(() => (loadingMore.value ? t('app.common.loadingMore') : t('app.common.loading')));
+const resolvedPlaceholder = computed(() => props.placeholder ?? t('common.select'));
 
 const innerValue = computed({
   get: () => props.modelValue,

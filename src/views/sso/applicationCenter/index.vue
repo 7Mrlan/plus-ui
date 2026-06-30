@@ -1,5 +1,5 @@
 <template>
-  <main class="application-center-workspace" aria-label="应用中心">
+  <main class="application-center-workspace" :aria-label="$t('app.applicationCenter.aria')">
     <div class="workspace-canvas">
       <el-alert
         v-if="errorMessage"
@@ -11,9 +11,9 @@
       />
 
       <section class="application-center-board" aria-labelledby="applicationCenterTitle">
-        <h1 id="applicationCenterTitle">应用中心</h1>
+        <h1 id="applicationCenterTitle">{{ $t('app.applicationCenter.title') }}</h1>
 
-        <div class="application-center-categories" aria-label="应用分类筛选">
+        <div class="application-center-categories" :aria-label="$t('app.applicationCenter.categoryFilterAria')">
           <button
             v-for="category in categories"
             :key="category.value"
@@ -39,14 +39,14 @@
               <img v-if="getApplicationIconUrl(app)" :src="getApplicationIconUrl(app)" alt="" />
               <span v-else>{{ getApplicationLogoText(app) }}</span>
             </span>
-            <span class="application-center-card__name">{{ app.appName || '未命名应用' }}</span>
+            <span class="application-center-card__name">{{ app.appName || $t('app.workspace.unnamedApp') }}</span>
             <span class="application-center-card__desc">{{ getApplicationCardDescription(app) }}</span>
           </button>
           <workspace-empty-state
             v-if="!loading && filteredApplications.length === 0"
             class="application-center-empty"
-            title="没有匹配的应用"
-            description="可以切换分类，或等待后端返回可访问应用列表。"
+            :title="$t('app.applicationCenter.emptyTitle')"
+            :description="$t('app.applicationCenter.emptyDescription')"
           />
         </div>
       </section>
@@ -63,11 +63,11 @@
       >
         <aside class="application-detail-panel">
           <header class="application-detail-panel__header">
-            <strong id="applicationDetailTitle">应用详情</strong>
+            <strong id="applicationDetailTitle">{{ $t('app.applicationCenter.detailTitle') }}</strong>
             <button
               type="button"
               class="application-detail-icon-button"
-              aria-label="关闭应用详情"
+              :aria-label="$t('app.applicationCenter.closeDetail')"
               @click="closeApplicationDetail"
             >
               <el-icon><Close /></el-icon>
@@ -79,11 +79,11 @@
               <img v-if="selectedIconUrl" :src="selectedIconUrl" alt="" />
               <span v-else>{{ selectedLogoText }}</span>
             </span>
-            <h2>{{ selectedApplication.appName || '未命名应用' }}</h2>
+            <h2>{{ selectedApplication.appName || $t('app.workspace.unnamedApp') }}</h2>
             <p>{{ selectedDescription }}</p>
             <div class="application-detail-actions">
               <el-button class="application-detail-enter" type="primary" :loading="launching" @click="confirmLaunch">
-                进入应用
+                {{ $t('app.applicationCenter.enter') }}
               </el-button>
               <button
                 type="button"
@@ -103,19 +103,19 @@
 
           <dl class="application-detail-meta">
             <div>
-              <dt>分类</dt>
+              <dt>{{ $t('app.applicationCenter.category') }}</dt>
               <dd>{{ selectedCategoryLabel }}</dd>
             </div>
             <div>
-              <dt>权限</dt>
+              <dt>{{ $t('app.applicationCenter.permission') }}</dt>
               <dd class="is-success">{{ selectedPermissionText }}</dd>
             </div>
             <div>
-              <dt>最近使用</dt>
+              <dt>{{ $t('app.applicationCenter.lastUsed') }}</dt>
               <dd>{{ selectedVisitTime }}</dd>
             </div>
             <div>
-              <dt>AppId</dt>
+              <dt>{{ $t('app.ssoApplication.field.appId') }}</dt>
               <dd>{{ selectedApplication.appId }}</dd>
             </div>
           </dl>
@@ -137,6 +137,7 @@ import {
   recordUserOAuthAppVisit,
   setUserOAuthAppFavorite
 } from '@/api/sso/userOauthApp';
+import { useAppI18n } from '@/utils/i18n';
 import { useDict } from '@/utils/dict';
 import { getUploadDisplayBaseUrl } from '@/utils/upload';
 import WorkspaceEmptyState from '@/views/workspace/components/WorkspaceEmptyState.vue';
@@ -166,6 +167,7 @@ const applicationPageSize = 500;
 const allCategoryValue = '__all__';
 
 const { oauth_app_category: oauthAppCategory } = toRefs(useDict('oauth_app_category')) as unknown as DictRefs;
+const { t } = useAppI18n();
 const applicationIconBaseUrl = getUploadDisplayBaseUrl();
 const loading = ref(false);
 const launching = ref(false);
@@ -177,7 +179,10 @@ const selectedApplication = ref<UserOAuthAppVO>();
 const favoriteChangingIds = ref<Set<string>>(new Set<string>());
 
 const categories = computed(() =>
-  createWorkspaceCategories(allApplications.value, oauthAppCategory.value, allCategoryValue)
+  createWorkspaceCategories(allApplications.value, oauthAppCategory.value, allCategoryValue, {
+    all: t('app.workspace.allCategory'),
+    uncategorized: t('app.workspace.uncategorized')
+  })
 );
 const filteredApplications = computed(() =>
   filterWorkspaceApplications(allApplications.value, activeCategory.value, allCategoryValue)
@@ -202,22 +207,23 @@ const selectedLogoText = computed(() => {
 });
 const selectedCategoryLabel = computed(() => {
   return selectedApplication.value
-    ? getCategoryLabel(selectedApplication.value.appCategory, oauthAppCategory.value)
+    ? getCategoryLabel(selectedApplication.value.appCategory, oauthAppCategory.value, t('app.workspace.uncategorized'))
     : '-';
 });
 const selectedDescription = computed(() => {
   return selectedApplication.value ? resolveApplicationDescription(selectedApplication.value) : '';
 });
 const selectedVisitTime = computed(() => {
-  return selectedApplication.value ? formatVisitTime(selectedApplication.value.lastVisitTime) : '-';
+  return selectedApplication.value ? formatVisitTime(selectedApplication.value.lastVisitTime, t('app.workspace.noVisitRecord')) : '-';
 });
 const selectedPermissionText = computed(() => {
   return selectedApplication.value ? getApplicationPermissionText(selectedApplication.value) : '-';
 });
 const selectedFavoriteAriaLabel = computed(() => {
-  const action = isSelectedFavorite.value ? '取消收藏' : '收藏';
-  const appName = selectedApplication.value?.appName || '未命名应用';
-  return `${action} ${appName}`;
+  const appName = selectedApplication.value?.appName || t('app.workspace.unnamedApp');
+  return t(isSelectedFavorite.value ? 'app.applicationCenter.unfavorite' : 'app.applicationCenter.favorite', {
+    name: appName
+  });
 });
 
 interface ApplicationCardStyle extends LogoStyle, CardDelayStyle {}
@@ -241,9 +247,9 @@ function normalizeErrorMessage(error: unknown): string {
 /** 根据应用状态生成详情面板中的授权提示。 */
 function getApplicationPermissionText(app: UserOAuthAppVO): string {
   if (!app.status || app.status === '0') {
-    return '已授权';
+    return t('app.applicationCenter.authorized');
   }
-  return '不可用';
+  return t('app.applicationCenter.unavailable');
 }
 
 /** 生成详情面板应用描述，后端未返回描述时使用分类作为说明。 */
@@ -252,7 +258,7 @@ function resolveApplicationDescription(app: UserOAuthAppVO): string {
   if (description) {
     return description;
   }
-  return getCategoryLabel(app.appCategory, oauthAppCategory.value);
+  return getCategoryLabel(app.appCategory, oauthAppCategory.value, t('app.workspace.uncategorized'));
 }
 
 /** 返回应用中心宫格卡片的说明文本。 */
@@ -291,7 +297,7 @@ async function loadApplications(): Promise<void> {
     await refreshApplications();
   } catch (error: unknown) {
     const message = normalizeErrorMessage(error);
-    errorMessage.value = `应用中心数据加载失败：${message}`;
+    errorMessage.value = t('app.applicationCenter.loadFailed', { message });
     ElMessage.error(errorMessage.value);
   } finally {
     loading.value = false;
@@ -349,7 +355,7 @@ async function toggleFavorite(app: UserOAuthAppVO): Promise<void> {
     await refreshApplications();
     syncSelectedApplication(app);
   } catch (error: unknown) {
-    ElMessage.error(`收藏状态更新失败：${normalizeErrorMessage(error)}`);
+    ElMessage.error(t('app.applicationCenter.favoriteUpdateFailed', { message: normalizeErrorMessage(error) }));
   } finally {
     setFavoriteChanging(app, false);
   }
@@ -368,7 +374,7 @@ function closeApplicationDetail(): void {
 /** 读取当前选中应用，防止未选中时继续提交跳转。 */
 function getSelectedApplication(): UserOAuthAppVO {
   if (!selectedApplication.value) {
-    throw new Error('未选择要进入的应用');
+    throw new Error(t('app.applicationCenter.selectApplicationRequired'));
   }
   return selectedApplication.value;
 }
@@ -378,11 +384,14 @@ async function confirmLaunch(): Promise<void> {
   launching.value = true;
   try {
     const app = getSelectedApplication();
-    const authorizeUrl = resolveApplicationAuthorizeUrl(app);
+    const authorizeUrl = resolveApplicationAuthorizeUrl(
+      app,
+      t('app.workspace.authorizeUrlMissing', { name: app.appName || app.appId })
+    );
     await recordUserOAuthAppVisit(app.appId);
     redirectToAuthorizeUrl(authorizeUrl);
   } catch (error: unknown) {
-    ElMessage.error(`进入应用失败：${normalizeErrorMessage(error)}`);
+    ElMessage.error(t('app.applicationCenter.launchFailed', { message: normalizeErrorMessage(error) }));
   } finally {
     launching.value = false;
   }

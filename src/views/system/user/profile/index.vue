@@ -5,7 +5,9 @@
         <el-card shadow="hover" class="side-panel profile-summary-card">
           <template #header>
             <div class="panel-heading">
-              <div><h3>个人信息</h3></div>
+              <div>
+                <h3>{{ t('app.profile.summaryTitle') }}</h3>
+              </div>
             </div>
           </template>
           <div class="profile-summary">
@@ -16,28 +18,28 @@
               <li class="list-group-item">
                 <div class="profile-item-label">
                   <svg-icon icon-class="user" />
-                  <span>用户名称</span>
+                  <span>{{ t('app.profile.field.userName') }}</span>
                 </div>
                 <span class="profile-item-value">{{ state.user.userName || '-' }}</span>
               </li>
               <li class="list-group-item">
                 <div class="profile-item-label">
                   <svg-icon icon-class="phone" />
-                  <span>手机号码</span>
+                  <span>{{ t('app.profile.field.phonenumber') }}</span>
                 </div>
                 <span class="profile-item-value">{{ state.user.phonenumber || '-' }}</span>
               </li>
               <li class="list-group-item">
                 <div class="profile-item-label">
                   <svg-icon icon-class="email" />
-                  <span>用户邮箱</span>
+                  <span>{{ t('app.profile.field.email') }}</span>
                 </div>
                 <span class="profile-item-value">{{ state.user.email || '-' }}</span>
               </li>
               <li class="list-group-item">
                 <div class="profile-item-label">
                   <svg-icon icon-class="tree" />
-                  <span>所属部门</span>
+                  <span>{{ t('app.profile.field.dept') }}</span>
                 </div>
                 <span v-if="deptDisplayName" class="profile-item-value">
                   {{ deptDisplayName }} / {{ state.postGroup }}
@@ -47,14 +49,14 @@
               <li class="list-group-item">
                 <div class="profile-item-label">
                   <svg-icon icon-class="peoples" />
-                  <span>所属角色</span>
+                  <span>{{ t('app.profile.field.role') }}</span>
                 </div>
                 <span class="profile-item-value">{{ state.roleGroup || '-' }}</span>
               </li>
               <li class="list-group-item">
                 <div class="profile-item-label">
                   <svg-icon icon-class="date" />
-                  <span>创建日期</span>
+                  <span>{{ t('app.profile.field.createTime') }}</span>
                 </div>
                 <span class="profile-item-value">{{ state.user.createTime || '-' }}</span>
               </li>
@@ -67,16 +69,16 @@
           <template #header>
             <div class="toolbar-shell">
               <div class="table-heading">
-                <h3>个人设置</h3>
-                <p>维护个人资料和密码。</p>
+                <h3>{{ t('app.profile.settingsTitle') }}</h3>
+                <p>{{ t('app.profile.settingsDescription') }}</p>
               </div>
             </div>
           </template>
           <el-tabs v-model="activeTab" class="profile-tabs">
-            <el-tab-pane label="基本资料" name="userinfo">
+            <el-tab-pane :label="t('app.profile.basicInfo')" name="userinfo">
               <userInfo :user="userForm" @saved="handleProfileSaved" />
             </el-tab-pane>
-            <el-tab-pane label="修改密码" name="resetPwd">
+            <el-tab-pane :label="t('app.profile.resetPassword')" name="resetPwd">
               <resetPwd />
             </el-tab-pane>
           </el-tabs>
@@ -87,13 +89,15 @@
 </template>
 
 <script setup name="Profile" lang="ts">
-import { getUserProfile } from '@/api/system/user';
 import type { UserProfileForm, UserVO } from '@/api/system/user/types';
+import { getUserProfile } from '@/api/system/user';
+import { useAppI18n } from '@/utils/i18n';
 import ResetPwd from './resetPwd.vue';
 import UserAvatar from './userAvatar.vue';
 import UserInfo from './userInfo.vue';
 
 const activeTab = ref('userinfo');
+const { t } = useAppI18n();
 interface State {
   user: Partial<UserVO>;
   roleGroup: string;

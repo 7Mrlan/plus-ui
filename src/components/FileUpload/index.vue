@@ -18,20 +18,20 @@
       v-if="!disabled"
     >
       <!-- 上传按钮 -->
-      <el-button type="primary">选取文件</el-button>
+      <el-button type="primary">{{ t('app.upload.pickFile') }}</el-button>
     </el-upload>
     <!-- 上传提示 -->
     <div v-if="showTip && !disabled" class="el-upload__tip">
-      请上传
+      {{ t('app.upload.uploadPrefix') }}
       <template v-if="fileSize">
-        大小不超过
+        {{ t('app.upload.uploadSizePrefix') }}
         <b style="color: #f56c6c">{{ fileSize }}MB</b>
       </template>
       <template v-if="fileType">
-        格式为
+        {{ t('app.upload.uploadTypePrefix') }}
         <b style="color: #f56c6c">{{ fileType.join('/') }}</b>
       </template>
-      的文件
+      {{ t('app.upload.uploadSuffix') }}
     </div>
     <!-- 文件列表 -->
     <transition-group class="upload-file-list el-upload-list el-upload-list--text" name="el-fade-in-linear" tag="ul">
@@ -40,7 +40,9 @@
           <span class="el-icon-document">{{ getFileName(file.name) }}</span>
         </el-link>
         <div class="ele-upload-list__item-content-action">
-          <el-button type="danger" v-if="!disabled" link @click="handleDelete(index)">删除</el-button>
+          <el-button type="danger" v-if="!disabled" link @click="handleDelete(index)">
+            {{ t('app.upload.deleteFile') }}
+          </el-button>
         </div>
       </li>
     </transition-group>
@@ -50,6 +52,7 @@
 <script setup lang="ts">
 import type { UploadFile, UploadRawFile, UploadUserFile } from 'element-plus';
 import modal from '@/plugins/modal';
+import { useAppI18n } from '@/utils/i18n';
 import { propTypes } from '@/utils/propTypes';
 import { globalHeaders } from '@/utils/request';
 import type { CommonUploadResponse, UploadExtraData } from '@/utils/upload';
@@ -91,6 +94,7 @@ const props = defineProps({
 });
 
 const emit = defineEmits(['update:modelValue']);
+const { t } = useAppI18n();
 const number = ref(0);
 const uploadList = ref<FileListItem[]>([]);
 
@@ -136,36 +140,36 @@ const handleBeforeUpload = (file: UploadRawFile) => {
     const fileExt = fileName[fileName.length - 1];
     const isTypeOk = props.fileType.indexOf(fileExt) >= 0;
     if (!isTypeOk) {
-      modal.msgError(`文件格式不正确, 请上传${props.fileType.join('/')}格式文件!`);
+      modal.msgError(t('app.upload.invalidType', { types: props.fileType.join('/') }));
       return false;
     }
   }
   // 校检文件名是否包含特殊字符
   if (file.name.includes(',')) {
-    modal.msgError('文件名不正确，不能包含英文逗号!');
+    modal.msgError(t('app.upload.invalidName'));
     return false;
   }
   // 校检文件大小
   if (props.fileSize) {
     const isLt = file.size / 1024 / 1024 < props.fileSize;
     if (!isLt) {
-      modal.msgError(`上传文件大小不能超过 ${props.fileSize} MB!`);
+      modal.msgError(t('app.upload.invalidSize', { size: props.fileSize }));
       return false;
     }
   }
-  modal.loading('正在上传文件，请稍候...');
+  modal.loading(t('app.upload.uploading'));
   number.value++;
   return true;
 };
 
 // 文件个数超出
 const handleExceed = () => {
-  modal.msgError(`上传文件数量不能超过 ${props.limit} 个!`);
+  modal.msgError(t('app.upload.limitExceeded', { limit: props.limit }));
 };
 
 // 上传失败
 const handleUploadError = (_error: unknown, file: UploadFile) => {
-  handleUploadFailure(file, '上传文件失败');
+  handleUploadFailure(file, t('app.upload.failed'));
 };
 
 // 上传成功回调
@@ -178,7 +182,7 @@ const handleUploadSuccess = (rawResponse: unknown, file: UploadFile) => {
       requestData: uploadData.value
     });
   } catch (error) {
-    handleUploadFailure(file, `上传文件响应异常：${formatUploadErrorMessage(error)}`);
+    handleUploadFailure(file, t('app.upload.responseError', { message: formatUploadErrorMessage(error) }));
     return;
   }
   if (res.code === 200) {
@@ -191,10 +195,10 @@ const handleUploadSuccess = (rawResponse: unknown, file: UploadFile) => {
       });
       uploadedSuccessfully();
     } catch (error) {
-      handleUploadFailure(file, `上传文件响应异常：${formatUploadErrorMessage(error)}`);
+      handleUploadFailure(file, t('app.upload.responseError', { message: formatUploadErrorMessage(error) }));
     }
   } else {
-    handleUploadFailure(file, res.msg || '上传文件失败');
+    handleUploadFailure(file, res.msg || t('app.upload.failed'));
   }
 };
 
@@ -218,7 +222,7 @@ const formatUploadErrorMessage = (error: unknown): string => {
   if (typeof error === 'string' && error) {
     return error;
   }
-  return '未知响应解析错误';
+  return t('app.upload.unknownResponseError');
 };
 
 // 删除文件

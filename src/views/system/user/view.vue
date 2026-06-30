@@ -1,40 +1,52 @@
 <template>
   <el-drawer
     v-model="visible"
-    title="用户信息详情"
+    :title="t('app.systemUser.detail.title')"
     :size="680"
     append-to-body
     :close-on-click-modal="true"
     @closed="info = null"
   >
     <el-descriptions v-if="info" v-loading="loading" :column="2" border>
-      <el-descriptions-item label="用户名称">{{ info.nickName }}</el-descriptions-item>
-      <el-descriptions-item label="归属部门">
+      <el-descriptions-item :label="t('app.systemUser.field.userName')">{{ info.nickName }}</el-descriptions-item>
+      <el-descriptions-item :label="t('app.systemUser.field.dept')">
         {{ info.deptName || (info.dept && info.dept.deptName) || '-' }}
       </el-descriptions-item>
-      <el-descriptions-item label="手机号码">{{ info.phonenumber || '-' }}</el-descriptions-item>
-      <el-descriptions-item label="邮箱">{{ info.email || '-' }}</el-descriptions-item>
-      <el-descriptions-item label="登录账号">{{ info.userName }}</el-descriptions-item>
-      <el-descriptions-item label="用户状态">
+      <el-descriptions-item :label="t('app.systemUser.field.phonenumber')">
+        {{ info.phonenumber || '-' }}
+      </el-descriptions-item>
+      <el-descriptions-item :label="t('app.systemUser.field.email')">{{ info.email || '-' }}</el-descriptions-item>
+      <el-descriptions-item :label="t('app.systemUser.field.loginAccount')">{{ info.userName }}</el-descriptions-item>
+      <el-descriptions-item :label="t('app.systemUser.field.userStatus')">
         <el-tag :type="info.status === '0' ? 'success' : 'danger'">
           {{ selectDictLabel(sys_normal_disable, info.status) }}
         </el-tag>
       </el-descriptions-item>
-      <el-descriptions-item label="岗位">{{ postNames || '-' }}</el-descriptions-item>
-      <el-descriptions-item label="用户性别">
+      <el-descriptions-item :label="t('app.systemUser.field.post')">{{ postNames || '-' }}</el-descriptions-item>
+      <el-descriptions-item :label="t('app.systemUser.field.sex')">
         {{ selectDictLabel(sys_user_sex, info.sex) || '-' }}
       </el-descriptions-item>
-      <el-descriptions-item label="角色" :span="2">{{ roleNames || '-' }}</el-descriptions-item>
+      <el-descriptions-item :label="t('app.systemUser.field.role')" :span="2">
+        {{ roleNames || '-' }}
+      </el-descriptions-item>
     </el-descriptions>
 
     <el-divider />
 
     <el-descriptions v-if="info" :column="2" border>
-      <el-descriptions-item label="创建时间">{{ info.createTime || '-' }}</el-descriptions-item>
-      <el-descriptions-item label="更新时间">{{ info.updateTime || '-' }}</el-descriptions-item>
-      <el-descriptions-item label="最后登录IP">{{ info.loginIp || '-' }}</el-descriptions-item>
-      <el-descriptions-item label="最后登录时间">{{ info.loginDate || '-' }}</el-descriptions-item>
-      <el-descriptions-item label="备注" :span="2">{{ info.remark || '-' }}</el-descriptions-item>
+      <el-descriptions-item :label="t('app.systemUser.field.createTime')">
+        {{ info.createTime || '-' }}
+      </el-descriptions-item>
+      <el-descriptions-item :label="t('app.systemUser.field.updateTime')">
+        {{ info.updateTime || '-' }}
+      </el-descriptions-item>
+      <el-descriptions-item :label="t('app.systemUser.field.loginIp')">{{ info.loginIp || '-' }}</el-descriptions-item>
+      <el-descriptions-item :label="t('app.systemUser.field.loginDate')">
+        {{ info.loginDate || '-' }}
+      </el-descriptions-item>
+      <el-descriptions-item :label="t('app.systemUser.field.remark')" :span="2">
+        {{ info.remark || '-' }}
+      </el-descriptions-item>
     </el-descriptions>
   </el-drawer>
 </template>
@@ -45,9 +57,11 @@ import type { RoleVO } from '@/api/system/role/types';
 import type { UserVO } from '@/api/system/user/types';
 import api from '@/api/system/user';
 import { useDict } from '@/utils/dict';
+import { useAppI18n } from '@/utils/i18n';
 import { selectDictLabel } from '@/utils/platform';
 
 const { sys_normal_disable, sys_user_sex } = toRefs(useDict('sys_normal_disable', 'sys_user_sex'));
+const { t } = useAppI18n();
 
 const visible = ref(false);
 const loading = ref(false);
@@ -62,7 +76,7 @@ const postNames = computed(() => {
   return postOptions.value
     .filter(p => postIds.value.includes(String(p.postId)))
     .map(p => p.postName)
-    .join('、');
+    .join(t('app.profile.listSeparator'));
 });
 
 const roleNames = computed(() => {
@@ -70,7 +84,7 @@ const roleNames = computed(() => {
   return roleOptions.value
     .filter(r => roleIds.value.includes(String(r.roleId)))
     .map(r => r.roleName)
-    .join('、');
+    .join(t('app.profile.listSeparator'));
 });
 
 async function openDrawer(userId: string | number) {

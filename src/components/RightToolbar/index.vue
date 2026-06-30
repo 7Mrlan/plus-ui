@@ -5,18 +5,18 @@
         v-if="search"
         class="item"
         effect="dark"
-        :content="showSearch ? '隐藏搜索' : '显示搜索'"
+        :content="showSearch ? t('app.common.hideSearch') : t('app.common.showSearch')"
         placement="top"
       >
         <el-button circle icon="Search" @click="toggleSearch()" />
       </el-tooltip>
-      <el-tooltip class="item" effect="dark" content="刷新" placement="top">
+      <el-tooltip class="item" effect="dark" :content="t('common.refresh')" placement="top">
         <el-button circle icon="Refresh" @click="refresh()" />
       </el-tooltip>
-      <el-tooltip v-if="columns" class="item" effect="dark" content="显示/隐藏列" placement="top">
+      <el-tooltip v-if="columns" class="item" effect="dark" :content="t('app.common.showColumns')" placement="top">
         <div class="show-btn">
           <el-popover placement="bottom" trigger="click">
-            <div class="tree-header">显示/隐藏列</div>
+            <div class="tree-header">{{ t('app.common.showColumns') }}</div>
             <el-tree
               ref="columnRef"
               :data="columns"
@@ -37,6 +37,7 @@
 
 <script setup lang="ts">
 import cache from '@/plugins/cache';
+import { useAppI18n } from '@/utils/i18n';
 import { propTypes } from '@/utils/propTypes';
 
 const props = defineProps({
@@ -50,6 +51,7 @@ const props = defineProps({
 
 const columnRef = ref<ElTreeInstance>();
 const emits = defineEmits(['update:showSearch', 'queryTable']);
+const { t } = useAppI18n();
 
 const style = computed(() => {
   const ret: any = {};

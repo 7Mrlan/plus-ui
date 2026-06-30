@@ -27,11 +27,11 @@
       v-if="appStore.device !== 'mobile'"
       type="button"
       class="navbar-search-trigger"
-      aria-label="搜索应用、系统、菜单"
+      :aria-label="t('app.aria.searchAppsMenus')"
       @click="openSearchMenu"
     >
       <svg-icon class-name="search-icon" icon-class="search" />
-      <span>搜索应用、系统、菜单...</span>
+      <span>{{ t('app.search.triggerPlaceholder') }}</span>
       <kbd>Ctrl K</kbd>
     </button>
     <div class="right-menu flex align-center">
@@ -58,7 +58,7 @@
             <img :src="userStore.avatar" class="user-avatar" />
             <div class="avatar-meta">
               <span class="avatar-name">{{ displayName }}</span>
-              <span class="avatar-role">Workspace</span>
+              <span class="avatar-role">{{ t('app.navbar.workspaceRole') }}</span>
             </div>
             <el-icon class="avatar-arrow"><caret-bottom /></el-icon>
           </div>
@@ -102,7 +102,7 @@ const { t } = useAppI18n();
 
 const navType = computed(() => settingsStore.navType);
 const showLogo = computed(() => settingsStore.sidebarLogo);
-const displayName = computed(() => userStore.nickname || '管理员');
+const displayName = computed(() => userStore.nickname || t('app.navbar.admin'));
 
 // 搜索菜单
 const searchMenuRef = ref<InstanceType<typeof SearchMenu>>();

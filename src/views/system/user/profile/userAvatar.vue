@@ -1,7 +1,14 @@
 <template>
   <div class="user-info-head" @click="editCropper()">
-    <img :src="options.img" title="点击上传头像" class="img-circle img-lg" />
-    <el-dialog v-model="open" :title="title" width="800px" append-to-body @opened="modalOpened" @close="closeDialog">
+    <img :src="options.img" :title="t('app.profile.avatarUploadTitle')" class="img-circle img-lg" />
+    <el-dialog
+      v-model="open"
+      :title="t('app.profile.avatarTitle')"
+      width="800px"
+      append-to-body
+      @opened="modalOpened"
+      @close="closeDialog"
+    >
       <el-row>
         <el-col :xs="24" :md="12" :style="{ height: '350px' }">
           <vue-cropper
@@ -28,7 +35,7 @@
         <el-col :lg="2" :md="2">
           <el-upload action="#" :http-request="requestUpload" :show-file-list="false" :before-upload="beforeUpload">
             <el-button>
-              选择
+              {{ t('app.profile.avatarSelect') }}
               <el-icon class="el-icon--right">
                 <Upload />
               </el-icon>
@@ -48,7 +55,7 @@
           <el-button icon="RefreshRight" @click="rotateRight()"></el-button>
         </el-col>
         <el-col :lg="{ span: 2, offset: 6 }" :md="2">
-          <el-button type="primary" @click="uploadImg()">提 交</el-button>
+          <el-button type="primary" @click="uploadImg()">{{ t('app.profile.avatarSubmit') }}</el-button>
         </el-col>
       </el-row>
     </el-dialog>
@@ -62,6 +69,7 @@ import { VueCropper } from 'vue-cropper';
 import { uploadAvatar } from '@/api/system/user';
 import modal from '@/plugins/modal';
 import { useUserStore } from '@/store/modules/user';
+import { useAppI18n } from '@/utils/i18n';
 import { toUploadResourceDisplayUrl } from '@/utils/upload';
 
 interface CropperPreview {
@@ -88,10 +96,10 @@ interface Options {
 }
 
 const userStore = useUserStore();
+const { t } = useAppI18n();
 
 const open = ref(false);
 const visible = ref(false);
-const title = ref('修改头像');
 
 const cropper = ref<CropperInstance>();
 // 图片裁剪数据
@@ -146,7 +154,7 @@ const changeScale = (num: number) => {
 /** 上传预处理 */
 const beforeUpload = (file: UploadRawFile): boolean | void => {
   if (file.type.indexOf('image/') === -1) {
-    modal.msgError('文件格式错误，请上传图片类型,如：JPG，PNG后缀的文件。');
+    modal.msgError(t('app.profile.avatarInvalidType'));
     return false;
   } else {
     const reader = new FileReader();
@@ -162,7 +170,7 @@ const beforeUpload = (file: UploadRawFile): boolean | void => {
 const getCroppedAvatarBlob = (): Promise<Blob> => {
   const cropperInstance = cropper.value;
   if (!cropperInstance) {
-    return Promise.reject(new Error('头像裁剪组件尚未初始化，无法上传头像'));
+    return Promise.reject(new Error('Avatar cropper is not initialized; cannot upload avatar.'));
   }
   return new Promise(resolve => {
     cropperInstance.getCropBlob((data: Blob) => {
@@ -186,7 +194,7 @@ const uploadCroppedAvatar = async (data: Blob): Promise<void> => {
   open.value = false;
   visible.value = false;
   options.previews = {};
-  modal.msgSuccess('修改成功');
+  modal.msgSuccess(t('app.profile.profileUpdated'));
 };
 
 /** 上传图片 */

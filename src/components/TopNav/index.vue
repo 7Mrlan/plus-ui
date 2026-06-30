@@ -12,7 +12,7 @@
           v-if="item.meta && item.meta.icon && item.meta.icon !== '#'"
           :icon-class="item.meta ? item.meta.icon : ''"
         />
-        {{ translateRouteTitle(item.meta?.title) }}
+        {{ translateRouteTitle(item.meta?.title, item.meta?.i18nKey) }}
       </el-menu-item>
     </template>
 
@@ -27,7 +27,7 @@
       <template v-for="(item, index) in topMenus">
         <el-menu-item v-if="index >= visibleNumber" :key="index" :index="item.path">
           <svg-icon :icon-class="item.meta ? item.meta.icon : ''" />
-          {{ translateRouteTitle(item.meta?.title) }}
+          {{ translateRouteTitle(item.meta?.title, item.meta?.i18nKey) }}
         </el-menu-item>
       </template>
     </el-sub-menu>

@@ -22,8 +22,8 @@
             />
           </el-form-item>
           <el-form-item>
-            <el-button type="primary" icon="Search" @click="handleQuery">搜索</el-button>
-            <el-button icon="Refresh" @click="resetQuery">重置</el-button>
+            <el-button type="primary" icon="Search" @click="handleQuery">{{ t('app.common.search') }}</el-button>
+            <el-button icon="Refresh" @click="resetQuery">{{ t('app.common.reset') }}</el-button>
           </el-form-item>
         </el-form>
       </el-card>
@@ -33,7 +33,7 @@
           <div class="toolbar-shell selector-header">
             <div class="table-heading">
               <h3>{{ title }}</h3>
-              <p>共 {{ total }} 条记录，已选 {{ selectedRows.length }} 项。</p>
+              <p>{{ t('app.table.totalSelected', { total, selected: selectedRows.length }) }}</p>
             </div>
             <div v-if="selectedRows.length" class="selector-tags">
               <el-tag v-for="row in selectedRows" :key="adapter.getKey(row)" closable @close="removeSelectedKey(adapter.getKey(row))">
@@ -53,7 +53,7 @@
           :multiple="multiple"
           :row-disabled="isRowDisabled"
           selection
-          :empty-text="emptyText"
+          :empty-text="resolvedEmptyText"
           @selection-change="handleSelectionChange"
           @select-all-change="handleSelectAllChange"
         >
@@ -74,8 +74,10 @@
 
     <template #footer>
       <div class="dialog-footer">
-        <el-button type="primary" :disabled="selectedRows.length === 0" @click="handleConfirm">确定</el-button>
-        <el-button @click="handleCancel">取消</el-button>
+        <el-button type="primary" :disabled="selectedRows.length === 0" @click="handleConfirm">
+          {{ t('common.confirm') }}
+        </el-button>
+        <el-button @click="handleCancel">{{ t('common.cancel') }}</el-button>
       </div>
     </template>
   </el-dialog>
@@ -83,6 +85,7 @@
 
 <script setup lang="ts" generic="TRow, TQuery extends HynEntityPageQuery">
 import { computed, reactive, ref, shallowRef, watch, type Ref } from 'vue';
+import { useAppI18n } from '@/utils/i18n';
 import HynVirtualTable from '../HynVirtualTable/index.vue';
 import type { HynVirtualTableKey, HynVirtualTableSelectAllChange, HynVirtualTableSelectionChange } from '../HynVirtualTable/types';
 import type {
@@ -113,7 +116,7 @@ const props = withDefaults(
     modelValue: undefined,
     multiple: true,
     pageSize: 10,
-    emptyText: '暂无数据',
+    emptyText: undefined,
     dialogWidth: 'min(800px, calc(100vw - 32px))',
     dialogTop: '15vh',
     showSelectedTags: false
@@ -129,6 +132,7 @@ const emit = defineEmits<{
 }>();
 
 const queryFormRef = ref<ElFormInstance>();
+const { t } = useAppI18n();
 const rows = shallowRef<TRow[]>([]);
 const loading = ref(false);
 const total = ref(0);
@@ -156,6 +160,7 @@ const {
 
 const selectedRowKeys = computed<HynVirtualTableKey[]>(() => normalizedSelectedKeys.value);
 const columnSlotNames = computed(() => props.columns.map(column => column.slot).filter((slot): slot is string => Boolean(slot)));
+const resolvedEmptyText = computed(() => props.emptyText ?? t('app.common.noData'));
 
 /** 合并初始查询条件，保证分页参数和默认 pageSize 一致。 */
 function resetQueryParams(): void {
