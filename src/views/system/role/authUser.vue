@@ -4,29 +4,29 @@
       <el-card shadow="hover" class="search-panel" :class="{ 'is-collapsed': !showSearch }">
         <template #header>
           <div class="panel-heading search-panel-toggle" @click.stop="showSearch = !showSearch">
-            <div><h3>筛选条件</h3></div>
+            <div><h3>{{ t('app.systemRoleAuthUser.filterTitle') }}</h3></div>
           </div>
         </template>
         <el-form ref="queryFormRef" :model="queryParams" :inline="true" class="query-form">
-          <el-form-item label="用户名称" prop="userName">
+          <el-form-item :label="t('app.systemRoleAuthUser.field.userName')" prop="userName">
             <el-input
               v-model="queryParams.userName"
-              placeholder="请输入用户名称"
+              :placeholder="t('app.systemRoleAuthUser.placeholder.userName')"
               clearable
               @keyup.enter="handleQuery"
             />
           </el-form-item>
-          <el-form-item label="手机号码" prop="phonenumber">
+          <el-form-item :label="t('app.systemRoleAuthUser.field.phonenumber')" prop="phonenumber">
             <el-input
               v-model="queryParams.phonenumber"
-              placeholder="请输入手机号码"
+              :placeholder="t('app.systemRoleAuthUser.placeholder.phonenumber')"
               clearable
               @keyup.enter="handleQuery"
             />
           </el-form-item>
           <el-form-item>
-            <el-button type="primary" icon="Search" @click="handleQuery">搜索</el-button>
-            <el-button icon="Refresh" @click="resetQuery">重置</el-button>
+            <el-button type="primary" icon="Search" @click="handleQuery">{{ t('app.common.search') }}</el-button>
+            <el-button icon="Refresh" @click="resetQuery">{{ t('app.common.reset') }}</el-button>
           </el-form-item>
         </el-form>
       </el-card>
@@ -35,11 +35,11 @@
       <template #header>
         <div class="toolbar-shell">
           <div class="table-heading">
-            <h3>已授权用户</h3>
+            <h3>{{ t('app.systemRoleAuthUser.listTitle') }}</h3>
           </div>
           <div class="toolbar-actions">
             <el-button v-hasPermi="['system:role:add']" type="primary" plain icon="Plus" @click="openSelectUser">
-              添加用户
+              {{ t('app.systemRoleAuthUser.action.addUser') }}
             </el-button>
             <el-button
               v-hasPermi="['system:role:remove']"
@@ -49,9 +49,9 @@
               :disabled="multiple"
               @click="cancelAuthUserAll"
             >
-              批量取消授权
+              {{ t('app.systemRoleAuthUser.action.cancelBatch') }}
             </el-button>
-            <el-button type="warning" plain icon="Close" @click="handleClose">关闭</el-button>
+            <el-button type="warning" plain icon="Close" @click="handleClose">{{ t('app.common.close') }}</el-button>
             <right-toolbar v-model:show-search="showSearch" :search="false" @query-table="getList"></right-toolbar>
           </div>
         </div>
@@ -63,7 +63,7 @@
         :row-key="getUserRowKey"
         :loading="loading"
         selection
-        empty-text="暂无授权用户"
+        :empty-text="t('app.systemRoleAuthUser.emptyText')"
         @selection-change="handleAuthUserSelectionChange"
       >
         <template #status="{ row }">
@@ -97,9 +97,11 @@ import { useTableSelection } from '@/hooks/table/useTableSelection';
 import modal from '@/plugins/modal';
 import tab from '@/plugins/tab';
 import { useDict } from '@/utils/dict';
+import { useAppI18n } from '@/utils/i18n';
 import SelectUser from './selectUser.vue';
 
 const route = useRoute();
+const { t } = useAppI18n();
 const { sys_normal_disable } = toRefs<any>(useDict('sys_normal_disable'));
 
 const userList = ref<UserVO[]>([]);
@@ -120,21 +122,21 @@ const queryParams = reactive<UserQuery>({
 });
 const { ids: userIds, multiple, handleSelectionChange } = useTableSelection<UserVO>(item => item.userId);
 const authUserTableColumns = computed<HynTableColumn<UserVO>[]>(() => [
-  { key: 'userName', label: '用户名称', prop: 'userName', minWidth: 140 },
-  { key: 'nickName', label: '用户昵称', prop: 'nickName', minWidth: 140 },
-  { key: 'email', label: '邮箱', prop: 'email', minWidth: 180 },
-  { key: 'phonenumber', label: '手机', prop: 'phonenumber', width: 120 },
-  { key: 'status', label: '状态', prop: 'status', width: 100, slot: 'status' },
-  { key: 'createTime', label: '创建时间', prop: 'createTime', type: 'date', width: 180 },
+  { key: 'userName', label: t('app.systemRoleAuthUser.field.userName'), prop: 'userName', minWidth: 140 },
+  { key: 'nickName', label: t('app.systemRoleAuthUser.field.nickName'), prop: 'nickName', minWidth: 140 },
+  { key: 'email', label: t('app.systemRoleAuthUser.field.email'), prop: 'email', minWidth: 180 },
+  { key: 'phonenumber', label: t('app.systemRoleAuthUser.field.phone'), prop: 'phonenumber', width: 120 },
+  { key: 'status', label: t('app.systemRoleAuthUser.field.status'), prop: 'status', width: 100, slot: 'status' },
+  { key: 'createTime', label: t('app.systemRoleAuthUser.field.createTime'), prop: 'createTime', type: 'date', width: 180 },
   {
     key: 'action',
-    label: '操作',
+    label: t('app.common.action'),
     align: 'center',
     fixed: 'right',
     actions: [
       {
         key: 'cancelAuth',
-        label: '取消授权',
+        label: t('app.systemRoleAuthUser.action.cancelAuth'),
         icon: CircleClose,
         permissions: ['system:role:remove'],
         onClick: cancelAuthUser
@@ -191,19 +193,19 @@ const openSelectUser = () => {
 };
 /** 取消授权按钮操作 */
 const cancelAuthUser = async (row: Partial<UserVO>) => {
-  await modal.confirm('确认要取消该用户"' + row.userName + '"角色吗？');
+  await modal.confirm(t('app.systemRoleAuthUser.cancelConfirm', { name: String(row.userName ?? '') }));
   await authUserCancel({ userId: row.userId, roleId: queryParams.roleId });
   await getList();
-  modal.msgSuccess('取消授权成功');
+  modal.msgSuccess(t('app.systemRoleAuthUser.cancelSuccess'));
 };
 /** 批量取消授权按钮操作 */
 const cancelAuthUserAll = async () => {
   const roleId = queryParams.roleId;
   const uIds = userIds.value.join(',');
-  await modal.confirm('是否取消选中用户授权数据项?');
+  await modal.confirm(t('app.systemRoleAuthUser.cancelBatchConfirm'));
   await authUserCancelAll({ roleId: roleId, userIds: uIds });
   await getList();
-  modal.msgSuccess('取消授权成功');
+  modal.msgSuccess(t('app.systemRoleAuthUser.cancelSuccess'));
 };
 
 onMounted(() => {

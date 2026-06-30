@@ -6,8 +6,8 @@
           <template #header>
             <div class="toolbar-shell">
               <div class="table-heading">
-                <h3>缓存概览</h3>
-                <p>Redis 运行状态、资源消耗与实时统计。</p>
+                <h3>{{ t('app.monitorCache.overviewTitle') }}</h3>
+                <p>{{ t('app.monitorCache.overviewSummary') }}</p>
               </div>
             </div>
           </template>
@@ -17,27 +17,27 @@
               <tbody>
                 <tr>
                   <td class="el-table__cell is-leaf">
-                    <div class="cell">Redis版本</div>
+                    <div class="cell">{{ t('app.monitorCache.field.redisVersion') }}</div>
                   </td>
                   <td class="el-table__cell is-leaf">
                     <div v-if="cache.info" class="cell">{{ cache.info.redis_version }}</div>
                   </td>
                   <td class="el-table__cell is-leaf">
-                    <div class="cell">运行模式</div>
+                    <div class="cell">{{ t('app.monitorCache.field.runMode') }}</div>
                   </td>
                   <td class="el-table__cell is-leaf">
                     <div v-if="cache.info" class="cell">
-                      {{ cache.info.redis_mode === 'standalone' ? '单机' : '集群' }}
+                      {{ cache.info.redis_mode === 'standalone' ? t('app.monitorCache.value.standalone') : t('app.monitorCache.value.cluster') }}
                     </div>
                   </td>
                   <td class="el-table__cell is-leaf">
-                    <div class="cell">端口</div>
+                    <div class="cell">{{ t('app.monitorCache.field.port') }}</div>
                   </td>
                   <td class="el-table__cell is-leaf">
                     <div v-if="cache.info" class="cell">{{ cache.info.tcp_port }}</div>
                   </td>
                   <td class="el-table__cell is-leaf">
-                    <div class="cell">客户端数</div>
+                    <div class="cell">{{ t('app.monitorCache.field.clients') }}</div>
                   </td>
                   <td class="el-table__cell is-leaf">
                     <div v-if="cache.info" class="cell">{{ cache.info.connected_clients }}</div>
@@ -45,19 +45,19 @@
                 </tr>
                 <tr>
                   <td class="el-table__cell is-leaf">
-                    <div class="cell">运行时间(天)</div>
+                    <div class="cell">{{ t('app.monitorCache.field.uptimeDays') }}</div>
                   </td>
                   <td class="el-table__cell is-leaf">
                     <div v-if="cache.info" class="cell">{{ cache.info.uptime_in_days }}</div>
                   </td>
                   <td class="el-table__cell is-leaf">
-                    <div class="cell">使用内存</div>
+                    <div class="cell">{{ t('app.monitorCache.field.usedMemory') }}</div>
                   </td>
                   <td class="el-table__cell is-leaf">
                     <div v-if="cache.info" class="cell">{{ cache.info.used_memory_human }}</div>
                   </td>
                   <td class="el-table__cell is-leaf">
-                    <div class="cell">使用CPU</div>
+                    <div class="cell">{{ t('app.monitorCache.field.usedCpu') }}</div>
                   </td>
                   <td class="el-table__cell is-leaf">
                     <div v-if="cache.info" class="cell">
@@ -65,7 +65,7 @@
                     </div>
                   </td>
                   <td class="el-table__cell is-leaf">
-                    <div class="cell">内存配置</div>
+                    <div class="cell">{{ t('app.monitorCache.field.memoryConfig') }}</div>
                   </td>
                   <td class="el-table__cell is-leaf">
                     <div v-if="cache.info" class="cell">{{ cache.info.maxmemory_human }}</div>
@@ -73,15 +73,15 @@
                 </tr>
                 <tr>
                   <td class="el-table__cell is-leaf">
-                    <div class="cell">AOF是否开启</div>
+                    <div class="cell">{{ t('app.monitorCache.field.aofEnabled') }}</div>
                   </td>
                   <td class="el-table__cell is-leaf">
                     <div v-if="cache.info" class="cell">
-                      {{ cache.info.aof_enabled === '0' ? '否' : '是' }}
+                      {{ cache.info.aof_enabled === '0' ? t('app.common.no') : t('app.common.yes') }}
                     </div>
                   </td>
                   <td class="el-table__cell is-leaf">
-                    <div class="cell">RDB是否成功</div>
+                    <div class="cell">{{ t('app.monitorCache.field.rdbSuccess') }}</div>
                   </td>
                   <td class="el-table__cell is-leaf">
                     <div v-if="cache.info" class="cell">
@@ -89,13 +89,13 @@
                     </div>
                   </td>
                   <td class="el-table__cell is-leaf">
-                    <div class="cell">Key数量</div>
+                    <div class="cell">{{ t('app.monitorCache.field.keyCount') }}</div>
                   </td>
                   <td class="el-table__cell is-leaf">
                     <div v-if="cache.dbSize" class="cell">{{ cache.dbSize }}</div>
                   </td>
                   <td class="el-table__cell is-leaf">
-                    <div class="cell">网络入口/出口</div>
+                    <div class="cell">{{ t('app.monitorCache.field.networkIo') }}</div>
                   </td>
                   <td class="el-table__cell is-leaf">
                     <div v-if="cache.info" class="cell">
@@ -114,7 +114,7 @@
           <template #header>
             <div class="toolbar-shell">
               <div class="table-heading">
-                <h3>命令统计</h3>
+                <h3>{{ t('app.monitorCache.commandStatsTitle') }}</h3>
               </div>
             </div>
           </template>
@@ -129,7 +129,7 @@
           <template #header>
             <div class="toolbar-shell">
               <div class="table-heading">
-                <h3>内存信息</h3>
+                <h3>{{ t('app.monitorCache.memoryInfoTitle') }}</h3>
               </div>
             </div>
           </template>
@@ -151,9 +151,11 @@ import { CanvasRenderer } from 'echarts/renderers';
 import { getCache } from '@/api/monitor/cache';
 import { CacheVO } from '@/api/monitor/cache/types';
 import modal from '@/plugins/modal';
+import { useAppI18n } from '@/utils/i18n';
 
 echarts.use([PieChart, GaugeChart, TooltipComponent, CanvasRenderer]);
 
+const { t } = useAppI18n();
 const cache = ref<Partial<CacheVO>>({});
 const commandstats = ref<HTMLDivElement>();
 const usedmemory = ref<HTMLDivElement>();
@@ -173,13 +175,13 @@ const disposeCharts = () => {
 };
 
 const getList = async () => {
-  modal.loading('正在加载缓存监控数据，请稍候！');
+  modal.loading(t('app.monitorCache.loading'));
   try {
     const res = await getCache();
     cache.value = res.data;
     disposeCharts();
     if (!commandstats.value || !usedmemory.value) {
-      throw new Error('缓存监控图表容器未挂载，无法初始化 ECharts。');
+      throw new Error(t('app.monitorCache.chartContainerMissing'));
     }
     commandstatsInstance = echarts.init(commandstats.value, 'macarons');
     commandstatsInstance.setOption({
@@ -189,7 +191,7 @@ const getList = async () => {
       },
       series: [
         {
-          name: '命令',
+          name: t('app.monitorCache.chart.command'),
           type: 'pie',
           roseType: 'radius',
           radius: [15, 95],
@@ -207,7 +209,7 @@ const getList = async () => {
       },
       series: [
         {
-          name: '峰值',
+          name: t('app.monitorCache.chart.peak'),
           type: 'gauge',
           min: 0,
           max: 1000,
@@ -217,7 +219,7 @@ const getList = async () => {
           data: [
             {
               value: parseFloat(cache.value.info.used_memory_human),
-              name: '内存消耗'
+              name: t('app.monitorCache.chart.memoryUsage')
             }
           ]
         }

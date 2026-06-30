@@ -6,9 +6,12 @@ export default {
     moreMenu: '更多菜单',
     '首页': '首页',
     '个人中心': '个人中心',
+    '应用中心': '应用中心',
+    '应用管理': '应用管理',
     '系统管理': '系统管理',
     '系统监控': '系统监控',
     '系统工具': '系统工具',
+    '日志管理': '日志管理',
     '用户管理': '用户管理',
     '角色管理': '角色管理',
     '菜单管理': '菜单管理',
@@ -46,13 +49,16 @@ export default {
     closeRight: '关闭右侧',
     closeAll: '全部关闭',
     fullscreen: '全屏显示',
-    exitFullscreen: '退出全屏'
+    exitFullscreen: '退出全屏',
+    cacheMissingName: '路由缺少 name，页面无法进入 keep-alive 缓存。',
+    cacheDisabledByNoCache: '菜单或路由配置了 meta.noCache=true，页面不会进入 keep-alive 缓存。'
   },
   // 登录页面国际化
   login: {
     username: '用户名',
     password: '密码',
     code: '验证码',
+    captchaLoadFailed: '验证码加载失败',
     refreshCode: '刷新验证码',
     login: '登 录',
     logging: '登 录 中...',
@@ -126,6 +132,60 @@ export default {
   },
   language: {
     switchSuccess: '切换语言成功！'
+  },
+  errorCode: {
+    unauthorized: '认证失败，无法访问系统资源',
+    forbidden: '当前操作没有权限',
+    notFound: '访问资源不存在',
+    default: '系统未知错误，请反馈给管理员'
+  },
+  oauthRequest: {
+    networkError: 'OAuth接口连接异常',
+    timeout: 'OAuth接口请求超时',
+    statusError: 'OAuth接口请求失败',
+    requestFailedWithUrl: 'OAuth 接口请求失败: {url}'
+  },
+  toolBuild: {
+    title: '当前未接入表单构建功能',
+    subTitle: '请使用代码生成配置或已接入的业务表单能力。'
+  },
+  time: {
+    justNow: '刚刚',
+    minutesAgo: '{count}分钟前',
+    hoursAgo: '{count}小时前',
+    oneDayAgo: '1天前',
+    shortDateTime: '{month}月{day}日{hour}时{minute}分',
+    weekday: {
+      0: '日',
+      1: '一',
+      2: '二',
+      3: '三',
+      4: '四',
+      5: '五',
+      6: '六'
+    }
+  },
+  dingTalkScan: {
+    noErrorReason: '钉钉未返回错误原因',
+    sdkUnavailable: '钉钉 SDK 已加载，但 window.DTFrameLogin 不存在',
+    scanFailed: '钉钉扫码失败: {message}',
+    missingResultAuthCode: '钉钉扫码结果缺少 authCode',
+    missingCallbackAuthCode: '钉钉扫码回调缺少 authCode'
+  },
+  dingTalkApi: {
+    qrConfig: '获取钉钉扫码配置'
+  },
+  scriptLoader: {
+    emptySrc: '脚本地址不能为空',
+    loadFailed: '脚本加载失败: {src}'
+  },
+  apiResponseContract: {
+    invalidShape: 'API 响应格式不符合 code/msg/data 契约: {reasons}; {context}; response={response}',
+    notObject: '响应必须是对象',
+    invalidCodeType: 'code 应为 number，实际为 {actualType}',
+    invalidMsgType: 'msg 应为 string，实际为 {actualType}',
+    missingKeys: '缺少字段 {keys}',
+    extraKeys: '存在额外字段 {keys}'
   },
   quartzCron: {
     title: '生成 Cron 表达式',
@@ -286,6 +346,19 @@ export default {
     summary: {
       zh: '中文：',
       en: 'English: '
+    },
+    validation: {
+      fieldCount: 'Quartz Cron 需要 6 段或 7 段字段',
+      unsupportedVisualSyntax: '当前表达式包含可视化面板暂不支持的 Quartz 写法',
+      advancedDayWeek: '当前表达式合法，但日/周字段属于高级模式，请在表单输入框中维护原始表达式',
+      required: 'Cron 表达式不能为空',
+      invalid: 'Cron 表达式无效',
+      questionMarkAllowed: 'Quartz Cron 只有日和周字段支持 ? 占位符',
+      dayWeekQuestionMark: 'Quartz Cron 的日和周字段必须且只能有一个使用 ?',
+      lastDayOffsetRange: 'L-N 写法中的 N 必须介于 1 到 31 之间',
+      lastDayOffsetPreviewUnsupported: '当前表达式包含 L-N 写法，已完成格式校验，但前端不计算最近执行时间',
+      parseFailed: 'Cron 表达式解析失败：{message}',
+      parseFailedGeneric: 'Cron 表达式解析失败，请检查 Quartz 字段格式'
     }
   }
 };

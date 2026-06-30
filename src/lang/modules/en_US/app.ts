@@ -99,26 +99,47 @@ export default {
     back: 'Back',
     clear: 'Clear',
     cancel: 'Cancel',
+    close: 'Close',
     confirm: 'Confirm',
     delete: 'Delete',
+    deleteSuccess: 'Deleted successfully',
     detail: 'Details',
     edit: 'Edit',
+    endDate: 'End date',
     export: 'Export',
     hideSearch: 'Hide search',
     import: 'Import',
+    index: 'No.',
     loading: 'Loading...',
     loadingMore: 'Loading more...',
     more: 'More',
     noData: 'No data',
     no: 'No',
     refresh: 'Refresh',
+    remark: 'Remark',
     reset: 'Reset',
     search: 'Search',
     showColumns: 'Show/Hide columns',
     showSearch: 'Show search',
+    startDate: 'Start date',
+    status: 'Status',
     submit: 'Submit',
     success: 'Operation successful',
     yes: 'Yes'
+  },
+  hynForm: {
+    inputPlaceholder: 'Enter {label}',
+    selectPlaceholder: 'Select {label}',
+    required: '{label} is required',
+    filePicker: {
+      chooseFile: 'Choose file',
+      dragText: 'Drop files here, or',
+      fileTypeSeparator: ', ',
+      typeTip: 'Only {types} files are allowed.',
+      invalidType: 'Invalid file type. Please choose {types} files.',
+      invalidSize: 'File size must not exceed {size} MB',
+      singleFileOnly: 'Only one file can be selected'
+    }
   },
   generator: {
     addTitle: 'Add {name}',
@@ -151,6 +172,61 @@ export default {
   modal: {
     systemTip: 'System Notice'
   },
+  brand: {
+    logoAlt: 'HYN',
+    title: 'SSO Unified Authentication'
+  },
+  settings: {
+    navTitle: 'Navigation Settings',
+    navLeft: 'Left Menu',
+    navMix: 'Mixed Menu',
+    navTop: 'Top Menu',
+    themeTitle: 'Theme Style',
+    checkIcon: 'Icon: check',
+    themeColor: 'Theme Color',
+    darkMode: 'Dark Mode',
+    pageRadius: 'Page Radius',
+    layoutTitle: 'System Layout',
+    tagsView: 'Enable Tags-Views',
+    tagsViewPersist: 'Persist Tags',
+    tagsIcon: 'Show Tab Icons',
+    fixedHeader: 'Fixed Header',
+    sidebarLogo: 'Show Logo',
+    dynamicTitle: 'Dynamic Title',
+    saveConfig: 'Save Settings',
+    resetConfig: 'Reset Settings',
+    saving: 'Saving locally, please wait...',
+    resetting: 'Clearing settings cache and refreshing, please wait...'
+  },
+  iconSelect: {
+    choose: 'Click to choose an icon',
+    search: 'Search icons',
+    customHint: 'You can also enter an Iconify icon name directly',
+    customPlaceholder: 'Example: mdi:account-circle-outline',
+    use: 'Use'
+  },
+  sizeSelect: {
+    large: 'Large',
+    default: 'Default',
+    small: 'Small'
+  },
+  treePanel: {
+    placeholder: 'Enter name',
+    disabled: 'Disabled'
+  },
+  errorPage: {
+    forbiddenCode: '401 Error!',
+    forbiddenTitle: 'You do not have access.',
+    forbiddenDescription: 'Sorry, you do not have access. Please do not perform unauthorized operations. You can return to the home page.',
+    backHomeShort: 'Home',
+    notFoundCode: '404 Error!',
+    notFoundTitle: 'Page not found.',
+    notFoundDescription: 'Sorry, the page you are looking for does not exist. Check the URL, refresh the browser, or try finding other content in the application.',
+    backHome: 'Back to Home',
+    backendEyebrow: 'System Message',
+    backendTitle: 'Error',
+    backendMessageAria: 'Backend error message'
+  },
   navbar: {
     admin: 'Administrator',
     workspaceRole: 'Workspace'
@@ -165,8 +241,7 @@ export default {
     unauthorized: 'The session is invalid or expired. Please log in again.',
     reloginConfirm: 'Your login session has expired. You can stay on this page or log in again.',
     relogin: 'Log in again',
-    contractError:
-      'API response does not match the { code, msg, data } contract: {reason}; {context}; response={response}',
+    contractError: 'API response does not match the code/msg/data contract: {reason}; {context}; response={response}',
     contractObject: 'Response must be an object',
     contractMissingFields: 'Missing fields: {fields}',
     contractExtraFields: 'Unexpected fields: {fields}',
@@ -175,6 +250,8 @@ export default {
     unknownError: 'Unknown system error. Please contact the administrator.'
   },
   route: {
+    home: 'Home',
+    profile: 'Profile',
     error: 'Error',
     assignRole: 'Assign Roles',
     assignUser: 'Assign Users',
@@ -214,6 +291,9 @@ export default {
     app: 'App',
     menu: 'Menu',
     shortcutSwitch: 'Switch',
+    shortcutOpen: 'Ctrl K',
+    shortcutEnterKey: 'Enter',
+    shortcutEscKey: 'Esc',
     shortcutSelect: 'Select',
     shortcutClose: 'Close',
     triggerPlaceholder: 'Search apps, systems, and menus...',
@@ -259,6 +339,142 @@ export default {
     selectAll: 'Select all',
     selectRow: 'Select row {index}',
     totalSelected: '{total} records, {selected} selected.'
+  },
+  toolGen: {
+    searchKicker: 'Search Filters',
+    filterTitle: 'Filters',
+    listKicker: 'Code Generator',
+    listTitle: 'Data Tables',
+    listSummary: '{total} records. Supports importing table structures, synchronizing databases, previewing code, and generating code.',
+    emptyText: 'No data tables',
+    previewTitle: 'Code Preview',
+    copy: 'Copy',
+    copySuccess: 'Copied successfully',
+    selectGenerateData: 'Select data to generate',
+    customPathSuccess: 'Generated to custom path: {path}',
+    selectSyncData: 'Select data to synchronize',
+    syncConfirm: 'Are you sure you want to force synchronize table structure "{name}"?',
+    syncSuccess: 'Synchronized successfully',
+    deleteConfirm: 'Are you sure you want to delete table ID "{ids}"?',
+    importTitle: 'Import Tables',
+    importEmptyText: 'No importable tables',
+    selectImportTable: 'Select tables to import',
+    restoreDefaultPath: 'Restore Default Path',
+    validationFailed: 'Form validation failed. Check the submitted content again.',
+    valuePair: '{name}: {comment}',
+    action: {
+      generate: 'Generate',
+      preview: 'Preview',
+      sync: 'Sync',
+      generateCode: 'Generate Code'
+    },
+    tab: {
+      basicInfo: 'Basic Info',
+      columnInfo: 'Column Info',
+      genInfo: 'Generation Info'
+    },
+    section: {
+      otherInfo: 'Other Info',
+      relationInfo: 'Relation Info'
+    },
+    field: {
+      tableName: 'Table Name',
+      tableComment: 'Table Description',
+      createTime: 'Created At',
+      updateTime: 'Updated At',
+      entity: 'Entity',
+      className: 'Entity Class Name',
+      functionAuthor: 'Author',
+      columnName: 'Column Name',
+      columnComment: 'Column Description',
+      columnType: 'Physical Type',
+      netType: '.Net Type',
+      netField: '.Net Property',
+      isInsert: 'Insert',
+      isEdit: 'Edit',
+      isList: 'List',
+      isQuery: 'Query',
+      queryType: 'Query Type',
+      isRequired: 'Required',
+      htmlType: 'Display Type',
+      dictType: 'Dictionary Type',
+      tplCategory: 'Template',
+      packageName: 'Package Path',
+      moduleName: 'Module Name',
+      businessName: 'Business Name',
+      functionName: 'Function Name',
+      parentMenuId: 'Parent Menu',
+      genType: 'Code Generation Mode',
+      genPath: 'Custom Path',
+      treeCode: 'Tree Code Field',
+      treeParentCode: 'Tree Parent Code Field',
+      treeName: 'Tree Name Field',
+      subTableName: 'Related Subtable Name',
+      subTableFkName: 'Subtable Foreign Key Name'
+    },
+    placeholder: {
+      tableName: 'Enter table name',
+      tableComment: 'Enter table description',
+      className: 'Enter entity class name',
+      functionAuthor: 'Enter author',
+      genericInput: 'Enter value',
+      select: 'Select',
+      parentMenuId: 'Select system menu'
+    },
+    rule: {
+      tableName: 'Enter table name',
+      tableComment: 'Enter table description',
+      className: 'Enter entity class name',
+      functionAuthor: 'Enter author',
+      tplCategory: 'Select generation template',
+      packageName: 'Enter package path',
+      moduleName: 'Enter module name',
+      businessName: 'Enter business name',
+      functionName: 'Enter function name'
+    },
+    templateCategory: {
+      crud: 'Single Table (CRUD)',
+      tree: 'Tree Table (CRUD)',
+      sub: 'Master-Detail Table (CRUD)'
+    },
+    genType: {
+      zip: 'ZIP Package',
+      customPath: 'Custom Path'
+    },
+    netType: {
+      long: 'long',
+      string: 'string',
+      int: 'int',
+      double: 'double',
+      decimal: 'decimal',
+      dateTime: 'DateTime',
+      bool: 'bool'
+    },
+    tooltip: {
+      packageName: 'The package to generate into, such as RuoYi.System',
+      moduleName: 'Can be understood as the subsystem name, such as system',
+      businessName: 'Can be understood as the feature English name, such as user',
+      functionName: 'Used as the class description, such as User',
+      parentMenuId: 'Assign under a specific menu, such as System Management',
+      genType: 'Download as a ZIP package by default, or generate to a custom path',
+      genPath: 'Enter an absolute disk path. If empty, files are generated under the current web project.',
+      treeCode: 'Code field name displayed in the tree, such as dept_id',
+      treeParentCode: 'Parent code field name displayed in the tree, such as parent_id',
+      treeName: 'Display name field for tree nodes, such as dept_name',
+      subTableName: 'Related subtable name, such as sys_user',
+      subTableFkName: 'Foreign key name of the related subtable, such as user_id'
+    },
+    htmlType: {
+      input: 'Text Input',
+      textarea: 'Textarea',
+      select: 'Select',
+      radio: 'Radio',
+      checkbox: 'Checkbox',
+      datetime: 'Date Picker',
+      imageUpload: 'Image Upload',
+      fileUpload: 'File Upload',
+      editor: 'Rich Text Editor'
+    }
   },
   workspace: {
     recent: 'Recent',
@@ -473,6 +689,797 @@ export default {
     detail: {
       title: 'User Details'
     }
+  },
+  systemPost: {
+    searchKicker: 'Search Filters',
+    filterTitle: 'Filters',
+    listKicker: 'Post Dataset',
+    listTitle: 'Posts',
+    listSummary: '{total} records. Supports post maintenance and export.',
+    emptyText: 'No post data',
+    deleteConfirm: 'Are you sure you want to delete post item "{ids}"?',
+    deleteSuccess: 'Deleted successfully',
+    dialog: {
+      create: 'Add Post',
+      edit: 'Edit Post'
+    },
+    field: {
+      postId: 'Post ID',
+      postCode: 'Post Code',
+      postName: 'Post Name',
+      postSort: 'Post Order',
+      postSortOrder: 'Post Order',
+      postStatus: 'Post Status',
+      status: 'Status',
+      createTime: 'Created At',
+      remark: 'Remark'
+    },
+    placeholder: {
+      postCode: 'Enter post code',
+      postName: 'Enter post name',
+      status: 'Post status',
+      remark: 'Enter content'
+    },
+    rule: {
+      postName: 'Post name is required',
+      postCode: 'Post code is required',
+      postSort: 'Post order is required'
+    }
+  },
+  systemConfig: {
+    searchKicker: 'Search Filters',
+    filterTitle: 'Filters',
+    listKicker: 'Config Dataset',
+    listTitle: 'Config',
+    listSummary: '{total} records. Supports key-value maintenance, export, and cache refresh.',
+    emptyText: 'No config data',
+    refreshCache: 'Refresh Cache',
+    refreshCacheSuccess: 'Cache refreshed successfully',
+    deleteConfirm: 'Are you sure you want to delete config item "{ids}"?',
+    deleteSuccess: 'Deleted successfully',
+    dialog: {
+      create: 'Add Config',
+      edit: 'Edit Config'
+    },
+    field: {
+      configName: 'Config Name',
+      configKey: 'Config Key',
+      configValue: 'Config Value',
+      configType: 'Built-in',
+      remark: 'Remark',
+      createTime: 'Created At'
+    },
+    placeholder: {
+      configName: 'Enter config name',
+      configKey: 'Enter config key',
+      configValue: 'Enter config value',
+      remark: 'Enter content'
+    },
+    rule: {
+      configName: 'Config name is required',
+      configKey: 'Config key is required',
+      configValue: 'Config value is required'
+    }
+  },
+  systemDept: {
+    searchKicker: 'Search Filters',
+    filterTitle: 'Filters',
+    listKicker: 'Department Dataset',
+    listTitle: 'Departments',
+    listSummary: 'Supports tree hierarchy maintenance, owner binding, and department status management.',
+    emptyText: 'No department data',
+    syncDept: 'Sync Departments',
+    syncDomainUsers: 'Sync Domain Users',
+    syncDeptConfirm: 'Are you sure you want to sync department data from the AD organization structure?',
+    syncDeptSuccess: 'Departments synced successfully',
+    selectSyncDept: 'Select a department to sync',
+    syncDomainUsersConfirm: 'Are you sure you want to sync domain users under department "{name}"?',
+    syncDomainUsersSuccess: 'Domain users synced successfully',
+    deleteConfirm: 'Are you sure you want to delete data item named "{name}"?',
+    deleteSuccess: 'Deleted successfully',
+    userSettings: {
+      action: 'Set Admins and Default Role',
+      title: 'Set Admins and Default Role for "{name}"',
+      managerTab: 'Admin Settings',
+      defaultRoleTab: 'Default Role Settings',
+      currentDept: 'Current Department:',
+      currentDeptLabel: 'Current Department',
+      defaultRole: 'Default Role',
+      defaultRolePlaceholder: 'Select default role',
+      managerTitle: 'Department Admins',
+      managerSummary: 'Selected Admins ({total}/10)',
+      managerNotice: 'Admins manage this department and its members. Up to 10 admins can be set.',
+      managerLimitWarning: 'At most {max} department admins can be set.',
+      clearManagers: 'Clear',
+      noManagers: 'No department admins',
+      availableUsers: 'Available Users',
+      userNameOrName: 'Username/Name',
+      userNameOrNamePlaceholder: 'Enter username or name',
+      currentDeptUsers: 'Current Department Users',
+      otherDeptUsers: 'Search Other Department Users',
+      setManager: 'Set as Admin',
+      cancelManager: 'Remove Admin',
+      noCurrentDeptUsers: 'No users in this department',
+      otherSearchHint: 'Enter username or nickname to search users in other departments',
+      otherSearchRequired: 'Enter username or nickname before searching',
+      noOtherUsers: 'No matching users from other departments',
+      defaultRoleNotice: 'When new members join this department, the selected default role will be assigned automatically.',
+      roleDescription: 'Role Description',
+      roleDescriptionPlaceholder: 'Enter role description (optional)',
+      selectedRoleInfo: 'Selected Role Info',
+      selectedRoleEmptyTitle: 'No default role selected',
+      selectedRoleEmptyDesc: 'The selected role will become the default role for new members.',
+      selectedRoleReadyTitle: 'Selected default role: {role}',
+      selectedRoleReadyDesc: 'After saving, this role will be used as the default role for new members of the current department.',
+      apiPending: 'The department settings save API has not been published by the backend. Confirm the endpoint first.',
+      saveSuccess: 'Department user settings saved'
+    },
+    dialog: {
+      create: 'Add Department',
+      edit: 'Edit Department'
+    },
+    field: {
+      parentDept: 'Parent Department',
+      deptName: 'Department Name',
+      orderNum: 'Order',
+      displayOrder: 'Display Order',
+      leader: 'Owner',
+      phone: 'Phone',
+      email: 'Email',
+      status: 'Status',
+      deptStatus: 'Department Status',
+      createTime: 'Created At'
+    },
+    placeholder: {
+      parentDept: 'Select parent department',
+      deptName: 'Enter department name',
+      status: 'Department status',
+      leader: 'Enter owner',
+      phone: 'Enter phone number',
+      email: 'Enter email'
+    },
+    rule: {
+      parentId: 'Parent department is required',
+      deptName: 'Department name is required',
+      orderNum: 'Display order is required',
+      email: 'Enter a valid email address',
+      phone: 'Enter a valid mobile number'
+    }
+  },
+  systemMenu: {
+    searchKicker: 'Search Filters',
+    filterTitle: 'Filters',
+    listKicker: 'Menu Dataset',
+    listTitle: 'Menus',
+    listSummary: 'Supports tree loading, icon selection, and directory/menu/button maintenance.',
+    emptyText: 'No menu data',
+    importTitle: 'Import Menus',
+    importPickFile: 'Select File',
+    importFileTip: 'Only xls and xlsx files are allowed.',
+    importSuccess: 'Imported successfully',
+    topCategory: 'Root Category',
+    deleteConfirm: 'Are you sure you want to delete data item named "{name}"?',
+    deleteSuccess: 'Deleted successfully',
+    dialog: {
+      create: 'Add Menu',
+      edit: 'Edit Menu'
+    },
+    type: {
+      directory: 'Directory',
+      menu: 'Menu',
+      button: 'Button',
+      externalLink: 'External Link'
+    },
+    cache: {
+      cache: 'Cache',
+      noCache: 'No Cache'
+    },
+    field: {
+      app: 'Application',
+      parentMenu: 'Parent Menu',
+      menuType: 'Menu Type',
+      icon: 'Menu Icon',
+      menuName: 'Menu Name',
+      displayOrder: 'Display Order',
+      orderNum: 'Order',
+      isFrame: 'External Link',
+      path: 'Route Path',
+      component: 'Component Path',
+      permission: 'Permission',
+      query: 'Route Query',
+      isCache: 'Cache',
+      visible: 'Visibility',
+      status: 'Status',
+      menuStatus: 'Menu Status',
+      activeMenu: 'Active Route',
+      remark: 'Remark',
+      uploadFile: 'Upload File',
+      type: 'Type'
+    },
+    placeholder: {
+      app: 'Select application',
+      parentMenu: 'Select parent menu',
+      menuName: 'Enter menu name',
+      status: 'Menu status',
+      path: 'Enter route path',
+      component: 'Enter component path',
+      permission: 'Enter permission key',
+      query: 'Enter route query',
+      activeMenu: 'Enter active route',
+      remark: 'Enter remark'
+    },
+    tooltip: {
+      isFrame: 'If this is an external link, the route path must start with http(s)://',
+      path: 'Route path, for example user. For an external URL used as an internal link, start with http(s)://',
+      component: 'Component path, for example system/user/index. The default root is the views directory',
+      permission: "Permission key defined in the controller, for example SaCheckPermission('system:user:list')",
+      query: 'Default route query parameters, for example id=1 and name=ry',
+      isCache: 'When enabled, keep-alive caches the page. The component name must match the route path',
+      visible: 'When hidden, the route will not appear in the sidebar but can still be accessed',
+      status: 'When disabled, the route will not appear in the sidebar and cannot be accessed',
+      activeMenu: 'For hidden menus, enter the default active route, such as /system/user'
+    },
+    rule: {
+      app: 'Application is required',
+      importFile: 'Select a file to import',
+      menuName: 'Menu name is required',
+      orderNum: 'Menu order is required',
+      path: 'Route path is required'
+    }
+  },
+  systemNotice: {
+    searchKicker: 'Search Filters',
+    filterTitle: 'Filters',
+    listKicker: 'Notice Dataset',
+    listTitle: 'Notices',
+    listSummary: '{total} records. Supports type filtering, content editing, and status management.',
+    emptyText: 'No notice data',
+    emptyContent: 'No notice content',
+    detailTitle: 'Notice Details',
+    deleteConfirm: 'Are you sure you want to delete notice item "{ids}"?',
+    deleteSuccess: 'Deleted successfully',
+    dialog: {
+      create: 'Add Notice',
+      edit: 'Edit Notice'
+    },
+    detail: {
+      type: 'Type: ',
+      status: 'Status: ',
+      creator: 'Creator: ',
+      createTime: 'Created At: '
+    },
+    field: {
+      noticeTitle: 'Notice Title',
+      operator: 'Operator',
+      type: 'Type',
+      noticeType: 'Notice Type',
+      status: 'Status',
+      creator: 'Creator',
+      createTime: 'Created At',
+      content: 'Content'
+    },
+    placeholder: {
+      noticeTitle: 'Enter notice title',
+      operator: 'Enter operator',
+      type: 'Notice type',
+      select: 'Select'
+    },
+    rule: {
+      noticeTitle: 'Notice title is required',
+      noticeType: 'Notice type is required'
+    }
+  },
+  systemDict: {
+    searchKicker: 'Search Filters',
+    filterTitle: 'Filters',
+    listKicker: 'Dictionary Dataset',
+    listTitle: 'Dictionaries',
+    listSummary: '{total} records. Click "Dictionary Data" to open the corresponding dictionary data.',
+    emptyText: 'No dictionary type data',
+    refreshCache: 'Refresh Cache',
+    refreshSuccess: 'Refreshed successfully',
+    deleteConfirm: 'Are you sure you want to delete dictionary item "{ids}"?',
+    deleteSuccess: 'Deleted successfully',
+    dialog: {
+      create: 'Add Dictionary Type',
+      edit: 'Edit Dictionary Type'
+    },
+    action: {
+      data: 'Dictionary Data'
+    },
+    field: {
+      dictId: 'Dictionary ID',
+      dictName: 'Dictionary Name',
+      dictType: 'Dictionary Type',
+      status: 'Status',
+      remark: 'Remark',
+      createTime: 'Created At'
+    },
+    placeholder: {
+      dictName: 'Enter dictionary name',
+      dictType: 'Enter dictionary type',
+      status: 'Dictionary status',
+      remark: 'Enter content'
+    },
+    rule: {
+      dictName: 'Dictionary name is required',
+      dictType: 'Dictionary type is required'
+    }
+  },
+  systemDictData: {
+    searchKicker: 'Search Filters',
+    filterTitle: 'Filters',
+    listKicker: 'Dictionary Data',
+    listTitle: 'Dictionary Data',
+    listSummary: '{summary}, {total} records.',
+    loadingSummary: 'Loading dictionary type',
+    emptyText: 'No dictionary data',
+    missingDictId: 'Missing dictionary ID. Unable to load dictionary data',
+    selectDictTypeFirst: 'Select a dictionary type first',
+    deleteConfirm: 'Are you sure you want to delete dictionary data item "{ids}"?',
+    deleteSuccess: 'Deleted successfully',
+    dialog: {
+      create: 'Add Dictionary Data',
+      edit: 'Edit Dictionary Data'
+    },
+    listClass: {
+      default: 'Default (default)',
+      primary: 'Primary (primary)',
+      success: 'Success (success)',
+      info: 'Info (info)',
+      warning: 'Warning (warning)',
+      danger: 'Danger (danger)'
+    },
+    field: {
+      dictCode: 'Dictionary Code',
+      dictType: 'Dictionary Type',
+      dictLabel: 'Data Label',
+      dictValue: 'Data Value',
+      dictSort: 'Dictionary Order',
+      displayOrder: 'Display Order',
+      cssClass: 'CSS Class',
+      listClass: 'Display Style',
+      status: 'Status',
+      remark: 'Remark',
+      createTime: 'Created At'
+    },
+    placeholder: {
+      dictLabel: 'Enter dictionary label',
+      dataLabel: 'Enter data label',
+      dataValue: 'Enter data value',
+      cssClass: 'Enter CSS class',
+      remark: 'Enter content',
+      status: 'Data status'
+    },
+    rule: {
+      dictLabel: 'Data label is required',
+      dictValue: 'Data value is required',
+      dictSort: 'Data order is required'
+    }
+  },
+  systemRole: {
+    searchKicker: 'Search Filters',
+    filterTitle: 'Filters',
+    listKicker: 'Role Dataset',
+    listTitle: 'Roles',
+    listSummary: '{total} records. Supports menu permissions, data permissions, and user assignment workflows.',
+    emptyText: 'No role data',
+    deleteConfirm: 'Are you sure you want to delete role item "{ids}"?',
+    deleteSuccess: 'Deleted successfully',
+    statusChangeConfirm: 'Are you sure you want to {action} role "{name}"?',
+    statusChangeSuccess: '{action} succeeded',
+    permissionUpdateSuccess: 'Updated successfully',
+    dataScope: {
+      all: 'All data permissions',
+      custom: 'Custom data permissions',
+      dept: 'Current department data',
+      deptAndChildren: 'Current department and child data',
+      self: 'Own data only'
+    },
+    dialog: {
+      create: 'Add Role',
+      edit: 'Edit Role',
+      assignPermission: 'Assign Permissions'
+    },
+    action: {
+      assignPermission: 'Assign Permissions',
+      assignUser: 'Assign Users'
+    },
+    field: {
+      roleName: 'Role Name',
+      roleKey: 'Permission Key',
+      roleSort: 'Role Order',
+      displayOrder: 'Display Order',
+      status: 'Status',
+      createTime: 'Created At',
+      remark: 'Remark'
+    },
+    placeholder: {
+      roleName: 'Enter role name',
+      roleKey: 'Enter permission key',
+      status: 'Role status',
+      startDate: 'Start date',
+      endDate: 'End date',
+      remark: 'Enter content'
+    },
+    rule: {
+      roleName: 'Role name is required',
+      roleKey: 'Permission key is required',
+      roleSort: 'Role order is required'
+    },
+    tooltip: {
+      roleKey: "Permission key defined in the controller, for example SaCheckRole('admin')"
+    },
+    protectedAdmin: {
+      delete: 'The super administrator role cannot be deleted',
+      disable: 'The super administrator role cannot be disabled',
+      assignUser: 'Users cannot be assigned to the super administrator role',
+      edit: 'The super administrator role cannot be edited',
+      assignPermission: 'Permissions cannot be assigned to the super administrator role'
+    },
+    statusAction: {
+      enable: 'enable',
+      disable: 'disable'
+    }
+  },
+  systemRolePermission: {
+    tab: {
+      menu: 'Menu Permissions',
+      data: 'Data Permissions'
+    },
+    toggle: {
+      expand: 'Expand / Collapse',
+      selectAll: 'Select All / None',
+      parentChild: 'Parent-Child Link'
+    },
+    header: {
+      menuName: 'Menu Name',
+      buttonPermission: 'Button Permissions'
+    },
+    loading: 'Loading, please wait',
+    emptyMenu: 'No menus',
+    status: {
+      hidden: 'Hidden',
+      disabled: 'Disabled'
+    },
+    field: {
+      permissionScope: 'Permission Scope',
+      dataPermission: 'Data Permissions'
+    }
+  },
+  systemRoleAuthUser: {
+    filterTitle: 'Filters',
+    listTitle: 'Authorized Users',
+    emptyText: 'No authorized users',
+    action: {
+      addUser: 'Add User',
+      cancelBatch: 'Cancel Authorization',
+      cancelAuth: 'Cancel Authorization'
+    },
+    field: {
+      userName: 'Username',
+      nickName: 'Nickname',
+      email: 'Email',
+      phone: 'Mobile',
+      phonenumber: 'Mobile Number',
+      status: 'Status',
+      createTime: 'Created At'
+    },
+    placeholder: {
+      userName: 'Enter username',
+      phonenumber: 'Enter mobile number'
+    },
+    cancelConfirm: 'Are you sure you want to cancel the role authorization for user "{name}"?',
+    cancelBatchConfirm: 'Cancel authorization for the selected users?',
+    cancelSuccess: 'Authorization cancelled successfully'
+  },
+  systemRoleSelectUser: {
+    title: 'Select Users',
+    emptyText: 'No assignable users',
+    selectRequired: 'Select users to assign',
+    assignSuccess: 'Assigned successfully'
+  },
+  monitorDruid: {
+    title: 'Notice',
+    subtitle: 'The data monitoring page is still being completed.',
+    backHome: 'Back to Home'
+  },
+  monitorOnline: {
+    searchKicker: 'Search Filters',
+    filterTitle: 'Filters',
+    listKicker: 'Online Sessions',
+    listTitle: 'Online Users',
+    listSummary: '{total} records. Search by account or address and force sessions offline.',
+    emptyText: 'No online user data',
+    forceLogoutConfirm: 'Are you sure you want to force user "{name}" offline?',
+    forceLogoutSuccess: 'Forced offline successfully',
+    action: {
+      forceLogout: 'Force Offline'
+    },
+    field: {
+      index: 'No.',
+      tokenId: 'Session ID',
+      userName: 'Username',
+      loginName: 'Login Name',
+      deptName: 'Department',
+      loginAddress: 'Login Address',
+      host: 'Host',
+      loginLocation: 'Login Location',
+      os: 'Operating System',
+      browser: 'Browser',
+      loginTime: 'Login Time'
+    },
+    placeholder: {
+      ipaddr: 'Enter login address',
+      userName: 'Enter username'
+    }
+  },
+  monitorCache: {
+    overviewTitle: 'Cache Overview',
+    overviewSummary: 'Redis runtime status, resource usage, and real-time statistics.',
+    commandStatsTitle: 'Command Statistics',
+    memoryInfoTitle: 'Memory Information',
+    loading: 'Loading cache monitoring data. Please wait.',
+    chartContainerMissing: 'Cache monitoring chart containers are not mounted, so ECharts cannot be initialized.',
+    field: {
+      redisVersion: 'Redis Version',
+      runMode: 'Run Mode',
+      port: 'Port',
+      clients: 'Clients',
+      uptimeDays: 'Uptime (Days)',
+      usedMemory: 'Used Memory',
+      usedCpu: 'Used CPU',
+      memoryConfig: 'Memory Config',
+      aofEnabled: 'AOF Enabled',
+      rdbSuccess: 'RDB Successful',
+      keyCount: 'Key Count',
+      networkIo: 'Network In/Out'
+    },
+    value: {
+      standalone: 'Standalone',
+      cluster: 'Cluster'
+    },
+    chart: {
+      command: 'Command',
+      peak: 'Peak',
+      memoryUsage: 'Memory Usage'
+    }
+  },
+  monitorCacheList: {
+    cacheNameTitle: 'Cache List',
+    cacheKeyTitle: 'Key List',
+    cacheContentTitle: 'Cache Content',
+    field: {
+      cacheName: 'Cache Name',
+      cacheKey: 'Cache Key',
+      cacheValue: 'Cache Value'
+    },
+    empty: {
+      cacheNames: 'No cache data',
+      cacheKeys: 'No cache keys'
+    },
+    action: {
+      clear: 'Clear',
+      clearAll: 'Clear All',
+      refreshCacheNames: 'Refresh cache list',
+      refreshCacheKeys: 'Refresh key list'
+    },
+    message: {
+      refreshCacheNamesSuccess: 'Cache list refreshed successfully',
+      refreshCacheKeysSuccess: 'Key list refreshed successfully',
+      clearCacheNameSuccess: 'Cache name [{name}] cleared successfully',
+      clearCacheKeySuccess: 'Cache key [{key}] cleared successfully',
+      clearAllConfirm: 'Are you sure you want to clear all cache?',
+      clearAllSuccess: 'All cache cleared successfully'
+    }
+  },
+  monitorServer: {
+    memoryTitle: 'Memory',
+    serverInfoTitle: 'Server Information',
+    clrInfoTitle: '.NET CLR Information',
+    diskTitle: 'Disk Status',
+    empty: {
+      memory: 'No memory data',
+      disk: 'No disk data'
+    },
+    value: {
+      noData: 'N/A'
+    },
+    memory: {
+      total: 'Total Memory',
+      used: 'Used Memory',
+      free: 'Free Memory',
+      usage: 'Usage'
+    },
+    field: {
+      cpuNum: 'Cores',
+      cpuTotal: 'Usage',
+      cpuUsed: 'User Usage',
+      cpuSys: 'System Usage',
+      cpuFree: 'Idle',
+      computerName: 'Server Name',
+      osName: 'Operating System',
+      computerIp: 'Server IP',
+      osArch: 'System Architecture',
+      clrName: '.NET Name',
+      clrVersion: '.NET Version',
+      startTime: 'Start Time',
+      runTime: 'Run Time',
+      home: 'Install Path',
+      userDir: 'Project Path',
+      inputArgs: 'Run Parameters',
+      property: 'Property',
+      dirName: 'Drive Path',
+      sysTypeName: 'File System',
+      typeName: 'Drive Type',
+      total: 'Total Size',
+      free: 'Available Size',
+      used: 'Used Size',
+      usage: 'Used %'
+    }
+  },
+  monitorLoginInfo: {
+    searchKicker: 'Search Filters',
+    filterTitle: 'Filters',
+    listKicker: 'Access Logs',
+    listTitle: 'Login Logs',
+    listSummary: '{total} records. Supports sorting, batch cleanup, export, and account unlock.',
+    emptyText: 'No login log data',
+    deleteConfirm: 'Are you sure you want to delete access ID "{ids}"?',
+    cleanConfirm: 'Are you sure you want to clear all login log records?',
+    cleanSuccess: 'Cleared successfully',
+    unlockConfirm: 'Are you sure you want to unlock user "{name}"?',
+    unlockSuccess: 'User {name} unlocked successfully',
+    action: {
+      unlock: 'Unlock'
+    },
+    field: {
+      infoId: 'Access ID',
+      userName: 'Username',
+      ipaddr: 'Login Address',
+      address: 'Address',
+      loginLocation: 'Login Location',
+      os: 'Operating System',
+      browser: 'Browser',
+      status: 'Login Status',
+      msg: 'Description',
+      loginTime: 'Login Time',
+      accessTime: 'Access Time'
+    },
+    placeholder: {
+      ipaddr: 'Enter login address',
+      userName: 'Enter username',
+      status: 'Login status'
+    }
+  },
+  monitorOperlog: {
+    searchKicker: 'Search Filters',
+    filterTitle: 'Filters',
+    listKicker: 'Operation Logs',
+    listTitle: 'Operation Logs',
+    listSummary: '{total} records. Supports type filters, detail view, batch cleanup, and export.',
+    emptyText: 'No operation log data',
+    detailTitle: 'Operation Log Details',
+    deleteConfirm: 'Are you sure you want to delete log ID "{ids}"?',
+    cleanConfirm: 'Are you sure you want to clear all operation log records?',
+    cleanSuccess: 'Cleared successfully',
+    costTimeValue: '{value} ms',
+    status: {
+      normal: 'Normal',
+      failed: 'Failed'
+    },
+    field: {
+      operId: 'Log ID',
+      title: 'System Module',
+      operName: 'Operator',
+      operIp: 'Operation Address',
+      type: 'Type',
+      businessType: 'Operation Type',
+      status: 'Operation Status',
+      operTime: 'Operation Time',
+      operDate: 'Operation Date',
+      deptName: 'Department',
+      costTime: 'Cost Time'
+    },
+    placeholder: {
+      operIp: 'Enter operation address',
+      title: 'Enter system module',
+      operName: 'Enter operator',
+      businessType: 'Operation type',
+      status: 'Operation status'
+    },
+    detail: {
+      status: 'Operation Status',
+      loginInfo: 'Login Info',
+      requestInfo: 'Request Info',
+      operationModule: 'Operation Module',
+      operationMethod: 'Operation Method',
+      requestParams: 'Request Parameters',
+      responseParams: 'Response Parameters',
+      costTime: 'Cost Time',
+      operationTime: 'Operation Time',
+      errorInfo: 'Error Info'
+    }
+  },
+  monitorJob: {
+    searchKicker: 'Search Filters',
+    filterTitle: 'Filters',
+    listKicker: 'Scheduler Jobs',
+    listTitle: 'Scheduled Jobs',
+    listSummary: '{total} records. Supports job maintenance, start/stop, immediate runs, and scheduler log review.',
+    emptyText: 'No scheduled job data',
+    logEmptyText: 'No scheduler log data',
+    detailTitle: 'Job Details',
+    logTitle: 'Scheduler Logs',
+    logDetailTitle: 'Scheduler Log Details',
+    enabledEditBlocked: 'Running scheduled jobs cannot be edited directly. Disable the job before changing its configuration.',
+    cronInvalid: 'Invalid Cron expression',
+    deleteConfirm: 'Are you sure you want to delete scheduled job ID "{ids}"?',
+    statusConfirm: 'Are you sure you want to {action} job "{name}"?',
+    statusSuccess: '{action} succeeded',
+    runConfirm: 'Are you sure you want to run job "{name}" once now?',
+    runSuccess: 'Run completed successfully',
+    logDetailMissing: 'The scheduler log detail API did not return data',
+    logDeleteConfirm: 'Are you sure you want to delete scheduler log ID "{ids}"?',
+    logCleanConfirm: 'Are you sure you want to clear all scheduler log records?',
+    logCleanSuccess: 'Cleared successfully',
+    action: {
+      log: 'Logs',
+      runOnce: 'Run Once',
+      enable: 'enable',
+      disable: 'disable'
+    },
+    form: {
+      addTitle: 'Add Job',
+      editTitle: 'Edit Job'
+    },
+    field: {
+      jobId: 'Job ID',
+      jobName: 'Job Name',
+      jobGroupName: 'Job Group Name',
+      jobGroup: 'Job Group',
+      createTime: 'Created At',
+      cronExpression: 'Cron Expression',
+      cronExecuteExpression: 'Cron Execution Expression',
+      nextValidTime: 'Next Run Time',
+      invokeTarget: 'Invoke Target Method',
+      invokeMethod: 'Invoke Method',
+      jobStatus: 'Job Status',
+      concurrent: 'Concurrent',
+      misfirePolicy: 'Misfire Policy',
+      executionStatus: 'Execution Status',
+      executionTime: 'Execution Time',
+      jobLogId: 'Log ID',
+      jobMessage: 'Log Message',
+      exceptionInfo: 'Exception Info'
+    },
+    placeholder: {
+      jobName: 'Enter job name',
+      jobGroupName: 'Select job group name',
+      jobGroup: 'Select job group',
+      jobStatus: 'Select job status',
+      executionStatus: 'Select execution status',
+      invokeTarget: 'Enter invoke target string'
+    },
+    rule: {
+      jobName: 'Job name is required',
+      jobGroup: 'Job group is required',
+      invokeTarget: 'Invoke target string is required',
+      cronExpression: 'Cron execution expression is required'
+    },
+    misfirePolicy: {
+      immediate: 'Run Immediately',
+      once: 'Run Once',
+      abandon: 'Skip Run'
+    },
+    concurrent: {
+      allow: 'Allow',
+      forbid: 'Forbid'
+    }
+  },
+  routeDiagnostics: {
+    duplicateRouteTitle: 'Duplicate Route Name',
+    duplicateRouteMessage: 'Route name [{name}] is duplicated and may cause page 404 errors'
   },
   profile: {
     summaryTitle: 'Profile',

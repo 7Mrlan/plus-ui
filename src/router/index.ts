@@ -66,7 +66,7 @@ export const constantRoutes: RouteRecordRaw[] = [
         path: '',
         name: 'Error',
         component: () => import('@/views/error/index.vue'),
-        meta: { title: '错误提示', i18nKey: 'app.route.error', noCache: true }
+        meta: { title: 'error', i18nKey: 'app.route.error', noCache: true }
       }
     ]
   },
@@ -79,7 +79,7 @@ export const constantRoutes: RouteRecordRaw[] = [
         path: '/index',
         component: () => import('@/views/index.vue'),
         name: 'Index',
-        meta: { title: '首页', i18nKey: 'route.首页', icon: 'dashboard', affix: true }
+        meta: { title: 'home', i18nKey: 'app.route.home', icon: 'dashboard', affix: true }
       }
     ]
   },
@@ -93,7 +93,7 @@ export const constantRoutes: RouteRecordRaw[] = [
         path: 'profile',
         component: () => import('@/views/system/user/profile/index.vue'),
         name: 'Profile',
-        meta: { title: '个人中心', i18nKey: 'route.个人中心', icon: 'user' }
+        meta: { title: 'profile', i18nKey: 'app.route.profile', icon: 'user' }
       }
     ]
   },
@@ -121,7 +121,7 @@ export const dynamicRoutes: RouteRecordRaw[] = [
         path: 'role/:userId',
         component: () => import('@/views/system/user/authRole.vue'),
         name: 'AuthRole',
-        meta: { title: '分配角色', i18nKey: 'app.route.assignRole', activeMenu: '/system/user' }
+        meta: { title: 'assignRole', i18nKey: 'app.route.assignRole', activeMenu: '/system/user' }
       }
     ]
   },
@@ -135,7 +135,7 @@ export const dynamicRoutes: RouteRecordRaw[] = [
         path: 'user/:roleId',
         component: () => import('@/views/system/role/authUser.vue'),
         name: 'AuthUser',
-        meta: { title: '分配用户', i18nKey: 'app.route.assignUser', activeMenu: '/system/role' }
+        meta: { title: 'assignUser', i18nKey: 'app.route.assignUser', activeMenu: '/system/role' }
       }
     ]
   },
@@ -149,7 +149,7 @@ export const dynamicRoutes: RouteRecordRaw[] = [
         path: 'index/:dictId',
         component: () => import('@/views/system/dict/data.vue'),
         name: 'DictData',
-        meta: { title: '字典数据', i18nKey: 'app.route.dictData', activeMenu: '/system/dict' }
+        meta: { title: 'dictData', i18nKey: 'app.route.dictData', activeMenu: '/system/dict' }
       }
     ]
   },
@@ -163,7 +163,7 @@ export const dynamicRoutes: RouteRecordRaw[] = [
         path: 'index/:tableId',
         component: () => import('@/views/tool/gen/editTable.vue'),
         name: 'GenEdit',
-        meta: { title: '修改生成配置', i18nKey: 'app.route.editGeneratorConfig', activeMenu: '/tool/gen' }
+        meta: { title: 'editGeneratorConfig', i18nKey: 'app.route.editGeneratorConfig', activeMenu: '/tool/gen' }
       }
     ]
   }

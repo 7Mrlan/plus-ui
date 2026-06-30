@@ -1,0 +1,401 @@
+<template>
+  <div class="dept-manager-settings">
+    <div class="dept-manager-settings__notice">
+      <el-icon><InfoFilled /></el-icon>
+      <span>{{ t('app.systemDept.userSettings.managerNotice') }}</span>
+    </div>
+
+    <div class="dept-manager-settings__selected">
+      <div class="dept-manager-settings__selected-title">
+        <strong>{{ t('app.systemDept.userSettings.managerSummary', { total: managerUserIds.length }) }}</strong>
+        <el-button v-if="managerUserIds.length" text type="primary" @click="clearManagers">
+          {{ t('app.systemDept.userSettings.clearManagers') }}
+        </el-button>
+      </div>
+      <div v-if="managerTags.length" class="dept-manager-settings__tags">
+        <el-tag v-for="tag in managerTags" :key="tag.id" closable @close="removeManagerById(tag.id)">
+          {{ tag.label }}
+        </el-tag>
+      </div>
+      <span v-else class="dept-manager-settings__empty">{{ t('app.systemDept.userSettings.noManagers') }}</span>
+    </div>
+
+  <div class="dept-manager-settings__query" @keydown.enter.prevent="handleQuery">
+    <hyn-form
+      :model="userQuery"
+      :fields="userSearchFields"
+      label-width="76px"
+      :columns="2"
+      class="dept-manager-settings__query-form"
+    />
+      <div class="dept-manager-settings__query-actions">
+        <el-button type="primary" icon="Search" @click="handleQuery">{{ t('app.common.search') }}</el-button>
+        <el-button icon="Refresh" @click="resetQuery">{{ t('app.common.reset') }}</el-button>
+      </div>
+    </div>
+
+    <div class="dept-manager-settings__table-title">{{ t('app.systemDept.userSettings.availableUsers') }}</div>
+    <hyn-table
+      v-model:selected-row-keys="managerUserIds"
+      :rows="users"
+      :columns="userColumns"
+      :row-key="getUserRowKey"
+      :loading="usersLoading"
+      selection
+      :empty-text="t('app.systemUser.emptyText')"
+      max-height="306"
+      @selection-change="handleManagerSelectionChange"
+    >
+      <template #status="{ row }">
+        <dict-tag :options="sys_normal_disable" :value="row.status" />
+      </template>
+    </hyn-table>
+    <pagination
+      v-show="usersTotal > 0"
+      v-model:page="userQuery.pageNum"
+      v-model:limit="userQuery.pageSize"
+      :total="usersTotal"
+      @pagination="loadUsers"
+    />
+  </div>
+</template>
+
+<script setup name="DeptManagerSettingsTab" lang="ts">
+import { InfoFilled } from '@element-plus/icons-vue';
+import type { HynFormField, HynTableColumn, HynTableKey, HynTableSelectionChange } from '@/components/Hyn/types';
+import type { DeptTreeVO } from '@/api/system/dept/types';
+import { listUser } from '@/api/system/user';
+import type { UserQuery, UserVO } from '@/api/system/user/types';
+import modal from '@/plugins/modal';
+import { useDict } from '@/utils/dict';
+import { useAppI18n } from '@/utils/i18n';
+
+interface ManagerTag {
+  id: HynTableKey;
+  label: string;
+}
+
+const props = defineProps<{
+  deptId: HynTableKey | '';
+  entryDeptId?: HynTableKey;
+  deptOptions: DeptTreeVO[];
+  visible: boolean;
+}>();
+
+const emit = defineEmits<{
+  'update:deptId': [deptId: HynTableKey | ''];
+}>();
+
+const { t } = useAppI18n();
+const { sys_normal_disable } = toRefs(useDict('sys_normal_disable'));
+const users = ref<UserVO[]>([]);
+const usersTotal = ref(0);
+const usersLoading = ref(false);
+const managerUserIdsByDeptKey = ref<Map<string, HynTableKey[]>>(new Map());
+const managerUserMap = ref<Map<string, UserVO>>(new Map());
+const managerLimit = 10;
+
+const userQuery = reactive<UserQuery>({
+  pageNum: 1,
+  pageSize: 10,
+  userName: '',
+  nickName: '',
+  status: '',
+  deptId: '',
+  roleId: ''
+});
+
+const activeDeptKey = computed(() => normalizeDeptKey(userQuery.deptId));
+const managerUserIds = computed<HynTableKey[]>({
+  get: () => managerUserIdsByDeptKey.value.get(activeDeptKey.value) ?? [],
+  set: ids => {
+    setManagerUserIds(ids);
+  }
+});
+const managerTags = computed<ManagerTag[]>(() =>
+  managerUserIds.value.map(id => ({
+    id,
+    label: resolveManagerLabel(id)
+  }))
+);
+const userSearchFields = computed<HynFormField<UserQuery>[]>(() => [
+  {
+    key: 'deptId',
+    label: t('app.systemUser.field.dept'),
+    prop: 'deptId',
+    type: 'treeSelect',
+    data: props.deptOptions,
+    props: { value: 'id', label: 'label', children: 'children' },
+    valueKey: 'id',
+    placeholder: t('app.systemUser.placeholder.dept'),
+    clearable: false
+  },
+  {
+    key: 'userName',
+    label: t('app.systemUser.field.userName'),
+    prop: 'userName',
+    type: 'input',
+    placeholder: t('app.systemUser.placeholder.userName'),
+    clearable: true
+  },
+  {
+    key: 'nickName',
+    label: t('app.systemUser.field.nickName'),
+    prop: 'nickName',
+    type: 'input',
+    placeholder: t('app.systemUser.placeholder.nickName'),
+    clearable: true
+  }
+]);
+const userColumns = computed<HynTableColumn<UserVO>[]>(() => [
+  { key: 'userName', label: t('app.systemUser.field.userName'), prop: 'userName', minWidth: 150, tooltip: true },
+  { key: 'nickName', label: t('app.systemUser.field.nickName'), prop: 'nickName', minWidth: 150, tooltip: true },
+  { key: 'phonenumber', label: t('app.systemUser.field.phonenumber'), prop: 'phonenumber', minWidth: 140 },
+  { key: 'status', label: t('app.systemUser.field.status'), prop: 'status', width: 100, slot: 'status' }
+]);
+
+watch(
+  () => props.visible,
+  visible => {
+    if (!visible) {
+      return;
+    }
+    resetQueryState(props.deptId);
+    void loadUsers();
+  },
+  { immediate: true }
+);
+
+watch(
+  () => props.deptId,
+  deptId => {
+    if (normalizeDeptKey(userQuery.deptId) === normalizeDeptKey(deptId)) {
+      return;
+    }
+    userQuery.deptId = deptId;
+  }
+);
+
+watch(
+  () => userQuery.deptId,
+  (deptId, previousDeptId) => {
+    if (normalizeDeptKey(deptId) === normalizeDeptKey(previousDeptId)) {
+      return;
+    }
+    emit('update:deptId', deptId ?? '');
+    if (props.visible) {
+      userQuery.pageNum = 1;
+      void loadUsers();
+    }
+  }
+);
+
+/** 返回用户列表稳定主键，供表格选择和分页刷新后保持一致判断。 */
+const getUserRowKey = (row: UserVO): HynTableKey => row.userId;
+
+/** 加载当前归属部门筛选条件下的用户分页。 */
+async function loadUsers(): Promise<void> {
+  usersLoading.value = true;
+  try {
+    const response = await listUser({ ...userQuery });
+    users.value = response.data.rows;
+    usersTotal.value = response.data.total;
+    cacheUsers(response.data.rows);
+  } finally {
+    usersLoading.value = false;
+  }
+}
+
+/** 用户查询时重置到第一页。 */
+function handleQuery(): void {
+  userQuery.pageNum = 1;
+  void loadUsers();
+}
+
+/** 重置用户查询条件，并回到打开弹窗时的部门。 */
+function resetQuery(): void {
+  const resetDeptId = props.entryDeptId ?? props.deptId;
+  const shouldLoadAfterReset = normalizeDeptKey(userQuery.deptId) === normalizeDeptKey(resetDeptId);
+  resetQueryState(resetDeptId);
+  emit('update:deptId', resetDeptId);
+  if (shouldLoadAfterReset) {
+    void loadUsers();
+  }
+}
+
+/** 同步表格勾选结果，并缓存已选用户详情用于标签展示。 */
+function handleManagerSelectionChange(payload: HynTableSelectionChange<UserVO>): void {
+  cacheUsers(payload.selectedRows);
+}
+
+/** 按用户主键移除管理员，供标签关闭复用。 */
+function removeManagerById(userId: HynTableKey): void {
+  setManagerUserIds(managerUserIds.value.filter(id => String(id) !== String(userId)));
+}
+
+/** 清空当前部门管理员选择。 */
+function clearManagers(): void {
+  setManagerUserIds([]);
+}
+
+/** 写入当前归属部门的管理员主键集合，避免切换部门时混用选择状态。 */
+function setManagerUserIds(userIds: HynTableKey[]): void {
+  const normalizedUserIds = normalizeManagerUserIds(userIds);
+  const nextMap = new Map(managerUserIdsByDeptKey.value);
+  if (activeDeptKey.value) {
+    nextMap.set(activeDeptKey.value, normalizedUserIds);
+  }
+  managerUserIdsByDeptKey.value = nextMap;
+}
+
+/** 限制管理员选择数量，与页面提示和后端预期容量保持一致。 */
+function normalizeManagerUserIds(userIds: HynTableKey[]): HynTableKey[] {
+  if (userIds.length <= managerLimit) {
+    return userIds;
+  }
+  modal.msgWarning(t('app.systemDept.userSettings.managerLimitWarning', { max: managerLimit }));
+  return userIds.slice(0, managerLimit);
+}
+
+/** 缓存用户详情，避免跨分页选择后标签只能显示主键。 */
+function cacheUsers(users: UserVO[]): void {
+  const nextMap = new Map(managerUserMap.value);
+  users.forEach(user => {
+    nextMap.set(String(user.userId), user);
+  });
+  managerUserMap.value = nextMap;
+}
+
+/** 返回管理员标签文案，缺少详情时退回用户主键。 */
+function resolveManagerLabel(userId: HynTableKey): string {
+  const user = managerUserMap.value.get(String(userId));
+  return user ? user.nickName || user.userName : String(userId);
+}
+
+/** 重置用户查询对象。 */
+function resetQueryState(deptId: HynTableKey | ''): void {
+  Object.assign(userQuery, {
+    pageNum: 1,
+    pageSize: 10,
+    userName: '',
+    nickName: '',
+    status: '',
+    deptId,
+    roleId: ''
+  });
+}
+
+/** 将部门主键归一化为字符串，供树节点和行数据稳定比较。 */
+function normalizeDeptKey(deptId: unknown): string {
+  if (deptId === null || deptId === undefined || deptId === '') {
+    return '';
+  }
+  return String(deptId);
+}
+</script>
+
+<style lang="scss" scoped>
+.dept-manager-settings {
+  display: flex;
+  max-height: calc(90vh - 190px);
+  flex-direction: column;
+  overflow: auto;
+}
+
+.dept-manager-settings__notice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 12px;
+  border: 1px solid var(--el-color-primary-light-7);
+  border-radius: 6px;
+  background: var(--el-color-primary-light-9);
+  color: var(--el-text-color-regular);
+  font-size: 13px;
+}
+
+.dept-manager-settings__notice .el-icon {
+  flex: none;
+  color: var(--el-color-primary);
+}
+
+.dept-manager-settings__selected {
+  padding: 14px 0 12px;
+}
+
+.dept-manager-settings__selected-title {
+  display: flex;
+  min-height: 28px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.dept-manager-settings__selected-title strong {
+  color: var(--el-text-color-primary);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.dept-manager-settings__tags {
+  display: flex;
+  max-height: 64px;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+  overflow: auto;
+}
+
+.dept-manager-settings__empty {
+  display: block;
+  margin-top: 4px;
+  color: var(--el-text-color-secondary);
+  font-size: 13px;
+}
+
+.dept-manager-settings__query {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: end;
+  padding: 12px 0;
+  border-top: 1px solid var(--app-surface-border);
+  border-bottom: 1px solid var(--app-surface-border);
+}
+
+.dept-manager-settings__query-form {
+  min-width: 0;
+}
+
+.dept-manager-settings__query-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding-bottom: 16px;
+}
+
+.dept-manager-settings__table-title {
+  padding: 12px 0 8px;
+  color: var(--el-text-color-primary);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.dept-manager-settings :deep(.pagination-container) {
+  margin-bottom: 0;
+}
+
+@media (max-width: 760px) {
+  .dept-manager-settings__query {
+    grid-template-columns: 1fr;
+  }
+
+  .dept-manager-settings__query-actions {
+    justify-content: stretch;
+  }
+
+  .dept-manager-settings__query-actions .el-button {
+    flex: 1;
+  }
+}
+</style>

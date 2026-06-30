@@ -5,36 +5,36 @@
         <template #header>
           <div class="panel-heading search-panel-toggle" @click.stop="showSearch = !showSearch">
             <div>
-              <span class="panel-kicker">Search Filters</span>
-              <h3>筛选条件</h3>
+              <span class="panel-kicker">{{ t('app.systemPost.searchKicker') }}</span>
+              <h3>{{ t('app.systemPost.filterTitle') }}</h3>
             </div>
           </div>
         </template>
         <el-form ref="queryFormRef" :model="queryParams" :inline="true" class="query-form">
-          <el-form-item label="岗位编码" prop="postCode">
+          <el-form-item :label="t('app.systemPost.field.postCode')" prop="postCode">
             <el-input
               v-model="queryParams.postCode"
-              placeholder="请输入岗位编码"
+              :placeholder="t('app.systemPost.placeholder.postCode')"
               clearable
               @keyup.enter="handleQuery"
             />
           </el-form-item>
-          <el-form-item label="岗位名称" prop="postName">
+          <el-form-item :label="t('app.systemPost.field.postName')" prop="postName">
             <el-input
               v-model="queryParams.postName"
-              placeholder="请输入岗位名称"
+              :placeholder="t('app.systemPost.placeholder.postName')"
               clearable
               @keyup.enter="handleQuery"
             />
           </el-form-item>
-          <el-form-item label="状态" prop="status">
-            <el-select v-model="queryParams.status" placeholder="岗位状态" clearable>
+          <el-form-item :label="t('app.systemPost.field.status')" prop="status">
+            <el-select v-model="queryParams.status" :placeholder="t('app.systemPost.placeholder.status')" clearable>
               <el-option v-for="dict in sys_normal_disable" :key="dict.value" :label="dict.label" :value="dict.value" />
             </el-select>
           </el-form-item>
           <el-form-item>
-            <el-button type="primary" icon="Search" @click="handleQuery">搜索</el-button>
-            <el-button icon="Refresh" @click="resetQuery">重置</el-button>
+            <el-button type="primary" icon="Search" @click="handleQuery">{{ t('app.common.search') }}</el-button>
+            <el-button icon="Refresh" @click="resetQuery">{{ t('app.common.reset') }}</el-button>
           </el-form-item>
         </el-form>
       </el-card>
@@ -44,13 +44,13 @@
       <template #header>
         <div class="toolbar-shell">
           <div class="table-heading">
-            <span class="panel-kicker">Post Dataset</span>
-            <h3>岗位列表</h3>
-            <p>共 {{ total }} 条记录，支持岗位维护和导出。</p>
+            <span class="panel-kicker">{{ t('app.systemPost.listKicker') }}</span>
+            <h3>{{ t('app.systemPost.listTitle') }}</h3>
+            <p>{{ t('app.systemPost.listSummary', { total }) }}</p>
           </div>
           <div class="toolbar-actions">
             <el-button v-hasPermi="['system:post:add']" type="primary" plain icon="Plus" @click="handleAdd">
-              新增
+              {{ t('app.common.add') }}
             </el-button>
             <el-button
               v-hasPermi="['system:post:edit']"
@@ -60,7 +60,7 @@
               :disabled="single"
               @click="handleUpdate()"
             >
-              修改
+              {{ t('app.common.edit') }}
             </el-button>
             <el-button
               v-hasPermi="['system:post:remove']"
@@ -70,10 +70,10 @@
               :disabled="multiple"
               @click="handleDelete()"
             >
-              删除
+              {{ t('app.common.delete') }}
             </el-button>
             <el-button v-hasPermi="['system:post:export']" type="warning" plain icon="Download" @click="handleExport">
-              导出
+              {{ t('app.common.export') }}
             </el-button>
             <right-toolbar v-model:show-search="showSearch" :search="false" @query-table="getList"></right-toolbar>
           </div>
@@ -87,7 +87,7 @@
         :row-key="getPostRowKey"
         :loading="loading"
         selection
-        empty-text="暂无岗位数据"
+        :empty-text="t('app.systemPost.emptyText')"
         @selection-change="handlePostSelectionChange"
       >
         <template #status="{ row }">
@@ -140,8 +140,10 @@ import { useSearchToggle } from '@/hooks/form/useSearchToggle';
 import { useTableSelection } from '@/hooks/table/useTableSelection';
 import modal from '@/plugins/modal';
 import { useDict } from '@/utils/dict';
+import { useAppI18n } from '@/utils/i18n';
 import { download as requestDownload } from '@/utils/request';
 
+const { t } = useAppI18n();
 const { sys_normal_disable } = toRefs<any>(useDict('sys_normal_disable'));
 
 const postList = ref<PostVO[]>([]);
@@ -172,9 +174,9 @@ const data = reactive<PageData<PostForm, PostQuery>>({
     status: ''
   },
   rules: {
-    postName: [{ required: true, message: '岗位名称不能为空', trigger: 'blur' }],
-    postCode: [{ required: true, message: '岗位编码不能为空', trigger: 'blur' }],
-    postSort: [{ required: true, message: '岗位顺序不能为空', trigger: 'blur' }]
+    postName: [{ required: true, message: t('app.systemPost.rule.postName'), trigger: 'blur' }],
+    postCode: [{ required: true, message: t('app.systemPost.rule.postCode'), trigger: 'blur' }],
+    postSort: [{ required: true, message: t('app.systemPost.rule.postSort'), trigger: 'blur' }]
   }
 });
 
@@ -185,35 +187,59 @@ const { dialog, dialogLoading, resetForm, openDialog, showDialog, closeDialog, w
   initialFormData: initFormData
 });
 const postFormFields = computed<HynDialogField<PostForm>[]>(() => [
-  { key: 'postName', label: '岗位名称', prop: 'postName', type: 'input', placeholder: '请输入岗位名称' },
-  { key: 'postCode', label: '岗位编码', prop: 'postCode', type: 'input', placeholder: '请输入编码名称' },
-  { key: 'postSort', label: '岗位顺序', prop: 'postSort', type: 'number', min: 0 },
-  { key: 'status', label: '岗位状态', prop: 'status', type: 'radio', options: sys_normal_disable.value },
-  { key: 'remark', label: '备注', prop: 'remark', type: 'textarea', placeholder: '请输入内容' }
+  {
+    key: 'postName',
+    label: t('app.systemPost.field.postName'),
+    prop: 'postName',
+    type: 'input',
+    placeholder: t('app.systemPost.placeholder.postName')
+  },
+  {
+    key: 'postCode',
+    label: t('app.systemPost.field.postCode'),
+    prop: 'postCode',
+    type: 'input',
+    placeholder: t('app.systemPost.placeholder.postCode')
+  },
+  { key: 'postSort', label: t('app.systemPost.field.postSort'), prop: 'postSort', type: 'number', min: 0 },
+  {
+    key: 'status',
+    label: t('app.systemPost.field.postStatus'),
+    prop: 'status',
+    type: 'radio',
+    options: sys_normal_disable.value
+  },
+  {
+    key: 'remark',
+    label: t('app.systemPost.field.remark'),
+    prop: 'remark',
+    type: 'textarea',
+    placeholder: t('app.systemPost.placeholder.remark')
+  }
 ]);
 const postTableColumns = computed<HynTableColumn<PostVO>[]>(() => [
-  { key: 'postId', label: '岗位编号', prop: 'postId', width: 110 },
-  { key: 'postCode', label: '岗位编码', prop: 'postCode', minWidth: 150 },
-  { key: 'postName', label: '岗位名称', prop: 'postName', minWidth: 150 },
-  { key: 'postSort', label: '岗位排序', prop: 'postSort', width: 110 },
-  { key: 'status', label: '状态', prop: 'status', width: 100, slot: 'status' },
-  { key: 'createTime', label: '创建时间', prop: 'createTime', type: 'date', width: 180 },
+  { key: 'postId', label: t('app.systemPost.field.postId'), prop: 'postId', width: 110 },
+  { key: 'postCode', label: t('app.systemPost.field.postCode'), prop: 'postCode', minWidth: 150 },
+  { key: 'postName', label: t('app.systemPost.field.postName'), prop: 'postName', minWidth: 150 },
+  { key: 'postSort', label: t('app.systemPost.field.postSortOrder'), prop: 'postSort', width: 110 },
+  { key: 'status', label: t('app.systemPost.field.status'), prop: 'status', width: 100, slot: 'status' },
+  { key: 'createTime', label: t('app.systemPost.field.createTime'), prop: 'createTime', type: 'date', width: 180 },
   {
     key: 'action',
-    label: '操作',
+    label: t('app.common.action'),
     align: 'center',
     fixed: 'right',
     actions: [
       {
         key: 'edit',
-        label: '修改',
+        label: t('app.common.edit'),
         icon: Edit,
         permissions: ['system:post:edit'],
         onClick: handleUpdate
       },
       {
         key: 'delete',
-        label: '删除',
+        label: t('app.common.delete'),
         icon: Delete,
         type: 'danger',
         permissions: ['system:post:remove'],
@@ -257,13 +283,13 @@ const handleQuery = () => {
 };
 
 const handleAdd = () => {
-  openDialog('添加岗位');
+  openDialog(t('app.systemPost.dialog.create'));
 };
 
 const handleUpdate = async (row?: Partial<PostVO>) => {
   resetForm();
   const postId = row?.postId || ids.value[0];
-  showDialog('修改岗位');
+  showDialog(t('app.systemPost.dialog.edit'));
   await withDialogLoading(async () => {
     const res = await getPost(postId);
     Object.assign(form.value, res.data);
@@ -274,17 +300,17 @@ const submitForm = async () => {
   await withDialogLoading(async () => {
     form.value.postId ? await updatePost(form.value) : await addPost(form.value);
   });
-  modal.msgSuccess('操作成功');
+  modal.msgSuccess(t('app.common.success'));
   closeDialog();
   await getList();
 };
 
 const handleDelete = async (row?: Partial<PostVO>) => {
   const postIds = row?.postId || ids.value;
-  await modal.confirm('是否确认删除岗位编号为"' + postIds + '"的数据项？');
+  await modal.confirm(t('app.systemPost.deleteConfirm', { ids: postIds }));
   await delPost(postIds);
   await getList();
-  modal.msgSuccess('删除成功');
+  modal.msgSuccess(t('app.systemPost.deleteSuccess'));
 };
 
 const handleExport = () => {

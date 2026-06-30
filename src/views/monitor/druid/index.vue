@@ -1,8 +1,8 @@
 <template>
   <div class="p-2 app-container monitor-druid-page">
-    <el-result icon="info" title="提示" sub-title="当前数据监控页面仍在完善中。">
+    <el-result icon="info" :title="t('app.monitorDruid.title')" :sub-title="t('app.monitorDruid.subtitle')">
       <template #extra>
-        <el-button type="primary" @click="handleBack">返回首页</el-button>
+        <el-button type="primary" @click="handleBack">{{ t('app.monitorDruid.backHome') }}</el-button>
       </template>
     </el-result>
   </div>
@@ -10,8 +10,11 @@
 
 <script setup name="Druid" lang="ts">
 import router from '@/router';
+import { useAppI18n } from '@/utils/i18n';
 
-const handleBack = () => {
+const { t } = useAppI18n();
+
+const handleBack = (): void => {
   router.push('/');
 };
 </script>

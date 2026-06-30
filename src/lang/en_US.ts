@@ -6,9 +6,12 @@ export default {
     moreMenu: 'More',
     '首页': 'Home',
     '个人中心': 'Profile',
+    '应用中心': 'Application Center',
+    '应用管理': 'Application Management',
     '系统管理': 'System',
     '系统监控': 'Monitor',
     '系统工具': 'Tools',
+    '日志管理': 'Log Management',
     '用户管理': 'Users',
     '角色管理': 'Roles',
     '菜单管理': 'Menus',
@@ -46,13 +49,16 @@ export default {
     closeRight: 'Close Right',
     closeAll: 'Close All',
     fullscreen: 'Fullscreen',
-    exitFullscreen: 'Exit Fullscreen'
+    exitFullscreen: 'Exit Fullscreen',
+    cacheMissingName: 'Route name is missing. The page cannot enter the keep-alive cache.',
+    cacheDisabledByNoCache: 'Menu or route has meta.noCache=true. The page will not enter the keep-alive cache.'
   },
   // 登录页面国际化
   login: {
     username: 'Username',
     password: 'Password',
     code: 'Captcha',
+    captchaLoadFailed: 'Failed to load captcha',
     refreshCode: 'Refresh captcha',
     login: 'Login',
     logging: 'Logging...',
@@ -126,6 +132,60 @@ export default {
   },
   language: {
     switchSuccess: 'Switch language successful!'
+  },
+  errorCode: {
+    unauthorized: 'Authentication failed. Unable to access system resources.',
+    forbidden: 'You do not have permission for this operation.',
+    notFound: 'The requested resource does not exist.',
+    default: 'Unknown system error. Please contact the administrator.'
+  },
+  oauthRequest: {
+    networkError: 'OAuth API connection failed',
+    timeout: 'OAuth API request timed out',
+    statusError: 'OAuth API request failed',
+    requestFailedWithUrl: 'OAuth API request failed: {url}'
+  },
+  toolBuild: {
+    title: 'Form Builder is not connected yet',
+    subTitle: 'Use code generation configuration or connected business form capabilities.'
+  },
+  time: {
+    justNow: 'Just now',
+    minutesAgo: '{count} minute(s) ago',
+    hoursAgo: '{count} hour(s) ago',
+    oneDayAgo: '1 day ago',
+    shortDateTime: '{month}/{day} {hour}:{minute}',
+    weekday: {
+      0: 'Sun',
+      1: 'Mon',
+      2: 'Tue',
+      3: 'Wed',
+      4: 'Thu',
+      5: 'Fri',
+      6: 'Sat'
+    }
+  },
+  dingTalkScan: {
+    noErrorReason: 'DingTalk did not return an error reason',
+    sdkUnavailable: 'The DingTalk SDK was loaded, but window.DTFrameLogin is unavailable',
+    scanFailed: 'DingTalk scan failed: {message}',
+    missingResultAuthCode: 'DingTalk scan result is missing authCode',
+    missingCallbackAuthCode: 'DingTalk scan callback is missing authCode'
+  },
+  dingTalkApi: {
+    qrConfig: 'Fetch DingTalk scan configuration'
+  },
+  scriptLoader: {
+    emptySrc: 'Script URL cannot be empty',
+    loadFailed: 'Failed to load script: {src}'
+  },
+  apiResponseContract: {
+    invalidShape: 'API response does not match the code/msg/data contract: {reasons}; {context}; response={response}',
+    notObject: 'Response must be an object',
+    invalidCodeType: 'code must be number, actual type is {actualType}',
+    invalidMsgType: 'msg must be string, actual type is {actualType}',
+    missingKeys: 'Missing field(s): {keys}',
+    extraKeys: 'Extra field(s): {keys}'
   },
   quartzCron: {
     title: 'Generate Cron Expression',
@@ -286,6 +346,19 @@ export default {
     summary: {
       zh: '中文: ',
       en: 'English: '
+    },
+    validation: {
+      fieldCount: 'Quartz Cron requires 6 or 7 fields',
+      unsupportedVisualSyntax: 'The expression contains Quartz syntax that the visual panel does not support yet',
+      advancedDayWeek: 'The expression is valid, but the day/week fields use advanced mode. Keep the original expression in the form input.',
+      required: 'Cron expression is required',
+      invalid: 'Invalid Cron expression',
+      questionMarkAllowed: 'Only the day-of-month and day-of-week fields support the ? placeholder in Quartz Cron',
+      dayWeekQuestionMark: 'Exactly one of the day-of-month and day-of-week fields must use ? in Quartz Cron',
+      lastDayOffsetRange: 'N in L-N syntax must be between 1 and 31',
+      lastDayOffsetPreviewUnsupported: 'The expression contains L-N syntax. Format validation passed, but the frontend cannot calculate upcoming run times.',
+      parseFailed: 'Failed to parse Cron expression: {message}',
+      parseFailedGeneric: 'Failed to parse Cron expression. Check the Quartz field format.'
     }
   }
 };

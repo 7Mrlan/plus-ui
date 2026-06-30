@@ -72,7 +72,7 @@ export const hynComponentDocsRoute: RouteRecordRaw = {
       path: '',
       name: 'HynComponentDocsHome',
       component: () => import('@/views/component/hyn/index.vue'),
-      meta: { title: 'HYN组件文档', i18nKey: 'app.route.hynComponentDocs', noCache: true, breadcrumb: false }
+      meta: { title: 'hynComponentDocs', i18nKey: 'app.route.hynComponentDocs', noCache: true, breadcrumb: false }
     },
     ...createHynComponentDocRoutes()
   ]

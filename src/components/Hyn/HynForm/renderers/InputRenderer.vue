@@ -2,7 +2,7 @@
   <el-input
     v-model="modelValue"
     :type="inputType"
-    :placeholder="inputField.placeholder || `请输入${inputField.label}`"
+    :placeholder="resolvedPlaceholder"
     :clearable="inputField.type === 'input' ? inputField.clearable !== false : false"
     :maxlength="inputField.maxlength"
     :show-password="inputField.type === 'input' ? inputField.showPassword : false"
@@ -16,16 +16,21 @@
 </template>
 
 <script setup lang="ts">
+import { useAppI18n } from '@/utils/i18n';
 import type { HynFormInputField, HynFormModel, HynFormRendererProps, HynFormTextareaField } from '../types';
 import { getFormFieldValue, setFormFieldValue } from '../utils';
 
 const props = defineProps<HynFormRendererProps>();
+const { t } = useAppI18n();
 
 const inputField = computed(
   () => props.field as HynFormInputField<HynFormModel> | HynFormTextareaField<HynFormModel>
 );
 
 const inputType = computed(() => (inputField.value.type === 'textarea' ? 'textarea' : 'text'));
+const resolvedPlaceholder = computed(
+  () => inputField.value.placeholder || t('app.hynForm.inputPlaceholder', { label: inputField.value.label })
+);
 
 /**
  * 将未知模型值收窄为 Element Plus Input 可接收的值。

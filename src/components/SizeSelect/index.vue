@@ -22,14 +22,16 @@
 
 <script setup lang="ts">
 import { useAppStore } from '@/store/modules/app';
+import { useAppI18n } from '@/utils/i18n';
 
 const appStore = useAppStore();
+const { t } = useAppI18n();
 const size = computed(() => appStore.size);
 
-const sizeOptions = ref([
-  { label: '较大', value: 'large' },
-  { label: '默认', value: 'default' },
-  { label: '稍小', value: 'small' }
+const sizeOptions = computed(() => [
+  { label: t('app.sizeSelect.large'), value: 'large' },
+  { label: t('app.sizeSelect.default'), value: 'default' },
+  { label: t('app.sizeSelect.small'), value: 'small' }
 ]);
 
 const handleSetSize = (size: 'large' | 'default' | 'small') => {

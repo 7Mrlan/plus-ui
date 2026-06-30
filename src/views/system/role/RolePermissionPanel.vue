@@ -7,20 +7,20 @@
     class="role-permission-panel"
   >
     <el-tabs v-model="permissionTabModel">
-      <el-tab-pane label="菜单权限" name="menu">
+      <el-tab-pane :label="t('app.systemRolePermission.tab.menu')" name="menu">
         <el-checkbox v-model="menuExpandModel" @change="value => handleCheckedTreeExpand(value, 'menu')">
-          展开/折叠
+          {{ t('app.systemRolePermission.toggle.expand') }}
         </el-checkbox>
         <el-checkbox v-model="menuNodeAllModel" @change="value => handleCheckedTreeNodeAll(value, 'menu')">
-          全选/全不选
+          {{ t('app.systemRolePermission.toggle.selectAll') }}
         </el-checkbox>
         <el-checkbox v-model="form.menuCheckStrictly" @change="value => handleCheckedTreeConnect(value, 'menu')">
-          父子联动
+          {{ t('app.systemRolePermission.toggle.parentChild') }}
         </el-checkbox>
         <div class="menu-tree-permission-wrap tree-border">
           <div class="menu-tree-header" role="row">
-            <span class="menu-tree-header-name">菜单名称</span>
-            <span class="menu-tree-header-buttons">按钮权限</span>
+            <span class="menu-tree-header-name">{{ t('app.systemRolePermission.header.menuName') }}</span>
+            <span class="menu-tree-header-buttons">{{ t('app.systemRolePermission.header.buttonPermission') }}</span>
           </div>
           <el-tree
             ref="menuRef"
@@ -30,7 +30,7 @@
             show-checkbox
             node-key="id"
             :check-strictly="!form.menuCheckStrictly"
-            empty-text="加载中，请稍候"
+            :empty-text="t('app.systemRolePermission.loading')"
             :props="{ label: 'label', children: 'children', disabled: 'disabled' }"
             @check="handleMenuTreeCheck"
           >
@@ -47,16 +47,20 @@
                 >
                   <span>{{ data.label }}</span>
                   <span v-if="isAppPermissionNode(data) && !data.children?.length" class="menu-app-empty-hint">
-                    暂无菜单
+                    {{ t('app.systemRolePermission.emptyMenu') }}
                   </span>
                   <el-tooltip
                     v-if="!isAppPermissionNode(data) && isMenuPermissionHidden(data)"
-                    content="隐藏"
+                    :content="t('app.systemRolePermission.status.hidden')"
                     placement="top"
                   >
                     <el-icon class="menu-visibility-icon"><Hide /></el-icon>
                   </el-tooltip>
-                  <el-tooltip v-if="!isAppPermissionNode(data) && data.disabled" content="停用" placement="top">
+                  <el-tooltip
+                    v-if="!isAppPermissionNode(data) && data.disabled"
+                    :content="t('app.systemRolePermission.status.disabled')"
+                    placement="top"
+                  >
                     <el-icon class="menu-disabled-icon"><CircleCloseFilled /></el-icon>
                   </el-tooltip>
                 </span>
@@ -71,7 +75,7 @@
                   >
                     <span class="menu-button-label" :class="{ 'is-disabled': button.disabled }">
                       <span>{{ button.menuName }}</span>
-                      <el-tooltip v-if="button.disabled" content="停用" placement="top">
+                      <el-tooltip v-if="button.disabled" :content="t('app.systemRolePermission.status.disabled')" placement="top">
                         <el-icon class="menu-button-disabled-icon"><CircleCloseFilled /></el-icon>
                       </el-tooltip>
                     </span>
@@ -82,21 +86,21 @@
           </el-tree>
         </div>
       </el-tab-pane>
-      <el-tab-pane label="数据权限" name="data">
-        <el-form-item label="权限范围">
+      <el-tab-pane :label="t('app.systemRolePermission.tab.data')" name="data">
+        <el-form-item :label="t('app.systemRolePermission.field.permissionScope')">
           <el-select v-model="form.dataScope" @change="dataScopeSelectChange">
             <el-option v-for="item in dataScopeOptions" :key="item.value" :label="item.label" :value="item.value" />
           </el-select>
         </el-form-item>
-        <el-form-item v-show="form.dataScope === '2'" label="数据权限">
+        <el-form-item v-show="form.dataScope === '2'" :label="t('app.systemRolePermission.field.dataPermission')">
           <el-checkbox v-model="deptExpandModel" @change="value => handleCheckedTreeExpand(value, 'dept')">
-            展开/折叠
+            {{ t('app.systemRolePermission.toggle.expand') }}
           </el-checkbox>
           <el-checkbox v-model="deptNodeAllModel" @change="value => handleCheckedTreeNodeAll(value, 'dept')">
-            全选/全不选
+            {{ t('app.systemRolePermission.toggle.selectAll') }}
           </el-checkbox>
           <el-checkbox v-model="form.deptCheckStrictly" @change="value => handleCheckedTreeConnect(value, 'dept')">
-            父子联动
+            {{ t('app.systemRolePermission.toggle.parentChild') }}
           </el-checkbox>
           <el-tree
             ref="deptRef"
@@ -106,7 +110,7 @@
             default-expand-all
             node-key="id"
             :check-strictly="!form.deptCheckStrictly"
-            empty-text="加载中，请稍候"
+            :empty-text="t('app.systemRolePermission.loading')"
             :props="{ label: 'label', children: 'children' }"
           />
         </el-form-item>
@@ -120,6 +124,7 @@ import type { CSSProperties } from 'vue';
 import { CircleCloseFilled, Hide } from '@element-plus/icons-vue';
 import type { MenuTreeOption, RoleMenuButtonOption } from '@/api/system/menu/types';
 import type { DeptTreeOption, RoleForm } from '@/api/system/role/types';
+import { useAppI18n } from '@/utils/i18n';
 
 interface DataScopeOption {
   value: string;
@@ -173,6 +178,7 @@ const dataScopeRef = ref<ElFormInstance>();
 const menuRef = ref<ElTreeInstance>();
 const deptRef = ref<ElTreeInstance>();
 const MENU_TREE_INDENT = 18;
+const { t } = useAppI18n();
 
 interface MenuNodeLabelStyle extends CSSProperties {
   '--menu-tree-node-offset': string;

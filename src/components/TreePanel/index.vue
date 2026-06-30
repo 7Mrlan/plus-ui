@@ -18,7 +18,7 @@
         </div>
       </template>
       <template v-if="!modelCollapsed">
-        <el-input v-model="filterText" :placeholder="placeholder" prefix-icon="Search" clearable />
+        <el-input v-model="filterText" :placeholder="effectivePlaceholder" prefix-icon="Search" clearable />
         <el-tree
           ref="treeRef"
           class="mt-2 dept-tree"
@@ -34,7 +34,7 @@
           <template #default="{ data: nodeData }">
             <span class="tree-node-label" :class="{ 'is-disabled': isNodeDisabled(nodeData) }">
               <span>{{ getNodeLabel(nodeData) }}</span>
-              <el-tooltip v-if="isNodeDisabled(nodeData)" content="停用" placement="top">
+              <el-tooltip v-if="isNodeDisabled(nodeData)" :content="t('app.treePanel.disabled')" placement="top">
                 <el-icon class="tree-node-disabled-icon"><CircleCloseFilled /></el-icon>
               </el-tooltip>
             </span>
@@ -46,6 +46,8 @@
 </template>
 
 <script setup lang="ts">
+import { useAppI18n } from '@/utils/i18n';
+
 type TreePanelNodeKey = string | number;
 type TreePanelNodeData = Record<string, unknown>;
 
@@ -81,7 +83,6 @@ const props = withDefaults(
     collapsed?: boolean;
   }>(),
   {
-    placeholder: '请输入名称',
     nodeKey: 'id',
     treeProps: () => ({ label: 'label', children: 'children' }),
     disabledField: 'disabled',
@@ -91,6 +92,7 @@ const props = withDefaults(
   }
 );
 
+const { t } = useAppI18n();
 const emit = defineEmits<{
   'update:collapsed': [value: boolean];
   'node-click': [data: TreePanelNodeData, node: TreePanelNode, component: unknown];
@@ -103,6 +105,7 @@ const modelCollapsed = computed({
 
 const filterText = ref('');
 const treeRef = ref<ElTreeInstance>();
+const effectivePlaceholder = computed(() => props.placeholder ?? t('app.treePanel.placeholder'));
 
 const mergedTreeProps = computed(() => {
   if (!props.disabledField) {

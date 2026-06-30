@@ -17,9 +17,10 @@
 
 ## 当前迁移状态
 
-- `src/views/login`、`src/views/register.vue`、`src/views/index.vue`、`src/views/workspace`、`src/views/sso/application`、`src/views/sso/applicationCenter` 和 `src/views/system/user` 已迁入 `app.*` 语言包。
-- `src/views/system/user` 不应再进入 `tools/i18n-audit.allowlist.json`；后续修改该模块时必须保持用户可见文本 key 化。
-- 其余系统管理、监控、工具和 HYN 文档页面仍以 `tools/i18n-audit.allowlist.json` 作为迁移债务基线，按模块逐批清零。
+- `src/views/login`、`src/views/register.vue`、`src/views/index.vue`、`src/views/workspace`、`src/views/sso/application`、`src/views/sso/applicationCenter`、`src/views/system/user`、`src/views/system/post`、`src/views/system/config`、`src/views/system/dept`、`src/views/system/menu`、`src/views/system/notice`、`src/views/system/dict`、`src/views/system/role`、`src/views/monitor/druid`、`src/views/monitor/online`、`src/views/monitor/cache`、`src/views/monitor/server`、`src/views/monitor/logininfo`、`src/views/monitor/operlog`、`src/views/monitor/job` 和 `src/views/tool/gen` 已迁入 `app.*` 语言包。
+- `src/views/system/user`、`src/views/system/post`、`src/views/system/config`、`src/views/system/dept`、`src/views/system/menu`、`src/views/system/notice`、`src/views/system/dict`、`src/views/system/role`、`src/views/monitor/druid`、`src/views/monitor/online`、`src/views/monitor/cache`、`src/views/monitor/server`、`src/views/monitor/logininfo`、`src/views/monitor/operlog`、`src/views/monitor/job` 和 `src/views/tool/gen` 不应再进入 `tools/i18n-audit.allowlist.json`；后续修改这些模块时必须保持用户可见文本 key 化。
+- `src/lang/zh_CN.ts` 和 `src/lang/en_US.ts` 已为已知后端中文菜单标题保留短期映射桥接；最终方案仍是后端下发稳定菜单 `i18nKey`。
+- 监控模块、代码生成页面、公共布局壳、全局弹窗/下载插件、错误页和基础选择组件 allowlist 已清零；其余工具、工具函数和 HYN 文档页面仍以 `tools/i18n-audit.allowlist.json` 作为迁移债务基线，按模块逐批清零。
 
 ## 新代码规则
 
@@ -41,7 +42,7 @@ pnpm i18n:audit
 - `src` 和 `gen` 中新增的中文或英文 UI 硬编码。
 - Vue 模板文本、常用 UI 属性、脚本中的 UI 消息上下文和生成模板文本。
 
-当前系统仍存在未全量迁移的历史文案，暂存在 `tools/i18n-audit.allowlist.json` 的文件级基线中。迁移某个文件后如果审计提示 stale allowlist entry，应运行：
+当前系统仍存在未全量迁移的历史文案，暂存在 `tools/i18n-audit.allowlist.json` 的文件级基线中；当前基线为 1009 条已批准历史问题。迁移某个文件后如果审计提示 stale allowlist entry，应运行：
 
 ```bash
 pnpm i18n:audit:update
@@ -57,5 +58,6 @@ pnpm i18n:audit:update
 - 字典项 label key。
 - 后端业务错误 message key 或稳定错误 code。
 - 需要本地化展示的业务枚举 key。
+- 部门树、组织树、岗位、角色、应用等业务实体显示名的 `nameKey`、localized 字段或等价契约；没有这些字段时，前端只能展示后端返回的真实业务名称，不能从中文名称猜译。
 
 在这些契约未确认前，前端只能保留原始后端文本，并在交付说明中标记阻塞项。

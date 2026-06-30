@@ -5,26 +5,31 @@
         <template #header>
           <div class="panel-heading">
             <div>
-              <span class="panel-kicker">Search Filters</span>
-              <h3>筛选条件</h3>
+              <span class="panel-kicker">{{ t('app.monitorOnline.searchKicker') }}</span>
+              <h3>{{ t('app.monitorOnline.filterTitle') }}</h3>
             </div>
           </div>
         </template>
         <el-form ref="queryFormRef" :model="queryParams" :inline="true" class="query-form">
-          <el-form-item label="登录地址" prop="ipaddr">
-            <el-input v-model="queryParams.ipaddr" placeholder="请输入登录地址" clearable @keyup.enter="handleQuery" />
+          <el-form-item :label="t('app.monitorOnline.field.loginAddress')" prop="ipaddr">
+            <el-input
+              v-model="queryParams.ipaddr"
+              :placeholder="t('app.monitorOnline.placeholder.ipaddr')"
+              clearable
+              @keyup.enter="handleQuery"
+            />
           </el-form-item>
-          <el-form-item label="用户名称" prop="userName">
+          <el-form-item :label="t('app.monitorOnline.field.userName')" prop="userName">
             <el-input
               v-model="queryParams.userName"
-              placeholder="请输入用户名称"
+              :placeholder="t('app.monitorOnline.placeholder.userName')"
               clearable
               @keyup.enter="handleQuery"
             />
           </el-form-item>
           <el-form-item>
-            <el-button type="primary" icon="Search" @click="handleQuery">搜索</el-button>
-            <el-button icon="Refresh" @click="resetQuery">重置</el-button>
+            <el-button type="primary" icon="Search" @click="handleQuery">{{ t('app.common.search') }}</el-button>
+            <el-button icon="Refresh" @click="resetQuery">{{ t('app.common.reset') }}</el-button>
           </el-form-item>
         </el-form>
       </el-card>
@@ -33,9 +38,9 @@
       <template #header>
         <div class="toolbar-shell">
           <div class="table-heading">
-            <span class="panel-kicker">Online Sessions</span>
-            <h3>在线用户</h3>
-            <p>共 {{ total }} 条记录，支持按账号或地址检索并执行会话强退。</p>
+            <span class="panel-kicker">{{ t('app.monitorOnline.listKicker') }}</span>
+            <h3>{{ t('app.monitorOnline.listTitle') }}</h3>
+            <p>{{ t('app.monitorOnline.listSummary', { total }) }}</p>
           </div>
         </div>
       </template>
@@ -44,7 +49,7 @@
         :columns="onlineTableColumns"
         :row-key="getOnlineRowKey"
         :loading="loading"
-        empty-text="暂无在线用户数据"
+        :empty-text="t('app.monitorOnline.emptyText')"
       />
 
       <pagination
@@ -64,7 +69,9 @@ import { forceLogout, list as initData } from '@/api/monitor/online';
 import { OnlineQuery, OnlineVO } from '@/api/monitor/online/types';
 import type { HynTableColumn, HynTableKey } from '@/components/Hyn/types';
 import modal from '@/plugins/modal';
+import { useAppI18n } from '@/utils/i18n';
 
+const { t } = useAppI18n();
 const onlineList = ref<OnlineVO[]>([]);
 const loading = ref(true);
 const total = ref(0);
@@ -85,28 +92,28 @@ const pagedOnlineList = computed(() => {
 const onlineTableColumns = computed<HynTableColumn<OnlineVO>[]>(() => [
   {
     key: 'index',
-    label: '序号',
+    label: t('app.monitorOnline.field.index'),
     width: 50,
     tooltip: false,
     formatter: ({ rowIndex }) => String((queryParams.value.pageNum - 1) * queryParams.value.pageSize + rowIndex + 1)
   },
-  { key: 'tokenId', label: '会话编号', prop: 'tokenId', minWidth: 180 },
-  { key: 'userName', label: '登录名称', prop: 'userName', minWidth: 120 },
-  { key: 'deptName', label: '所属部门', prop: 'deptName', minWidth: 140 },
-  { key: 'ipaddr', label: '主机', prop: 'ipaddr', minWidth: 140 },
-  { key: 'loginLocation', label: '登录地点', prop: 'loginLocation', minWidth: 140 },
-  { key: 'os', label: '操作系统', prop: 'os', minWidth: 130 },
-  { key: 'browser', label: '浏览器', prop: 'browser', minWidth: 130 },
-  { key: 'loginTime', label: '登录时间', prop: 'loginTime', type: 'date', width: 180 },
+  { key: 'tokenId', label: t('app.monitorOnline.field.tokenId'), prop: 'tokenId', minWidth: 180 },
+  { key: 'userName', label: t('app.monitorOnline.field.loginName'), prop: 'userName', minWidth: 120 },
+  { key: 'deptName', label: t('app.monitorOnline.field.deptName'), prop: 'deptName', minWidth: 140 },
+  { key: 'ipaddr', label: t('app.monitorOnline.field.host'), prop: 'ipaddr', minWidth: 140 },
+  { key: 'loginLocation', label: t('app.monitorOnline.field.loginLocation'), prop: 'loginLocation', minWidth: 140 },
+  { key: 'os', label: t('app.monitorOnline.field.os'), prop: 'os', minWidth: 130 },
+  { key: 'browser', label: t('app.monitorOnline.field.browser'), prop: 'browser', minWidth: 130 },
+  { key: 'loginTime', label: t('app.monitorOnline.field.loginTime'), prop: 'loginTime', type: 'date', width: 180 },
   {
     key: 'action',
-    label: '操作',
+    label: t('app.common.action'),
     align: 'center',
     fixed: 'right',
     actions: [
       {
         key: 'forceLogout',
-        label: '强退',
+        label: t('app.monitorOnline.action.forceLogout'),
         icon: Delete,
         permissions: ['monitor:online:forceLogout'],
         onClick: handleForceLogout
@@ -138,11 +145,11 @@ const resetQuery = () => {
 };
 /** 强退按钮操作 */
 const handleForceLogout = async (row: Partial<OnlineVO>) => {
-  const [err] = await to(modal.confirm('是否确认强退名称为"' + row.userName + '"的用户?') as any);
+  const [err] = await to(modal.confirm(t('app.monitorOnline.forceLogoutConfirm', { name: String(row.userName ?? '') })) as any);
   if (!err) {
     await forceLogout(row.tokenId);
     await getList();
-    modal.msgSuccess('删除成功');
+    modal.msgSuccess(t('app.monitorOnline.forceLogoutSuccess'));
   }
 };
 

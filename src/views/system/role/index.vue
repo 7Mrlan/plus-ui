@@ -5,43 +5,48 @@
         <template #header>
           <div class="panel-heading search-panel-toggle" @click.stop="showSearch = !showSearch">
             <div>
-              <span class="panel-kicker">Search Filters</span>
-              <h3>筛选条件</h3>
+              <span class="panel-kicker">{{ t('app.systemRole.searchKicker') }}</span>
+              <h3>{{ t('app.systemRole.filterTitle') }}</h3>
             </div>
           </div>
         </template>
         <el-form ref="queryFormRef" :model="queryParams" :inline="true" class="query-form">
-          <el-form-item label="角色名称" prop="roleName">
+          <el-form-item :label="t('app.systemRole.field.roleName')" prop="roleName">
             <el-input
               v-model="queryParams.roleName"
-              placeholder="请输入角色名称"
+              :placeholder="t('app.systemRole.placeholder.roleName')"
               clearable
               @keyup.enter="handleQuery"
             />
           </el-form-item>
-          <el-form-item label="权限字符" prop="roleKey">
-            <el-input v-model="queryParams.roleKey" placeholder="请输入权限字符" clearable @keyup.enter="handleQuery" />
+          <el-form-item :label="t('app.systemRole.field.roleKey')" prop="roleKey">
+            <el-input
+              v-model="queryParams.roleKey"
+              :placeholder="t('app.systemRole.placeholder.roleKey')"
+              clearable
+              @keyup.enter="handleQuery"
+            />
           </el-form-item>
-          <el-form-item label="状态" prop="status">
-            <el-select v-model="queryParams.status" placeholder="角色状态" clearable>
+          <el-form-item :label="t('app.systemRole.field.status')" prop="status">
+            <el-select v-model="queryParams.status" :placeholder="t('app.systemRole.placeholder.status')" clearable>
               <el-option v-for="dict in sys_normal_disable" :key="dict.value" :label="dict.label" :value="dict.value" />
             </el-select>
           </el-form-item>
-          <el-form-item label="创建时间" style="width: 308px">
+          <el-form-item :label="t('app.systemRole.field.createTime')" style="width: 308px">
             <el-date-picker
               v-model="dateRange"
               value-format="YYYY-MM-DD HH:mm:ss"
               type="daterange"
               range-separator="-"
-              start-placeholder="开始日期"
-              end-placeholder="结束日期"
+              :start-placeholder="t('app.systemRole.placeholder.startDate')"
+              :end-placeholder="t('app.systemRole.placeholder.endDate')"
               :default-time="[new Date(2000, 1, 1, 0, 0, 0), new Date(2000, 1, 1, 23, 59, 59)]"
             ></el-date-picker>
           </el-form-item>
 
           <el-form-item>
-            <el-button type="primary" icon="Search" @click="handleQuery">搜索</el-button>
-            <el-button icon="Refresh" @click="resetQuery">重置</el-button>
+            <el-button type="primary" icon="Search" @click="handleQuery">{{ t('app.common.search') }}</el-button>
+            <el-button icon="Refresh" @click="resetQuery">{{ t('app.common.reset') }}</el-button>
           </el-form-item>
         </el-form>
       </el-card>
@@ -51,13 +56,13 @@
       <template #header>
         <div class="toolbar-shell">
           <div class="table-heading">
-            <span class="panel-kicker">Role Dataset</span>
-            <h3>角色列表</h3>
-            <p>共 {{ total }} 条记录，支持菜单权限、数据权限和分配用户等完整配置流程。</p>
+            <span class="panel-kicker">{{ t('app.systemRole.listKicker') }}</span>
+            <h3>{{ t('app.systemRole.listTitle') }}</h3>
+            <p>{{ t('app.systemRole.listSummary', { total }) }}</p>
           </div>
           <div class="toolbar-actions">
             <el-button v-hasPermi="['system:role:add']" type="primary" plain icon="Plus" @click="handleAdd()">
-              新增
+              {{ t('app.common.add') }}
             </el-button>
             <el-button
               v-hasPermi="['system:role:edit']"
@@ -67,7 +72,7 @@
               icon="Edit"
               @click="handleUpdate()"
             >
-              修改
+              {{ t('app.common.edit') }}
             </el-button>
             <el-button
               v-hasPermi="['system:role:remove']"
@@ -77,10 +82,10 @@
               icon="Delete"
               @click="handleDelete()"
             >
-              删除
+              {{ t('app.common.delete') }}
             </el-button>
             <el-button v-hasPermi="['system:role:export']" type="warning" plain icon="Download" @click="handleExport">
-              导出
+              {{ t('app.common.export') }}
             </el-button>
             <right-toolbar v-model:show-search="showSearch" :search="false" @query-table="getList"></right-toolbar>
           </div>
@@ -94,7 +99,7 @@
         :row-key="getRoleRowKey"
         :loading="loading"
         selection
-        empty-text="暂无角色数据"
+        :empty-text="t('app.systemRole.emptyText')"
         @selection-change="handleRoleSelectionChange"
       >
         <template #status="{ row }">
@@ -169,6 +174,7 @@
 </template>
 
 <script setup name="Role" lang="ts">
+import type { FormRules } from 'element-plus';
 import { CircleCheck, Delete, Edit, User as UserIcon } from '@element-plus/icons-vue';
 import { useRouter } from 'vue-router';
 import type {
@@ -214,11 +220,13 @@ import { useSearchToggle } from '@/hooks/form/useSearchToggle';
 import { useTableSelection } from '@/hooks/table/useTableSelection';
 import modal from '@/plugins/modal';
 import { useDict } from '@/utils/dict';
+import { useAppI18n } from '@/utils/i18n';
 import { parseTime } from '@/utils/platform';
 import { download as requestDownload } from '@/utils/request';
 import RolePermissionPanel from './RolePermissionPanel.vue';
 
 const router = useRouter();
+const { t } = useAppI18n();
 const { sys_normal_disable } = toRefs<any>(useDict('sys_normal_disable'));
 
 type RoleMenuPermissionNodeType = 'app' | 'menu';
@@ -275,13 +283,13 @@ const dataPermissionTouched = ref(false);
  */
 const permissionTab = ref<'data' | 'menu'>('menu');
 
-/** 数据范围选项*/
-const dataScopeOptions = ref([
-  { value: '1', label: '全部数据权限' },
-  { value: '2', label: '自定数据权限' },
-  { value: '3', label: '本部门数据权限' },
-  { value: '4', label: '本部门及以下数据权限' },
-  { value: '5', label: '仅本人数据权限' }
+/** 数据范围选项。 */
+const dataScopeOptions = computed(() => [
+  { value: '1', label: t('app.systemRole.dataScope.all') },
+  { value: '2', label: t('app.systemRole.dataScope.custom') },
+  { value: '3', label: t('app.systemRole.dataScope.dept') },
+  { value: '4', label: t('app.systemRole.dataScope.deptAndChildren') },
+  { value: '5', label: t('app.systemRole.dataScope.self') }
 ]);
 
 const queryFormRef = ref<ElFormInstance>();
@@ -637,7 +645,7 @@ const assertRoleAppMenuMetadata = (apps: RoleAppMenuGroup[], metadataMap: Map<st
     .filter(menuId => !metadataMap.has(String(menuId)));
 
   if (missingIds.length > 0) {
-    throw new Error(`角色菜单元数据缺失，无法构建权限树: ${missingIds.slice(0, 20).join(', ')}`);
+    throw new Error(`Role menu metadata is missing. Unable to build the permission tree: ${missingIds.slice(0, 20).join(', ')}`);
   }
 };
 
@@ -718,7 +726,7 @@ const buildRoleMenuAppMap = (
     });
 
   if (missingPermissionIds.length > 0) {
-    throw new Error(`角色菜单应用映射缺失，无法提交权限: ${missingPermissionIds.slice(0, 20).join(', ')}`);
+    throw new Error(`Role menu application mapping is missing. Unable to submit permissions: ${missingPermissionIds.slice(0, 20).join(', ')}`);
   }
 
   return menuAppMap;
@@ -882,46 +890,60 @@ const data = reactive<PageData<RoleForm, RoleQuery>>({
     roleKey: '',
     status: ''
   },
-  rules: {
-    roleName: [{ required: true, message: '角色名称不能为空', trigger: 'blur' }],
-    roleKey: [{ required: true, message: '权限字符不能为空', trigger: 'blur' }],
-    roleSort: [{ required: true, message: '角色顺序不能为空', trigger: 'blur' }]
-  }
+  rules: {}
 });
-const { form, queryParams, rules } = toRefs(data);
+const { form, queryParams } = toRefs(data);
+const rules = computed<FormRules>(() => ({
+  roleName: [{ required: true, message: t('app.systemRole.rule.roleName'), trigger: 'blur' }],
+  roleKey: [{ required: true, message: t('app.systemRole.rule.roleKey'), trigger: 'blur' }],
+  roleSort: [{ required: true, message: t('app.systemRole.rule.roleSort'), trigger: 'blur' }]
+}));
 const { ids, selectedRows, single, handleSelectionChange } = useTableSelection<RoleVO>(item => item.roleId);
 const { dialog, dialogLoading, openDialog, closeDialog, setTitle, withDialogLoading } = useDialogState();
 const selectedRowKeys = ref<HynTableKey[]>([]);
 const roleFormFields = computed<HynDialogField<RoleForm>[]>(() => [
-  { key: 'roleName', label: '角色名称', prop: 'roleName', type: 'input', placeholder: '请输入角色名称' },
+  {
+    key: 'roleName',
+    label: t('app.systemRole.field.roleName'),
+    prop: 'roleName',
+    type: 'input',
+    placeholder: t('app.systemRole.placeholder.roleName')
+  },
   {
     key: 'roleKey',
-    label: '权限字符',
+    label: t('app.systemRole.field.roleKey'),
     prop: 'roleKey',
     type: 'input',
-    placeholder: '请输入权限字符',
-    tooltip: "控制器中定义的权限字符，如：@SaCheckRole('admin')"
+    placeholder: t('app.systemRole.placeholder.roleKey'),
+    tooltip: t('app.systemRole.tooltip.roleKey')
   },
-  { key: 'roleSort', label: '角色顺序', prop: 'roleSort', type: 'number', min: 0 },
-  { key: 'status', label: '状态', prop: 'status', type: 'radio', options: sys_normal_disable.value },
-  { key: 'remark', label: '备注', prop: 'remark', type: 'textarea', placeholder: '请输入内容', rows: 3 }
+  { key: 'roleSort', label: t('app.systemRole.field.roleSort'), prop: 'roleSort', type: 'number', min: 0 },
+  { key: 'status', label: t('app.systemRole.field.status'), prop: 'status', type: 'radio', options: sys_normal_disable.value },
+  {
+    key: 'remark',
+    label: t('app.systemRole.field.remark'),
+    prop: 'remark',
+    type: 'textarea',
+    placeholder: t('app.systemRole.placeholder.remark'),
+    rows: 3
+  }
 ]);
 
 const roleTableColumns = computed<HynTableColumn<RoleVO>[]>(() => [
-  { key: 'roleName', label: '角色名称', prop: 'roleName', minWidth: 180 },
-  { key: 'roleKey', label: '权限字符', prop: 'roleKey', minWidth: 220 },
-  { key: 'roleSort', label: '显示顺序', prop: 'roleSort', width: 100 },
-  { key: 'status', label: '状态', prop: 'status', width: 100, slot: 'status' },
-  { key: 'createTime', label: '创建时间', prop: 'createTime', type: 'date', width: 180 },
+  { key: 'roleName', label: t('app.systemRole.field.roleName'), prop: 'roleName', minWidth: 180 },
+  { key: 'roleKey', label: t('app.systemRole.field.roleKey'), prop: 'roleKey', minWidth: 220 },
+  { key: 'roleSort', label: t('app.systemRole.field.displayOrder'), prop: 'roleSort', width: 100 },
+  { key: 'status', label: t('app.systemRole.field.status'), prop: 'status', width: 100, slot: 'status' },
+  { key: 'createTime', label: t('app.systemRole.field.createTime'), prop: 'createTime', type: 'date', width: 180 },
   {
     key: 'action',
-    label: '操作',
+    label: t('app.common.action'),
     align: 'center',
     fixed: 'right',
     actions: [
       {
         key: 'edit',
-        label: '修改',
+        label: t('app.common.edit'),
         icon: Edit,
         permissions: ['system:role:edit'],
         visible: row => !isProtectedAdminRole(row),
@@ -929,7 +951,7 @@ const roleTableColumns = computed<HynTableColumn<RoleVO>[]>(() => [
       },
       {
         key: 'delete',
-        label: '删除',
+        label: t('app.common.delete'),
         icon: Delete,
         type: 'danger',
         permissions: ['system:role:remove'],
@@ -938,7 +960,7 @@ const roleTableColumns = computed<HynTableColumn<RoleVO>[]>(() => [
       },
       {
         key: 'dataScope',
-        label: '分配权限',
+        label: t('app.systemRole.action.assignPermission'),
         icon: CircleCheck,
         permissions: ['system:role:edit'],
         visible: row => !isProtectedAdminRole(row),
@@ -946,7 +968,7 @@ const roleTableColumns = computed<HynTableColumn<RoleVO>[]>(() => [
       },
       {
         key: 'authUser',
-        label: '分配用户',
+        label: t('app.systemRole.action.assignUser'),
         icon: UserIcon,
         permissions: ['system:role:edit'],
         visible: row => !isProtectedAdminRole(row),
@@ -1019,13 +1041,13 @@ const handleDelete = async (row?: Partial<RoleVO>) => {
   const targetRoleIds = row?.roleId === undefined ? ids.value : [row.roleId];
   const targetRoleRows = getTargetRoleRows(row);
   if (includesProtectedAdminRole(targetRoleRows) || includesProtectedAdminRoleId(targetRoleIds)) {
-    modal.msgWarning('超级管理员角色不允许删除');
+    modal.msgWarning(t('app.systemRole.protectedAdmin.delete'));
     return;
   }
-  await modal.confirm('是否确认删除角色编号为' + roleids + '数据项目');
+  await modal.confirm(t('app.systemRole.deleteConfirm', { ids: String(roleids) }));
   await delRole(roleids);
   getList();
-  modal.msgSuccess('删除成功');
+  modal.msgSuccess(t('app.systemRole.deleteSuccess'));
 };
 
 /** 导出按钮操作 */
@@ -1041,14 +1063,14 @@ const handleExport = () => {
 /** 角色状态修改 */
 const handleStatusChange = async (row: Partial<RoleVO>) => {
   if (isProtectedAdminRole(row)) {
-    modal.msgWarning('超级管理员角色不允许停用');
+    modal.msgWarning(t('app.systemRole.protectedAdmin.disable'));
     return;
   }
-  const text = row.status === '0' ? '启用' : '停用';
+  const action = row.status === '0' ? t('app.systemRole.statusAction.enable') : t('app.systemRole.statusAction.disable');
   try {
-    await modal.confirm('确认要"' + text + '""' + row.roleName + '"角色吗?');
+    await modal.confirm(t('app.systemRole.statusChangeConfirm', { action, name: String(row.roleName ?? '') }));
     await changeRoleStatus(row.roleId, row.status);
-    modal.msgSuccess(text + '成功');
+    modal.msgSuccess(t('app.systemRole.statusChangeSuccess', { action }));
   } catch {
     row.status = row.status === '0' ? '1' : '0';
   }
@@ -1057,7 +1079,7 @@ const handleStatusChange = async (row: Partial<RoleVO>) => {
 /** 分配用户 */
 const handleAuthUser = (row: Partial<RoleVO>) => {
   if (isProtectedAdminRole(row)) {
-    modal.msgWarning('超级管理员角色不允许分配用户');
+    modal.msgWarning(t('app.systemRole.protectedAdmin.assignUser'));
     return;
   }
   router.push('/system/role-auth/user/' + row.roleId);
@@ -1099,7 +1121,7 @@ const reset = () => {
 /** 添加角色 */
 const handleAdd = () => {
   reset();
-  setTitle('添加角色');
+  setTitle(t('app.systemRole.dialog.create'));
   openDialog();
 };
 /** 修改角色 */
@@ -1107,15 +1129,15 @@ const handleUpdate = async (row?: Partial<RoleVO>) => {
   const targetRoleRow = getTargetRoleRow(row);
   const roleId = targetRoleRow?.roleId || ids.value[0];
   if (targetRoleRow && isProtectedAdminRole(targetRoleRow)) {
-    modal.msgWarning('超级管理员角色不允许修改');
+    modal.msgWarning(t('app.systemRole.protectedAdmin.edit'));
     return;
   }
   if (String(roleId) === '1') {
-    modal.msgWarning('超级管理员角色不允许修改');
+    modal.msgWarning(t('app.systemRole.protectedAdmin.edit'));
     return;
   }
   reset();
-  setTitle('修改角色');
+  setTitle(t('app.systemRole.dialog.edit'));
   openDialog();
   await withDialogLoading(async () => {
     const [roleResponse, menuResponse] = await Promise.all([getRole(roleId), roleAppMenuTreeselect(roleId)]);
@@ -1132,7 +1154,7 @@ const getRoleAppMenuTreeselect = (roleId: string | number): Promise<RoleAppMenuT
       const data = roleAppMenuResponse.data;
       const menuList = menuListResponse.data;
       if (!menuList) {
-        throw new Error('菜单元数据接口未返回 data，无法构建角色权限树');
+        throw new Error('Menu metadata response is missing data. Unable to build the role permission tree.');
       }
       const metadataMap = buildMenuMetadataMap(menuList);
       assertRoleAppMenuMetadata(data.apps, metadataMap);
@@ -1243,7 +1265,7 @@ const submitForm = async () => {
     const submitPayload = createRoleSubmitForm(form.value);
     form.value.roleId ? await updateRole(submitPayload) : await addRole(submitPayload);
   });
-  modal.msgSuccess('操作成功');
+  modal.msgSuccess(t('app.common.success'));
   closeDialog();
   getList();
 };
@@ -1264,7 +1286,7 @@ const dataScopeSelectChange = (value: string) => {
 /** 分配数据权限操作 */
 const handleDataScope = async (row: Partial<RoleVO>) => {
   if (isProtectedAdminRole(row)) {
-    modal.msgWarning('超级管理员角色不允许分配权限');
+    modal.msgWarning(t('app.systemRole.protectedAdmin.assignPermission'));
     return;
   }
   if (!row.roleId) {
@@ -1273,7 +1295,7 @@ const handleDataScope = async (row: Partial<RoleVO>) => {
   reset();
   permissionTab.value = 'menu';
   openDataScope.value = true;
-  setTitle('分配权限');
+  setTitle(t('app.systemRole.dialog.assignPermission'));
   permissionLoading.value = true;
   try {
     const response = await getRole(row.roleId);
@@ -1304,7 +1326,7 @@ const submitDataScope = async () => {
       }
       await dataScope(form.value);
     }
-    modal.msgSuccess('修改成功');
+    modal.msgSuccess(t('app.systemRole.permissionUpdateSuccess'));
     openDataScope.value = false;
     getList();
   }

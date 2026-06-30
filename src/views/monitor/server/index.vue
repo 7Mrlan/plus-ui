@@ -9,11 +9,11 @@
             </div>
           </template>
           <el-descriptions :column="1" border>
-            <el-descriptions-item label="核心数">{{ server.cpu?.cpuNum ?? '-' }}</el-descriptions-item>
-            <el-descriptions-item label="使用率">{{ formatPercent(server.cpu?.total) }}</el-descriptions-item>
-            <el-descriptions-item label="用户使用率">{{ formatPercent(server.cpu?.used) }}</el-descriptions-item>
-            <el-descriptions-item label="系统使用率">{{ formatPercent(server.cpu?.sys) }}</el-descriptions-item>
-            <el-descriptions-item label="当前空闲率">{{ formatPercent(server.cpu?.free) }}</el-descriptions-item>
+            <el-descriptions-item :label="t('app.monitorServer.field.cpuNum')">{{ server.cpu?.cpuNum ?? '-' }}</el-descriptions-item>
+            <el-descriptions-item :label="t('app.monitorServer.field.cpuTotal')">{{ formatPercent(server.cpu?.total) }}</el-descriptions-item>
+            <el-descriptions-item :label="t('app.monitorServer.field.cpuUsed')">{{ formatPercent(server.cpu?.used) }}</el-descriptions-item>
+            <el-descriptions-item :label="t('app.monitorServer.field.cpuSys')">{{ formatPercent(server.cpu?.sys) }}</el-descriptions-item>
+            <el-descriptions-item :label="t('app.monitorServer.field.cpuFree')">{{ formatPercent(server.cpu?.free) }}</el-descriptions-item>
           </el-descriptions>
         </el-card>
       </el-col>
@@ -22,14 +22,14 @@
         <el-card shadow="hover" class="table-panel">
           <template #header>
             <div class="toolbar-shell">
-              <div class="table-heading"><h3>内存</h3></div>
+              <div class="table-heading"><h3>{{ t('app.monitorServer.memoryTitle') }}</h3></div>
             </div>
           </template>
           <hyn-table
             :rows="memoryRows"
             :columns="memoryTableColumns"
             :row-key="getMemoryRowKey"
-            empty-text="暂无内存数据"
+            :empty-text="t('app.monitorServer.empty.memory')"
           />
         </el-card>
       </el-col>
@@ -38,14 +38,14 @@
         <el-card shadow="hover" class="table-panel">
           <template #header>
             <div class="toolbar-shell">
-              <div class="table-heading"><h3>服务器信息</h3></div>
+              <div class="table-heading"><h3>{{ t('app.monitorServer.serverInfoTitle') }}</h3></div>
             </div>
           </template>
           <el-descriptions :column="2" border>
-            <el-descriptions-item label="服务器名称">{{ server.sys?.computerName ?? '-' }}</el-descriptions-item>
-            <el-descriptions-item label="操作系统">{{ server.sys?.osName ?? '-' }}</el-descriptions-item>
-            <el-descriptions-item label="服务器IP">{{ server.sys?.computerIp ?? '-' }}</el-descriptions-item>
-            <el-descriptions-item label="系统架构">{{ server.sys?.osArch ?? '-' }}</el-descriptions-item>
+            <el-descriptions-item :label="t('app.monitorServer.field.computerName')">{{ server.sys?.computerName ?? '-' }}</el-descriptions-item>
+            <el-descriptions-item :label="t('app.monitorServer.field.osName')">{{ server.sys?.osName ?? '-' }}</el-descriptions-item>
+            <el-descriptions-item :label="t('app.monitorServer.field.computerIp')">{{ server.sys?.computerIp ?? '-' }}</el-descriptions-item>
+            <el-descriptions-item :label="t('app.monitorServer.field.osArch')">{{ server.sys?.osArch ?? '-' }}</el-descriptions-item>
           </el-descriptions>
         </el-card>
       </el-col>
@@ -54,17 +54,17 @@
         <el-card shadow="hover" class="table-panel">
           <template #header>
             <div class="toolbar-shell">
-              <div class="table-heading"><h3>.NET CLR 信息</h3></div>
+              <div class="table-heading"><h3>{{ t('app.monitorServer.clrInfoTitle') }}</h3></div>
             </div>
           </template>
           <el-descriptions :column="2" border>
-            <el-descriptions-item label=".NET 名称">{{ server.clr?.name ?? '-' }}</el-descriptions-item>
-            <el-descriptions-item label=".NET 版本">{{ server.clr?.version ?? '-' }}</el-descriptions-item>
-            <el-descriptions-item label="启动时间">{{ server.clr?.startTime ?? '-' }}</el-descriptions-item>
-            <el-descriptions-item label="运行时长">{{ server.clr?.runTime ?? '-' }}</el-descriptions-item>
-            <el-descriptions-item label="安装路径" :span="2">{{ server.clr?.home ?? '-' }}</el-descriptions-item>
-            <el-descriptions-item label="项目路径" :span="2">{{ server.sys?.userDir ?? '-' }}</el-descriptions-item>
-            <el-descriptions-item label="运行参数" :span="2">{{ server.clr?.inputArgs ?? '-' }}</el-descriptions-item>
+            <el-descriptions-item :label="t('app.monitorServer.field.clrName')">{{ server.clr?.name ?? '-' }}</el-descriptions-item>
+            <el-descriptions-item :label="t('app.monitorServer.field.clrVersion')">{{ server.clr?.version ?? '-' }}</el-descriptions-item>
+            <el-descriptions-item :label="t('app.monitorServer.field.startTime')">{{ server.clr?.startTime ?? '-' }}</el-descriptions-item>
+            <el-descriptions-item :label="t('app.monitorServer.field.runTime')">{{ server.clr?.runTime ?? '-' }}</el-descriptions-item>
+            <el-descriptions-item :label="t('app.monitorServer.field.home')" :span="2">{{ server.clr?.home ?? '-' }}</el-descriptions-item>
+            <el-descriptions-item :label="t('app.monitorServer.field.userDir')" :span="2">{{ server.sys?.userDir ?? '-' }}</el-descriptions-item>
+            <el-descriptions-item :label="t('app.monitorServer.field.inputArgs')" :span="2">{{ server.clr?.inputArgs ?? '-' }}</el-descriptions-item>
           </el-descriptions>
         </el-card>
       </el-col>
@@ -73,14 +73,14 @@
         <el-card shadow="hover" class="table-panel">
           <template #header>
             <div class="toolbar-shell">
-              <div class="table-heading"><h3>磁盘状态</h3></div>
+              <div class="table-heading"><h3>{{ t('app.monitorServer.diskTitle') }}</h3></div>
             </div>
           </template>
           <hyn-table
             :rows="diskRows"
             :columns="diskTableColumns"
             :row-key="getDiskRowKey"
-            empty-text="暂无磁盘数据"
+            :empty-text="t('app.monitorServer.empty.disk')"
           >
             <template #usage="{ row }">
               <span :class="{ 'text-danger': row.usage > 80 }">{{ row.usage }}%</span>
@@ -96,13 +96,18 @@
 import { getServer } from '@/api/monitor/server';
 import type { ServerMetricValue, ServerVO, SysFileInfo } from '@/api/monitor/server/types';
 import type { HynTableColumn, HynTableKey } from '@/components/Hyn/types';
+import { useAppI18n } from '@/utils/i18n';
 
 interface MemoryRow {
+  key: string;
   label: string;
   mem: string;
   clr: string;
 }
 
+// 后端监控接口当前用固定中文哨兵表示无数据，展示时必须转换为本地化文案。
+const SERVER_EMPTY_VALUE = String.fromCharCode(0x6682, 0x65e0);
+const { t } = useAppI18n();
 const loading = ref(false);
 const server = ref<ServerVO>({});
 
@@ -113,7 +118,10 @@ const formatMetric = (value: ServerMetricValue | undefined, unit = ''): string =
   if (typeof value === 'number') {
     return `${value}${unit}`;
   }
-  if (value === '暂无' || value.endsWith(unit)) {
+  if (value === SERVER_EMPTY_VALUE) {
+    return t('app.monitorServer.value.noData');
+  }
+  if (value.endsWith(unit)) {
     return value;
   }
   return `${value}${unit}`;
@@ -125,44 +133,48 @@ const formatPercent = (value?: ServerMetricValue): string => {
 
 const memoryRows = computed<MemoryRow[]>(() => [
   {
-    label: '总内存',
+    key: 'total',
+    label: t('app.monitorServer.memory.total'),
     mem: server.value.mem ? formatMetric(server.value.mem.total, 'G') : '-',
     clr: server.value.clr ? formatMetric(server.value.clr.total, 'M') : '-'
   },
   {
-    label: '已用内存',
+    key: 'used',
+    label: t('app.monitorServer.memory.used'),
     mem: server.value.mem ? formatMetric(server.value.mem.used, 'G') : '-',
     clr: server.value.clr ? formatMetric(server.value.clr.used, 'M') : '-'
   },
   {
-    label: '剩余内存',
+    key: 'free',
+    label: t('app.monitorServer.memory.free'),
     mem: server.value.mem ? formatMetric(server.value.mem.free, 'G') : '-',
     clr: server.value.clr ? formatMetric(server.value.clr.free, 'M') : '-'
   },
   {
-    label: '使用率',
+    key: 'usage',
+    label: t('app.monitorServer.memory.usage'),
     mem: server.value.mem ? formatPercent(server.value.mem.usage) : '-',
     clr: server.value.clr ? formatPercent(server.value.clr.usage) : '-'
   }
 ]);
 const diskRows = computed<SysFileInfo[]>(() => server.value.sysFiles ?? []);
-const memoryTableColumns: HynTableColumn<MemoryRow>[] = [
-  { key: 'label', label: '属性', prop: 'label', minWidth: 120 },
-  { key: 'mem', label: '内存', prop: 'mem', minWidth: 120 },
+const memoryTableColumns = computed<HynTableColumn<MemoryRow>[]>(() => [
+  { key: 'label', label: t('app.monitorServer.field.property'), prop: 'label', minWidth: 120 },
+  { key: 'mem', label: t('app.monitorServer.memoryTitle'), prop: 'mem', minWidth: 120 },
   { key: 'clr', label: 'CLR', prop: 'clr', minWidth: 120 }
-];
-const diskTableColumns: HynTableColumn<SysFileInfo>[] = [
-  { key: 'dirName', label: '盘符路径', prop: 'dirName', minWidth: 180 },
-  { key: 'sysTypeName', label: '文件系统', prop: 'sysTypeName', minWidth: 130 },
-  { key: 'typeName', label: '盘符类型', prop: 'typeName', minWidth: 120 },
-  { key: 'total', label: '总大小', prop: 'total', width: 110 },
-  { key: 'free', label: '可用大小', prop: 'free', width: 110 },
-  { key: 'used', label: '已用大小', prop: 'used', width: 110 },
-  { key: 'usage', label: '已用百分比', prop: 'usage', width: 120, slot: 'usage' }
-];
+]);
+const diskTableColumns = computed<HynTableColumn<SysFileInfo>[]>(() => [
+  { key: 'dirName', label: t('app.monitorServer.field.dirName'), prop: 'dirName', minWidth: 180 },
+  { key: 'sysTypeName', label: t('app.monitorServer.field.sysTypeName'), prop: 'sysTypeName', minWidth: 130 },
+  { key: 'typeName', label: t('app.monitorServer.field.typeName'), prop: 'typeName', minWidth: 120 },
+  { key: 'total', label: t('app.monitorServer.field.total'), prop: 'total', width: 110 },
+  { key: 'free', label: t('app.monitorServer.field.free'), prop: 'free', width: 110 },
+  { key: 'used', label: t('app.monitorServer.field.used'), prop: 'used', width: 110 },
+  { key: 'usage', label: t('app.monitorServer.field.usage'), prop: 'usage', width: 120, slot: 'usage' }
+]);
 
 /** 返回内存表稳定主键。 */
-const getMemoryRowKey = (row: MemoryRow): HynTableKey => row.label;
+const getMemoryRowKey = (row: MemoryRow): HynTableKey => row.key;
 
 /** 返回磁盘表稳定主键。 */
 const getDiskRowKey = (row: SysFileInfo): HynTableKey => row.dirName;

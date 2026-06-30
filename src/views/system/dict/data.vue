@@ -5,28 +5,28 @@
         <template #header>
           <div class="panel-heading search-panel-toggle" @click.stop="showSearch = !showSearch">
             <div>
-              <span class="panel-kicker">Search Filters</span>
-              <h3>筛选条件</h3>
+              <span class="panel-kicker">{{ t('app.systemDictData.searchKicker') }}</span>
+              <h3>{{ t('app.systemDictData.filterTitle') }}</h3>
             </div>
           </div>
         </template>
         <el-form ref="queryFormRef" :model="queryParams" :inline="true" class="query-form">
-          <el-form-item label="字典标签" prop="dictLabel">
+          <el-form-item :label="t('app.systemDictData.field.dictLabel')" prop="dictLabel">
             <el-input
               v-model="queryParams.dictLabel"
-              placeholder="请输入字典标签"
+              :placeholder="t('app.systemDictData.placeholder.dictLabel')"
               clearable
               @keyup.enter="handleQuery"
             />
           </el-form-item>
-          <el-form-item label="状态" prop="status">
-            <el-select v-model="queryParams.status" placeholder="数据状态" clearable>
+          <el-form-item :label="t('app.systemDictData.field.status')" prop="status">
+            <el-select v-model="queryParams.status" :placeholder="t('app.systemDictData.placeholder.status')" clearable>
               <el-option v-for="dict in sys_normal_disable" :key="dict.value" :label="dict.label" :value="dict.value" />
             </el-select>
           </el-form-item>
           <el-form-item>
-            <el-button type="primary" icon="Search" @click="handleQuery">搜索</el-button>
-            <el-button icon="Refresh" @click="resetQuery">重置</el-button>
+            <el-button type="primary" icon="Search" @click="handleQuery">{{ t('app.common.search') }}</el-button>
+            <el-button icon="Refresh" @click="resetQuery">{{ t('app.common.reset') }}</el-button>
           </el-form-item>
         </el-form>
       </el-card>
@@ -36,13 +36,13 @@
       <template #header>
         <div class="toolbar-shell">
           <div class="table-heading">
-            <span class="panel-kicker">Dictionary Data</span>
-            <h3>字典数据</h3>
-            <p>{{ dictSummary }}，共 {{ total }} 条记录。</p>
+            <span class="panel-kicker">{{ t('app.systemDictData.listKicker') }}</span>
+            <h3>{{ t('app.systemDictData.listTitle') }}</h3>
+            <p>{{ t('app.systemDictData.listSummary', { summary: dictSummary, total }) }}</p>
           </div>
           <div class="toolbar-actions">
             <el-button v-hasPermi="['system:dict:add']" type="primary" plain icon="Plus" @click="handleAdd">
-              新增
+              {{ t('app.common.add') }}
             </el-button>
             <el-button
               v-hasPermi="['system:dict:edit']"
@@ -52,7 +52,7 @@
               :disabled="single"
               @click="handleUpdate()"
             >
-              修改
+              {{ t('app.common.edit') }}
             </el-button>
             <el-button
               v-hasPermi="['system:dict:remove']"
@@ -62,12 +62,12 @@
               :disabled="multiple"
               @click="handleDelete()"
             >
-              删除
+              {{ t('app.common.delete') }}
             </el-button>
             <el-button v-hasPermi="['system:dict:export']" type="warning" plain icon="Download" @click="handleExport">
-              导出
+              {{ t('app.common.export') }}
             </el-button>
-            <el-button type="warning" plain icon="Close" @click="handleClose">关闭</el-button>
+            <el-button type="warning" plain icon="Close" @click="handleClose">{{ t('app.common.close') }}</el-button>
             <right-toolbar v-model:show-search="showSearch" :search="false" @query-table="getList" />
           </div>
         </div>
@@ -80,7 +80,7 @@
         :row-key="getRowKey"
         :loading="loading"
         selection
-        empty-text="暂无字典数据"
+        :empty-text="t('app.systemDictData.emptyText')"
         @selection-change="handleHynSelectionChange"
         @select-all-change="handleHynSelectAllChange"
       >
@@ -125,6 +125,7 @@
 </template>
 
 <script setup name="DictData" lang="ts">
+import type { FormRules } from 'element-plus';
 import { Delete, Edit } from '@element-plus/icons-vue';
 import type { DictDataForm, DictDataQuery, DictDataVO } from '@/api/system/dict/data/types';
 import type { DictTypeVO } from '@/api/system/dict/type/types';
@@ -144,6 +145,7 @@ import modal from '@/plugins/modal';
 import tab from '@/plugins/tab';
 import { useDictStore } from '@/store/modules/dict';
 import { useDict } from '@/utils/dict';
+import { useAppI18n } from '@/utils/i18n';
 import { parseTime } from '@/utils/platform';
 import { download as requestDownload } from '@/utils/request';
 
@@ -154,6 +156,7 @@ type ListClassOption = {
 
 const route = useRoute();
 const currentViewPath = route.path;
+const { t } = useAppI18n();
 const { sys_normal_disable } = toRefs(useDict('sys_normal_disable'));
 
 const dataList = ref<DictDataVO[]>([]);
@@ -174,39 +177,46 @@ const dialog = reactive<DialogOption>({
   title: ''
 });
 
-const listClassOptions: ListClassOption[] = [
-  { value: 'default', label: '默认(default)' },
-  { value: 'primary', label: '主要(primary)' },
-  { value: 'success', label: '成功(success)' },
-  { value: 'info', label: '信息(info)' },
-  { value: 'warning', label: '警告(warning)' },
-  { value: 'danger', label: '危险(danger)' }
-];
+const listClassOptions = computed<ListClassOption[]>(() => [
+  { value: 'default', label: t('app.systemDictData.listClass.default') },
+  { value: 'primary', label: t('app.systemDictData.listClass.primary') },
+  { value: 'success', label: t('app.systemDictData.listClass.success') },
+  { value: 'info', label: t('app.systemDictData.listClass.info') },
+  { value: 'warning', label: t('app.systemDictData.listClass.warning') },
+  { value: 'danger', label: t('app.systemDictData.listClass.danger') }
+]);
 
 const tableColumns = computed<HynVirtualTableColumn<DictDataVO>[]>(() => [
-  { key: 'dictCode', title: '字典编码', field: 'dictCode', width: 110, align: 'center' },
-  { key: 'dictLabel', title: '字典标签', field: 'dictLabel', minWidth: 150, align: 'center', slot: 'dictLabel' },
-  { key: 'dictValue', title: '字典键值', field: 'dictValue', minWidth: 140, align: 'center' },
-  { key: 'dictSort', title: '字典排序', field: 'dictSort', width: 100, align: 'center' },
-  { key: 'status', title: '状态', field: 'status', width: 100, align: 'center', slot: 'status' },
-  { key: 'remark', title: '备注', field: 'remark', minWidth: 160, align: 'center' },
-  { key: 'createTime', title: '创建时间', field: 'createTime', width: 180, align: 'center', slot: 'createTime' },
+  { key: 'dictCode', title: t('app.systemDictData.field.dictCode'), field: 'dictCode', width: 110, align: 'center' },
+  {
+    key: 'dictLabel',
+    title: t('app.systemDictData.field.dictLabel'),
+    field: 'dictLabel',
+    minWidth: 150,
+    align: 'center',
+    slot: 'dictLabel'
+  },
+  { key: 'dictValue', title: t('app.systemDictData.field.dictValue'), field: 'dictValue', minWidth: 140, align: 'center' },
+  { key: 'dictSort', title: t('app.systemDictData.field.dictSort'), field: 'dictSort', width: 100, align: 'center' },
+  { key: 'status', title: t('app.systemDictData.field.status'), field: 'status', width: 100, align: 'center', slot: 'status' },
+  { key: 'remark', title: t('app.systemDictData.field.remark'), field: 'remark', minWidth: 160, align: 'center' },
+  { key: 'createTime', title: t('app.systemDictData.field.createTime'), field: 'createTime', width: 180, align: 'center', slot: 'createTime' },
   {
     key: 'action',
-    title: '操作',
+    title: t('app.common.action'),
     align: 'center',
     sticky: 'right',
     actions: [
       {
         key: 'edit',
-        label: '修改',
+        label: t('app.common.edit'),
         icon: Edit,
         permissions: ['system:dict:edit'],
         onClick: handleUpdate
       },
       {
         key: 'delete',
-        label: '删除',
+        label: t('app.common.delete'),
         icon: Delete,
         type: 'danger',
         permissions: ['system:dict:remove'],
@@ -238,27 +248,52 @@ const data = reactive<PageData<DictDataForm, DictDataQuery>>({
     dictLabel: '',
     status: ''
   },
-  rules: {
-    dictLabel: [{ required: true, message: '数据标签不能为空', trigger: 'blur' }],
-    dictValue: [{ required: true, message: '数据键值不能为空', trigger: 'blur' }],
-    dictSort: [{ required: true, message: '数据顺序不能为空', trigger: 'blur' }]
-  }
+  rules: {}
 });
 
-const { queryParams, form, rules } = toRefs(data);
+const { queryParams, form } = toRefs(data);
+const rules = computed<FormRules>(() => ({
+  dictLabel: [{ required: true, message: t('app.systemDictData.rule.dictLabel'), trigger: 'blur' }],
+  dictValue: [{ required: true, message: t('app.systemDictData.rule.dictValue'), trigger: 'blur' }],
+  dictSort: [{ required: true, message: t('app.systemDictData.rule.dictSort'), trigger: 'blur' }]
+}));
 const dictDataFormFields = computed<HynDialogField<DictDataForm>[]>(() => [
-  { key: 'dictType', label: '字典类型', prop: 'dictType', type: 'input', disabled: true },
-  { key: 'dictLabel', label: '数据标签', prop: 'dictLabel', type: 'input', placeholder: '请输入数据标签' },
-  { key: 'dictValue', label: '数据键值', prop: 'dictValue', type: 'input', placeholder: '请输入数据键值' },
-  { key: 'cssClass', label: '样式属性', prop: 'cssClass', type: 'input', placeholder: '请输入样式属性' },
-  { key: 'dictSort', label: '显示排序', prop: 'dictSort', type: 'number', min: 0 },
-  { key: 'listClass', label: '回显样式', prop: 'listClass', type: 'select', options: listClassOptions },
-  { key: 'status', label: '状态', prop: 'status', type: 'radio', options: sys_normal_disable.value },
-  { key: 'remark', label: '备注', prop: 'remark', type: 'textarea', placeholder: '请输入内容' }
+  { key: 'dictType', label: t('app.systemDictData.field.dictType'), prop: 'dictType', type: 'input', disabled: true },
+  {
+    key: 'dictLabel',
+    label: t('app.systemDictData.field.dictLabel'),
+    prop: 'dictLabel',
+    type: 'input',
+    placeholder: t('app.systemDictData.placeholder.dataLabel')
+  },
+  {
+    key: 'dictValue',
+    label: t('app.systemDictData.field.dictValue'),
+    prop: 'dictValue',
+    type: 'input',
+    placeholder: t('app.systemDictData.placeholder.dataValue')
+  },
+  {
+    key: 'cssClass',
+    label: t('app.systemDictData.field.cssClass'),
+    prop: 'cssClass',
+    type: 'input',
+    placeholder: t('app.systemDictData.placeholder.cssClass')
+  },
+  { key: 'dictSort', label: t('app.systemDictData.field.displayOrder'), prop: 'dictSort', type: 'number', min: 0 },
+  { key: 'listClass', label: t('app.systemDictData.field.listClass'), prop: 'listClass', type: 'select', options: listClassOptions.value },
+  { key: 'status', label: t('app.systemDictData.field.status'), prop: 'status', type: 'radio', options: sys_normal_disable.value },
+  {
+    key: 'remark',
+    label: t('app.systemDictData.field.remark'),
+    prop: 'remark',
+    type: 'textarea',
+    placeholder: t('app.systemDictData.placeholder.remark')
+  }
 ]);
 const dictSummary = computed(() => {
   if (!dictTypeInfo.value) {
-    return '正在读取字典类型';
+    return t('app.systemDictData.loadingSummary');
   }
   return `${dictTypeInfo.value.dictName} / ${dictTypeInfo.value.dictType}`;
 });
@@ -304,7 +339,7 @@ const loadDictContext = async (): Promise<void> => {
     if (!dictId) {
       dataList.value = [];
       total.value = 0;
-      modal.msgError('缺少字典编号，无法加载字典数据');
+      modal.msgError(t('app.systemDictData.missingDictId'));
       return;
     }
     const res = await getType(dictId);
@@ -395,12 +430,12 @@ const cancel = (): void => {
 /** 打开新增字典数据弹窗。 */
 const handleAdd = (): void => {
   if (!queryParams.value.dictType) {
-    modal.msgWarning('请先选择字典类型');
+    modal.msgWarning(t('app.systemDictData.selectDictTypeFirst'));
     return;
   }
   resetForm();
   dialog.visible = true;
-  dialog.title = '添加字典数据';
+  dialog.title = t('app.systemDictData.dialog.create');
 };
 
 /** 打开修改字典数据弹窗。 */
@@ -411,14 +446,14 @@ const handleUpdate = async (row?: Partial<DictDataVO>): Promise<void> => {
   Object.assign(form.value, res.data);
   form.value.status = res.data.status ?? '0';
   dialog.visible = true;
-  dialog.title = '修改字典数据';
+  dialog.title = t('app.systemDictData.dialog.edit');
 };
 
 /** 保存字典数据，成功后刷新列表和前端字典缓存。 */
 const submitForm = async (): Promise<void> => {
   form.value.dictCode ? await updateData(form.value) : await addData(form.value);
   useDictStore().removeDict(queryParams.value.dictType);
-  modal.msgSuccess('操作成功');
+  modal.msgSuccess(t('app.common.success'));
   dialog.visible = false;
   await getList();
 };
@@ -426,11 +461,11 @@ const submitForm = async (): Promise<void> => {
 /** 删除字典数据，支持单行和批量删除。 */
 const handleDelete = async (row?: Partial<DictDataVO>): Promise<void> => {
   const dictCodes = row?.dictCode ?? ids.value;
-  await modal.confirm(`是否确认删除字典编码为"${dictCodes}"的数据项？`);
+  await modal.confirm(t('app.systemDictData.deleteConfirm', { ids: String(dictCodes) }));
   await delData(dictCodes);
   useDictStore().removeDict(queryParams.value.dictType);
   await getList();
-  modal.msgSuccess('删除成功');
+  modal.msgSuccess(t('app.systemDictData.deleteSuccess'));
 };
 
 /** 导出当前筛选条件下的字典数据。 */

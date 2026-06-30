@@ -114,11 +114,11 @@
             {{ t('app.search.shortcutSwitch') }}
           </span>
           <span class="shortcut-item">
-            <kbd>Enter</kbd>
+            <kbd>{{ t('app.search.shortcutEnterKey') }}</kbd>
             {{ t('app.search.shortcutSelect') }}
           </span>
           <span class="shortcut-item">
-            <kbd>Esc</kbd>
+            <kbd>{{ t('app.search.shortcutEscKey') }}</kbd>
             {{ t('app.search.shortcutClose') }}
           </span>
         </div>

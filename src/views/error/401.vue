@@ -1,14 +1,14 @@
 <template>
   <div class="errPage-container">
-    <el-button icon="arrow-left" class="pan-back-btn" @click="back">返回</el-button>
+    <el-button icon="arrow-left" class="pan-back-btn" @click="back">{{ t('app.common.back') }}</el-button>
     <el-row>
       <el-col :span="12">
-        <h1 class="text-jumbo text-ginormous">401错误!</h1>
-        <h2>您没有访问权限！</h2>
-        <h6>对不起，您没有访问权限，请不要进行非法操作！您可以返回主页面</h6>
+        <h1 class="text-jumbo text-ginormous">{{ t('app.errorPage.forbiddenCode') }}</h1>
+        <h2>{{ t('app.errorPage.forbiddenTitle') }}</h2>
+        <h6>{{ t('app.errorPage.forbiddenDescription') }}</h6>
         <ul class="list-unstyled">
           <li class="link-type">
-            <router-link to="/">回首页</router-link>
+            <router-link to="/">{{ t('app.errorPage.backHomeShort') }}</router-link>
           </li>
         </ul>
       </el-col>
@@ -22,9 +22,11 @@
 <script setup lang="ts">
 import { useRoute, useRouter } from 'vue-router';
 import errImage from '@/assets/401_images/401.gif';
+import { useAppI18n } from '@/utils/i18n';
 
 const route = useRoute();
 const router = useRouter();
+const { t } = useAppI18n();
 
 const errGif = ref(errImage + '?' + +new Date());
 

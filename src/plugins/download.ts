@@ -2,6 +2,7 @@ import type { LoadingInstance } from 'element-plus';
 import axiosModule from 'axios';
 import errorCode from '@/utils/errorCode';
 import { assertApiResult } from '@/utils/api-response';
+import { t } from '@/utils/i18n';
 import { extractErrorMessage, globalHeaders } from '@/utils/request';
 import { blobValidate } from '@/utils/platform';
 import { saveBlob } from '@/utils/save';
@@ -16,7 +17,7 @@ export default {
   async zip(url: string, name: string) {
     url = baseURL + url;
     downloadLoadingInstance = ElLoading.service({
-      text: '正在下载数据，请稍候',
+      text: t('app.request.downloadLoading'),
       background: 'rgba(0, 0, 0, 0.7)'
     });
     try {
@@ -37,7 +38,7 @@ export default {
     } catch (r) {
       console.error(r);
       const errMsg = await extractErrorMessage(r);
-      ElMessage.error(errMsg || '下载文件出现错误，请联系管理员！');
+      ElMessage.error(errMsg || t('app.request.downloadError'));
       downloadLoadingInstance?.close();
     }
   },

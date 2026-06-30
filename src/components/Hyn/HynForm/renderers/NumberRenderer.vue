@@ -6,18 +6,23 @@
     :max="numberField.max"
     :step="numberField.step"
     :precision="numberField.precision"
-    :placeholder="numberField.placeholder || `请输入${numberField.label}`"
+    :placeholder="resolvedPlaceholder"
     :disabled="disabled"
   />
 </template>
 
 <script setup lang="ts">
+import { useAppI18n } from '@/utils/i18n';
 import type { HynFormModel, HynFormNumberField, HynFormRendererProps } from '../types';
 import { getFormFieldValue, setFormFieldValue } from '../utils';
 
 const props = defineProps<HynFormRendererProps>();
+const { t } = useAppI18n();
 
 const numberField = computed(() => props.field as HynFormNumberField<HynFormModel>);
+const resolvedPlaceholder = computed(
+  () => numberField.value.placeholder || t('app.hynForm.inputPlaceholder', { label: numberField.value.label })
+);
 
 /**
  * 将表单值转换为数字输入框可接收的模型值。

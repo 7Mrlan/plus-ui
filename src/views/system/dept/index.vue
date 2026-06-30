@@ -5,28 +5,28 @@
         <template #header>
           <div class="panel-heading search-panel-toggle" @click.stop="showSearch = !showSearch">
             <div>
-              <span class="panel-kicker">Search Filters</span>
-              <h3>筛选条件</h3>
+              <span class="panel-kicker">{{ t('app.systemDept.searchKicker') }}</span>
+              <h3>{{ t('app.systemDept.filterTitle') }}</h3>
             </div>
           </div>
         </template>
         <el-form ref="queryFormRef" :model="queryParams" :inline="true" class="query-form">
-          <el-form-item label="部门名称" prop="deptName">
+          <el-form-item :label="t('app.systemDept.field.deptName')" prop="deptName">
             <el-input
               v-model="queryParams.deptName"
-              placeholder="请输入部门名称"
+              :placeholder="t('app.systemDept.placeholder.deptName')"
               clearable
               @keyup.enter="handleQuery"
             />
           </el-form-item>
-          <el-form-item label="状态" prop="status">
-            <el-select v-model="queryParams.status" placeholder="部门状态" clearable>
+          <el-form-item :label="t('app.systemDept.field.status')" prop="status">
+            <el-select v-model="queryParams.status" :placeholder="t('app.systemDept.placeholder.status')" clearable>
               <el-option v-for="dict in sys_normal_disable" :key="dict.value" :label="dict.label" :value="dict.value" />
             </el-select>
           </el-form-item>
           <el-form-item>
-            <el-button type="primary" icon="Search" @click="handleQuery">搜索</el-button>
-            <el-button icon="Refresh" @click="resetQuery">重置</el-button>
+            <el-button type="primary" icon="Search" @click="handleQuery">{{ t('app.common.search') }}</el-button>
+            <el-button icon="Refresh" @click="resetQuery">{{ t('app.common.reset') }}</el-button>
           </el-form-item>
         </el-form>
       </el-card>
@@ -36,13 +36,13 @@
       <template #header>
         <div class="toolbar-shell">
           <div class="table-heading">
-            <span class="panel-kicker">Department Dataset</span>
-            <h3>部门列表</h3>
-            <p>支持树形层级维护、负责人绑定和部门状态管理。</p>
+            <span class="panel-kicker">{{ t('app.systemDept.listKicker') }}</span>
+            <h3>{{ t('app.systemDept.listTitle') }}</h3>
+            <p>{{ t('app.systemDept.listSummary') }}</p>
           </div>
           <div class="toolbar-actions">
             <el-button v-hasPermi="['system:dept:add']" type="primary" plain icon="Plus" @click="handleAdd()">
-              新增
+              {{ t('app.common.add') }}
             </el-button>
             <el-button
               v-hasPermi="['system:dept:sync']"
@@ -53,7 +53,7 @@
               :disabled="syncDeptAdDisabled"
               @click="handleSyncDeptAd"
             >
-              同步部门
+              {{ t('app.systemDept.syncDept') }}
             </el-button>
             <el-button
               v-hasPermi="['system:user:sync']"
@@ -64,7 +64,7 @@
               :disabled="syncDomainUserDisabled"
               @click="handleSyncDomainUser"
             >
-              同步域账号用户
+              {{ t('app.systemDept.syncDomainUsers') }}
             </el-button>
             <el-button
               type="info"
@@ -92,7 +92,7 @@
         :progress="expandProgress"
         selection
         :multiple="false"
-        empty-text="暂无部门数据"
+        :empty-text="t('app.systemDept.emptyText')"
         @toggle-row="handleToggleDeptRow"
       >
         <template #status="{ row }">
@@ -120,11 +120,13 @@
       @cancel="cancel"
       @closed="reset"
     />
+    <dept-user-settings-dialog ref="deptUserSettingsDialogRef" />
   </div>
 </template>
 
 <script setup name="Dept" lang="ts">
-import { Delete, Edit, Plus } from '@element-plus/icons-vue';
+import { Delete, Edit, Plus, Setting } from '@element-plus/icons-vue';
+import type { FormRules } from 'element-plus';
 import type { HynDialogExpose, HynDialogField, HynVirtualTreeTableColumn, HynVirtualTreeTableKey } from '@/components/Hyn/types';
 import { listDept, getDept, delDept, addDept, updateDept, listDeptExcludeChild, syncDeptFromAd } from '@/api/system/dept';
 import { DeptForm, DeptQuery, DeptVO } from '@/api/system/dept/types';
@@ -137,7 +139,9 @@ import { useSearchToggle } from '@/hooks/form/useSearchToggle';
 import { useHynVirtualTreeTable } from '@/components/Hyn/composables/useHynVirtualTreeTable';
 import modal from '@/plugins/modal';
 import { useDict } from '@/utils/dict';
+import { useAppI18n } from '@/utils/i18n';
 import { handleTree, parseTime } from '@/utils/platform';
+import DeptUserSettingsDialog from './DeptUserSettingsDialog.vue';
 
 interface DeptOptionsType {
   deptId: number | string;
@@ -145,6 +149,7 @@ interface DeptOptionsType {
   children: DeptOptionsType[];
 }
 
+const { t } = useAppI18n();
 const { sys_normal_disable } = toRefs(useDict('sys_normal_disable'));
 
 const deptList = ref<DeptVO[]>([]);
@@ -160,24 +165,25 @@ let hasCleanedCurrentLeave = false;
 
 const queryFormRef = ref<ElFormInstance>();
 const deptDialogRef = ref<HynDialogExpose>();
+const deptUserSettingsDialogRef = ref<InstanceType<typeof DeptUserSettingsDialog>>();
 const deptTableColumns = computed<HynVirtualTreeTableColumn<DeptVO>[]>(() => [
   {
     key: 'deptName',
-    title: '部门名称',
+    title: t('app.systemDept.field.deptName'),
     field: 'deptName',
     minWidth: 280,
     tree: true
   },
   {
     key: 'orderNum',
-    title: '排序',
+    title: t('app.systemDept.field.orderNum'),
     field: 'orderNum',
     width: 200,
     align: 'center'
   },
   {
     key: 'status',
-    title: '状态',
+    title: t('app.systemDept.field.status'),
     field: 'status',
     width: 100,
     align: 'center',
@@ -185,7 +191,7 @@ const deptTableColumns = computed<HynVirtualTreeTableColumn<DeptVO>[]>(() => [
   },
   {
     key: 'createTime',
-    title: '创建时间',
+    title: t('app.systemDept.field.createTime'),
     field: 'createTime',
     width: 200,
     align: 'center',
@@ -193,27 +199,34 @@ const deptTableColumns = computed<HynVirtualTreeTableColumn<DeptVO>[]>(() => [
   },
   {
     key: 'action',
-    title: '操作',
+    title: t('app.common.action'),
     align: 'center',
     sticky: 'right',
     actions: [
       {
+        key: 'settings',
+        label: t('app.systemDept.userSettings.action'),
+        icon: Setting,
+        permissions: ['system:dept:edit'],
+        onClick: handleOpenDeptUserSettings
+      },
+      {
         key: 'edit',
-        label: '修改',
+        label: t('app.common.edit'),
         icon: Edit,
         permissions: ['system:dept:edit'],
         onClick: handleUpdate
       },
       {
         key: 'add',
-        label: '新增',
+        label: t('app.common.add'),
         icon: Plus,
         permissions: ['system:dept:add'],
         onClick: handleAdd
       },
       {
         key: 'delete',
-        label: '删除',
+        label: t('app.common.delete'),
         icon: Delete,
         type: 'danger',
         permissions: ['system:dept:remove'],
@@ -241,48 +254,76 @@ const initData: PageData<DeptForm, DeptQuery> = {
     deptName: undefined,
     status: undefined
   },
-  rules: {
-    parentId: [{ required: true, message: '上级部门不能为空', trigger: 'blur' }],
-    deptName: [{ required: true, message: '部门名称不能为空', trigger: 'blur' }],
-    orderNum: [{ required: true, message: '显示排序不能为空', trigger: 'blur' }],
-    email: [
-      {
-        type: 'email',
-        message: '请输入正确的邮箱地址',
-        trigger: ['blur', 'change']
-      }
-    ],
-    phone: [
-      {
-        pattern: /^1[3456789][0-9]\d{8}$/,
-        message: '请输入正确的手机号码',
-        trigger: 'blur'
-      }
-    ]
-  }
+  rules: {}
 };
 const data = reactive<PageData<DeptForm, DeptQuery>>(initData);
 
-const { queryParams, form, rules } = toRefs<PageData<DeptForm, DeptQuery>>(data);
+const { queryParams, form } = toRefs<PageData<DeptForm, DeptQuery>>(data);
 const { dialog, dialogLoading, openDialog, closeDialog, setTitle, withDialogLoading } = useDialogState();
+const rules = computed<FormRules>(() => ({
+  parentId: [{ required: true, message: t('app.systemDept.rule.parentId'), trigger: 'blur' }],
+  deptName: [{ required: true, message: t('app.systemDept.rule.deptName'), trigger: 'blur' }],
+  orderNum: [{ required: true, message: t('app.systemDept.rule.orderNum'), trigger: 'blur' }],
+  email: [
+    {
+      type: 'email',
+      message: t('app.systemDept.rule.email'),
+      trigger: ['blur', 'change']
+    }
+  ],
+  phone: [
+    {
+      pattern: /^1[3456789][0-9]\d{8}$/,
+      message: t('app.systemDept.rule.phone'),
+      trigger: 'blur'
+    }
+  ]
+}));
 const deptFormFields = computed<HynDialogField<DeptForm>[]>(() => [
   {
     key: 'parentId',
-    label: '上级部门',
+    label: t('app.systemDept.field.parentDept'),
     prop: 'parentId',
     type: 'treeSelect',
     data: deptOptions.value,
     props: { value: 'deptId', label: 'deptName', children: 'children' },
     valueKey: 'deptId',
-    placeholder: '选择上级部门',
+    placeholder: t('app.systemDept.placeholder.parentDept'),
     visible: model => model.parentId !== 0
   },
-  { key: 'deptName', label: '部门名称', prop: 'deptName', type: 'input', placeholder: '请输入部门名称' },
-  { key: 'orderNum', label: '显示排序', prop: 'orderNum', type: 'number', min: 0 },
-  { key: 'leader', label: '负责人', prop: 'leader', type: 'input', placeholder: '请输入负责人', maxlength: 20 },
-  { key: 'phone', label: '联系电话', prop: 'phone', type: 'input', placeholder: '请输入联系电话', maxlength: 11 },
-  { key: 'email', label: '邮箱', prop: 'email', type: 'input', placeholder: '请输入邮箱', maxlength: 50 },
-  { key: 'status', label: '部门状态', prop: 'status', type: 'radio', options: sys_normal_disable.value }
+  {
+    key: 'deptName',
+    label: t('app.systemDept.field.deptName'),
+    prop: 'deptName',
+    type: 'input',
+    placeholder: t('app.systemDept.placeholder.deptName')
+  },
+  { key: 'orderNum', label: t('app.systemDept.field.displayOrder'), prop: 'orderNum', type: 'number', min: 0 },
+  {
+    key: 'leader',
+    label: t('app.systemDept.field.leader'),
+    prop: 'leader',
+    type: 'input',
+    placeholder: t('app.systemDept.placeholder.leader'),
+    maxlength: 20
+  },
+  {
+    key: 'phone',
+    label: t('app.systemDept.field.phone'),
+    prop: 'phone',
+    type: 'input',
+    placeholder: t('app.systemDept.placeholder.phone'),
+    maxlength: 11
+  },
+  {
+    key: 'email',
+    label: t('app.systemDept.field.email'),
+    prop: 'email',
+    type: 'input',
+    placeholder: t('app.systemDept.placeholder.email'),
+    maxlength: 50
+  },
+  { key: 'status', label: t('app.systemDept.field.deptStatus'), prop: 'status', type: 'radio', options: sys_normal_disable.value }
 ]);
 const {
   expanding,
@@ -299,7 +340,9 @@ const {
   getParentKey: row => row.parentId,
   batchSize: 64
 });
-const expandToggleText = computed(() => (rootLevelExpanded.value ? '收起全部' : '展开一级'));
+const expandToggleText = computed(() =>
+  rootLevelExpanded.value ? t('app.generator.collapseAll') : t('app.generator.expandOne')
+);
 const selectedDept = computed(() => {
   const selectedKey = selectedDeptKeys.value[0];
   if (selectedKey === undefined) {
@@ -387,11 +430,11 @@ const buildSyncUserFromAdRequest = (dept: DeptVO): SyncUserFromAdRequest => {
 
 /** 同步 AD 部门数据；接口不接收任何页面参数。 */
 const handleSyncDeptAd = async (): Promise<void> => {
-  await modal.confirm('确认从 AD 组织架构同步部门数据吗？');
+  await modal.confirm(t('app.systemDept.syncDeptConfirm'));
   syncingDeptAd.value = true;
   try {
     await syncDeptFromAd();
-    modal.msgSuccess('部门同步成功');
+    modal.msgSuccess(t('app.systemDept.syncDeptSuccess'));
     await getList();
   } finally {
     syncingDeptAd.value = false;
@@ -402,18 +445,23 @@ const handleSyncDeptAd = async (): Promise<void> => {
 const handleSyncDomainUser = async (): Promise<void> => {
   const dept = selectedDept.value;
   if (!dept) {
-    modal.msgError('请选择要同步的部门');
+    modal.msgError(t('app.systemDept.selectSyncDept'));
     return;
   }
-  await modal.confirm('确认同步"' + dept.deptName + '"部门下的域账号用户吗？');
+  await modal.confirm(t('app.systemDept.syncDomainUsersConfirm', { name: dept.deptName ?? '' }));
   syncingDomainUser.value = true;
   try {
     await syncUserFromAd(buildSyncUserFromAdRequest(dept));
-    modal.msgSuccess('域账号用户同步成功');
+    modal.msgSuccess(t('app.systemDept.syncDomainUsersSuccess'));
     await getList();
   } finally {
     syncingDomainUser.value = false;
   }
+};
+
+/** 打开部门用户设置弹窗，当前行即为已选择部门。 */
+const handleOpenDeptUserSettings = (row: DeptVO): void => {
+  void deptUserSettingsDialogRef.value?.openDialog(row);
 };
 
 /** 取消按钮 */
@@ -445,7 +493,7 @@ const handleAdd = async (row?: Partial<DeptVO>) => {
   if (row?.deptId) {
     form.value.parentId = row.deptId;
   }
-  setTitle('添加部门');
+  setTitle(t('app.systemDept.dialog.create'));
   openDialog();
   await withDialogLoading(async () => {
     const res = await listDept();
@@ -456,7 +504,7 @@ const handleAdd = async (row?: Partial<DeptVO>) => {
 /** 修改按钮操作 */
 const handleUpdate = async (row: Partial<DeptVO>) => {
   reset();
-  setTitle('修改部门');
+  setTitle(t('app.systemDept.dialog.edit'));
   openDialog();
   await withDialogLoading(async () => {
     const [res, response] = await Promise.all([getDept(row.deptId), listDeptExcludeChild(row.deptId)]);
@@ -478,16 +526,16 @@ const submitForm = async () => {
   await withDialogLoading(async () => {
     form.value.deptId ? await updateDept(form.value) : await addDept(form.value);
   });
-  modal.msgSuccess('操作成功');
+  modal.msgSuccess(t('app.common.success'));
   closeDialog();
   await getList();
 };
 /** 删除按钮操作 */
 const handleDelete = async (row: Partial<DeptVO>) => {
-  await modal.confirm('是否确认删除名称为"' + row.deptName + '"的数据项?');
+  await modal.confirm(t('app.systemDept.deleteConfirm', { name: row.deptName ?? '' }));
   await delDept(row.deptId);
   await getList();
-  modal.msgSuccess('删除成功');
+  modal.msgSuccess(t('app.systemDept.deleteSuccess'));
 };
 
 onMounted(() => {

@@ -1,4 +1,5 @@
 import type { LoadingInstance, MessageBoxData } from 'element-plus';
+import { t } from '@/utils/i18n';
 
 let loadingInstance: LoadingInstance | undefined;
 export default {
@@ -20,19 +21,19 @@ export default {
   },
   // 打开信息弹窗。
   alert(content: any) {
-    ElMessageBox.alert(content, '系统提示');
+    ElMessageBox.alert(content, t('app.modal.systemTip'));
   },
   // 打开错误弹窗。
   alertError(content: any) {
-    ElMessageBox.alert(content, '系统提示', { type: 'error' });
+    ElMessageBox.alert(content, t('app.modal.systemTip'), { type: 'error' });
   },
   // 打开成功弹窗。
   alertSuccess(content: any) {
-    ElMessageBox.alert(content, '系统提示', { type: 'success' });
+    ElMessageBox.alert(content, t('app.modal.systemTip'), { type: 'success' });
   },
   // 打开警告弹窗。
   alertWarning(content: any) {
-    ElMessageBox.alert(content, '系统提示', { type: 'warning' });
+    ElMessageBox.alert(content, t('app.modal.systemTip'), { type: 'warning' });
   },
   // 显示信息通知。
   notify(content: any) {
@@ -52,17 +53,17 @@ export default {
   },
   // 打开确认弹窗，并返回 Element Plus 的结果。
   confirm(content: any): Promise<MessageBoxData> {
-    return ElMessageBox.confirm(content, '系统提示', {
-      confirmButtonText: '确定',
-      cancelButtonText: '取消',
+    return ElMessageBox.confirm(content, t('app.modal.systemTip'), {
+      confirmButtonText: t('app.common.confirm'),
+      cancelButtonText: t('app.common.cancel'),
       type: 'warning'
     });
   },
   // 打开用于输入文本的提示弹窗。
   prompt(content: any) {
-    return ElMessageBox.prompt(content, '系统提示', {
-      confirmButtonText: '确定',
-      cancelButtonText: '取消',
+    return ElMessageBox.prompt(content, t('app.modal.systemTip'), {
+      confirmButtonText: t('app.common.confirm'),
+      cancelButtonText: t('app.common.cancel'),
       type: 'warning'
     });
   },

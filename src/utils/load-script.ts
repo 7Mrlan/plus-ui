@@ -1,3 +1,5 @@
+import { t as translate } from '@/utils/i18n';
+
 const scriptPromises = new Map<string, Promise<void>>();
 
 /**
@@ -5,7 +7,7 @@ const scriptPromises = new Map<string, Promise<void>>();
  */
 export function loadScript(src: string, elementId: string): Promise<void> {
   if (!src.trim()) {
-    return Promise.reject(new Error('脚本地址不能为空'));
+    return Promise.reject(new Error(translate('scriptLoader.emptySrc')));
   }
 
   const existingPromise = scriptPromises.get(elementId);
@@ -33,7 +35,7 @@ export function loadScript(src: string, elementId: string): Promise<void> {
     script.onerror = () => {
       script.dataset.loaded = 'false';
       scriptPromises.delete(elementId);
-      reject(new Error(`脚本加载失败: ${src}`));
+      reject(new Error(translate('scriptLoader.loadFailed', { src })));
     };
 
     if (!existingScript) {

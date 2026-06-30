@@ -65,7 +65,7 @@ export function useAccountLogin() {
   const getCode = async (): Promise<void> => {
     const [err, response] = await to(getCodeImg());
     if (err || !response) {
-      ElMessage.error(err instanceof Error ? err.message : '验证码加载失败');
+      ElMessage.error(err instanceof Error ? err.message : t('login.captchaLoadFailed'));
       return;
     }
     const data = response.data;

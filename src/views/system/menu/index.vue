@@ -5,22 +5,22 @@
         <template #header>
           <div class="panel-heading search-panel-toggle" @click.stop="showSearch = !showSearch">
             <div>
-              <span class="panel-kicker">Search Filters</span>
-              <h3>筛选条件</h3>
+              <span class="panel-kicker">{{ t('app.systemMenu.searchKicker') }}</span>
+              <h3>{{ t('app.systemMenu.filterTitle') }}</h3>
             </div>
           </div>
         </template>
         <el-form ref="queryFormRef" :model="queryParams" :inline="true" class="query-form">
-          <el-form-item label="菜单名称" prop="menuName">
+          <el-form-item :label="t('app.systemMenu.field.menuName')" prop="menuName">
             <el-input
               v-model="queryParams.menuName"
-              placeholder="请输入菜单名称"
+              :placeholder="t('app.systemMenu.placeholder.menuName')"
               clearable
               @keyup.enter="handleQuery"
             />
           </el-form-item>
-          <el-form-item label="归属应用" prop="appId">
-            <el-select v-model="queryParams.appId" placeholder="请选择归属应用" clearable filterable>
+          <el-form-item :label="t('app.systemMenu.field.app')" prop="appId">
+            <el-select v-model="queryParams.appId" :placeholder="t('app.systemMenu.placeholder.app')" clearable filterable>
               <el-option
                 v-for="application in applicationOptions"
                 :key="application.value"
@@ -29,14 +29,14 @@
               />
             </el-select>
           </el-form-item>
-          <el-form-item label="状态" prop="status">
-            <el-select v-model="queryParams.status" placeholder="菜单状态" clearable>
+          <el-form-item :label="t('app.systemMenu.field.status')" prop="status">
+            <el-select v-model="queryParams.status" :placeholder="t('app.systemMenu.placeholder.status')" clearable>
               <el-option v-for="dict in sys_normal_disable" :key="dict.value" :label="dict.label" :value="dict.value" />
             </el-select>
           </el-form-item>
           <el-form-item>
-            <el-button type="primary" icon="Search" @click="handleQuery">搜索</el-button>
-            <el-button icon="Refresh" @click="resetQuery">重置</el-button>
+            <el-button type="primary" icon="Search" @click="handleQuery">{{ t('app.common.search') }}</el-button>
+            <el-button icon="Refresh" @click="resetQuery">{{ t('app.common.reset') }}</el-button>
           </el-form-item>
         </el-form>
       </el-card>
@@ -46,16 +46,16 @@
       <template #header>
         <div class="toolbar-shell">
           <div class="table-heading">
-            <span class="panel-kicker">Menu Dataset</span>
-            <h3>菜单列表</h3>
-            <p>支持树形加载、图标选择和目录/菜单/按钮三级维护。</p>
+            <span class="panel-kicker">{{ t('app.systemMenu.listKicker') }}</span>
+            <h3>{{ t('app.systemMenu.listTitle') }}</h3>
+            <p>{{ t('app.systemMenu.listSummary') }}</p>
           </div>
           <div class="toolbar-actions">
             <el-button v-hasPermi="['system:menu:add']" type="primary" plain icon="Plus" @click="handleAdd()">
-              新增
+              {{ t('app.common.add') }}
             </el-button>
             <el-button v-hasPermi="['system:menu:import']" type="info" plain icon="Upload" @click="handleImport">
-              导入
+              {{ t('app.common.import') }}
             </el-button>
             <right-toolbar v-model:show-search="showSearch" :search="false" @query-table="getList"></right-toolbar>
           </div>
@@ -69,7 +69,7 @@
         :busy="expanding"
         :busy-text="expandBusyText"
         :progress="expandProgress"
-        empty-text="暂无菜单数据"
+        :empty-text="t('app.systemMenu.emptyText')"
         @toggle-row="handleToggleMenuRow"
       >
         <template #menuName="{ row }">
@@ -109,9 +109,9 @@
     <hyn-dialog
       ref="menuImportDialogRef"
       v-model="menuImport.open"
-      :title="menuImport.title"
+      :title="t('app.systemMenu.importTitle')"
       width="430px"
-      confirm-text="导入"
+      :confirm-text="t('app.common.import')"
       :model="menuImportForm"
       :fields="menuImportFields"
       :rules="menuImportRules"
@@ -143,6 +143,7 @@ import { useSearchToggle } from '@/hooks/form/useSearchToggle';
 import { useHynVirtualTreeTable } from '@/components/Hyn/composables/useHynVirtualTreeTable';
 import modal from '@/plugins/modal';
 import { useDict } from '@/utils/dict';
+import { useAppI18n } from '@/utils/i18n';
 import { handleTree } from '@/utils/platform';
 
 interface MenuOptionsType {
@@ -161,6 +162,7 @@ interface MenuImportForm {
   file: File | undefined;
 }
 
+const { t } = useAppI18n();
 const { sys_show_hide, sys_normal_disable } = toRefs<any>(useDict('sys_show_hide', 'sys_normal_disable'));
 
 const menuList = ref<MenuVO[]>([]);
@@ -175,17 +177,16 @@ const menuDialogRef = ref<HynDialogExpose>();
 const menuImportDialogRef = ref<HynDialogExpose>();
 const menuImport = reactive({
   open: false,
-  title: '菜单导入',
   isUploading: false
 });
 const menuImportForm = reactive<MenuImportForm>({
   appId: undefined,
   file: undefined
 });
-const menuImportRules: FormRules<MenuImportForm> = {
-  appId: [{ required: true, message: '请选择归属应用', trigger: 'change' }],
-  file: [{ required: true, message: '请选择要导入的文件', trigger: 'change' }]
-};
+const menuImportRules = computed<FormRules>(() => ({
+  appId: [{ required: true, message: t('app.systemMenu.rule.app'), trigger: 'change' }],
+  file: [{ required: true, message: t('app.systemMenu.rule.importFile'), trigger: 'change' }]
+}));
 const initFormData: MenuForm = {
   appId: undefined,
   path: '',
@@ -210,166 +211,180 @@ const data = reactive<PageData<MenuForm, MenuQuery>>({
     menuName: undefined,
     status: undefined
   },
-  rules: {
-    appId: [{ required: true, message: '请选择归属应用', trigger: 'change' }],
-    menuName: [{ required: true, message: '菜单名称不能为空', trigger: 'blur' }],
-    orderNum: [{ required: true, message: '菜单顺序不能为空', trigger: 'blur' }],
-    path: [{ required: true, message: '路由地址不能为空', trigger: 'blur' }]
-  }
+  rules: {}
 });
 
-const { queryParams, form, rules } = toRefs<PageData<MenuForm, MenuQuery>>(data);
+const { queryParams, form } = toRefs<PageData<MenuForm, MenuQuery>>(data);
 const { dialog, dialogLoading, openDialog, closeDialog, setTitle, withDialogLoading } = useDialogState();
-const menuTypeOptions: HynDialogOption[] = [
-  { label: '目录', value: MenuTypeEnum.M },
-  { label: '菜单', value: MenuTypeEnum.C },
-  { label: '按钮', value: MenuTypeEnum.F }
-];
-const binaryYesNoOptions: HynDialogOption[] = [
-  { label: '是', value: '0' },
-  { label: '否', value: '1' }
-];
-const cacheOptions: HynDialogOption[] = [
-  { label: '缓存', value: '0' },
-  { label: '不缓存', value: '1' }
-];
+const rules = computed<FormRules>(() => ({
+  appId: [{ required: true, message: t('app.systemMenu.rule.app'), trigger: 'change' }],
+  menuName: [{ required: true, message: t('app.systemMenu.rule.menuName'), trigger: 'blur' }],
+  orderNum: [{ required: true, message: t('app.systemMenu.rule.orderNum'), trigger: 'blur' }],
+  path: [{ required: true, message: t('app.systemMenu.rule.path'), trigger: 'blur' }]
+}));
+const menuTypeOptions = computed<HynDialogOption[]>(() => [
+  { label: t('app.systemMenu.type.directory'), value: MenuTypeEnum.M },
+  { label: t('app.systemMenu.type.menu'), value: MenuTypeEnum.C },
+  { label: t('app.systemMenu.type.button'), value: MenuTypeEnum.F }
+]);
+const binaryYesNoOptions = computed<HynDialogOption[]>(() => [
+  { label: t('app.common.yes'), value: '0' },
+  { label: t('app.common.no'), value: '1' }
+]);
+const cacheOptions = computed<HynDialogOption[]>(() => [
+  { label: t('app.systemMenu.cache.cache'), value: '0' },
+  { label: t('app.systemMenu.cache.noCache'), value: '1' }
+]);
 const menuFormFields = computed<HynDialogField<MenuForm>[]>(() => [
   {
     key: 'appId',
-    label: '归属应用',
+    label: t('app.systemMenu.field.app'),
     prop: 'appId',
     type: 'select',
     options: applicationOptions.value,
-    placeholder: '请选择归属应用',
+    placeholder: t('app.systemMenu.placeholder.app'),
     filterable: true
   },
   {
     key: 'parentId',
-    label: '上级菜单',
+    label: t('app.systemMenu.field.parentMenu'),
     prop: 'parentId',
     type: 'treeSelect',
     data: menuOptions.value,
     props: { value: 'menuId', label: 'menuName', children: 'children' },
     valueKey: 'menuId',
-    placeholder: '选择上级菜单'
+    placeholder: t('app.systemMenu.placeholder.parentMenu')
   },
-  { key: 'menuType', label: '菜单类型', prop: 'menuType', type: 'radio', span: 'full', options: menuTypeOptions },
+  { key: 'menuType', label: t('app.systemMenu.field.menuType'), prop: 'menuType', type: 'radio', span: 'full', options: menuTypeOptions.value },
   {
     key: 'icon',
-    label: '菜单图标',
+    label: t('app.systemMenu.field.icon'),
     prop: 'icon',
     type: 'iconSelect',
     span: 'full',
     visible: model => model.menuType !== MenuTypeEnum.F
   },
-  { key: 'menuName', label: '菜单名称', prop: 'menuName', type: 'input', placeholder: '请输入菜单名称' },
-  { key: 'orderNum', label: '显示排序', prop: 'orderNum', type: 'number', min: 0 },
+  {
+    key: 'menuName',
+    label: t('app.systemMenu.field.menuName'),
+    prop: 'menuName',
+    type: 'input',
+    placeholder: t('app.systemMenu.placeholder.menuName')
+  },
+  { key: 'orderNum', label: t('app.systemMenu.field.displayOrder'), prop: 'orderNum', type: 'number', min: 0 },
   {
     key: 'isFrame',
-    label: '是否外链',
+    label: t('app.systemMenu.field.isFrame'),
     prop: 'isFrame',
     type: 'radio',
-    tooltip: '选择是外链则路由地址需要以`http(s)://`开头',
-    options: binaryYesNoOptions,
+    tooltip: t('app.systemMenu.tooltip.isFrame'),
+    options: binaryYesNoOptions.value,
     visible: model => model.menuType !== MenuTypeEnum.F
   },
   {
     key: 'path',
-    label: '路由地址',
+    label: t('app.systemMenu.field.path'),
     prop: 'path',
     type: 'input',
-    placeholder: '请输入路由地址',
-    tooltip: '访问的路由地址，如：`user`，如外网地址需内链访问则以`http(s)://`开头',
+    placeholder: t('app.systemMenu.placeholder.path'),
+    tooltip: t('app.systemMenu.tooltip.path'),
     visible: model => model.menuType !== MenuTypeEnum.F
   },
   {
     key: 'component',
-    label: '组件路径',
+    label: t('app.systemMenu.field.component'),
     prop: 'component',
     type: 'input',
-    placeholder: '请输入组件路径',
-    tooltip: '访问的组件路径，如：`system/user/index`，默认在`views`目录下',
+    placeholder: t('app.systemMenu.placeholder.component'),
+    tooltip: t('app.systemMenu.tooltip.component'),
     visible: model => model.menuType === MenuTypeEnum.C
   },
   {
     key: 'perms',
-    label: '权限字符',
+    label: t('app.systemMenu.field.permission'),
     prop: 'perms',
     type: 'input',
-    placeholder: '请输入权限标识',
+    placeholder: t('app.systemMenu.placeholder.permission'),
     maxlength: 100,
-    tooltip: "控制器中定义的权限字符，如：@SaCheckPermission('system:user:list')",
+    tooltip: t('app.systemMenu.tooltip.permission'),
     visible: model => model.menuType !== MenuTypeEnum.M
   },
   {
     key: 'query',
-    label: '路由参数',
+    label: t('app.systemMenu.field.query'),
     prop: 'query',
     type: 'input',
-    placeholder: '请输入路由参数',
+    placeholder: t('app.systemMenu.placeholder.query'),
     maxlength: 255,
-    tooltip: '访问路由的默认传递参数，如：`{"id": 1, "name": "ry"}`',
+    tooltip: t('app.systemMenu.tooltip.query'),
     visible: model => model.menuType === MenuTypeEnum.C
   },
   {
     key: 'isCache',
-    label: '是否缓存',
+    label: t('app.systemMenu.field.isCache'),
     prop: 'isCache',
     type: 'radio',
-    tooltip: '选择是则会被`keep-alive`缓存，需要匹配组件的`name`和地址保持一致',
-    options: cacheOptions,
+    tooltip: t('app.systemMenu.tooltip.isCache'),
+    options: cacheOptions.value,
     visible: model => model.menuType === MenuTypeEnum.C
   },
   {
     key: 'visible',
-    label: '显示状态',
+    label: t('app.systemMenu.field.visible'),
     prop: 'visible',
     type: 'radio',
-    tooltip: '选择隐藏则路由将不会出现在侧边栏，但仍然可以访问',
+    tooltip: t('app.systemMenu.tooltip.visible'),
     options: sys_show_hide.value,
     visible: model => model.menuType !== MenuTypeEnum.F
   },
   {
     key: 'status',
-    label: '菜单状态',
+    label: t('app.systemMenu.field.menuStatus'),
     prop: 'status',
     type: 'radio',
-    tooltip: '选择停用则路由将不会出现在侧边栏，也不能被访问',
+    tooltip: t('app.systemMenu.tooltip.status'),
     options: sys_normal_disable.value
   },
   {
     key: 'activeMenu',
-    label: '激活路由',
+    label: t('app.systemMenu.field.activeMenu'),
     prop: 'activeMenu',
     type: 'input',
-    placeholder: '请输入激活路径',
-    tooltip: '隐藏菜单填写默认激活路由，比如激活父菜单的路由 /system/user',
+    placeholder: t('app.systemMenu.placeholder.activeMenu'),
+    tooltip: t('app.systemMenu.tooltip.activeMenu'),
     visible: model => model.visible !== '0'
   },
-  { key: 'remark', label: '备注', prop: 'remark', type: 'input', placeholder: '请输入备注', maxlength: 500 }
+  {
+    key: 'remark',
+    label: t('app.systemMenu.field.remark'),
+    prop: 'remark',
+    type: 'input',
+    placeholder: t('app.systemMenu.placeholder.remark'),
+    maxlength: 500
+  }
 ]);
 const menuImportFields = computed<HynDialogField<MenuImportForm>[]>(() => [
   {
     key: 'appId',
-    label: '归属应用',
+    label: t('app.systemMenu.field.app'),
     prop: 'appId',
     type: 'select',
     options: applicationOptions.value,
-    placeholder: '请选择归属应用',
+    placeholder: t('app.systemMenu.placeholder.app'),
     clearable: true,
     filterable: true,
     required: true
   },
   {
     key: 'file',
-    label: '上传文件',
+    label: t('app.systemMenu.field.uploadFile'),
     prop: 'file',
     type: 'filePicker',
     accept: '.xls,.xlsx',
     fileType: ['xls', 'xlsx'],
     drag: true,
-    buttonText: '点击选择',
-    tip: '仅允许导入 xls、xlsx 格式文件。',
+    buttonText: t('app.systemMenu.importPickFile'),
+    tip: t('app.systemMenu.importFileTip'),
     required: true
   }
 ]);
@@ -390,47 +405,47 @@ type MenuTagType = 'warning' | 'primary' | 'success' | 'danger';
 
 const getMenuTypeMeta = (menu: Partial<MenuVO>): { label: string; type: MenuTagType } => {
   if (menu.menuType === MenuTypeEnum.F) {
-    return { label: '按钮', type: 'warning' };
+    return { label: t('app.systemMenu.type.button'), type: 'warning' };
   }
   if (String(menu.isFrame) === '0') {
-    return { label: '外链', type: 'danger' };
+    return { label: t('app.systemMenu.type.externalLink'), type: 'danger' };
   }
   if (menu.menuType === MenuTypeEnum.M) {
-    return { label: '目录', type: 'primary' };
+    return { label: t('app.systemMenu.type.directory'), type: 'primary' };
   }
-  return { label: '菜单', type: 'success' };
+  return { label: t('app.systemMenu.type.menu'), type: 'success' };
 };
 
 const menuTableColumns = computed<HynVirtualTreeTableColumn<MenuVO>[]>(() => [
-  { key: 'menuName', title: '菜单名称', field: 'menuName', minWidth: 260, tree: true, slot: 'menuName' },
-  { key: 'menuType', title: '类型', field: 'menuType', width: 100, align: 'center', slot: 'menuType' },
-  { key: 'orderNum', title: '排序', field: 'orderNum', width: 80, align: 'center' },
-  { key: 'perms', title: '权限标识', field: 'perms', minWidth: 180 },
-  { key: 'component', title: '组件路径', field: 'component', minWidth: 200 },
-  { key: 'status', title: '状态', field: 'status', width: 100, align: 'center', slot: 'status' },
+  { key: 'menuName', title: t('app.systemMenu.field.menuName'), field: 'menuName', minWidth: 260, tree: true, slot: 'menuName' },
+  { key: 'menuType', title: t('app.systemMenu.field.type'), field: 'menuType', width: 100, align: 'center', slot: 'menuType' },
+  { key: 'orderNum', title: t('app.systemMenu.field.orderNum'), field: 'orderNum', width: 80, align: 'center' },
+  { key: 'perms', title: t('app.systemMenu.field.permission'), field: 'perms', minWidth: 180 },
+  { key: 'component', title: t('app.systemMenu.field.component'), field: 'component', minWidth: 200 },
+  { key: 'status', title: t('app.systemMenu.field.status'), field: 'status', width: 100, align: 'center', slot: 'status' },
   {
     key: 'action',
-    title: '操作',
+    title: t('app.common.action'),
     align: 'center',
     sticky: 'right',
     actions: [
       {
         key: 'edit',
-        label: '修改',
+        label: t('app.common.edit'),
         icon: Edit,
         permissions: ['system:menu:edit'],
         onClick: handleUpdate
       },
       {
         key: 'add',
-        label: '新增',
+        label: t('app.common.add'),
         icon: Plus,
         permissions: ['system:menu:add'],
         onClick: handleAdd
       },
       {
         key: 'delete',
-        label: '删除',
+        label: t('app.common.delete'),
         icon: Delete,
         type: 'danger',
         permissions: ['system:menu:remove'],
@@ -472,7 +487,7 @@ const getTreeselect = async (appId: string | number | undefined) => {
   if (requestId !== menuTreeRequestId) {
     return;
   }
-  const menu: MenuOptionsType = { menuId: 0, menuName: '主类目', children: [] };
+  const menu: MenuOptionsType = { menuId: 0, menuName: t('app.systemMenu.topCategory'), children: [] };
   menu.children = handleTree<MenuOptionsType>(response.data, 'menuId');
   menuOptions.value.push(menu);
 };
@@ -512,7 +527,7 @@ const handleAdd = async (row?: Partial<MenuVO>) => {
   reset();
   form.value.appId = row?.appId ?? queryParams.value.appId;
   row && row.menuId ? (form.value.parentId = row.menuId) : (form.value.parentId = 0);
-  setTitle('添加菜单');
+  setTitle(t('app.systemMenu.dialog.create'));
   openDialog();
   try {
     await withDialogLoading(async () => {
@@ -526,7 +541,7 @@ const handleAdd = async (row?: Partial<MenuVO>) => {
 const handleUpdate = async (row: Partial<MenuVO>) => {
   initializingMenuForm.value = true;
   reset();
-  setTitle('修改菜单');
+  setTitle(t('app.systemMenu.dialog.edit'));
   openDialog();
   try {
     await withDialogLoading(async () => {
@@ -552,16 +567,16 @@ const submitForm = async () => {
   await withDialogLoading(async () => {
     form.value.menuId ? await updateMenu(form.value) : await addMenu(form.value);
   });
-  modal.msgSuccess('操作成功');
+  modal.msgSuccess(t('app.common.success'));
   closeDialog();
   await getList();
 };
 /** 删除按钮操作 */
 const handleDelete = async (row: Partial<MenuVO>) => {
-  await modal.confirm('是否确认删除名称为"' + row.menuName + '"的数据项?');
+  await modal.confirm(t('app.systemMenu.deleteConfirm', { name: row.menuName ?? '' }));
   await delMenu(row.menuId);
   await getList();
-  modal.msgSuccess('删除成功');
+  modal.msgSuccess(t('app.systemMenu.deleteSuccess'));
 };
 /** 打开菜单导入弹窗。 */
 const handleImport = () => {
@@ -587,18 +602,18 @@ const buildMenuImportFormData = (file: File): FormData => {
 /** 提交菜单导入文件。 */
 const submitMenuImport = async () => {
   if (menuImportForm.appId === undefined) {
-    modal.msgError('请选择归属应用');
+    modal.msgError(t('app.systemMenu.rule.app'));
     return;
   }
   if (!menuImportForm.file) {
-    modal.msgError('请选择要导入的文件');
+    modal.msgError(t('app.systemMenu.rule.importFile'));
     return;
   }
   menuImport.isUploading = true;
   try {
     const response = await importMenu(menuImportForm.appId, buildMenuImportFormData(menuImportForm.file));
     menuImport.open = false;
-    modal.msgSuccess(response.msg || '导入成功');
+    modal.msgSuccess(response.msg || t('app.systemMenu.importSuccess'));
     await getList();
   } finally {
     menuImport.isUploading = false;

@@ -1,4 +1,5 @@
 import { oauthRequest } from '@/utils/oauth-request';
+import { t } from '@/utils/i18n';
 import type {
   DingTalkAuthCodeRequest,
   DingTalkBindOutcome,
@@ -192,7 +193,7 @@ export async function getDingTalkQrConfig(): Promise<DingTalkQrConfig> {
         authSource: dingTalkOAuth2AuthSource
       }
     })
-      .then(response => normalizeDingTalkQrConfig(assertOAuthData(response.data, '获取钉钉扫码配置')))
+      .then(response => normalizeDingTalkQrConfig(assertOAuthData(response.data, t('dingTalkApi.qrConfig'))))
       .catch((error: unknown) => {
         dingTalkQrConfigPromise = undefined;
         throw error;
