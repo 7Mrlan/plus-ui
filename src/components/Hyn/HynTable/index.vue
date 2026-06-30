@@ -30,13 +30,14 @@
       :prop="column.prop"
       :type="getElementColumnType(column)"
       :width="getColumnWidth(column)"
-      :min-width="column.minWidth"
+      :min-width="getColumnMinWidth(column)"
       :align="column.align ?? 'center'"
       :fixed="column.fixed"
       :sortable="column.sortable"
       :sort-orders="column.sortOrders"
       :show-overflow-tooltip="false"
       :class-name="getColumnClassName(column)"
+      :header-class-name="getColumnClassName(column)"
     >
       <template #default="scope">
         <template v-if="isRealTableCellScope(scope)">
@@ -46,10 +47,7 @@
             :actions="column.actions"
           />
           <span v-else-if="column.type === 'index'">{{ scope.$index + 1 }}</span>
-          <HynTableOverflowCell
-            v-else-if="shouldWrapOverflowTooltip(column)"
-            :content="formatCellValue(scope.row, column, scope.$index)"
-          >
+          <HynTableOverflowCell v-else-if="isEllipsisColumn(column)" :content="formatCellValue(scope.row, column, scope.$index)">
             <slot
               v-if="column.slot"
               :name="getSlotName(column)"
@@ -62,17 +60,25 @@
             </slot>
             <span v-else>{{ formatCellValue(scope.row, column, scope.$index) }}</span>
           </HynTableOverflowCell>
-          <slot
-            v-else-if="column.slot"
-            :name="getSlotName(column)"
-            :row="scope.row"
-            :row-index="scope.$index"
-            :value="resolveColumnValue(scope.row, column)"
-            :column="column"
+          <HynOverflowText
+            v-else
+            :content="formatCellValue(scope.row, column, scope.$index)"
+            :mode="getColumnOverflowMode(column)"
+            tag="div"
+            class="hyn-table__cell-text"
           >
-            {{ formatCellValue(scope.row, column, scope.$index) }}
-          </slot>
-          <span v-else>{{ formatCellValue(scope.row, column, scope.$index) }}</span>
+            <slot
+              v-if="column.slot"
+              :name="getSlotName(column)"
+              :row="scope.row"
+              :row-index="scope.$index"
+              :value="resolveColumnValue(scope.row, column)"
+              :column="column"
+            >
+              {{ formatCellValue(scope.row, column, scope.$index) }}
+            </slot>
+            <span v-else>{{ formatCellValue(scope.row, column, scope.$index) }}</span>
+          </HynOverflowText>
         </template>
       </template>
     </el-table-column>
@@ -85,6 +91,14 @@ import { parseTime } from '@/utils/platform';
 import { useAppI18n } from '@/utils/i18n';
 import HynTableActionCell from './internal/HynTableActionCell.vue';
 import HynTableOverflowCell from './internal/HynTableOverflowCell.vue';
+import HynOverflowText from '../internal/HynOverflowText.vue';
+import {
+  measureHynTextWidth,
+  parseHynCssSizeToPixels,
+  resolveHynMeasureFont,
+  resolveHynTextOverflowMode,
+  type HynTextOverflowMode
+} from '../shared/overflow';
 import type {
   HynTableColumn,
   HynTableKey,
@@ -111,6 +125,7 @@ const props = withDefaults(
     defaultSort?: HynTableSortState;
     showSelection?: boolean;
     selection?: boolean;
+    overflowMode?: HynTextOverflowMode;
   }>(),
   {
     actions: undefined,
@@ -122,7 +137,8 @@ const props = withDefaults(
     maxHeight: undefined,
     defaultSort: undefined,
     showSelection: false,
-    selection: false
+    selection: false,
+    overflowMode: 'fit'
   }
 );
 
@@ -149,6 +165,9 @@ interface HynElementTableSortChange<TRow> {
 
 const tableRef = ref<ElTableInstance>();
 const columnsReady = ref(false);
+const tableWidth = ref(0);
+const bodyMeasureFont = ref('normal normal 400 14px Arial, sans-serif');
+const headerMeasureFont = ref('normal normal 500 14px Arial, sans-serif');
 const { t } = useAppI18n();
 let resizeObserver: ResizeObserver | null = null;
 let layoutFrameId: number | null = null;
@@ -159,6 +178,11 @@ const actionColumnPadding = 32;
 const actionColumnMinWidth = 96;
 const appendedActionColumnKey = '__hyn_actions';
 const dateColumnWidth = 180;
+const indexColumnWidth = 64;
+const textColumnMinWidth = 120;
+const tableCellHorizontalPadding = 24;
+const tableCellSafetyWidth = 12;
+const sortableHeaderExtraWidth = 28;
 const selectedKeySet = computed(() => new Set(props.selectedRowKeys.map(key => String(key))));
 const selectionEnabled = computed(() => props.showSelection || props.selection);
 const resolvedEmptyText = computed(() => props.emptyText ?? t('app.common.noData'));
@@ -173,6 +197,7 @@ const displayColumns = computed(() => {
       label: t('app.common.action'),
       align: 'center',
       fixed: 'right',
+      overflowMode: 'fit',
       actions: props.actions
     } satisfies HynTableColumn<TRow>
   ];
@@ -188,7 +213,7 @@ watch(
 );
 
 watch(
-  () => [props.rows, props.columns, props.height, props.maxHeight] as const,
+  () => [props.rows, props.columns, props.height, props.maxHeight, props.overflowMode] as const,
   () => {
     scheduleTableLayout();
   },
@@ -222,15 +247,29 @@ function observeTableResize(): void {
   if (!element || typeof ResizeObserver === 'undefined') {
     return;
   }
+  refreshTableMeasureContext();
   resizeObserver = new ResizeObserver(() => {
+    refreshTableMeasureContext();
     scheduleTableLayout();
   });
   resizeObserver.observe(element);
 }
 
+/** 刷新表格宽度和字体，当前语言或父容器变化时列宽按真实像素重算。 */
+function refreshTableMeasureContext(): void {
+  const element = getTableElement();
+  if (!element) {
+    return;
+  }
+  tableWidth.value = element.getBoundingClientRect().width;
+  bodyMeasureFont.value = resolveHynMeasureFont(element, undefined);
+  headerMeasureFont.value = resolveHynMeasureFont(element, '500');
+}
+
 /** 等 Element Plus 表格 hiddenColumns 容器挂载完成后再渲染列，避免动态列过早注册失败。 */
 function enableColumnsAfterTableMounted(): void {
   void nextTick(() => {
+    refreshTableMeasureContext();
     columnsReady.value = true;
     void nextTick(() => {
       syncSelection();
@@ -307,37 +346,89 @@ function getActionColumnWidth(actionButtonCount: number): number {
   );
 }
 
-/** 日期列和操作列都有稳定默认宽度，普通列交给业务列配置或 Element Plus 自适应。 */
-function getColumnWidth(column: HynTableColumn<TRow>): string | number | undefined {
-  if (column.width !== undefined) {
-    return column.width;
+/** 读取列配置中的固定或最小尺寸，并把百分比按当前表格宽度换算。 */
+function getConfiguredColumnWidth(column: HynTableColumn<TRow>): number | undefined {
+  const width = parseHynCssSizeToPixels(column.width, tableWidth.value);
+  const minWidth = parseHynCssSizeToPixels(column.minWidth, tableWidth.value);
+  if (width === undefined) {
+    return minWidth;
   }
+  if (minWidth === undefined) {
+    return width;
+  }
+  return Math.max(width, minWidth);
+}
+
+/** 根据当前语言表头计算列最小宽度，避免英文标题在有空间时被省略。 */
+function getHeaderContentWidth(column: HynTableColumn<TRow>): number {
+  const sortWidth = column.sortable ? sortableHeaderExtraWidth : 0;
+  return measureHynTextWidth(column.label, headerMeasureFont.value) + tableCellHorizontalPadding + tableCellSafetyWidth + sortWidth;
+}
+
+/** 根据当前页文本内容计算列最小宽度，默认策略不让普通文本无提示截断。 */
+function getBodyContentWidth(column: HynTableColumn<TRow>): number {
+  if (column.slot || column.actions !== undefined || column.type === 'index') {
+    return 0;
+  }
+  return props.rows.reduce((maxWidth, row, rowIndex) => {
+    const content = formatCellValue(row, column, rowIndex);
+    return Math.max(maxWidth, measureHynTextWidth(content, bodyMeasureFont.value) + tableCellHorizontalPadding + tableCellSafetyWidth);
+  }, 0);
+}
+
+/** 固定列只用于索引和操作区，普通业务列通过 min-width 参与剩余空间分配。 */
+function getColumnWidth(column: HynTableColumn<TRow>): string | number | undefined {
   if (column.actions !== undefined) {
     return getActionColumnWidth(column.actions.length);
   }
-  if (column.type === 'date') {
-    return dateColumnWidth;
+  if (column.type === 'index') {
+    return Math.max(indexColumnWidth, getConfiguredColumnWidth(column) ?? 0, getHeaderContentWidth(column));
   }
   return undefined;
 }
 
-/** 操作列复用全局固定按钮样式。 */
-function getColumnClassName(column: HynTableColumn<TRow>): string | undefined {
+/** 计算列最小宽度，综合调用方期望宽度、表头和当前页文本宽度。 */
+function getColumnMinWidth(column: HynTableColumn<TRow>): number | undefined {
   if (column.actions !== undefined || column.type === 'actions') {
-    return 'small-padding fixed-width';
+    return getActionColumnWidth(column.actions?.length ?? 1);
   }
-  return undefined;
+  if (column.type === 'index') {
+    return Math.max(indexColumnWidth, getConfiguredColumnWidth(column) ?? 0, getHeaderContentWidth(column));
+  }
+  const defaultWidth = column.type === 'date' ? dateColumnWidth : textColumnMinWidth;
+  return Math.ceil(
+    Math.max(defaultWidth, getConfiguredColumnWidth(column) ?? 0, getHeaderContentWidth(column), getBodyContentWidth(column))
+  );
 }
 
-/** 默认文本和日期列启用真实溢出 tooltip；slot 列必须显式声明 tooltip 才包裹。 */
-function shouldWrapOverflowTooltip(column: HynTableColumn<TRow>): boolean {
+/** 解析列的文本溢出策略，操作列和索引列不参与文本省略协议。 */
+function getColumnOverflowMode(column: HynTableColumn<TRow>): HynTextOverflowMode {
+  if (column.actions !== undefined || column.type === 'index') {
+    return 'fit';
+  }
+  if (column.tooltip === true) {
+    return 'ellipsis';
+  }
+  if (column.tooltip === false) {
+    return 'fit';
+  }
+  return resolveHynTextOverflowMode(column.overflowMode, props.overflowMode);
+}
+
+function isEllipsisColumn(column: HynTableColumn<TRow>): boolean {
   if (column.actions !== undefined || column.type === 'index') {
     return false;
   }
-  if (column.slot) {
-    return column.tooltip === true;
+  return getColumnOverflowMode(column) === 'ellipsis';
+}
+
+/** 操作列复用固定按钮样式，文本列输出 overflowMode class 供 Element Plus cell 样式覆盖。 */
+function getColumnClassName(column: HynTableColumn<TRow>): string {
+  const classes = [`is-overflow-${getColumnOverflowMode(column)}`];
+  if (column.actions !== undefined || column.type === 'actions') {
+    classes.push('small-padding', 'fixed-width');
   }
-  return column.tooltip !== false;
+  return classes.join(' ');
 }
 
 function getSlotName(column: HynTableColumn<TRow>): string {
@@ -406,6 +497,28 @@ defineExpose({
 
 .hyn-table :deep(.hyn-table-action-cell) {
   min-height: 28px;
+}
+
+.hyn-table :deep(.el-table__cell.is-overflow-fit > .cell),
+.hyn-table :deep(.el-table__cell.is-overflow-wrap > .cell) {
+  overflow: visible;
+  text-overflow: clip;
+}
+
+.hyn-table :deep(.el-table__cell.is-overflow-fit > .cell) {
+  white-space: nowrap;
+  word-break: keep-all;
+}
+
+.hyn-table :deep(.el-table__cell.is-overflow-wrap > .cell) {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.hyn-table :deep(.el-table__cell.is-overflow-ellipsis > .cell) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .hyn-table :deep(.el-table__cell.el-table-fixed-column--left),

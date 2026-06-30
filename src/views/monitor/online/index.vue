@@ -94,7 +94,6 @@ const onlineTableColumns = computed<HynTableColumn<OnlineVO>[]>(() => [
     key: 'index',
     label: t('app.monitorOnline.field.index'),
     width: 50,
-    tooltip: false,
     formatter: ({ rowIndex }) => String((queryParams.value.pageNum - 1) * queryParams.value.pageSize + rowIndex + 1)
   },
   { key: 'tokenId', label: t('app.monitorOnline.field.tokenId'), prop: 'tokenId', minWidth: 180 },

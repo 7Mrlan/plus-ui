@@ -89,7 +89,7 @@
     }
 
     .svg-icon {
-      margin-right: var(--app-sidebar-menu-icon-gap);
+      margin-right: 4px;
       width: var(--app-sidebar-menu-icon-size);
       height: var(--app-sidebar-menu-icon-size);
       min-width: var(--app-sidebar-menu-icon-size);
@@ -112,7 +112,7 @@
     .el-menu-item,
     .menu-title {
       overflow: hidden !important;
-      text-overflow: ellipsis !important;
+      text-overflow: clip !important;
       white-space: nowrap !important;
     }
 
@@ -133,9 +133,13 @@
       display: flex;
       align-items: center;
       box-sizing: border-box;
-      line-height: 1;
-      padding-left: var(--app-sidebar-menu-root-padding) !important;
-      padding-right: 40px !important;
+      line-height: var(--app-sidebar-menu-item-height);
+      padding-left: 18px !important;
+      padding-right: 12px !important;
+    }
+
+    .el-sub-menu__title {
+      padding-right: 24px !important;
     }
 
     .el-menu-item .menu-title,
@@ -144,8 +148,13 @@
     .el-sub-menu__title > span {
       display: inline-flex;
       align-items: center;
+      flex: 1 1 auto;
       min-width: 0;
-      line-height: 1;
+      max-width: 100%;
+      line-height: var(--app-line-height-base);
+      overflow: hidden;
+      text-overflow: clip;
+      white-space: nowrap;
     }
 
     .el-menu-item .el-menu-tooltip__trigger {
@@ -165,7 +174,7 @@
     }
 
     .el-sub-menu__icon-arrow {
-      right: 28px;
+      right: 12px;
       width: var(--app-sidebar-menu-arrow-size);
       height: var(--app-sidebar-menu-arrow-size);
       margin-top: calc(var(--app-sidebar-menu-arrow-size) / -2);

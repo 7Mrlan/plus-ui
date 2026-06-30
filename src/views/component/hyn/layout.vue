@@ -1,13 +1,13 @@
 <template>
   <div class="hyn-doc-shell">
-    <a class="hyn-doc-skip" href="#hyn-doc-main">Skip to content</a>
+    <a class="hyn-doc-skip" href="#hyn-doc-main">{{ t('hynDocs.layout.skipToContent') }}</a>
 
-    <aside class="hyn-doc-sidebar" aria-label="HYN 组件文档导航">
+    <aside class="hyn-doc-sidebar" :aria-label="t('hynDocs.layout.sidebarAria')">
       <router-link class="hyn-doc-brand" to="/component/hyn" @click="handleNavClick('/component/hyn', $event)">
         <span class="hyn-doc-brand__mark">HYN</span>
         <span class="hyn-doc-brand__copy">
-          <strong>Component Atlas</strong>
-          <small>Sage Glass Developer Docs</small>
+          <strong>{{ t('hynDocs.layout.brandTitle') }}</strong>
+          <small>{{ t('hynDocs.layout.brandSubtitle') }}</small>
         </span>
       </router-link>
 
@@ -18,8 +18,8 @@
           :class="{ 'is-active': isHomeActive }"
           @click="handleNavClick('/component/hyn', $event)"
         >
-          <span>Overview</span>
-          <small>选型、规则、验收</small>
+          <span>{{ t('hynDocs.layout.overviewTitle') }}</span>
+          <small>{{ t('hynDocs.layout.overviewCaption') }}</small>
         </router-link>
         <router-link
           v-for="entry in docEntries"
@@ -29,8 +29,8 @@
           :class="{ 'is-active': activeSlug === entry.slug }"
           @click="handleNavClick(`/component/hyn/${entry.slug}`, $event)"
         >
-          <span>{{ entry.title }}</span>
-          <small>{{ entry.caption }}</small>
+          <span>{{ t(entry.titleKey) }}</span>
+          <small>{{ t(entry.captionKey) }}</small>
         </router-link>
       </nav>
     </aside>
@@ -43,8 +43,8 @@
       </router-view>
     </main>
 
-    <aside class="hyn-doc-toc" aria-label="当前文档目录">
-      <span class="hyn-doc-toc__label">On this page</span>
+    <aside class="hyn-doc-toc" :aria-label="t('hynDocs.layout.tocAria')">
+      <span class="hyn-doc-toc__label">{{ t('hynDocs.layout.tocTitle') }}</span>
       <button
         v-for="item in tocItems"
         :key="item.id"
@@ -60,6 +60,7 @@
 
 <script setup name="HynComponentDocsLayout" lang="ts">
 import { getSortedHynComponentDocEntries } from './docs/catalog';
+import { useAppI18n } from '@/utils/i18n';
 
 interface TocItem {
   id: string;
@@ -67,6 +68,7 @@ interface TocItem {
 }
 
 const route = useRoute();
+const { t, locale } = useAppI18n();
 const contentRef = ref<HTMLElement | null>(null);
 const tocItems = ref<TocItem[]>([]);
 const docEntries = getSortedHynComponentDocEntries();
@@ -113,7 +115,7 @@ const refreshToc = async (): Promise<void> => {
   }
 
   tocItems.value = Array.from(container.querySelectorAll<HTMLElement>('[data-doc-heading]')).map((heading, index) => {
-    const text = heading.textContent?.trim() || `Section ${index + 1}`;
+    const text = heading.textContent?.trim() || t('hynDocs.layout.fallbackSection', { index: index + 1 });
     if (!heading.id) {
       heading.id = normalizeHeadingId(text) || `hyn-doc-section-${index + 1}`;
     }
@@ -154,6 +156,14 @@ watch(
   () => route.fullPath,
   () => {
     void scrollContentToTop();
+  },
+  { flush: 'post' }
+);
+
+watch(
+  () => locale.value,
+  () => {
+    scheduleRefreshToc();
   },
   { flush: 'post' }
 );

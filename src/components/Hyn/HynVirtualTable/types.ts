@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'vue';
 import type { HynTableAction } from '../HynTable/types';
+import type { HynTextOverflowMode } from '../shared/overflow';
 
 /** 虚拟表格统一行主键类型，用于滚动、选择和缓存比较。 */
 export type HynVirtualTableKey = string | number;
@@ -33,6 +34,13 @@ export interface HynVirtualTableColumn<TRow> {
   sticky?: 'right';
   /** 自定义单元格 slot 名，slot scope 使用 `HynVirtualTableSlotScope`。 */
   slot?: string;
+  /**
+   * 文本溢出展示策略。
+   *
+   * @remarks
+   * 虚拟表默认用 `fit` 计算稳定列宽；只有显式 `ellipsis` 才省略并展示 tooltip。
+   */
+  overflowMode?: HynTextOverflowMode;
   /** 操作按钮配置，默认由 HYN 内置 Element Plus Tooltip/Button 渲染。 */
   actions?: HynTableAction<TRow>[];
 }

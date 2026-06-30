@@ -127,7 +127,7 @@ const loading = ref(false);
 const keyLoading = ref(false);
 const currentCacheName = ref('');
 const cacheNameTableColumns = computed<HynTableColumn<CacheNameVO>[]>(() => [
-  { key: 'index', label: t('app.common.index'), type: 'index', width: 60, tooltip: false },
+  { key: 'index', label: t('app.common.index'), type: 'index', width: 60 },
   {
     key: 'cacheName',
     label: t('app.monitorCacheList.field.cacheName'),
@@ -152,7 +152,7 @@ const cacheNameTableColumns = computed<HynTableColumn<CacheNameVO>[]>(() => [
   }
 ]);
 const cacheKeyTableColumns = computed<HynTableColumn<CacheKeyRow>[]>(() => [
-  { key: 'index', label: t('app.common.index'), type: 'index', width: 60, tooltip: false },
+  { key: 'index', label: t('app.common.index'), type: 'index', width: 60 },
   {
     key: 'cacheKey',
     label: t('app.monitorCacheList.field.cacheKey'),

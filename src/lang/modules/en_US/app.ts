@@ -334,6 +334,7 @@ export default {
   table: {
     collapseRow: 'Collapse',
     expandRow: 'Expand',
+    expandingRootLevel: 'Expanding root level',
     loadFailed: 'Load failed',
     loadingChildren: 'Loading child nodes',
     selectAll: 'Select all',

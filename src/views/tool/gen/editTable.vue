@@ -130,7 +130,7 @@ const htmlTypeOptions = computed<HynFormOption<string>[]>(() => [
   { label: t('app.toolGen.htmlType.editor'), value: 'editor' }
 ]);
 const columnTableColumns = computed<HynTableColumn<DbColumnVO>[]>(() => [
-  { key: 'index', label: t('app.common.index'), type: 'index', minWidth: '5%', tooltip: false },
+  { key: 'index', label: t('app.common.index'), type: 'index', minWidth: '5%' },
   { key: 'columnName', label: t('app.toolGen.field.columnName'), prop: 'columnName', minWidth: '10%' },
   { key: 'columnComment', label: t('app.toolGen.field.columnComment'), minWidth: '10%', slot: 'columnComment' },
   { key: 'columnType', label: t('app.toolGen.field.columnType'), prop: 'columnType', minWidth: '10%' },

@@ -10,3 +10,4 @@ export type * from './HynTable/types';
 export type * from './HynTableDialog/types';
 export type * from './HynVirtualTable/types';
 export type * from './HynVirtualTreeTable/types';
+export type { HynTextOverflowMode } from './shared/overflow';

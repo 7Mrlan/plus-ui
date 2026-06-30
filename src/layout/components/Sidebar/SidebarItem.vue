@@ -12,8 +12,8 @@
         >
           <svg-icon v-if="!isNest" :icon-class="resolveMenuIcon(singleMenuChild, item)" />
           <template #title>
-            <span class="menu-title" :title="hasTitle(singleMenuChild.meta.title)">
-              {{ translateRouteTitle(singleMenuChild.meta.title, singleMenuChild.meta.i18nKey) }}
+            <span class="menu-title" :title="resolveMenuTitleAttribute(singleMenuChild)">
+              {{ resolveMenuTitle(singleMenuChild) }}
             </span>
           </template>
         </el-menu-item>
@@ -30,8 +30,8 @@
     >
       <template v-if="item.meta" #title>
         <svg-icon v-if="!isNest" :icon-class="resolveMenuIcon(item, undefined)" />
-        <span class="menu-title" :title="hasTitle(item.meta?.title)">
-          {{ translateRouteTitle(item.meta?.title, item.meta?.i18nKey) }}
+        <span class="menu-title" :title="resolveMenuTitleAttribute(item)">
+          {{ resolveMenuTitle(item) }}
         </span>
       </template>
 
@@ -196,7 +196,12 @@ const resolveMenuIcon = (route: RouteRecordRaw | undefined, parent: RouteRecordR
   return getConfiguredRouteIcon(route) || getConfiguredRouteIcon(parent) || 'form';
 };
 
-const hasTitle = (title: string | undefined): string => {
+const resolveMenuTitle = (route: RouteRecordRaw): string => {
+  return translateRouteTitle(route.meta?.title, route.meta?.i18nKey);
+};
+
+const resolveMenuTitleAttribute = (route: RouteRecordRaw): string => {
+  const title = resolveMenuTitle(route);
   if (!title || title.length <= 5) {
     return '';
   }

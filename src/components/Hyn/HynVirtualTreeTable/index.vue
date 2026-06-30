@@ -34,7 +34,13 @@
               @change="checked => handleSelectAllChange(Boolean(checked))"
             />
           </template>
-          {{ column.title }}
+          <HynOverflowText
+            :content="column.title"
+            :mode="getColumnOverflowMode(column)"
+            class="hyn-virtual-tree-table__header-text"
+          >
+            {{ column.title }}
+          </HynOverflowText>
         </div>
       </div>
 
@@ -125,7 +131,12 @@
                   @click.stop
                   @change="checked => handleRowSelectionChange(rows[virtualRow.index], Boolean(checked))"
                 />
-                <div class="hyn-virtual-tree-table__cell-text" :title="formatCellValue(resolveColumnValue(rows[virtualRow.index].row, column))">
+                <HynOverflowText
+                  :content="formatCellValue(resolveColumnValue(rows[virtualRow.index].row, column))"
+                  :mode="getColumnOverflowMode(column)"
+                  tag="div"
+                  class="hyn-virtual-tree-table__cell-text"
+                >
                   <slot
                     :name="getSlotName(column)"
                     :row="rows[virtualRow.index].row"
@@ -134,7 +145,7 @@
                   >
                     {{ formatCellValue(resolveColumnValue(rows[virtualRow.index].row, column)) }}
                   </slot>
-                </div>
+                </HynOverflowText>
                 <span
                   v-if="rows[virtualRow.index].loadError"
                   class="hyn-virtual-tree-table__load-error"
@@ -145,17 +156,23 @@
               </div>
               <div
                 v-else
-                class="hyn-virtual-tree-table__cell-text"
-                :title="formatCellValue(resolveColumnValue(rows[virtualRow.index].row, column))"
+                class="hyn-virtual-tree-table__plain-cell"
               >
-                <slot
-                  :name="getSlotName(column)"
-                  :row="rows[virtualRow.index].row"
-                  :tree-row="rows[virtualRow.index]"
-                  :value="resolveColumnValue(rows[virtualRow.index].row, column)"
+                <HynOverflowText
+                  :content="formatCellValue(resolveColumnValue(rows[virtualRow.index].row, column))"
+                  :mode="getColumnOverflowMode(column)"
+                  tag="div"
+                  class="hyn-virtual-tree-table__cell-text"
                 >
-                  {{ formatCellValue(resolveColumnValue(rows[virtualRow.index].row, column)) }}
-                </slot>
+                  <slot
+                    :name="getSlotName(column)"
+                    :row="rows[virtualRow.index].row"
+                    :tree-row="rows[virtualRow.index]"
+                    :value="resolveColumnValue(rows[virtualRow.index].row, column)"
+                  >
+                    {{ formatCellValue(resolveColumnValue(rows[virtualRow.index].row, column)) }}
+                  </slot>
+                </HynOverflowText>
               </div>
             </div>
           </template>
@@ -170,6 +187,13 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch, type CSSPro
 import { useVirtualizer, type VirtualItem } from '@tanstack/vue-virtual';
 import { useAppI18n } from '@/utils/i18n';
 import HynTableActionCell from '../HynTable/internal/HynTableActionCell.vue';
+import HynOverflowText from '../internal/HynOverflowText.vue';
+import {
+  measureHynTextWidth,
+  resolveHynMeasureFont,
+  resolveHynTextOverflowMode,
+  type HynTextOverflowMode
+} from '../shared/overflow';
 import type {
   HynVirtualTreeTableColumn,
   HynVirtualTreeTableColumnStyle,
@@ -205,6 +229,8 @@ const props = withDefaults(
     selection?: boolean;
     /** 是否允许多选；单选会在选中下一行时自动替换已有主键。 */
     multiple?: boolean;
+    /** 文本溢出显示策略，默认完整显示并通过横向滚动承载长文本。 */
+    overflowMode?: HynTextOverflowMode;
     /** 按业务行禁用选择，禁用行不参与表头批量选择。 */
     rowDisabled?: HynVirtualTreeTableRowDisabled<TRow>;
   }>(),
@@ -223,6 +249,7 @@ const props = withDefaults(
     treeIndent: 22,
     selection: false,
     multiple: true,
+    overflowMode: 'fit',
     rowDisabled: undefined
   }
 );
@@ -241,11 +268,15 @@ const actionButtonSize = 28;
 const actionButtonGap = 8;
 const actionColumnPadding = 32;
 const actionColumnMinWidth = 96;
+const tableCellHorizontalPadding = 24;
+const tableCellSafetyWidth = 12;
+const treeColumnAccessoryWidth = 28;
 const minimumVisibleRowCount = 1;
 const skeletonRows = [0, 1, 2, 3, 4, 5, 6, 7];
 const scrollElement = ref<HTMLDivElement | null>(null);
 const { t } = useAppI18n();
 const hasHorizontalOverflow = ref(false);
+const headerMeasureFont = ref('normal normal 500 14px Arial, sans-serif');
 let scrollResizeObserver: ResizeObserver | null = null;
 const selectedKeySet = computed(() => new Set(props.selectedRowKeys.map(key => String(key))));
 const resolvedEmptyText = computed(() => props.emptyText ?? t('app.common.noData'));
@@ -368,12 +399,35 @@ const handleScroll = (): void => {
   updateScrollState();
 };
 
+/** 刷新虚拟树表表头字体，确保语言切换后表头宽度按真实文本计算。 */
+function refreshMeasureContext(): void {
+  const element = scrollElement.value;
+  if (!element) {
+    return;
+  }
+  headerMeasureFont.value = resolveHynMeasureFont(element, '500');
+}
+
+/** 计算表头最小内容宽度，树列额外预留展开控件和选择框占位。 */
+function getHeaderContentWidth(column: HynVirtualTreeTableColumn<TRow>): number {
+  const treeAccessoryWidth = column.tree ? treeColumnAccessoryWidth : 0;
+  const selectionAccessoryWidth = isTreeSelectionColumn(column) ? treeColumnAccessoryWidth : 0;
+  return (
+    measureHynTextWidth(column.title, headerMeasureFont.value) +
+    tableCellHorizontalPadding +
+    tableCellSafetyWidth +
+    treeAccessoryWidth +
+    selectionAccessoryWidth
+  );
+}
+
 function getColumnBaseWidth(column: HynVirtualTreeTableColumn<TRow>): number {
   const actionButtonCount = getActionButtonCount(column);
+  const headerWidth = getHeaderContentWidth(column);
   if (actionButtonCount !== undefined) {
-    return Math.max(getActionColumnWidth(actionButtonCount), column.minWidth ?? 0);
+    return Math.ceil(Math.max(getActionColumnWidth(actionButtonCount), column.minWidth ?? 0, headerWidth));
   }
-  return column.width ?? column.minWidth ?? defaultColumnWidth;
+  return Math.ceil(Math.max(defaultColumnWidth, column.width ?? 0, column.minWidth ?? 0, headerWidth));
 }
 
 const getColumnStyle = (column: HynVirtualTreeTableColumn<TRow>): HynVirtualTreeTableColumnStyle => {
@@ -395,6 +449,7 @@ const getColumnStyle = (column: HynVirtualTreeTableColumn<TRow>): HynVirtualTree
 const getCellClasses = (column: HynVirtualTreeTableColumn<TRow>): Array<string | Record<string, boolean>> => {
   return [
     `is-${column.align ?? 'left'}`,
+    `is-overflow-${getColumnOverflowMode(column)}`,
     {
       'is-tree-column': column.tree === true,
       'is-sticky-right': column.sticky === 'right',
@@ -403,10 +458,18 @@ const getCellClasses = (column: HynVirtualTreeTableColumn<TRow>): Array<string |
   ];
 };
 
+/** 解析当前列的文本溢出策略，操作列固定完整展示。 */
+function getColumnOverflowMode(column: HynVirtualTreeTableColumn<TRow>): HynTextOverflowMode {
+  if (getActionButtonCount(column) !== undefined) {
+    return 'fit';
+  }
+  return resolveHynTextOverflowMode(column.overflowMode, props.overflowMode);
+}
+
 /** 判断当前列是否承载选择框；树表选择必须跟随树主列缩进和展开控件。 */
-const isTreeSelectionColumn = (column: HynVirtualTreeTableColumn<TRow>): boolean => {
+function isTreeSelectionColumn(column: HynVirtualTreeTableColumn<TRow>): boolean {
   return props.selection && column.tree === true;
-};
+}
 
 const getSlotName = (column: HynVirtualTreeTableColumn<TRow>): string => {
   return column.slot ?? column.key;
@@ -554,11 +617,13 @@ const scrollToIndex = (index: number): void => {
 };
 
 onMounted(() => {
+  refreshMeasureContext();
   scheduleScrollStateUpdate();
   if (typeof ResizeObserver === 'undefined' || !scrollElement.value) {
     return;
   }
   scrollResizeObserver = new ResizeObserver(() => {
+    refreshMeasureContext();
     updateScrollState();
   });
   scrollResizeObserver.observe(scrollElement.value);
@@ -786,6 +851,11 @@ defineExpose({
   gap: 4px;
 }
 
+.hyn-virtual-tree-table__plain-cell {
+  width: 100%;
+  min-width: 0;
+}
+
 .hyn-virtual-tree-table__toggle,
 .hyn-virtual-tree-table__toggle-spacer {
   width: 20px;
@@ -841,15 +911,39 @@ defineExpose({
   animation: hyn-virtual-tree-table-spin 0.72s linear infinite;
 }
 
+.hyn-virtual-tree-table__header-text {
+  width: 100%;
+  min-width: 0;
+}
+
 .hyn-virtual-tree-table__cell-text {
   display: block;
+  width: 100%;
   min-width: 0;
+}
+
+.hyn-virtual-tree-table__header-text.is-overflow-fit,
+.hyn-virtual-tree-table__cell-text.is-overflow-fit {
+  overflow: visible;
+  text-overflow: clip;
+  white-space: nowrap;
+}
+
+.hyn-virtual-tree-table__header-text.is-overflow-wrap,
+.hyn-virtual-tree-table__cell-text.is-overflow-wrap {
+  overflow: visible;
+  text-overflow: clip;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.hyn-virtual-tree-table__header-text.is-overflow-ellipsis,
+.hyn-virtual-tree-table__cell-text.is-overflow-ellipsis {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.hyn-virtual-tree-table__cell.is-sticky-right .hyn-virtual-tree-table__cell-text,
 .hyn-virtual-tree-table__cell.is-action .hyn-virtual-tree-table__cell-text {
   display: flex;
   width: 100%;

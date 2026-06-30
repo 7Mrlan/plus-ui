@@ -332,6 +332,7 @@ export default {
   table: {
     collapseRow: '收起',
     expandRow: '展开',
+    expandingRootLevel: '正在展开一级',
     loadFailed: '加载失败',
     loadingChildren: '正在加载子节点',
     selectAll: '选择全部',

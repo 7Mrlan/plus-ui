@@ -26,17 +26,6 @@ const toPascalCase = (slug: string): string => {
 };
 
 /**
- * 缺少 catalog 元信息时，根据 slug 生成可读标题。
- */
-const toReadableTitle = (slug: string): string => {
-  return slug
-    .split('-')
-    .filter(Boolean)
-    .map(part => part.charAt(0).toUpperCase() + part.slice(1))
-    .join(' ');
-};
-
-/**
  * 自动生成每个 HYN 组件文档的本地子路由，并 eager 载入以提升文档导航切换速度。
  */
 const createHynComponentDocRoutes = (): RouteRecordRaw[] => {
@@ -44,16 +33,18 @@ const createHynComponentDocRoutes = (): RouteRecordRaw[] => {
     .map(([path, routeModule]) => {
       const slug = extractDocSlug(path);
       const entry = getHynComponentDocEntry(slug);
-      return {
+      const route: RouteRecordRaw = {
         path: slug,
         name: `HynComponentDoc${toPascalCase(slug)}`,
         component: (routeModule as { default: RouteRecordRaw['component'] }).default,
         meta: {
-          title: entry?.title ?? toReadableTitle(slug),
+          title: slug,
+          ...(entry ? { i18nKey: entry.titleKey } : {}),
           noCache: true,
           breadcrumb: false
         }
       };
+      return route;
     })
     .toSorted((left, right) => {
       const leftEntry = getHynComponentDocEntry(left.path);

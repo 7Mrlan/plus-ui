@@ -2,17 +2,14 @@
   <div class="hyn-doc-page">
     <header class="hyn-doc-hero">
       <div>
-        <span class="hyn-doc-kicker">Data Display</span>
-        <h1>HynVirtualTreeTable</h1>
-        <p>
-          面向部门、组织、区域、分类、权限等大树场景。它只渲染视口附近行，展开状态和懒加载状态由
-          useHynVirtualTreeTable 管理，避免业务页堆叠树算法和大量 DOM。
-        </p>
+        <span class="hyn-doc-kicker">{{ t('hynDocs.virtualTreeTable.hero.kicker') }}</span>
+        <h1>{{ t('hynDocs.virtualTreeTable.hero.title') }}</h1>
+        <p>{{ t('hynDocs.virtualTreeTable.hero.description') }}</p>
         <div class="hyn-doc-pill-row">
-          <span>虚拟滚动</span>
-          <span>树索引</span>
-          <span>懒加载</span>
-          <span>内部滚动</span>
+          <span>{{ t('hynDocs.virtualTreeTable.hero.pills.virtualScroll') }}</span>
+          <span>{{ t('hynDocs.virtualTreeTable.hero.pills.treeIndex') }}</span>
+          <span>{{ t('hynDocs.virtualTreeTable.hero.pills.lazyLoading') }}</span>
+          <span>{{ t('hynDocs.virtualTreeTable.hero.pills.innerScroll') }}</span>
         </div>
       </div>
       <div class="hyn-doc-grid">
@@ -27,10 +24,10 @@
     <section class="hyn-doc-section">
       <div class="hyn-doc-section__heading is-row">
         <div>
-          <span class="hyn-doc-kicker">Live Sample</span>
-          <h2 data-doc-heading>运行示例</h2>
-          <p>展开一级不会创建全量 DOM，真实 DOM 行数仍由视口高度和 overscan 决定。</p>
-          <p class="hyn-doc-muted">当前已选 {{ selectedTreeRowCount }} 个可操作节点。</p>
+          <span class="hyn-doc-kicker">{{ t('hynDocs.virtualTreeTable.live.kicker') }}</span>
+          <h2 data-doc-heading>{{ t('hynDocs.virtualTreeTable.live.title') }}</h2>
+          <p>{{ t('hynDocs.virtualTreeTable.live.description') }}</p>
+          <p class="hyn-doc-muted">{{ t('hynDocs.virtualTreeTable.live.selectedCount', { count: selectedTreeRowCount }) }}</p>
         </div>
         <el-button type="primary" plain :loading="expanding" @click="handleToggleTreeRows">{{ expandToggleText }}</el-button>
       </div>
@@ -44,12 +41,12 @@
           :progress="expandProgress"
           :row-disabled="isDemoTreeRowDisabled"
           selection
-          empty-text="暂无组织数据"
+          :empty-text="t('hynDocs.virtualTreeTable.live.emptyText')"
           @selection-change="handleTreeSelectionChange"
           @toggle-row="toggleRow"
         >
           <template #status="{ row }">
-            <span class="hyn-doc-status" :class="row.status === '启用' ? 'is-success' : 'is-muted'">{{ row.status }}</span>
+            <span class="hyn-doc-status" :class="row.status === 'enabled' ? 'is-success' : 'is-muted'">{{ row.statusLabel }}</span>
           </template>
         </hyn-virtual-tree-table>
       </div>
@@ -57,46 +54,46 @@
 
     <section class="hyn-doc-section">
       <div class="hyn-doc-section__heading">
-        <span class="hyn-doc-kicker">How-to</span>
-        <h2 data-doc-heading>基础用法</h2>
-        <p>模板只绑定 hook 返回的可见行，列配置里把树主列标记为 tree: true。</p>
+        <span class="hyn-doc-kicker">{{ t('hynDocs.virtualTreeTable.howTo.kicker') }}</span>
+        <h2 data-doc-heading>{{ t('hynDocs.virtualTreeTable.howTo.title') }}</h2>
+        <p>{{ t('hynDocs.virtualTreeTable.howTo.description') }}</p>
       </div>
       <div class="hyn-doc-two-column">
         <article class="hyn-doc-card">
-          <h2>模板</h2>
-          <p>rows 必须是 visibleRows，不要传后端原始数组。toggle-row 通常直接绑定 hook 的 toggleRow。</p>
+          <h2>{{ t('hynDocs.virtualTreeTable.howTo.templateTitle') }}</h2>
+          <p>{{ t('hynDocs.virtualTreeTable.howTo.templateDescription') }}</p>
         </article>
-        <doc-code-block title="Vue Template" :code="treeTemplateExample" language="vue" />
+        <doc-code-block :title="t('hynDocs.virtualTreeTable.howTo.templateCodeTitle')" :code="treeTemplateExample" language="vue" />
       </div>
       <div class="hyn-doc-two-column">
         <article class="hyn-doc-card">
-          <h2>Hook</h2>
-          <p>getRowKey 和 getParentKey 是树索引核心。batchSize 控制批量展开时每帧处理多少根节点。</p>
+          <h2>{{ t('hynDocs.virtualTreeTable.howTo.hookTitle') }}</h2>
+          <p>{{ t('hynDocs.virtualTreeTable.howTo.hookDescription') }}</p>
         </article>
-        <doc-code-block title="Composition API" :code="treeHookExample" language="typescript" />
+        <doc-code-block :title="t('hynDocs.virtualTreeTable.howTo.hookCodeTitle')" :code="treeHookExample" language="typescript" />
       </div>
     </section>
 
     <section class="hyn-doc-section">
       <div class="hyn-doc-section__heading">
-        <span class="hyn-doc-kicker">AI Copy Block</span>
-        <h2 data-doc-heading>树表标准模板</h2>
-        <p>部门、组织、权限树表优先复制这个组合：组件只渲染可见行，hook 管树索引和展开状态。</p>
+        <span class="hyn-doc-kicker">{{ t('hynDocs.virtualTreeTable.aiCopy.kicker') }}</span>
+        <h2 data-doc-heading>{{ t('hynDocs.virtualTreeTable.aiCopy.title') }}</h2>
+        <p>{{ t('hynDocs.virtualTreeTable.aiCopy.description') }}</p>
       </div>
-      <doc-code-block title="HynVirtualTreeTable + hook" :code="aiTreeExample" />
+      <doc-code-block :title="t('hynDocs.virtualTreeTable.aiCopy.codeTitle')" :code="aiTreeExample" />
     </section>
 
     <section class="hyn-doc-section">
       <div class="hyn-doc-section__heading">
-        <span class="hyn-doc-kicker">Reference</span>
-        <h2 data-doc-heading>组件 API</h2>
-        <p>组件 API 保持少而稳定，复杂状态集中在 hook。</p>
+        <span class="hyn-doc-kicker">{{ t('hynDocs.virtualTreeTable.reference.kicker') }}</span>
+        <h2 data-doc-heading>{{ t('hynDocs.virtualTreeTable.reference.title') }}</h2>
+        <p>{{ t('hynDocs.virtualTreeTable.reference.description') }}</p>
       </div>
-      <div class="hyn-doc-api-table" role="table" aria-label="HynVirtualTreeTable API">
+      <div class="hyn-doc-api-table" role="table" :aria-label="t('hynDocs.virtualTreeTable.reference.aria')">
         <div class="hyn-doc-api-table__row is-head" role="row">
-          <span>字段</span>
-          <span>类型</span>
-          <span>说明</span>
+          <span>{{ t('hynDocs.virtualTreeTable.reference.columns.field') }}</span>
+          <span>{{ t('hynDocs.virtualTreeTable.reference.columns.type') }}</span>
+          <span>{{ t('hynDocs.virtualTreeTable.reference.columns.description') }}</span>
         </div>
         <div v-for="item in treeApiRows" :key="item.name" class="hyn-doc-api-table__row" role="row">
           <code>{{ item.name }}</code>
@@ -108,9 +105,9 @@
 
     <section class="hyn-doc-section">
       <div class="hyn-doc-section__heading">
-        <span class="hyn-doc-kicker">Visual Contract</span>
-        <h2 data-doc-heading>表格视觉契约</h2>
-        <p>HynVirtualTreeTable 必须和 HynTable、HynVirtualTable 保持一致的用户可见表格体验。</p>
+        <span class="hyn-doc-kicker">{{ t('hynDocs.virtualTreeTable.visual.kicker') }}</span>
+        <h2 data-doc-heading>{{ t('hynDocs.virtualTreeTable.visual.title') }}</h2>
+        <p>{{ t('hynDocs.virtualTreeTable.visual.description') }}</p>
       </div>
       <div class="hyn-doc-grid">
         <article v-for="item in visualRules" :key="item.title" class="hyn-doc-card">
@@ -123,14 +120,14 @@
 
     <section class="hyn-doc-section">
       <div class="hyn-doc-section__heading">
-        <span class="hyn-doc-kicker">Lazy Loading</span>
-        <h2 data-doc-heading>懒加载配置</h2>
-        <p>懒加载解决的是接口传输体和前端内存，不只是减少 DOM。不传 lazy 时保持全量模式。</p>
+        <span class="hyn-doc-kicker">{{ t('hynDocs.virtualTreeTable.lazy.kicker') }}</span>
+        <h2 data-doc-heading>{{ t('hynDocs.virtualTreeTable.lazy.title') }}</h2>
+        <p>{{ t('hynDocs.virtualTreeTable.lazy.description') }}</p>
       </div>
       <div class="hyn-doc-two-column">
         <article class="hyn-doc-card">
-          <h2>启用条件</h2>
-          <p>后端必须能返回子节点标记，并提供按父节点查询直接子节点的接口。</p>
+          <h2>{{ t('hynDocs.virtualTreeTable.lazy.conditionsTitle') }}</h2>
+          <p>{{ t('hynDocs.virtualTreeTable.lazy.conditionsDescription') }}</p>
           <div class="hyn-doc-pill-row">
             <span>hasChildren</span>
             <span>childCount</span>
@@ -138,13 +135,13 @@
             <span>isParent</span>
           </div>
         </article>
-        <doc-code-block title="Lazy Hook" :code="lazyExample" language="typescript" />
+        <doc-code-block :title="t('hynDocs.virtualTreeTable.lazy.codeTitle')" :code="lazyExample" language="typescript" />
       </div>
-      <div class="hyn-doc-api-table" role="table" aria-label="lazy 配置说明">
+      <div class="hyn-doc-api-table" role="table" :aria-label="t('hynDocs.virtualTreeTable.lazy.aria')">
         <div class="hyn-doc-api-table__row is-head" role="row">
-          <span>字段</span>
-          <span>类型</span>
-          <span>说明</span>
+          <span>{{ t('hynDocs.virtualTreeTable.reference.columns.field') }}</span>
+          <span>{{ t('hynDocs.virtualTreeTable.reference.columns.type') }}</span>
+          <span>{{ t('hynDocs.virtualTreeTable.reference.columns.description') }}</span>
         </div>
         <div v-for="item in lazyApiRows" :key="item.name" class="hyn-doc-api-table__row" role="row">
           <code>{{ item.name }}</code>
@@ -156,49 +153,41 @@
 
     <section class="hyn-doc-section">
       <div class="hyn-doc-section__heading">
-        <span class="hyn-doc-kicker">Backend Contract</span>
-        <h2 data-doc-heading>后端返回契约</h2>
-        <p>全量模式一次性返回所有节点；懒加载模式根接口和子接口分开，子接口只返回当前父节点的直接子节点。</p>
+        <span class="hyn-doc-kicker">{{ t('hynDocs.virtualTreeTable.backend.kicker') }}</span>
+        <h2 data-doc-heading>{{ t('hynDocs.virtualTreeTable.backend.title') }}</h2>
+        <p>{{ t('hynDocs.virtualTreeTable.backend.description') }}</p>
       </div>
       <div class="hyn-doc-two-column is-even">
         <article>
-          <h3>全量模式</h3>
-          <p class="hyn-doc-muted">适合几百到几千节点。前端通过 deptId / parentId 构建树。</p>
-          <doc-code-block title="GET /system/dept/list" :code="fullBackendExample" language="json" />
+          <h3>{{ t('hynDocs.virtualTreeTable.backend.fullTitle') }}</h3>
+          <p class="hyn-doc-muted">{{ t('hynDocs.virtualTreeTable.backend.fullDescription') }}</p>
+          <doc-code-block :title="t('hynDocs.virtualTreeTable.backend.fullCodeTitle')" :code="fullBackendExample" language="json" />
         </article>
         <article>
-          <h3>懒加载模式</h3>
-          <p class="hyn-doc-muted">适合几千到几万节点。父节点必须携带 hasChildren 或等价字段。</p>
-          <doc-code-block title="GET /system/dept/children?parentId=100" :code="lazyBackendExample" language="json" />
+          <h3>{{ t('hynDocs.virtualTreeTable.backend.lazyTitle') }}</h3>
+          <p class="hyn-doc-muted">{{ t('hynDocs.virtualTreeTable.backend.lazyDescription') }}</p>
+          <doc-code-block :title="t('hynDocs.virtualTreeTable.backend.lazyCodeTitle')" :code="lazyBackendExample" language="json" />
         </article>
       </div>
     </section>
 
     <section class="hyn-doc-section">
       <div class="hyn-doc-section__heading">
-        <span class="hyn-doc-kicker">Do / Don't</span>
-        <h2 data-doc-heading>树表生成规则</h2>
-        <p>树表的关键不是组件标签，而是可见行、稳定父子 key 和懒加载失败状态。</p>
+        <span class="hyn-doc-kicker">{{ t('hynDocs.virtualTreeTable.rules.kicker') }}</span>
+        <h2 data-doc-heading>{{ t('hynDocs.virtualTreeTable.rules.title') }}</h2>
+        <p>{{ t('hynDocs.virtualTreeTable.rules.description') }}</p>
       </div>
       <div class="hyn-doc-grid is-two">
         <article class="hyn-doc-card">
-          <span class="hyn-doc-tag is-mint">Do</span>
+          <span class="hyn-doc-tag is-mint">{{ t('hynDocs.virtualTreeTable.rules.doTag') }}</span>
           <ul class="hyn-doc-check-list">
-            <li>列表 API 返回数组时优先用 `useHynVirtualTreeTable` 构建可见行。</li>
-            <li>树主列必须设置 `tree: true`。</li>
-            <li>选择状态用 `v-model:selected-row-keys` 保存主键。</li>
-            <li>懒加载必须保留 loading、loaded、error 状态。</li>
-            <li>操作列继续使用 `actions`，不要手写按钮样式。</li>
+            <li v-for="item in ruleDoItems" :key="item">{{ item }}</li>
           </ul>
         </article>
         <article class="hyn-doc-card">
-          <span class="hyn-doc-tag is-danger">Don't</span>
+          <span class="hyn-doc-tag is-danger">{{ t('hynDocs.virtualTreeTable.rules.dontTag') }}</span>
           <ul class="hyn-doc-check-list">
-            <li>不要生成 `el-table tree-props + default-expand-all` 作为默认方案。</li>
-            <li>不要用数组索引当 row key 或 parent key。</li>
-            <li>不要为树表选择生成最左独立选择列。</li>
-            <li>不要默认展开几千节点。</li>
-            <li>不要静默吞掉懒加载接口失败。</li>
+            <li v-for="item in ruleDontItems" :key="item">{{ item }}</li>
           </ul>
         </article>
       </div>
@@ -214,14 +203,18 @@ import type {
 } from '@/components/Hyn/types';
 import { useHynVirtualTreeTable } from '@/components/Hyn/composables/useHynVirtualTreeTable';
 import { Delete, Edit, Plus } from '@element-plus/icons-vue';
+import { useAppI18n } from '@/utils/i18n';
 import DocCodeBlock from '../DocCodeBlock.vue';
+
+type DemoTreeStatus = 'enabled' | 'disabled';
 
 interface DemoTreeRow {
   id: number;
   parentId: number;
   name: string;
   owner: string;
-  status: '启用' | '停用';
+  status: DemoTreeStatus;
+  statusLabel: string;
 }
 
 interface DocMetric {
@@ -242,40 +235,45 @@ interface DocVisualRule {
   description: string;
 }
 
-const metrics: DocMetric[] = [
-  { label: '真实 DOM', value: '视口 + overscan', note: '展开节点数量不会线性增加 DOM。' },
-  { label: '展开状态', value: 'Set', note: '展开 key 独立维护，离场成本低。' },
-  { label: '数据模式', value: 'Full / Lazy', note: '按后端能力选择全量或懒加载。' }
-];
+const { t, locale } = useAppI18n();
 
-const treeRows = ref<DemoTreeRow[]>([
-  { id: 1, parentId: 0, name: '总部组织', owner: '平台组', status: '启用' },
-  { id: 11, parentId: 1, name: '研发中心', owner: '前端组', status: '启用' },
-  { id: 12, parentId: 1, name: '交付中心', owner: '交付组', status: '启用' },
-  { id: 111, parentId: 11, name: '组件平台', owner: '体验组', status: '启用' },
-  { id: 112, parentId: 11, name: '性能治理', owner: '架构组', status: '启用' },
-  { id: 2, parentId: 0, name: '区域组织', owner: '运营组', status: '启用' },
-  { id: 21, parentId: 2, name: '华东区域', owner: '区域一组', status: '启用' },
-  { id: 22, parentId: 2, name: '历史归档', owner: '数据组', status: '停用' }
-]);
+const treeRows = ref<DemoTreeRow[]>(createDemoTreeRows());
 const selectedTreeRowKeys = ref<HynVirtualTreeTableKey[]>([]);
 const selectedTreeRowCount = computed(() => selectedTreeRowKeys.value.length);
 
-const treeColumns: HynVirtualTreeTableColumn<DemoTreeRow>[] = [
-  { key: 'name', title: '组织名称', field: 'name', minWidth: 260, tree: true },
-  { key: 'owner', title: '负责人', field: 'owner', width: 160, align: 'center' },
-  { key: 'status', title: '状态', field: 'status', width: 120, align: 'center', slot: 'status' },
+const metrics = computed<DocMetric[]>(() => [
+  {
+    label: t('hynDocs.virtualTreeTable.metrics.realDom.label'),
+    value: t('hynDocs.virtualTreeTable.metrics.realDom.value'),
+    note: t('hynDocs.virtualTreeTable.metrics.realDom.note')
+  },
+  {
+    label: t('hynDocs.virtualTreeTable.metrics.expansionState.label'),
+    value: t('hynDocs.virtualTreeTable.metrics.expansionState.value'),
+    note: t('hynDocs.virtualTreeTable.metrics.expansionState.note')
+  },
+  {
+    label: t('hynDocs.virtualTreeTable.metrics.dataMode.label'),
+    value: t('hynDocs.virtualTreeTable.metrics.dataMode.value'),
+    note: t('hynDocs.virtualTreeTable.metrics.dataMode.note')
+  }
+]);
+
+const treeColumns = computed<HynVirtualTreeTableColumn<DemoTreeRow>[]>(() => [
+  { key: 'name', title: t('hynDocs.virtualTreeTable.live.columns.name'), field: 'name', minWidth: 260, tree: true },
+  { key: 'owner', title: t('hynDocs.virtualTreeTable.live.columns.owner'), field: 'owner', width: 160, align: 'center' },
+  { key: 'status', title: t('app.common.status'), field: 'statusLabel', width: 120, align: 'center', slot: 'status' },
   {
     key: 'action',
-    title: '操作',
+    title: t('app.common.action'),
     align: 'center',
     sticky: 'right',
     actions: [
-      { key: 'edit', label: '修改', icon: Edit, permissions: ['system:dept:edit'], onClick: row => handleDemoAction(row) },
-      { key: 'add', label: '新增', icon: Plus, permissions: ['system:dept:add'], onClick: row => handleDemoAction(row) },
+      { key: 'edit', label: t('app.common.edit'), icon: Edit, permissions: ['system:dept:edit'], onClick: row => handleDemoAction(row) },
+      { key: 'add', label: t('app.common.add'), icon: Plus, permissions: ['system:dept:add'], onClick: row => handleDemoAction(row) },
       {
         key: 'delete',
-        label: '删除',
+        label: t('app.common.delete'),
         icon: Delete,
         type: 'danger',
         permissions: ['system:dept:remove'],
@@ -283,7 +281,7 @@ const treeColumns: HynVirtualTreeTableColumn<DemoTreeRow>[] = [
       }
     ]
   }
-];
+]);
 
 const {
   expanding,
@@ -291,6 +289,7 @@ const {
   visibleRows,
   rootLevelExpanded,
   expandBusyText,
+  setRows,
   toggleRow,
   toggleRootLevel
 } = useHynVirtualTreeTable<DemoTreeRow>(treeRows, {
@@ -299,45 +298,64 @@ const {
   batchSize: 16
 });
 
-const treeApiRows: DocApiRow[] = [
-  { name: 'rows', type: 'HynVirtualTreeTableRow[]', description: 'hook 返回的可见行，不是后端原始数组。' },
-  { name: 'columns', type: 'HynVirtualTreeTableColumn[]', description: '列配置，树形主列必须设置 tree: true。' },
-  { name: 'columns[].actions', type: 'HynTableAction[]', description: '推荐的标准操作区配置，组件内置 Element Plus Tooltip/Button 和权限判断。' },
-  { name: 'columns[].width/minWidth', type: 'number', description: '特殊操作列宽度可显式配置；默认由 actions.length 自动推导。' },
-  { name: 'loading', type: 'boolean', description: '首次查询或全表刷新加载态；空数据加载时显示骨架屏。' },
-  { name: 'busy', type: 'boolean', description: '批量展开、分帧任务等非接口主加载态。' },
-  { name: 'busyText', type: 'string', description: '顶部细进度条旁的任务说明，例如“正在展开一级 60%”。' },
-  { name: 'progress', type: 'number', description: '0 到 1 的进度值，用于顶部细进度条。' },
-  { name: 'visibleRowCount', type: 'number', description: '默认可见行数，默认 10；父容器没有固定高度时用它生成稳定 viewport，避免展开后一次渲染全部可见行。' },
-  { name: 'height', type: 'string | number', description: '显式树表高度，传入后优先于 visibleRowCount；标准 table-panel 可继续由页面壳控制 100% 高度。' },
-  { name: 'rowHeight', type: 'number', description: '虚拟行预估高度，默认 48，必须与视觉行高接近。' },
-  { name: 'overscan', type: 'number', description: '视口外额外渲染行数，默认 12，越大滚动越稳但 DOM 越多。' },
-  { name: 'selectedRowKeys', type: 'string[] | number[]', description: '受控选择主键，可通过 v-model:selected-row-keys 使用；祖先半选态只用于视觉，不写入该数组。' },
-  { name: 'selection / multiple', type: 'boolean', description: '开启树列内选择框和多选能力；单选场景传 multiple=false。' },
-  { name: 'rowDisabled', type: '(row) => boolean', description: '按业务行禁用选择，禁用行不会参与表头批量选择。' },
-  { name: 'selection-change', type: 'event', description: '单行选择变化时触发，返回当前行、选中状态和全部已选主键。' },
-  { name: 'select-all-change', type: 'event', description: '多选表头选择变化时触发，只作用于当前可见且未禁用的树行。' },
-  { name: 'toggle-row', type: 'event', description: '点击展开按钮时触发，通常直接绑定 hook 的 toggleRow。' }
-];
+const treeApiRows = computed<DocApiRow[]>(() => [
+  { name: 'rows', type: 'HynVirtualTreeTableRow[]', description: t('hynDocs.virtualTreeTable.reference.rows.rows') },
+  { name: 'columns', type: 'HynVirtualTreeTableColumn[]', description: t('hynDocs.virtualTreeTable.reference.rows.columns') },
+  { name: 'columns[].actions', type: 'HynTableAction[]', description: t('hynDocs.virtualTreeTable.reference.rows.actions') },
+  { name: 'columns[].width/minWidth', type: 'number', description: t('hynDocs.virtualTreeTable.reference.rows.width') },
+  { name: 'loading', type: 'boolean', description: t('hynDocs.virtualTreeTable.reference.rows.loading') },
+  { name: 'busy', type: 'boolean', description: t('hynDocs.virtualTreeTable.reference.rows.busy') },
+  { name: 'busyText', type: 'string', description: t('hynDocs.virtualTreeTable.reference.rows.busyText') },
+  { name: 'progress', type: 'number', description: t('hynDocs.virtualTreeTable.reference.rows.progress') },
+  { name: 'visibleRowCount', type: 'number', description: t('hynDocs.virtualTreeTable.reference.rows.visibleRowCount') },
+  { name: 'height', type: 'string | number', description: t('hynDocs.virtualTreeTable.reference.rows.height') },
+  { name: 'rowHeight', type: 'number', description: t('hynDocs.virtualTreeTable.reference.rows.rowHeight') },
+  { name: 'overscan', type: 'number', description: t('hynDocs.virtualTreeTable.reference.rows.overscan') },
+  { name: 'selectedRowKeys', type: 'string[] | number[]', description: t('hynDocs.virtualTreeTable.reference.rows.selectedRowKeys') },
+  { name: 'selection / multiple', type: 'boolean', description: t('hynDocs.virtualTreeTable.reference.rows.selection') },
+  { name: 'rowDisabled', type: '(row) => boolean', description: t('hynDocs.virtualTreeTable.reference.rows.rowDisabled') },
+  { name: 'selection-change', type: 'event', description: t('hynDocs.virtualTreeTable.reference.rows.selectionChange') },
+  { name: 'select-all-change', type: 'event', description: t('hynDocs.virtualTreeTable.reference.rows.selectAllChange') },
+  { name: 'toggle-row', type: 'event', description: t('hynDocs.virtualTreeTable.reference.rows.toggleRow') }
+]);
 
-const lazyApiRows: DocApiRow[] = [
-  { name: 'lazy', type: 'object | undefined', description: '不传时保持全量模式；传入时启用点击父节点后加载子节点。' },
-  { name: 'lazy.hasChildren', type: '(row) => boolean', description: '常映射 hasChildren、childCount > 0、leaf === false。' },
-  { name: 'lazy.loadChildren', type: '(row) => Promise<TRow[]>', description: '点击展开时调用，必须返回当前节点的直接子节点数组。' },
-  { name: 'loadedKeys', type: 'Set<string>', description: 'hook 内部维护，节点加载成功后记录，避免重复请求同一父节点。' },
-  { name: 'loadingKeys', type: 'Set<string>', description: 'hook 内部维护，当前正在加载的节点显示行内转圈状态。' },
-  { name: 'loadErrorByKey', type: 'Map<string, string>', description: 'hook 内部维护，加载失败会显示“加载失败”，完整错误在 title 中。' }
-];
+const lazyApiRows = computed<DocApiRow[]>(() => [
+  { name: 'lazy', type: 'object | undefined', description: t('hynDocs.virtualTreeTable.lazy.rows.lazy') },
+  { name: 'lazy.hasChildren', type: '(row) => boolean', description: t('hynDocs.virtualTreeTable.lazy.rows.hasChildren') },
+  { name: 'lazy.loadChildren', type: '(row) => Promise<TRow[]>', description: t('hynDocs.virtualTreeTable.lazy.rows.loadChildren') },
+  { name: 'loadedKeys', type: 'Set<string>', description: t('hynDocs.virtualTreeTable.lazy.rows.loadedKeys') },
+  { name: 'loadingKeys', type: 'Set<string>', description: t('hynDocs.virtualTreeTable.lazy.rows.loadingKeys') },
+  { name: 'loadErrorByKey', type: 'Map<string, string>', description: t('hynDocs.virtualTreeTable.lazy.rows.loadErrorByKey') }
+]);
 
-const visualRules: DocVisualRule[] = [
-  { kind: 'Rows', title: '统一行高', description: '普通表、虚拟表和虚拟树表行高、字体、hover、current 背景保持一致。' },
-  { kind: 'Actions', title: '统一操作列', description: '树表操作按钮继续复用 HynTableActionCell，不在页面内手写按钮尺寸和 tooltip。' },
-  { kind: 'Selection', title: '树列选择', description: '选择框属于树主列，放在展开按钮右侧；选中态由 selectedRowKeys 主键驱动，可见祖先随子节点选中展示半选态。' },
-  { kind: 'Fixed', title: '固定列不透底', description: '横向滚动时 sticky 操作列必须有稳定背景，并继承 hover 与选中态。' },
-  { kind: 'Tooltip', title: '省略有提示', description: '树主列和普通文本列被省略时要保留 tooltip 策略，未溢出内容不弹无意义提示。' }
-];
+const visualRules = computed<DocVisualRule[]>(() => [
+  createVisualRule('rows'),
+  createVisualRule('actions'),
+  createVisualRule('selection'),
+  createVisualRule('fixed'),
+  createVisualRule('tooltip')
+]);
 
-const expandToggleText = computed(() => (rootLevelExpanded.value ? '收起全部' : '展开一级'));
+const ruleDoItems = computed(() => [
+  t('hynDocs.virtualTreeTable.rules.doItems.hook'),
+  t('hynDocs.virtualTreeTable.rules.doItems.treeColumn'),
+  t('hynDocs.virtualTreeTable.rules.doItems.selectionKeys'),
+  t('hynDocs.virtualTreeTable.rules.doItems.lazyState'),
+  t('hynDocs.virtualTreeTable.rules.doItems.actions')
+]);
+
+const ruleDontItems = computed(() => [
+  t('hynDocs.virtualTreeTable.rules.dontItems.rawTreeTable'),
+  t('hynDocs.virtualTreeTable.rules.dontItems.indexKey'),
+  t('hynDocs.virtualTreeTable.rules.dontItems.selectionColumn'),
+  t('hynDocs.virtualTreeTable.rules.dontItems.expandThousands'),
+  t('hynDocs.virtualTreeTable.rules.dontItems.swallowLazyError'),
+  t('hynDocs.virtualTreeTable.rules.dontItems.guessBackendNames')
+]);
+
+const expandToggleText = computed(() =>
+  rootLevelExpanded.value ? t('hynDocs.virtualTreeTable.live.collapseAll') : t('hynDocs.virtualTreeTable.live.expandRootLevel')
+);
 
 const treeTemplateExample = `<hyn-virtual-tree-table
   v-model:selected-row-keys="selectedDeptKeys"
@@ -350,7 +368,7 @@ const treeTemplateExample = `<hyn-virtual-tree-table
   :visible-row-count="10"
   selection
   :multiple="false"
-  empty-text="暂无部门数据"
+  :empty-text="t('app.common.noData')"
   @toggle-row="handleToggleDeptRow"
 >
   <template #status="{ row }">
@@ -359,18 +377,14 @@ const treeTemplateExample = `<hyn-virtual-tree-table
 </hyn-virtual-tree-table>
 
 const deptTableColumns = computed<HynVirtualTreeTableColumn<DeptVO>[]>(() => [
-  { key: 'deptName', title: '部门名称', field: 'deptName', minWidth: 280, tree: true },
-  { key: 'status', title: '状态', field: 'status', width: 100, align: 'center', slot: 'status' },
+  { key: 'deptName', title: t('app.systemDept.field.deptName'), field: 'deptName', minWidth: 280, tree: true },
+  { key: 'status', title: t('app.common.status'), field: 'status', width: 100, align: 'center', slot: 'status' },
   {
     key: 'action',
-    title: '操作',
+    title: t('app.common.action'),
     align: 'center',
     sticky: 'right',
-    actions: [
-      { key: 'edit', label: '修改', icon: Edit, permissions: ['system:dept:edit'], onClick: handleUpdate },
-      { key: 'add', label: '新增', icon: Plus, permissions: ['system:dept:add'], onClick: handleAdd },
-      { key: 'delete', label: '删除', icon: Delete, type: 'danger', permissions: ['system:dept:remove'], onClick: handleDelete }
-    ]
+    actions: deptActions.value
   }
 ]);
 
@@ -421,7 +435,7 @@ const aiTreeExample = `<hyn-virtual-tree-table
   :visible-row-count="10"
   selection
   :multiple="false"
-  empty-text="暂无部门数据"
+  :empty-text="t('app.common.noData')"
   @toggle-row="handleToggleDeptRow"
 >
   <template #status="{ row }">
@@ -446,10 +460,10 @@ const {
 });
 
 const deptTableColumns = computed<HynVirtualTreeTableColumn<DeptVO>[]>(() => [
-  { key: 'deptName', title: '部门名称', field: 'deptName', minWidth: 280, tree: true },
-  { key: 'orderNum', title: '排序', field: 'orderNum', width: 100, align: 'center' },
-  { key: 'status', title: '状态', field: 'status', width: 100, align: 'center', slot: 'status' },
-  { key: 'action', title: '操作', sticky: 'right', align: 'center', actions: deptActions }
+  { key: 'deptName', title: t('app.systemDept.field.deptName'), field: 'deptName', minWidth: 280, tree: true },
+  { key: 'orderNum', title: t('app.systemDept.field.orderNum'), field: 'orderNum', width: 100, align: 'center' },
+  { key: 'status', title: t('app.common.status'), field: 'status', width: 100, align: 'center', slot: 'status' },
+  { key: 'action', title: t('app.common.action'), sticky: 'right', align: 'center', actions: deptActions.value }
 ]);
 
 const selectedDeptKeys = ref<HynVirtualTreeTableKey[]>([]);`;
@@ -458,14 +472,14 @@ const fullBackendExample = `[
   {
     "deptId": 100,
     "parentId": 0,
-    "deptName": "总部",
+    "deptNameKey": "department.root",
     "orderNum": 1,
     "status": "0"
   },
   {
     "deptId": 101,
     "parentId": 100,
-    "deptName": "研发中心",
+    "deptNameKey": "department.rd",
     "orderNum": 1,
     "status": "0"
   }
@@ -475,31 +489,69 @@ const lazyBackendExample = `[
   {
     "deptId": 101,
     "parentId": 100,
-    "deptName": "研发中心",
+    "deptNameKey": "department.rd",
     "hasChildren": true
   },
   {
     "deptId": 102,
     "parentId": 100,
-    "deptName": "交付中心",
+    "deptNameKey": "department.delivery",
     "hasChildren": false
   }
 ]`;
 
-const handleToggleTreeRows = (): void => {
+watch(locale, () => {
+  setRows(createDemoTreeRows());
+});
+
+function createVisualRule(key: string): DocVisualRule {
+  return {
+    kind: t(`hynDocs.virtualTreeTable.visual.items.${key}.kind`),
+    title: t(`hynDocs.virtualTreeTable.visual.items.${key}.title`),
+    description: t(`hynDocs.virtualTreeTable.visual.items.${key}.description`)
+  };
+}
+
+/** 生成本地文档示例树；真实部门/组织名称只能由后端 key 或 localized 字段驱动。 */
+function createDemoTreeRows(): DemoTreeRow[] {
+  return [
+    createDemoTreeRow(1, 0, 'root', 'platform', 'enabled'),
+    createDemoTreeRow(11, 1, 'rdCenter', 'frontend', 'enabled'),
+    createDemoTreeRow(12, 1, 'deliveryCenter', 'delivery', 'enabled'),
+    createDemoTreeRow(111, 11, 'componentPlatform', 'experience', 'enabled'),
+    createDemoTreeRow(112, 11, 'performanceGovernance', 'architecture', 'enabled'),
+    createDemoTreeRow(2, 0, 'regionalOrg', 'operations', 'enabled'),
+    createDemoTreeRow(21, 2, 'eastChina', 'regionOne', 'enabled'),
+    createDemoTreeRow(22, 2, 'archive', 'data', 'disabled')
+  ];
+}
+
+/** 按稳定示例 key 生成单行树节点，避免在代码里保留可见中文实体名。 */
+function createDemoTreeRow(id: number, parentId: number, nameKey: string, ownerKey: string, status: DemoTreeStatus): DemoTreeRow {
+  return {
+    id,
+    parentId,
+    name: t(`hynDocs.virtualTreeTable.live.rows.${nameKey}.name`),
+    owner: t(`hynDocs.virtualTreeTable.live.owners.${ownerKey}`),
+    status,
+    statusLabel: t(status === 'enabled' ? 'hynDocs.virtualTreeTable.live.status.enabled' : 'hynDocs.virtualTreeTable.live.status.disabled')
+  };
+}
+
+function handleToggleTreeRows(): void {
   void toggleRootLevel();
-};
+}
 
 /** 文档示例中停用节点不可选，验证选择框禁用态和表头批量选择边界。 */
-const isDemoTreeRowDisabled = (row: DemoTreeRow): boolean => {
-  return row.status === '停用';
-};
+function isDemoTreeRowDisabled(row: DemoTreeRow): boolean {
+  return row.status === 'disabled';
+}
 
 /** 文档示例保留事件闭环，业务页可在这里同步按钮禁用态或统计信息。 */
-const handleTreeSelectionChange = (payload: HynVirtualTreeTableSelectionChange<DemoTreeRow>): void => {
+function handleTreeSelectionChange(payload: HynVirtualTreeTableSelectionChange<DemoTreeRow>): void {
   void payload;
-};
+}
 
 /** 文档演示操作只保留点击闭环，真实业务页在 onClick 中调用弹窗或接口。 */
-const handleDemoAction = (_row: DemoTreeRow): void => {};
+function handleDemoAction(_row: DemoTreeRow): void {}
 </script>

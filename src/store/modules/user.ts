@@ -9,6 +9,7 @@ import defAva from '@/assets/images/profile.jpg';
 import { resetDynamicRoutes } from '@/router';
 import { usePermissionStore } from '@/store/modules/permission';
 import { getToken, removeToken, setToken } from '@/utils/auth';
+import { isUnauthorizedSessionError } from '@/utils/request';
 import { toUploadResourceDisplayUrl } from '@/utils/upload';
 
 /**
@@ -165,8 +166,7 @@ export const useUserStore = defineStore('user', () => {
 
     const [err] = await to(logoutApi(currentToken));
     if (err) {
-      const message = err instanceof Error ? err.message : String(err);
-      if (!message.includes('401') && !message.includes('会话') && !message.includes('登录状态已过期')) {
+      if (!isUnauthorizedSessionError(err)) {
         return Promise.reject(err);
       }
     }

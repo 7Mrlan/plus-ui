@@ -148,8 +148,8 @@ const userSearchFields = computed<HynFormField<UserQuery>[]>(() => [
   }
 ]);
 const userColumns = computed<HynTableColumn<UserVO>[]>(() => [
-  { key: 'userName', label: t('app.systemUser.field.userName'), prop: 'userName', minWidth: 150, tooltip: true },
-  { key: 'nickName', label: t('app.systemUser.field.nickName'), prop: 'nickName', minWidth: 150, tooltip: true },
+  { key: 'userName', label: t('app.systemUser.field.userName'), prop: 'userName', minWidth: 150, overflowMode: 'ellipsis' },
+  { key: 'nickName', label: t('app.systemUser.field.nickName'), prop: 'nickName', minWidth: 150, overflowMode: 'ellipsis' },
   { key: 'phonenumber', label: t('app.systemUser.field.phonenumber'), prop: 'phonenumber', minWidth: 140 },
   { key: 'status', label: t('app.systemUser.field.status'), prop: 'status', width: 100, slot: 'status' }
 ]);
