@@ -1,12 +1,12 @@
 <template>
-  <div class="p-2 system-user-page">
+  <div class="p-2 app-container system-user-page">
     <el-row :gutter="20" class="content-grid">
       <!-- 部门树 -->
       <tree-panel
         ref="treePanelRef"
         v-model:collapsed="treeCollapsed"
-        title="部门结构"
-        placeholder="请输入部门名称"
+        :title="t('app.systemUser.deptTreeTitle')"
+        :placeholder="t('app.systemUser.deptTreePlaceholder')"
         :data="deptOptions"
         :expanded-span="5"
         @node-click="handleNodeClick"
@@ -22,39 +22,39 @@
             <template #header>
               <div class="panel-heading search-panel-toggle" @click.stop="showSearch = !showSearch">
                 <div>
-                  <span class="panel-kicker">Search Filters</span>
-                  <h3>筛选条件</h3>
+                  <span class="panel-kicker">{{ t('app.systemUser.searchKicker') }}</span>
+                  <h3>{{ t('app.systemUser.filterTitle') }}</h3>
                 </div>
               </div>
             </template>
             <el-form ref="queryFormRef" :model="queryParams" :inline="true" class="query-form">
-              <el-form-item label="用户名称" prop="userName">
+              <el-form-item :label="t('app.systemUser.field.userName')" prop="userName">
                 <el-input
                   v-model="queryParams.userName"
-                  placeholder="请输入用户名称"
+                  :placeholder="t('app.systemUser.placeholder.userName')"
                   clearable
                   @keyup.enter="handleQuery"
                 />
               </el-form-item>
-              <el-form-item label="用户昵称" prop="nickName">
+              <el-form-item :label="t('app.systemUser.field.nickName')" prop="nickName">
                 <el-input
                   v-model="queryParams.nickName"
-                  placeholder="请输入用户昵称"
+                  :placeholder="t('app.systemUser.placeholder.nickName')"
                   clearable
                   @keyup.enter="handleQuery"
                 />
               </el-form-item>
-              <el-form-item label="手机号码" prop="phonenumber">
+              <el-form-item :label="t('app.systemUser.field.phonenumber')" prop="phonenumber">
                 <el-input
                   v-model="queryParams.phonenumber"
-                  placeholder="请输入手机号码"
+                  :placeholder="t('app.systemUser.placeholder.phonenumber')"
                   clearable
                   @keyup.enter="handleQuery"
                 />
               </el-form-item>
 
-              <el-form-item label="状态" prop="status">
-                <el-select v-model="queryParams.status" placeholder="用户状态" clearable>
+              <el-form-item :label="t('app.systemUser.field.status')" prop="status">
+                <el-select v-model="queryParams.status" :placeholder="t('app.systemUser.placeholder.status')" clearable>
                   <el-option
                     v-for="dict in sys_normal_disable"
                     :key="dict.value"
@@ -63,20 +63,20 @@
                   />
                 </el-select>
               </el-form-item>
-              <el-form-item label="创建时间" style="width: 308px">
+              <el-form-item :label="t('app.systemUser.field.createTime')" style="width: 308px">
                 <el-date-picker
                   v-model="dateRange"
                   value-format="YYYY-MM-DD HH:mm:ss"
                   type="daterange"
                   range-separator="-"
-                  start-placeholder="开始日期"
-                  end-placeholder="结束日期"
+                  :start-placeholder="t('app.generator.startDate')"
+                  :end-placeholder="t('app.generator.endDate')"
                   :default-time="[new Date(2000, 1, 1, 0, 0, 0), new Date(2000, 1, 1, 23, 59, 59)]"
                 ></el-date-picker>
               </el-form-item>
               <el-form-item>
-                <el-button type="primary" icon="Search" @click="handleQuery">搜索</el-button>
-                <el-button icon="Refresh" @click="resetQuery">重置</el-button>
+                <el-button type="primary" icon="Search" @click="handleQuery">{{ t('app.common.search') }}</el-button>
+                <el-button icon="Refresh" @click="resetQuery">{{ t('app.common.reset') }}</el-button>
               </el-form-item>
             </el-form>
           </el-card>
@@ -86,13 +86,13 @@
           <template #header>
             <div class="toolbar-shell">
               <div class="table-heading">
-                <span class="panel-kicker">User Dataset</span>
-                <h3>用户列表</h3>
-                <p>共 {{ total }} 条记录，支持部门筛选、状态切换、导入导出和角色分配。</p>
+                <span class="panel-kicker">{{ t('app.systemUser.listKicker') }}</span>
+                <h3>{{ t('app.systemUser.listTitle') }}</h3>
+                <p>{{ t('app.systemUser.listSummary', { total }) }}</p>
               </div>
               <div class="toolbar-actions">
                 <el-button v-has-permi="['system:user:add']" type="primary" plain icon="Plus" @click="handleAdd()">
-                  新增
+                  {{ t('app.common.add') }}
                 </el-button>
                 <el-button
                   v-has-permi="['system:user:edit']"
@@ -102,7 +102,7 @@
                   icon="Edit"
                   @click="handleUpdate()"
                 >
-                  修改
+                  {{ t('app.common.edit') }}
                 </el-button>
                 <el-button
                   v-has-permi="['system:user:remove']"
@@ -112,22 +112,24 @@
                   icon="Delete"
                   @click="handleDelete()"
                 >
-                  删除
+                  {{ t('app.common.delete') }}
                 </el-button>
                 <el-dropdown class="mt-[1px]">
                   <el-button plain type="info">
-                    更多
+                    {{ t('app.common.more') }}
                     <el-icon class="el-icon--right"><arrow-down /></el-icon>
                   </el-button>
                   <template #dropdown>
                     <el-dropdown-menu>
-                      <el-dropdown-item icon="Download" @click="importTemplate">下载模板</el-dropdown-item>
+                      <el-dropdown-item icon="Download" @click="importTemplate">
+                        {{ t('app.systemUser.downloadTemplate') }}
+                      </el-dropdown-item>
                       <!-- 注意 由于el-dropdown-item标签是延迟加载的 所以v-has-permi自定义标签不生效 需要使用v-if调用方法执行 -->
                       <el-dropdown-item v-if="checkPermi(['system:user:import'])" icon="Top" @click="handleImport">
-                        导入数据
+                        {{ t('app.systemUser.importData') }}
                       </el-dropdown-item>
                       <el-dropdown-item v-if="checkPermi(['system:user:export'])" icon="Download" @click="handleExport">
-                        导出数据
+                        {{ t('app.systemUser.exportData') }}
                       </el-dropdown-item>
                     </el-dropdown-menu>
                   </template>
@@ -150,7 +152,7 @@
             :row-key="getUserRowKey"
             :loading="loading"
             selection
-            empty-text="暂无用户数据"
+            :empty-text="t('app.systemUser.emptyText')"
             @selection-change="handleUserSelectionChange"
           >
             <template #userName="{ row }">
@@ -184,7 +186,7 @@
     <hyn-dialog
       ref="userDialogRef"
       v-model="dialog.visible"
-      :title="dialog.title"
+      :title="userDialogTitle"
       width="600px"
       :model="form"
       :fields="userFormFields"
@@ -200,7 +202,7 @@
     <!-- 用户导入对话框 -->
     <hyn-dialog
       v-model="upload.open"
-      :title="upload.title"
+      :title="t('app.systemUser.importTitle')"
       width="400px"
       :confirm-loading="upload.isUploading"
       @confirm="submitFileForm"
@@ -222,23 +224,23 @@
           <UploadFilled />
         </el-icon>
         <div class="el-upload__text">
-          将文件拖到此处，或
-          <em>点击上传</em>
+          {{ t('app.systemUser.importDropText') }}
+          <em>{{ t('app.systemUser.importClickUpload') }}</em>
         </div>
         <template #tip>
           <div class="text-center el-upload__tip">
             <div class="el-upload__tip">
               <el-checkbox v-model="upload.updateSupport" />
-              是否更新已经存在的用户数据
+              {{ t('app.systemUser.importUpdateExisting') }}
             </div>
-            <span>仅允许导入xls、xlsx格式文件。</span>
+            <span>{{ t('app.systemUser.importFileTip') }}</span>
             <el-link
               type="primary"
               underline="never"
               style="font-size: 12px; vertical-align: baseline"
               @click="importTemplate"
             >
-              下载模板
+              {{ t('app.systemUser.downloadTemplate') }}
             </el-link>
           </div>
         </template>
@@ -279,6 +281,7 @@ import { useTreeCollapsed } from '@/hooks/tree/useTreeCollapsed';
 import modal from '@/plugins/modal';
 import { useUserStore } from '@/store/modules/user';
 import { useDict } from '@/utils/dict';
+import { useAppI18n } from '@/utils/i18n';
 import { checkPermi } from '@/utils/permission';
 import { globalHeaders } from '@/utils/request';
 import { download as requestDownload } from '@/utils/request';
@@ -286,6 +289,7 @@ import UserViewDrawer from './view.vue';
 
 const router = useRouter();
 const { sys_normal_disable, sys_user_sex } = toRefs(useDict('sys_normal_disable', 'sys_user_sex'));
+const { t } = useAppI18n();
 const userList = ref<UserVO[]>([]);
 const { loading, withLoading } = useLoading(true);
 const { showSearch } = useSearchToggle();
@@ -313,14 +317,29 @@ const upload = reactive<ImportOption>({
 });
 // 列显隐信息
 const columns = ref<FieldOption[]>([
-  { key: 0, label: `用户编号`, visible: false, children: [] },
-  { key: 1, label: `用户名称`, visible: true, children: [] },
-  { key: 2, label: `用户昵称`, visible: true, children: [] },
-  { key: 3, label: `部门`, visible: true, children: [] },
-  { key: 4, label: `手机号码`, visible: true, children: [] },
-  { key: 5, label: `状态`, visible: true, children: [] },
-  { key: 6, label: `创建时间`, visible: true, children: [] }
+  { key: 0, label: '', visible: false, children: [] },
+  { key: 1, label: '', visible: true, children: [] },
+  { key: 2, label: '', visible: true, children: [] },
+  { key: 3, label: '', visible: true, children: [] },
+  { key: 4, label: '', visible: true, children: [] },
+  { key: 5, label: '', visible: true, children: [] },
+  { key: 6, label: '', visible: true, children: [] }
 ]);
+const columnLabelKeys = [
+  'app.systemUser.field.userId',
+  'app.systemUser.field.userName',
+  'app.systemUser.field.nickName',
+  'app.systemUser.field.deptName',
+  'app.systemUser.field.phonenumber',
+  'app.systemUser.field.status',
+  'app.systemUser.field.createTime'
+] as const;
+
+watchEffect(() => {
+  columns.value.forEach((column, index) => {
+    column.label = t(columnLabelKeys[index]);
+  });
+});
 
 const treePanelRef = ref<InstanceType<typeof TreePanel>>();
 const queryFormRef = ref<ElFormInstance>();
@@ -427,51 +446,52 @@ const initData: PageData<UserForm, UserQuery> = {
     deptId: '',
     roleId: ''
   },
-  rules: {
-    userName: [
-      { required: true, message: '用户名称不能为空', trigger: 'blur' },
-      {
-        min: 2,
-        max: 20,
-        message: '用户名称长度必须介于 2 和 20 之间',
-        trigger: 'blur'
-      }
-    ],
-    nickName: [{ required: true, message: '用户昵称不能为空', trigger: 'blur' }],
-    password: [
-      { required: true, message: '用户密码不能为空', trigger: 'blur' },
-      {
-        min: 5,
-        max: 20,
-        message: '用户密码长度必须介于 5 和 20 之间',
-        trigger: 'blur'
-      },
-      {
-        pattern: /^[^<>"'|\\]+$/,
-        message: '不能包含非法字符：< > " \' \\ |',
-        trigger: 'blur'
-      }
-    ],
-    email: [
-      {
-        type: 'email',
-        message: '请输入正确的邮箱地址',
-        trigger: ['blur', 'change']
-      }
-    ],
-    phonenumber: [
-      {
-        pattern: /^1[3456789][0-9]\d{8}$/,
-        message: '请输入正确的手机号码',
-        trigger: 'blur'
-      }
-    ],
-    roleIds: [{ required: true, message: '用户角色不能为空', trigger: 'blur' }]
-  }
+  rules: {}
 };
 const data = reactive<PageData<UserForm, UserQuery>>(initData);
 
-const { queryParams, form, rules } = toRefs<PageData<UserForm, UserQuery>>(data);
+const { queryParams, form } = toRefs<PageData<UserForm, UserQuery>>(data);
+const rules = computed<ElFormRules>(() => ({
+  userName: [
+    { required: true, message: t('app.systemUser.rule.userNameRequired'), trigger: 'blur' },
+    {
+      min: 2,
+      max: 20,
+      message: t('app.systemUser.rule.userNameLength'),
+      trigger: 'blur'
+    }
+  ],
+  nickName: [{ required: true, message: t('app.systemUser.rule.nickNameRequired'), trigger: 'blur' }],
+  password: [
+    { required: true, message: t('app.systemUser.rule.passwordRequired'), trigger: 'blur' },
+    {
+      min: 5,
+      max: 20,
+      message: t('app.systemUser.rule.passwordLength'),
+      trigger: 'blur'
+    },
+    {
+      pattern: /^[^<>"'|\\]+$/,
+      message: t('app.systemUser.rule.illegalCharacters'),
+      trigger: 'blur'
+    }
+  ],
+  email: [
+    {
+      type: 'email',
+      message: t('app.systemUser.rule.emailInvalid'),
+      trigger: ['blur', 'change']
+    }
+  ],
+  phonenumber: [
+    {
+      pattern: /^1[3456789][0-9]\d{8}$/,
+      message: t('app.systemUser.rule.phoneInvalid'),
+      trigger: 'blur'
+    }
+  ],
+  roleIds: [{ required: true, message: t('app.systemUser.rule.roleRequired'), trigger: 'blur' }]
+}));
 const { ids, single, multiple, handleSelectionChange } = useTableSelection<UserVO>(item => item.userId);
 const selectedRowKeys = ref<HynTableKey[]>([]);
 const {
@@ -479,98 +499,127 @@ const {
   dialogLoading,
   openDialog: openUserDialog,
   closeDialog: closeUserDialog,
-  setTitle: setDialogTitle,
   withDialogLoading
 } = useDialogState();
+const userDialogTitleKey = ref<'app.systemUser.dialog.create' | 'app.systemUser.dialog.edit'>(
+  'app.systemUser.dialog.create'
+);
+const userDialogTitle = computed(() => t(userDialogTitleKey.value));
 const selectedProtectedAdminUser = computed(() => includesProtectedAdminUser(ids.value));
 const userFormFields = computed<HynDialogField<UserForm>[]>(() => {
   const fields: HynDialogField<UserForm>[] = [
     {
       key: 'nickName',
-      label: '用户昵称',
+      label: t('app.systemUser.field.nickName'),
       prop: 'nickName',
       type: 'input',
-      placeholder: '请输入用户昵称',
+      placeholder: t('app.systemUser.placeholder.nickName'),
       maxlength: 30
     },
     {
       key: 'deptId',
-      label: '归属部门',
+      label: t('app.systemUser.field.dept'),
       prop: 'deptId',
       type: 'treeSelect',
       data: enabledDeptOptions.value,
       props: { value: 'id', label: 'label', children: 'children' },
       valueKey: 'id',
-      placeholder: '请选择归属部门',
+      placeholder: t('app.systemUser.placeholder.dept'),
       visible: model => canEditUserRelations(model)
     },
     {
       key: 'phonenumber',
-      label: '手机号码',
+      label: t('app.systemUser.field.phonenumber'),
       prop: 'phonenumber',
       type: 'input',
-      placeholder: '请输入手机号码',
+      placeholder: t('app.systemUser.placeholder.phonenumber'),
       maxlength: 11
     },
-    { key: 'email', label: '邮箱', prop: 'email', type: 'input', placeholder: '请输入邮箱', maxlength: 50 },
+    {
+      key: 'email',
+      label: t('app.systemUser.field.email'),
+      prop: 'email',
+      type: 'input',
+      placeholder: t('app.systemUser.placeholder.email'),
+      maxlength: 50
+    },
     {
       key: 'userName',
-      label: '用户名称',
+      label: t('app.systemUser.field.userName'),
       prop: 'userName',
       type: 'input',
-      placeholder: '请输入用户名称',
+      placeholder: t('app.systemUser.placeholder.userName'),
       maxlength: 30,
       visible: model => isCreateUserForm(model)
     },
     {
       key: 'password',
-      label: '用户密码',
+      label: t('app.systemUser.field.password'),
       prop: 'password',
       type: 'input',
-      placeholder: '请输入用户密码',
+      placeholder: t('app.systemUser.placeholder.password'),
       maxlength: 20,
       showPassword: true,
       visible: model => isCreateUserForm(model)
     },
-    { key: 'sex', label: '用户性别', prop: 'sex', type: 'select', options: sys_user_sex.value, placeholder: '请选择' },
-    { key: 'status', label: '状态', prop: 'status', type: 'radio', options: sys_normal_disable.value },
+    {
+      key: 'sex',
+      label: t('app.systemUser.field.sex'),
+      prop: 'sex',
+      type: 'select',
+      options: sys_user_sex.value,
+      placeholder: t('app.systemUser.placeholder.sex')
+    },
+    {
+      key: 'status',
+      label: t('app.systemUser.field.status'),
+      prop: 'status',
+      type: 'radio',
+      options: sys_normal_disable.value
+    },
     {
       key: 'postIds',
-      label: '岗位',
+      label: t('app.systemUser.field.post'),
       prop: 'postIds',
       type: 'remoteSelect',
       adapter: postEntityAdapter,
       searchParam: 'postName',
       pageSize: 50,
       multiple: true,
-      placeholder: '请选择岗位',
+      placeholder: t('app.systemUser.placeholder.post'),
       visible: model => canEditUserRelations(model)
     },
     {
       key: 'roleIds',
-      label: '角色',
+      label: t('app.systemUser.field.role'),
       prop: 'roleIds',
       type: 'remoteSelect',
       adapter: roleEntityAdapter,
       searchParam: 'roleName',
       pageSize: 50,
       multiple: true,
-      placeholder: '请选择角色',
+      placeholder: t('app.systemUser.placeholder.role'),
       visible: model => canEditUserRelations(model)
     },
-    { key: 'remark', label: '备注', prop: 'remark', type: 'textarea', placeholder: '请输入内容' }
+    {
+      key: 'remark',
+      label: t('app.systemUser.field.remark'),
+      prop: 'remark',
+      type: 'textarea',
+      placeholder: t('app.systemUser.placeholder.remark')
+    }
   ];
   return fields;
 });
 const userTableColumns = computed<HynTableColumn<UserVO>[]>(() => {
   const result: HynTableColumn<UserVO>[] = [];
   if (columns.value[0].visible) {
-    result.push({ key: 'userId', label: '用户编号', prop: 'userId', width: 100 });
+    result.push({ key: 'userId', label: t('app.systemUser.field.userId'), prop: 'userId', width: 100 });
   }
   if (columns.value[1].visible) {
     result.push({
       key: 'userName',
-      label: '用户名称',
+      label: t('app.systemUser.field.userName'),
       prop: 'userName',
       minWidth: 140,
       slot: 'userName',
@@ -578,29 +627,35 @@ const userTableColumns = computed<HynTableColumn<UserVO>[]>(() => {
     });
   }
   if (columns.value[2].visible) {
-    result.push({ key: 'nickName', label: '用户昵称', prop: 'nickName', minWidth: 140 });
+    result.push({ key: 'nickName', label: t('app.systemUser.field.nickName'), prop: 'nickName', minWidth: 140 });
   }
   if (columns.value[3].visible) {
-    result.push({ key: 'deptName', label: '部门', prop: 'deptName', minWidth: 140 });
+    result.push({ key: 'deptName', label: t('app.systemUser.field.deptName'), prop: 'deptName', minWidth: 140 });
   }
   if (columns.value[4].visible) {
-    result.push({ key: 'phonenumber', label: '手机号码', prop: 'phonenumber', width: 120 });
+    result.push({ key: 'phonenumber', label: t('app.systemUser.field.phonenumber'), prop: 'phonenumber', width: 120 });
   }
   if (columns.value[5].visible) {
-    result.push({ key: 'status', label: '状态', prop: 'status', width: 100, slot: 'status' });
+    result.push({ key: 'status', label: t('app.systemUser.field.status'), prop: 'status', width: 100, slot: 'status' });
   }
   if (columns.value[6].visible) {
-    result.push({ key: 'createTime', label: '创建时间', prop: 'createTime', type: 'date', width: 180 });
+    result.push({
+      key: 'createTime',
+      label: t('app.systemUser.field.createTime'),
+      prop: 'createTime',
+      type: 'date',
+      width: 180
+    });
   }
   result.push({
     key: 'action',
-    label: '操作',
+    label: t('app.common.action'),
     align: 'center',
     fixed: 'right',
     actions: [
       {
         key: 'edit',
-        label: '修改',
+        label: t('app.common.edit'),
         icon: Edit,
         permissions: ['system:user:edit'],
         visible: row => !isProtectedAdminUser(row),
@@ -608,7 +663,7 @@ const userTableColumns = computed<HynTableColumn<UserVO>[]>(() => {
       },
       {
         key: 'delete',
-        label: '删除',
+        label: t('app.common.delete'),
         icon: Delete,
         type: 'danger',
         permissions: ['system:user:remove'],
@@ -617,7 +672,7 @@ const userTableColumns = computed<HynTableColumn<UserVO>[]>(() => {
       },
       {
         key: 'resetPwd',
-        label: '重置密码',
+        label: t('app.systemUser.action.resetPassword'),
         icon: KeyIcon,
         permissions: ['system:user:resetPwd'],
         visible: row => !isProtectedAdminUser(row),
@@ -625,7 +680,7 @@ const userTableColumns = computed<HynTableColumn<UserVO>[]>(() => {
       },
       {
         key: 'authRole',
-        label: '分配角色',
+        label: t('app.systemUser.action.assignRole'),
         icon: CircleCheck,
         permissions: ['system:user:edit'],
         visible: row => !isProtectedAdminUser(row),
@@ -703,28 +758,28 @@ const { resetQuery } = useSearchReset({
 const handleDelete = async (row?: Partial<UserVO>) => {
   const userIds = row?.userId ?? ids.value;
   if (includesProtectedAdminUser(userIds)) {
-    modal.msgWarning('超级管理员账号不允许删除');
+    modal.msgWarning(t('app.systemUser.protectedDeleteWarning'));
     return;
   }
-  const [err] = await to(modal.confirm('是否确认删除用户编号为"' + userIds + '"的数据项？') as any);
+  const [err] = await to(modal.confirm(t('app.systemUser.deleteConfirm', { ids: userIds })) as any);
   if (!err) {
     await api.delUser(userIds);
     await getList();
-    modal.msgSuccess('删除成功');
+    modal.msgSuccess(t('app.generator.deleteSuccess'));
   }
 };
 
 /** 用户状态修改  */
 const handleStatusChange = async (row: Partial<UserVO>) => {
   if (isProtectedAdminUser(row)) {
-    modal.msgWarning('超级管理员账号不允许停用');
+    modal.msgWarning(t('app.systemUser.protectedDisableWarning'));
     return;
   }
-  const text = row.status === '0' ? '启用' : '停用';
+  const text = row.status === '0' ? t('app.systemUser.enable') : t('app.systemUser.disable');
   try {
-    await modal.confirm('确认要"' + text + '""' + row.userName + '"用户吗?');
+    await modal.confirm(t('app.systemUser.statusConfirm', { action: text, name: row.userName ?? '' }));
     await api.changeUserStatus(row.userId, row.status);
-    modal.msgSuccess(text + '成功');
+    modal.msgSuccess(t('app.systemUser.statusSuccess', { action: text }));
   } catch (err) {
     row.status = row.status === '0' ? '1' : '0';
   }
@@ -733,11 +788,11 @@ const handleStatusChange = async (row: Partial<UserVO>) => {
 const handleAuthRole = (row: Partial<UserVO>) => {
   const userId = row.userId;
   if (isProtectedAdminUser(row)) {
-    modal.msgWarning('超级管理员账号不允许分配角色');
+    modal.msgWarning(t('app.systemUser.protectedAssignRoleWarning'));
     return;
   }
   if (userId === undefined || userId === null) {
-    modal.msgWarning('请选择要分配角色的用户');
+    modal.msgWarning(t('app.systemUser.selectAssignRoleUser'));
     return;
   }
   router.push('/system/user-auth/role/' + userId);
@@ -746,26 +801,30 @@ const handleAuthRole = (row: Partial<UserVO>) => {
 /** 重置密码按钮操作 */
 const handleResetPwd = async (row: Partial<UserVO>) => {
   if (isProtectedAdminUser(row)) {
-    modal.msgWarning('超级管理员账号不允许重置密码');
+    modal.msgWarning(t('app.systemUser.protectedResetPasswordWarning'));
     return;
   }
   const [err, res] = await to(
-    ElMessageBox.prompt('请输入"' + row.userName + '"的新密码', '提示', {
-      confirmButtonText: '确定',
-      cancelButtonText: '取消',
-      closeOnClickModal: false,
-      inputPattern: /^.{5,20}$/,
-      inputErrorMessage: '用户密码长度必须介于 5 和 20 之间',
-      inputValidator: value => {
-        if (/<|>|"|'|\||\\/.test(value)) {
-          return '不能包含非法字符：< > " \' \\ |';
+    ElMessageBox.prompt(
+      t('app.systemUser.resetPasswordPrompt', { name: row.userName ?? '' }),
+      t('app.systemUser.resetPasswordTitle'),
+      {
+        confirmButtonText: t('app.common.confirm'),
+        cancelButtonText: t('app.common.cancel'),
+        closeOnClickModal: false,
+        inputPattern: /^.{5,20}$/,
+        inputErrorMessage: t('app.systemUser.rule.passwordLength'),
+        inputValidator: value => {
+          if (/<|>|"|'|\||\\/.test(value)) {
+            return t('app.systemUser.rule.illegalCharacters');
+          }
         }
       }
-    })
+    )
   );
   if (!err && res) {
     await api.resetUserPwd(row.userId, res.value);
-    modal.msgSuccess('修改成功，新密码是：' + res.value);
+    modal.msgSuccess(t('app.systemUser.resetPasswordSuccess', { password: res.value }));
   }
 };
 
@@ -776,7 +835,6 @@ const handleViewDetail = (row: Partial<UserVO>) => {
 
 /** 导入按钮操作 */
 const handleImport = () => {
-  upload.title = '用户导入';
   upload.open = true;
 };
 /** 导出按钮操作 */
@@ -811,7 +869,7 @@ const handleFileSuccess = (response: any, file: UploadFile) => {
   upload.open = false;
   upload.isUploading = false;
   uploadRef.value?.handleRemove(file);
-  ElMessageBox.alert(formatImportResultMessage(response.msg), '导入结果', {
+  ElMessageBox.alert(formatImportResultMessage(response.msg), t('app.systemUser.importResultTitle'), {
     customClass: 'import-result-box'
   });
   getList();
@@ -836,7 +894,7 @@ const cancel = () => {
 /** 新增按钮操作 */
 const handleAdd = () => {
   reset();
-  setDialogTitle('新增用户');
+  userDialogTitleKey.value = 'app.systemUser.dialog.create';
   openUserDialog();
   form.value.password = initPassword.value.toString();
 };
@@ -846,16 +904,16 @@ const handleUpdate = async (row?: Partial<UserVO>) => {
   const selectedRow = findSelectedUserRow(row);
   const userId = selectedRow?.userId ?? ids.value[0];
   if (includesProtectedAdminUser(userId)) {
-    modal.msgWarning('超级管理员账号不允许修改');
+    modal.msgWarning(t('app.systemUser.protectedEditWarning'));
     return;
   }
   if (userId === undefined || userId === null) {
-    modal.msgWarning('请选择要修改的用户');
+    modal.msgWarning(t('app.systemUser.selectEditUser'));
     return;
   }
   reset();
   Object.assign(form.value, pickUserFormFields(selectedRow));
-  setDialogTitle('修改用户');
+  userDialogTitleKey.value = 'app.systemUser.dialog.edit';
   openUserDialog();
   await withDialogLoading(async () => {
     const response = await api.getUser(userId);
@@ -884,7 +942,7 @@ const submitForm = async () => {
       await api.addUser(form.value);
     });
   }
-  modal.msgSuccess('操作成功');
+  modal.msgSuccess(t('app.common.success'));
   closeUserDialog();
   await getList();
 };
@@ -908,6 +966,29 @@ onMounted(() => {
 @use '@/assets/styles/components/page-shell' as pageShell;
 
 @include pageShell.tree-table-crud-page;
+
+.system-user-page {
+  .content-grid {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .content-main {
+    height: 100%;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .content-main > .search-wrap {
+    flex: 0 0 auto;
+  }
+
+  .content-main > .table-panel {
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+}
 
 :global(.import-result-box .el-message-box__message) {
   max-height: 70vh;

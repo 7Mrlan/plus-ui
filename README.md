@@ -40,3 +40,7 @@ pnpm build:prod
 ## API 契约
 
 内部 JSON API 统一使用 `{ code, msg, data }` 标准响应结构。前端请求层会拒绝非标准响应，分页、登录、用户信息、OAuth 和上传接口都必须把业务字段放入 `data`。详见 `docs/api-result-contract.md`。
+
+## 多语言迁移
+
+新增或修改用户可见文本必须使用稳定 i18n key，并同步提供中文和英文文案。迁移规则、审计命令和后端 key 契约见 `docs/i18n-migration.md`。

@@ -1,63 +1,63 @@
 <template>
   <div class="p-2 app-container sso-application-page">
     <div class="application-page-header">
-      <h2>OAuth 应用管理</h2>
+      <h2>{{ $t('app.ssoApplication.title') }}</h2>
       <span class="application-count">{{ total }}</span>
     </div>
 
     <section class="application-toolbar-panel">
       <div class="application-actions">
-        <el-button :icon="Refresh" @click="getList">刷新</el-button>
+        <el-button :icon="Refresh" @click="getList">{{ $t('app.common.refresh') }}</el-button>
         <el-button v-hasPermi="['sso:application:add']" type="primary" :icon="Plus" @click="handleAdd">
-          创建应用
+          {{ $t('app.ssoApplication.create') }}
         </el-button>
       </div>
 
       <el-form ref="queryFormRef" :model="queryParams" :inline="true" class="application-query-form">
-        <el-form-item class="application-query-form__item" label="应用名称" prop="AppName">
+        <el-form-item class="application-query-form__item" :label="$t('app.ssoApplication.field.appName')" prop="AppName">
           <el-input
             v-model="queryParams.AppName"
             class="application-query-form__control"
             clearable
-            placeholder="请输入应用名称"
+            :placeholder="$t('app.ssoApplication.searchAppNamePlaceholder')"
             @keyup.enter="handleQuery"
           />
         </el-form-item>
-        <el-form-item class="application-query-form__item" label="AppKey" prop="AppKey">
+        <el-form-item class="application-query-form__item" :label="$t('app.ssoApplication.field.appKey')" prop="AppKey">
           <el-input
             v-model="queryParams.AppKey"
             class="application-query-form__control"
             clearable
-            placeholder="请输入 AppKey"
+            :placeholder="$t('app.ssoApplication.searchAppKeyPlaceholder')"
             @keyup.enter="handleQuery"
           />
         </el-form-item>
-        <el-form-item class="application-query-form__item" label="应用分类" prop="AppCategory">
+        <el-form-item class="application-query-form__item" :label="$t('app.ssoApplication.field.appCategory')" prop="AppCategory">
           <el-select
             v-model="queryParams.AppCategory"
             class="application-query-form__control"
             clearable
-            placeholder="请选择应用分类"
+            :placeholder="$t('app.ssoApplication.selectCategoryPlaceholder')"
           >
             <el-option v-for="dict in oauth_app_category" :key="dict.value" :label="dict.label" :value="dict.value" />
           </el-select>
         </el-form-item>
-        <el-form-item class="application-query-form__item" label="授权方式" prop="GrantType">
+        <el-form-item class="application-query-form__item" :label="$t('app.ssoApplication.field.grantType')" prop="GrantType">
           <el-select
             v-model="queryParams.GrantType"
             class="application-query-form__control"
             clearable
-            placeholder="请选择授权方式"
+            :placeholder="$t('app.ssoApplication.selectGrantTypePlaceholder')"
           >
             <el-option v-for="item in grantTypeOptions" :key="item.value" :label="item.label" :value="item.value" />
           </el-select>
         </el-form-item>
-        <el-form-item class="application-query-form__item" label="状态" prop="Status">
+        <el-form-item class="application-query-form__item" :label="$t('app.ssoApplication.field.status')" prop="Status">
           <el-select
             v-model="queryParams.Status"
             class="application-query-form__control"
             clearable
-            placeholder="请选择状态"
+            :placeholder="$t('app.ssoApplication.selectStatusPlaceholder')"
           >
             <el-option
               v-for="item in applicationStatusOptions"
@@ -68,8 +68,8 @@
           </el-select>
         </el-form-item>
         <el-form-item class="application-query-form__item">
-          <el-button type="primary" :icon="Search" @click="handleQuery">搜索</el-button>
-          <el-button @click="resetQuery">重置</el-button>
+          <el-button type="primary" :icon="Search" @click="handleQuery">{{ $t('app.common.search') }}</el-button>
+          <el-button @click="resetQuery">{{ $t('app.common.reset') }}</el-button>
         </el-form-item>
       </el-form>
     </section>
@@ -84,7 +84,7 @@
           :loading="loading"
           height="100%"
           selection
-          empty-text="暂无 OAuth 应用"
+          :empty-text="$t('app.ssoApplication.emptyText')"
           @selection-change="handleApplicationSelectionChange"
         >
           <template #applicationInfo="{ row }">
@@ -100,7 +100,7 @@
               </span>
               <span class="application-name-wrap">
                 <span class="application-name">{{ row.appName || '-' }}</span>
-                <span class="application-code">AppId: {{ row.appId }}</span>
+                <span class="application-code">{{ $t('app.ssoApplication.field.appId') }}: {{ row.appId }}</span>
               </span>
             </div>
           </template>
@@ -142,8 +142,8 @@
       v-model="dialog.visible"
       :title="dialog.title"
       width="760px"
-      confirm-text="确定"
-      cancel-text="取消"
+      :confirm-text="$t('app.common.confirm')"
+      :cancel-text="$t('app.common.cancel')"
       :model="form"
       :fields="applicationFormFields"
       :rules="rules"
@@ -158,16 +158,16 @@
         <el-input
           class="application-secret-copy"
           :model-value="formatApplicationSecretDisplay(form.appSecret)"
-          placeholder="系统生成后展示"
+          :placeholder="$t('app.ssoApplication.generatedAfterCreate')"
           readonly
         >
           <template #suffix>
-            <el-tooltip content="复制应用密钥" placement="top">
+            <el-tooltip :content="$t('app.ssoApplication.copySecret')" placement="top">
               <el-button
                 class="application-secret-copy__button"
                 link
                 :icon="DocumentCopy"
-                aria-label="复制应用密钥"
+                :aria-label="$t('app.ssoApplication.copySecret')"
                 :disabled="!resolveApplicationSecretText(form.appSecret)"
                 @click.stop="copyApplicationSecret()"
               />
@@ -209,6 +209,7 @@ import { useSearchReset } from '@/hooks/form/useSearchReset';
 import { useTableSelection } from '@/hooks/table/useTableSelection';
 import modal from '@/plugins/modal';
 import { useDict } from '@/utils/dict';
+import { useAppI18n } from '@/utils/i18n';
 import { getUploadDisplayBaseUrl, toUploadDisplayUrl } from '@/utils/upload';
 
 interface GrantTypeOption {
@@ -234,16 +235,17 @@ const grantTypeOptions: GrantTypeOption[] = [
   { label: 'client_credentials', value: 'client_credentials' },
   { label: 'implicit', value: 'implicit' }
 ];
-const applicationStatusOptions: ApplicationStatusOption[] = [
-  { label: '已上线', value: '0', tagType: 'success', className: 'is-online' },
-  { label: '审核中', value: '1', tagType: 'warning', className: 'is-reviewing' },
-  { label: '已下线', value: '2', tagType: 'info', className: 'is-offline' },
-  { label: '草稿', value: '3', tagType: 'primary', className: 'is-draft' }
-];
 const applicationIconFileTypes: string[] = ['png', 'jpg', 'jpeg', 'webp', 'svg', 'ico'];
 const applicationIconBaseUrl = getUploadDisplayBaseUrl();
 
 const { oauth_app_category } = toRefs(useDict('oauth_app_category')) as unknown as DictRefs;
+const { t } = useAppI18n();
+const applicationStatusOptions = computed<ApplicationStatusOption[]>(() => [
+  { label: t('app.ssoApplication.status.online'), value: '0', tagType: 'success', className: 'is-online' },
+  { label: t('app.ssoApplication.status.reviewing'), value: '1', tagType: 'warning', className: 'is-reviewing' },
+  { label: t('app.ssoApplication.status.offline'), value: '2', tagType: 'info', className: 'is-offline' },
+  { label: t('app.ssoApplication.status.draft'), value: '3', tagType: 'primary', className: 'is-draft' }
+]);
 
 const applicationList = ref<ApplicationVO[]>([]);
 const total = ref(0);
@@ -290,15 +292,16 @@ function createInitialQueryParams(): ApplicationQuery {
 const data = reactive<PageData<ApplicationForm, ApplicationQuery>>({
   form: createInitialFormData(),
   queryParams: createInitialQueryParams(),
-  rules: {
-    appName: [{ required: true, message: '应用名称不能为空', trigger: 'blur' }],
-    grantType: [{ required: true, message: '授权方式不能为空', trigger: 'change' }],
-    status: [{ required: true, message: '状态不能为空', trigger: 'change' }],
-    callbackUrl: [{ required: true, message: '回调地址不能为空', trigger: 'blur' }]
-  }
+  rules: {}
 });
 
-const { queryParams, form, rules } = toRefs<PageData<ApplicationForm, ApplicationQuery>>(data);
+const { queryParams, form } = toRefs<PageData<ApplicationForm, ApplicationQuery>>(data);
+const rules = computed<ElFormRules>(() => ({
+  appName: [{ required: true, message: t('app.ssoApplication.rule.appName'), trigger: 'blur' }],
+  grantType: [{ required: true, message: t('app.ssoApplication.rule.grantType'), trigger: 'change' }],
+  status: [{ required: true, message: t('app.ssoApplication.rule.status'), trigger: 'change' }],
+  callbackUrl: [{ required: true, message: t('app.ssoApplication.rule.callbackUrl'), trigger: 'blur' }]
+}));
 const { dialog, resetForm, openDialog, showDialog, closeDialog } = useFormDialog({
   form,
   formRef: applicationDialogRef,
@@ -308,84 +311,86 @@ const grantTypeDialogOptions: HynDialogOption[] = grantTypeOptions.map(item => (
   label: item.label,
   value: item.value
 }));
-const applicationStatusDialogOptions: HynDialogOption[] = applicationStatusOptions.map(item => ({
-  label: item.label,
-  value: item.value
-}));
+const applicationStatusDialogOptions = computed<HynDialogOption[]>(() =>
+  applicationStatusOptions.value.map(item => ({
+    label: item.label,
+    value: item.value
+  }))
+);
 const applicationFormFields = computed<HynDialogField<ApplicationForm>[]>(() => [
   {
     key: 'appKey',
-    label: 'AppKey',
+    label: t('app.ssoApplication.field.appKey'),
     prop: 'appKey',
     type: 'input',
     disabled: true,
-    placeholder: '系统生成后展示',
+    placeholder: t('app.ssoApplication.generatedAfterCreate'),
     name: 'ssoApplicationAppKey',
     autocomplete: 'off'
   },
   {
     key: 'appName',
-    label: '应用名称',
+    label: t('app.ssoApplication.field.appName'),
     prop: 'appName',
     type: 'input',
-    placeholder: '请输入应用名称',
+    placeholder: t('app.ssoApplication.placeholder.appName'),
     name: 'ssoApplicationAppName',
     autocomplete: 'off'
   },
   {
     key: 'appSecret',
-    label: '应用密钥',
+    label: t('app.ssoApplication.field.appSecret'),
     prop: 'appSecret',
     type: 'slot',
     span: 1
   },
   {
     key: 'appCategory',
-    label: '应用分类',
+    label: t('app.ssoApplication.field.appCategory'),
     prop: 'appCategory',
     type: 'select',
     options: oauth_app_category.value,
-    placeholder: '请选择应用分类'
+    placeholder: t('app.ssoApplication.selectCategoryPlaceholder')
   },
   {
     key: 'grantType',
-    label: '授权方式',
+    label: t('app.ssoApplication.field.grantType'),
     prop: 'grantType',
     type: 'select',
     options: grantTypeDialogOptions,
-    placeholder: '请选择授权方式'
+    placeholder: t('app.ssoApplication.selectGrantTypePlaceholder')
   },
   {
     key: 'status',
-    label: '状态',
+    label: t('app.ssoApplication.field.status'),
     prop: 'status',
     type: 'select',
-    options: applicationStatusDialogOptions,
-    placeholder: '请选择状态'
+    options: applicationStatusDialogOptions.value,
+    placeholder: t('app.ssoApplication.selectStatusPlaceholder')
   },
   {
     key: 'callbackUrl',
-    label: '回调地址',
+    label: t('app.ssoApplication.field.callbackUrl'),
     prop: 'callbackUrl',
     type: 'input',
     span: 'full',
-    placeholder: '请输入授权回调地址',
+    placeholder: t('app.ssoApplication.placeholder.callbackUrl'),
     name: 'ssoApplicationCallbackUrl',
     autocomplete: 'off'
   },
   {
     key: 'resignationCallbackUrl',
-    label: '离职回调地址',
+    label: t('app.ssoApplication.field.resignationCallbackUrl'),
     prop: 'resignationCallbackUrl',
     type: 'input',
     span: 'full',
-    placeholder: '请输入离职回调地址',
+    placeholder: t('app.ssoApplication.placeholder.resignationCallbackUrl'),
     name: 'ssoApplicationResignationCallbackUrl',
     autocomplete: 'off'
   },
   {
     key: 'appIcon',
-    label: '应用图标',
+    label: t('app.ssoApplication.field.appIcon'),
     prop: 'appIcon',
     type: 'imageUpload',
     limit: 1,
@@ -394,39 +399,46 @@ const applicationFormFields = computed<HynDialogField<ApplicationForm>[]>(() => 
   },
   {
     key: 'appDescription',
-    label: '应用描述',
+    label: t('app.ssoApplication.field.appDescription'),
     prop: 'appDescription',
     type: 'textarea',
-    placeholder: '请输入应用描述',
+    placeholder: t('app.ssoApplication.placeholder.appDescription'),
     rows: 3
   },
-  { key: 'remark', label: '备注', prop: 'remark', type: 'textarea', placeholder: '请输入备注', rows: 3 }
+  {
+    key: 'remark',
+    label: t('app.ssoApplication.field.remark'),
+    prop: 'remark',
+    type: 'textarea',
+    placeholder: t('app.ssoApplication.placeholder.remark'),
+    rows: 3
+  }
 ]);
 const applicationTableColumns = computed<HynTableColumn<ApplicationVO>[]>(() => [
-  { key: 'applicationInfo', label: '应用信息', minWidth: 260, slot: 'applicationInfo' },
-  { key: 'appKey', label: 'AppKey', prop: 'appKey', minWidth: 160 },
-  { key: 'appCategory', label: '应用分类', prop: 'appCategory', minWidth: 140, slot: 'appCategory' },
-  { key: 'grantType', label: '授权方式', prop: 'grantType', minWidth: 160 },
-  { key: 'authSources', label: '授权来源', minWidth: 180, slot: 'authSources' },
-  { key: 'callbackUrl', label: '回调地址', prop: 'callbackUrl', minWidth: 220 },
-  { key: 'status', label: '状态', prop: 'status', width: 110, slot: 'status' },
-  { key: 'createTime', label: '创建时间', prop: 'createTime', type: 'date', width: 180 },
+  { key: 'applicationInfo', label: t('app.ssoApplication.field.appInfo'), minWidth: 260, slot: 'applicationInfo' },
+  { key: 'appKey', label: t('app.ssoApplication.field.appKey'), prop: 'appKey', minWidth: 160 },
+  { key: 'appCategory', label: t('app.ssoApplication.field.appCategory'), prop: 'appCategory', minWidth: 140, slot: 'appCategory' },
+  { key: 'grantType', label: t('app.ssoApplication.field.grantType'), prop: 'grantType', minWidth: 160 },
+  { key: 'authSources', label: t('app.ssoApplication.field.authSources'), minWidth: 180, slot: 'authSources' },
+  { key: 'callbackUrl', label: t('app.ssoApplication.field.callbackUrl'), prop: 'callbackUrl', minWidth: 220 },
+  { key: 'status', label: t('app.ssoApplication.field.status'), prop: 'status', width: 110, slot: 'status' },
+  { key: 'createTime', label: t('app.ssoApplication.field.createTime'), prop: 'createTime', type: 'date', width: 180 },
   {
     key: 'action',
-    label: '操作',
+    label: t('app.common.action'),
     align: 'center',
     fixed: 'right',
     actions: [
       {
         key: 'edit',
-        label: '编辑',
+        label: t('app.ssoApplication.action.edit'),
         icon: Edit,
         permissions: ['sso:application:edit'],
         onClick: handleUpdate
       },
       {
         key: 'delete',
-        label: '删除',
+        label: t('app.ssoApplication.action.delete'),
         icon: Delete,
         type: 'danger',
         permissions: ['sso:application:remove'],
@@ -491,18 +503,18 @@ function getStatusLabel(status: string | undefined): string {
   if (!status) {
     return '-';
   }
-  const dict = applicationStatusOptions.find(item => item.value === status);
+  const dict = applicationStatusOptions.value.find(item => item.value === status);
   return dict?.label || status;
 }
 
 /** 根据应用状态返回 Element Plus 标签色，未知状态使用信息色。 */
 function getStatusTagType(status: string | undefined): ApplicationStatusTagType {
-  return applicationStatusOptions.find(item => item.value === status)?.tagType || 'info';
+  return applicationStatusOptions.value.find(item => item.value === status)?.tagType || 'info';
 }
 
 /** 获取应用状态标签的设计稿颜色类名。 */
 function getStatusTagClass(status: string | undefined): string {
-  return applicationStatusOptions.find(item => item.value === status)?.className || 'is-unknown';
+  return applicationStatusOptions.value.find(item => item.value === status)?.className || 'is-unknown';
 }
 
 /** 将应用密钥展示为固定掩码，避免只读业务字段被浏览器识别成登录密码框。 */
@@ -526,9 +538,9 @@ async function copyApplicationSecret(): Promise<void> {
   }
   try {
     await navigator.clipboard.writeText(appSecret);
-    modal.msgSuccess('复制成功');
+    modal.msgSuccess(t('app.ssoApplication.copySuccess'));
   } catch (error) {
-    modal.msgError(`复制失败：${String(error)}`);
+    modal.msgError(t('app.ssoApplication.copyFailed', { message: String(error) }));
   }
 }
 
@@ -602,7 +614,7 @@ function handleQuery(): void {
 
 /** 打开新增应用弹窗。 */
 async function handleAdd(): Promise<void> {
-  openDialog('创建 OAuth 应用');
+  openDialog(t('app.ssoApplication.dialog.create'));
   form.value.authSourceList = [];
 }
 
@@ -615,24 +627,24 @@ async function handleUpdate(row?: Partial<ApplicationVO>): Promise<void> {
   }
   if (isApplicationDetail(row)) {
     assignApplicationForm(row);
-    showDialog('编辑 OAuth 应用');
+    showDialog(t('app.ssoApplication.dialog.edit'));
   }
   const res = await getApplication(appId);
   if (!isApplicationDetail(res.data)) {
-    throw new Error('应用详情结构无效');
+    throw new Error(t('app.ssoApplication.detailInvalid'));
   }
   assignApplicationForm(res.data);
   if (!dialog.visible) {
-    showDialog('编辑 OAuth 应用');
+    showDialog(t('app.ssoApplication.dialog.edit'));
   }
 }
 
 /** 删除当前行或勾选的 OAuth 应用。 */
 async function handleDelete(row?: Partial<ApplicationVO>): Promise<void> {
   const appIds = row?.appId ?? ids.value;
-  await modal.confirm(`是否确认删除应用编号为"${appIds}"的数据项？`);
+  await modal.confirm(t('app.ssoApplication.deleteConfirm', { ids: appIds }));
   await delApplication(appIds);
-  modal.msgSuccess('删除成功');
+  modal.msgSuccess(t('app.ssoApplication.deleteSuccess'));
   await getList();
 }
 
@@ -653,7 +665,7 @@ async function submitForm(): Promise<void> {
     } else {
       await addApplication(payload);
     }
-    modal.msgSuccess('操作成功');
+    modal.msgSuccess(t('app.common.success'));
     closeDialog();
     await getList();
   } finally {

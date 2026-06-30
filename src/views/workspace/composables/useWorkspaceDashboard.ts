@@ -1,6 +1,7 @@
 import { ElMessage } from 'element-plus';
 import { computed, ref, toRefs, type Ref } from 'vue';
 import type { UserOAuthAppQuery, UserOAuthAppVO } from '@/api/sso/userOauthApp/types';
+import { useAppI18n } from '@/utils/i18n';
 import {
   listFavoriteUserOAuthApps,
   listRecentUserOAuthApps,
@@ -77,6 +78,7 @@ const countTodayVisits = (apps: UserOAuthAppVO[]): number => {
  */
 export function useWorkspaceDashboard() {
   const { oauth_app_category: oauthAppCategory } = toRefs(useDict('oauth_app_category')) as unknown as DictRefs;
+  const { t } = useAppI18n();
   const loading = ref(false);
   const errorMessage = ref('');
   const allApplications = ref<UserOAuthAppVO[]>([]);
@@ -93,15 +95,21 @@ export function useWorkspaceDashboard() {
     return recentExpanded.value ? recentApps.value : recentApps.value.slice(0, recentLimit);
   });
   const metrics = computed(() =>
-    buildWorkspaceMetrics({
-      applicationTotal: applicationTotal.value,
-      loadedApplicationCount: allApplications.value.length,
-      todayVisitCount: countTodayVisits(recentApps.value),
-      pendingCount: 0
-    })
+    buildWorkspaceMetrics(
+      {
+        applicationTotal: applicationTotal.value,
+        loadedApplicationCount: allApplications.value.length,
+        todayVisitCount: countTodayVisits(recentApps.value),
+        pendingCount: 0
+      },
+      t
+    )
   );
   const categories = computed(() =>
-    createWorkspaceCategories(allApplications.value, oauthAppCategory.value, allCategoryValue)
+    createWorkspaceCategories(allApplications.value, oauthAppCategory.value, allCategoryValue, {
+      all: t('app.workspace.allCategory'),
+      uncategorized: t('app.workspace.uncategorized')
+    })
   );
   const filteredApplications = computed(() =>
     filterWorkspaceApplications(allApplications.value, activeCategory.value, allCategoryValue)
@@ -124,7 +132,7 @@ export function useWorkspaceDashboard() {
       playMetricAnimation();
     } catch (error: unknown) {
       const message = normalizeErrorMessage(error);
-      errorMessage.value = `首页应用数据加载失败：${message}`;
+      errorMessage.value = t('app.workspace.applicationLoadFailed', { message });
       ElMessage.error(errorMessage.value);
     } finally {
       loading.value = false;
@@ -164,11 +172,14 @@ export function useWorkspaceDashboard() {
 
   const launchApplication = async (app: UserOAuthAppVO): Promise<void> => {
     try {
-      const authorizeUrl = resolveApplicationAuthorizeUrl(app);
+      const authorizeUrl = resolveApplicationAuthorizeUrl(
+        app,
+        t('app.workspace.authorizeUrlMissing', { name: app.appName || app.appId })
+      );
       await recordUserOAuthAppVisit(app.appId);
       redirectToAuthorizeUrl(authorizeUrl);
     } catch (error: unknown) {
-      ElMessage.error(`进入应用失败：${normalizeErrorMessage(error)}`);
+      ElMessage.error(t('app.workspace.launchFailed', { message: normalizeErrorMessage(error) }));
     }
   };
 

@@ -15,12 +15,12 @@
           <el-input
             ref="searchInputRef"
             v-model="state.query"
-            :placeholder="t('menuSearch.placeholder')"
+            :placeholder="t('app.search.triggerPlaceholder')"
             size="large"
             @input="querySearch"
             @keydown="handleSearchKeydown"
           />
-          <button type="button" class="search-close" aria-label="关闭搜索" @click="handleClose">
+          <button type="button" class="search-close" :aria-label="t('app.aria.closeSearch')" @click="handleClose">
             <el-icon><Close /></el-icon>
           </button>
         </div>
@@ -35,10 +35,10 @@
         />
 
         <template v-if="!state.query">
-          <section v-if="state.history.length > 0" class="search-assist-section" aria-label="搜索历史">
+          <section v-if="state.history.length > 0" class="search-assist-section" :aria-label="t('app.search.history')">
             <div class="search-assist-head">
-              <h3>搜索历史</h3>
-              <button type="button" @click="clearHistory">清空</button>
+              <h3>{{ t('app.search.history') }}</h3>
+              <button type="button" @click="clearHistory">{{ t('app.common.clear') }}</button>
             </div>
             <div class="history-list">
               <button v-for="history in state.history" :key="history" type="button" @click="useHistory(history)">
@@ -47,10 +47,10 @@
             </div>
           </section>
 
-          <section class="search-assist-section" aria-label="热门应用">
+          <section class="search-assist-section" :aria-label="t('app.search.hotApps')">
             <div class="search-assist-head">
-              <h3>热门应用</h3>
-              <span>{{ quickOptions.length }} 个推荐</span>
+              <h3>{{ t('app.search.hotApps') }}</h3>
+              <span>{{ t('app.search.recommendationCount', { count: quickOptions.length }) }}</span>
             </div>
             <div class="quick-list">
               <button
@@ -64,7 +64,7 @@
               >
                 <span class="quick-rank">{{ index + 1 }}</span>
                 <span class="quick-title">{{ item.title }}</span>
-                <span class="quick-type">{{ item.kind === 'app' ? '应用' : '菜单' }}</span>
+                <span class="quick-type">{{ getSearchKindLabel(item.kind) }}</span>
               </button>
             </div>
           </section>
@@ -72,7 +72,7 @@
 
         <template v-else>
           <div v-if="state.options.length > 0" class="result-count">
-            找到 <strong>{{ state.options.length }}</strong> 个结果
+            {{ t('app.search.foundCount', { count: state.options.length }) }}
           </div>
           <el-scrollbar max-height="390px" wrap-class="layout-search-scrollbar">
             <div class="result-wrap">
@@ -95,15 +95,13 @@
                   <span class="menu-title" v-html="highlightText(item.title)"></span>
                   <span class="menu-path" v-html="highlightText(item.subtitle)"></span>
                 </span>
-                <span class="search-item__badge">{{ item.kind === 'app' ? '应用' : '菜单' }}</span>
+                <span class="search-item__badge">{{ getSearchKindLabel(item.kind) }}</span>
               </button>
 
               <div v-if="state.options.length === 0" class="empty-state">
                 <el-icon class="empty-icon"><Search /></el-icon>
-                <p class="empty-text">
-                  没有找到 “<strong>{{ state.query }}</strong>”
-                </p>
-                <p class="empty-tip">换个应用名、系统名或菜单路径试试</p>
+                <p class="empty-text">{{ t('app.search.emptyText', { keyword: state.query }) }}</p>
+                <p class="empty-tip">{{ t('app.search.emptyTip') }}</p>
               </div>
             </div>
           </el-scrollbar>
@@ -113,15 +111,15 @@
           <span class="shortcut-item">
             <kbd>↑</kbd>
             <kbd>↓</kbd>
-            切换
+            {{ t('app.search.shortcutSwitch') }}
           </span>
           <span class="shortcut-item">
             <kbd>Enter</kbd>
-            选择
+            {{ t('app.search.shortcutSelect') }}
           </span>
           <span class="shortcut-item">
             <kbd>Esc</kbd>
-            关闭
+            {{ t('app.search.shortcutClose') }}
           </span>
         </div>
       </div>
@@ -287,7 +285,7 @@ const loadApplicationPool = async (): Promise<void> => {
     state.appList = dedupeApplications(applicationResponse.data.rows);
     state.recentApps = dedupeApplications(recentRows);
   } catch (error: unknown) {
-    state.loadError = `应用搜索数据加载失败：${normalizeErrorMessage(error)}`;
+    state.loadError = t('app.search.applicationLoadFailed', { message: normalizeErrorMessage(error) });
     ElMessage.error(state.loadError);
   }
 };
@@ -325,7 +323,9 @@ const generateRoutes = (routeList: RouteRecordRaw[], basePath: string, prefixTit
 
     const currentPath = route.path?.startsWith('/') ? route.path : `/${route.path ?? ''}`;
     const path = !isHttp(route.path || '') ? getNormalPath(basePath + currentPath) : String(route.path || '');
-    const title = route.meta?.title ? [...prefixTitle, translateRouteTitle(route.meta.title)] : [...prefixTitle];
+    const title = route.meta?.title
+      ? [...prefixTitle, translateRouteTitle(route.meta.title, route.meta.i18nKey)]
+      : [...prefixTitle];
     if (route.meta?.title && route.redirect !== 'noRedirect') {
       result.push({
         key: `menu:${path}:${title.join('/')}`,
@@ -371,8 +371,8 @@ const toApplicationIconDisplayUrl = (appIcon: string | null | undefined): string
 const createAppOption = (app: UserOAuthAppVO): SearchOption => ({
   key: `app:${app.appId}`,
   kind: 'app',
-  title: app.appName || '未命名应用',
-  subtitle: app.appCategory || '应用中心',
+  title: app.appName || t('app.search.unnamedApp'),
+  subtitle: app.appCategory || t('app.search.applicationCenter'),
   icon: '',
   app,
   iconUrl: toApplicationIconDisplayUrl(app.appIcon),
@@ -383,6 +383,10 @@ const createAppOption = (app: UserOAuthAppVO): SearchOption => ({
 const getOptionIconStyle = (item: SearchOption): OptionIconStyle => ({
   '--search-icon-color': item.color || '#1769e8'
 });
+
+const getSearchKindLabel = (kind: SearchKind): string => {
+  return kind === 'app' ? t('app.search.app') : t('app.search.menu');
+};
 
 const querySearch = (query: string): void => {
   state.activeIndex = -1;
@@ -484,7 +488,7 @@ const launchApplication = async (item: SearchOption): Promise<void> => {
     throw new Error(`应用搜索结果缺少 app: title=${item.title}`);
   }
   await recordUserOAuthAppVisit(item.app.appId);
-  ElMessage.info('授权入口接口待配置，已记录本次访问');
+  ElMessage.info(t('app.search.authorizationPending'));
 };
 
 const handleSelect = async (item: SearchOption): Promise<void> => {

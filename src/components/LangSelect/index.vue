@@ -5,8 +5,12 @@
     </div>
     <template #dropdown>
       <el-dropdown-menu>
-        <el-dropdown-item :disabled="appStore.language === 'zh_CN'" command="zh_CN">中文</el-dropdown-item>
-        <el-dropdown-item :disabled="appStore.language === 'en_US'" command="en_US">English</el-dropdown-item>
+        <el-dropdown-item :disabled="appStore.language === LanguageEnum.zh_CN" :command="LanguageEnum.zh_CN">
+          {{ t('app.language.simplifiedChinese') }}
+        </el-dropdown-item>
+        <el-dropdown-item :disabled="appStore.language === LanguageEnum.en_US" :command="LanguageEnum.en_US">
+          {{ t('app.language.english') }}
+        </el-dropdown-item>
       </el-dropdown-menu>
     </template>
   </el-dropdown>
@@ -19,11 +23,11 @@ import { useAppStore } from '@/store/modules/app';
 import { useAppI18n } from '@/utils/i18n';
 
 const appStore = useAppStore();
-const { locale, t } = useAppI18n();
+const { setAppLanguage, t } = useAppI18n();
 
 const handleLanguageChange = (lang: string) => {
   const language = lang as LanguageEnum;
-  locale.value = language;
+  setAppLanguage(language);
   appStore.changeLanguage(language);
   ElMessage.success(t('language.switchSuccess'));
 };

@@ -6,7 +6,7 @@
         <span v-else>{{ logoText }}</span>
       </span>
       <span class="workspace-app-card__content">
-        <span class="workspace-app-card__name">{{ app.appName || '未命名应用' }}</span>
+        <span class="workspace-app-card__name">{{ app.appName || t('app.workspace.unnamedApp') }}</span>
         <span class="workspace-app-card__meta">{{ metaText }}</span>
       </span>
       <el-icon v-if="variant === 'recent'" class="workspace-app-card__arrow" aria-hidden="true"><ArrowRight /></el-icon>
@@ -40,6 +40,7 @@ import {
   toApplicationIconDisplayUrl
 } from '../utils/applicationPresentation';
 import type { WorkspaceAppCardVariant } from '../types';
+import { useAppI18n } from '@/utils/i18n';
 
 const props = defineProps<{
   app: UserOAuthAppVO;
@@ -51,6 +52,7 @@ const props = defineProps<{
   favoriteChanging: boolean;
   showFavoriteAction: boolean;
 }>();
+const { t } = useAppI18n();
 
 defineEmits<{
   launch: [app: UserOAuthAppVO];
@@ -61,11 +63,17 @@ const cardDelayStyle = computed(() => getCardDelayStyle(props.index));
 const logoStyle = computed(() => getApplicationLogoStyle(props.app));
 const iconUrl = computed(() => toApplicationIconDisplayUrl(props.iconBaseUrl, props.app.appIcon));
 const logoText = computed(() => getApplicationLogoText(props.app));
-const categoryLabel = computed(() => getCategoryLabel(props.app.appCategory, props.dictOptions));
-const metaText = computed(() => (props.variant === 'recent' ? formatVisitTime(props.app.lastVisitTime) : categoryLabel.value));
+const categoryLabel = computed(() =>
+  getCategoryLabel(props.app.appCategory, props.dictOptions, t('app.workspace.uncategorized'))
+);
+const metaText = computed(() =>
+  props.variant === 'recent' ? formatVisitTime(props.app.lastVisitTime, t('app.workspace.noVisitRecord')) : categoryLabel.value
+);
 const favoriteAriaLabel = computed(() => {
-  const action = props.favorite ? '取消收藏' : '收藏';
-  return `${action} ${props.app.appName || '未命名应用'}`;
+  const appName = props.app.appName || t('app.workspace.unnamedApp');
+  return t(props.favorite ? 'app.applicationCenter.unfavorite' : 'app.applicationCenter.favorite', {
+    name: appName
+  });
 });
 </script>
 

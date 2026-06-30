@@ -10,7 +10,7 @@
     :max-height="maxHeight"
     :highlight-current-row="currentRowKey !== null"
     :row-class-name="getRowClassName"
-    :empty-text="emptyText"
+    :empty-text="resolvedEmptyText"
     :default-sort="defaultSort"
     @selection-change="handleSelectionChange"
     @sort-change="handleSortChange"
@@ -82,6 +82,7 @@
 <script setup lang="ts" generic="TRow">
 import { computed, nextTick, onActivated, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { parseTime } from '@/utils/platform';
+import { useAppI18n } from '@/utils/i18n';
 import HynTableActionCell from './internal/HynTableActionCell.vue';
 import HynTableOverflowCell from './internal/HynTableOverflowCell.vue';
 import type {
@@ -116,7 +117,7 @@ const props = withDefaults(
     selectedRowKeys: () => [],
     currentRowKey: null,
     loading: false,
-    emptyText: '暂无数据',
+    emptyText: undefined,
     height: undefined,
     maxHeight: undefined,
     defaultSort: undefined,
@@ -148,6 +149,7 @@ interface HynElementTableSortChange<TRow> {
 
 const tableRef = ref<ElTableInstance>();
 const columnsReady = ref(false);
+const { t } = useAppI18n();
 let resizeObserver: ResizeObserver | null = null;
 let layoutFrameId: number | null = null;
 let layoutTimeoutId: ReturnType<typeof setTimeout> | null = null;
@@ -159,6 +161,7 @@ const appendedActionColumnKey = '__hyn_actions';
 const dateColumnWidth = 180;
 const selectedKeySet = computed(() => new Set(props.selectedRowKeys.map(key => String(key))));
 const selectionEnabled = computed(() => props.showSelection || props.selection);
+const resolvedEmptyText = computed(() => props.emptyText ?? t('app.common.noData'));
 const displayColumns = computed(() => {
   if (!props.actions || props.actions.length === 0) {
     return props.columns;
@@ -167,7 +170,7 @@ const displayColumns = computed(() => {
     ...props.columns,
     {
       key: appendedActionColumnKey,
-      label: '操作',
+      label: t('app.common.action'),
       align: 'center',
       fixed: 'right',
       actions: props.actions

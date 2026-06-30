@@ -4,7 +4,7 @@
       <el-card shadow="hover" class="search-panel" :class="{ 'is-collapsed': !showSearch }">
         <template #header>
           <div class="panel-heading search-panel-toggle" @click.stop="showSearch = !showSearch">
-            <div><h3>筛选条件</h3></div>
+            <div><h3>{{ t('app.generator.filterConditions') }}</h3></div>
           </div>
         </template>
         <el-form ref="queryFormRef" :model="queryParams" :inline="true" class="query-form">
@@ -20,7 +20,7 @@
 #end
 #if($column.htmlType == "input" || $column.htmlType == "textarea")
             <el-form-item label="${comment}" prop="${column.javaField}">
-              <el-input v-model="queryParams.${column.javaField}" placeholder="请输入${comment}" clearable @keyup.enter="handleQuery" />
+              <el-input v-model="queryParams.${column.javaField}" :placeholder="formatInputPlaceholder('${comment}')" clearable @keyup.enter="handleQuery" />
             </el-form-item>
 #elseif($column.htmlType == "inputNumber")
             <el-form-item label="${comment}" prop="${column.javaField}">
@@ -28,35 +28,35 @@
             </el-form-item>
 #elseif(($column.htmlType == "select" || $column.htmlType == "radio") && "" != $dictType)
             <el-form-item label="${comment}" prop="${column.javaField}">
-              <el-select v-model="queryParams.${column.javaField}" placeholder="请选择${comment}" clearable >
+              <el-select v-model="queryParams.${column.javaField}" :placeholder="formatSelectPlaceholder('${comment}')" clearable >
                 <el-option v-for="dict in ${dictType}" :key="dict.value" :label="dict.label" :value="dict.value"/>
               </el-select>
             </el-form-item>
 #elseif($column.htmlType == "switch" && "" != $dictType)
             <el-form-item label="${comment}" prop="${column.javaField}">
-              <el-select v-model="queryParams.${column.javaField}" placeholder="请选择${comment}" clearable >
+              <el-select v-model="queryParams.${column.javaField}" :placeholder="formatSelectPlaceholder('${comment}')" clearable >
                 <el-option v-for="dict in ${dictType}" :key="dict.value" :label="dict.label" :value="dict.value"/>
               </el-select>
             </el-form-item>
 #elseif($column.htmlType == "switch")
             <el-form-item label="${comment}" prop="${column.javaField}">
-              <el-select v-model="queryParams.${column.javaField}" placeholder="请选择${comment}" clearable >
+              <el-select v-model="queryParams.${column.javaField}" :placeholder="formatSelectPlaceholder('${comment}')" clearable >
 #if($column.javaType == "Boolean")
-                <el-option label="是" :value="true" />
-                <el-option label="否" :value="false" />
+                <el-option :label="t('app.common.yes')" :value="true" />
+                <el-option :label="t('app.common.no')" :value="false" />
 #elseif($column.javaType == "Integer" || $column.javaType == "Long")
-                <el-option label="开启" :value="0" />
-                <el-option label="关闭" :value="1" />
+                <el-option :label="t('app.generator.enable')" :value="0" />
+                <el-option :label="t('app.generator.disable')" :value="1" />
 #else
-                <el-option label="开启" value="0" />
-                <el-option label="关闭" value="1" />
+                <el-option :label="t('app.generator.enable')" value="0" />
+                <el-option :label="t('app.generator.disable')" value="1" />
 #end
               </el-select>
             </el-form-item>
 #elseif(($column.htmlType == "select" || $column.htmlType == "radio") && $dictType)
             <el-form-item label="${comment}" prop="${column.javaField}">
-              <el-select v-model="queryParams.${column.javaField}" placeholder="请选择${comment}" clearable >
-                <el-option label="请选择字典生成" value="" />
+              <el-select v-model="queryParams.${column.javaField}" :placeholder="formatSelectPlaceholder('${comment}')" clearable >
+                <el-option :label="t('app.generator.dictOptionPlaceholder')" value="" />
               </el-select>
             </el-form-item>
 #elseif($column.htmlType == "datetime" && $column.queryType != "BETWEEN")
@@ -65,7 +65,7 @@
                 v-model="queryParams.${column.javaField}"
                 type="date"
                 value-format="YYYY-MM-DD"
-                placeholder="请选择${comment}"
+                :placeholder="formatSelectPlaceholder('${comment}')"
               />
             </el-form-item>
 #elseif($column.htmlType == "datetime" && $column.queryType == "BETWEEN")
@@ -75,8 +75,8 @@
                 value-format="YYYY-MM-DD HH:mm:ss"
                 type="daterange"
                 range-separator="-"
-                start-placeholder="开始日期"
-                end-placeholder="结束日期"
+                :start-placeholder="t('app.generator.startDate')"
+                :end-placeholder="t('app.generator.endDate')"
                 :default-time="[new Date(2000, 1, 1, 0, 0, 0), new Date(2000, 1, 1, 23, 59, 59)]"
               />
             </el-form-item>
@@ -84,8 +84,8 @@
 #end
 #end
             <el-form-item>
-              <el-button type="primary" icon="Search" @click="handleQuery">搜索</el-button>
-              <el-button icon="Refresh" @click="resetQuery">重置</el-button>
+              <el-button type="primary" icon="Search" @click="handleQuery">{{ t('app.common.search') }}</el-button>
+              <el-button icon="Refresh" @click="resetQuery">{{ t('app.common.reset') }}</el-button>
             </el-form-item>
         </el-form>
       </el-card>
@@ -95,14 +95,14 @@
       <template #header>
         <div class="toolbar-shell">
           <div class="table-heading">
-            <h3>${functionName}列表</h3>
+            <h3>{{ t('app.generator.listTitle', { name: '${functionName}' }) }}</h3>
           </div>
           <div class="toolbar-actions">
-            <el-button type="primary" plain icon="Plus" @click="handleAdd" v-hasPermi="['${moduleName}:${businessName}:add']">新增</el-button>
-            <el-button type="success" plain icon="Edit" :disabled="single" @click="handleUpdate()" v-hasPermi="['${moduleName}:${businessName}:edit']">修改</el-button>
-            <el-button type="danger" plain icon="Delete" :disabled="multiple" @click="handleDelete()" v-hasPermi="['${moduleName}:${businessName}:remove']">删除</el-button>
+            <el-button type="primary" plain icon="Plus" @click="handleAdd" v-hasPermi="['${moduleName}:${businessName}:add']">{{ t('app.common.add') }}</el-button>
+            <el-button type="success" plain icon="Edit" :disabled="single" @click="handleUpdate()" v-hasPermi="['${moduleName}:${businessName}:edit']">{{ t('app.common.edit') }}</el-button>
+            <el-button type="danger" plain icon="Delete" :disabled="multiple" @click="handleDelete()" v-hasPermi="['${moduleName}:${businessName}:remove']">{{ t('app.common.delete') }}</el-button>
 #if($enableExport)
-            <el-button type="warning" plain icon="Download" @click="handleExport" v-hasPermi="['${moduleName}:${businessName}:export']">导出</el-button>
+            <el-button type="warning" plain icon="Download" @click="handleExport" v-hasPermi="['${moduleName}:${businessName}:export']">{{ t('app.common.export') }}</el-button>
 #end
             <right-toolbar v-model:show-search="showSearch" :search="false" @query-table="getList"></right-toolbar>
           </div>
@@ -116,7 +116,7 @@
         :row-key="get${BusinessName}RowKey"
         :loading="loading"
         selection
-        empty-text="暂无${functionName}数据"
+        :empty-text="t('app.generator.emptyData', { name: '${functionName}' })"
         @selection-change="handleHynSelectionChange"
       >
 #foreach($column in $columns)
@@ -143,7 +143,7 @@
               v-model="row.${javaField}"
               type="datetime"
               value-format="YYYY-MM-DD HH:mm:ss"
-              placeholder="选择${comment}"
+              :placeholder="formatSelectPlaceholder('${comment}')"
               @change="handleSortChange(row)"
             />
 #else
@@ -210,7 +210,7 @@
               v-model="row.${sortField}"
               type="datetime"
               value-format="YYYY-MM-DD HH:mm:ss"
-              placeholder="选择${sortColumn.columnComment}"
+              :placeholder="formatSelectPlaceholder('${sortColumn.columnComment}')"
               @change="handleSortChange(row)"
             />
 #else
@@ -281,6 +281,7 @@ import { useTableSelection } from '@/hooks/table/useTableSelection';
 #if(${dicts} != '')
 import { useDict } from '@/utils/dict';
 #end
+import { useAppI18n } from '@/utils/i18n';
 import modal from '@/plugins/modal';
 #if($enableExport)
 import { download as requestDownload } from '@/utils/request';
@@ -298,6 +299,7 @@ const ${statusField}InactiveValue = #if($statusColumn.javaType == "Boolean")fals
 
 const ${businessName}List = ref<${BusinessName}VO[]>([]);
 const buttonLoading = ref(false);
+const { t } = useAppI18n();
 const { loading, withLoading } = useLoading(true);
 const { showSearch } = useSearchToggle();
 const total = ref(0);
@@ -359,7 +361,7 @@ const data = reactive<PageData<${BusinessName}Form, ${BusinessName}Query>>({
 #set($comment=$column.columnComment)
 #end
     $column.javaField: [
-      { required: true, message: "$comment不能为空", trigger: #if($column.htmlType == "select" || $column.htmlType == "radio" || $column.htmlType == "switch" || $column.htmlType == "inputNumber")"change"#else"blur"#end }
+      { required: true, message: t('app.generator.required', { label: '${comment}' }), trigger: #if($column.htmlType == "select" || $column.htmlType == "radio" || $column.htmlType == "switch" || $column.htmlType == "inputNumber")"change"#else"blur"#end }
     ]#if($foreach.count != $columns.size()),#end
 #end
 #end
@@ -375,6 +377,8 @@ const { dialog, resetForm: reset, openDialog, showDialog, closeDialog } = useFor
   formRef: ${businessName}DialogRef,
   initialFormData: initFormData
 });
+const formatInputPlaceholder = (label: string): string => t('app.generator.inputPlaceholder', { label });
+const formatSelectPlaceholder = (label: string): string => t('app.generator.selectPlaceholder', { label });
 const ${businessName}FormFields = computed<HynDialogField<${BusinessName}Form>[]>(() => [
 #foreach($column in $columns)
 #set($field=$column.javaField)
@@ -387,7 +391,7 @@ const ${businessName}FormFields = computed<HynDialogField<${BusinessName}Form>[]
 #end
 #set($dictType=$column.dictType)
 #if($column.htmlType == "input")
-  { key: '${field}', label: '${comment}', prop: '${field}', type: 'input', placeholder: '请输入${comment}' },
+  { key: '${field}', label: '${comment}', prop: '${field}', type: 'input', placeholder: formatInputPlaceholder('${comment}') },
 #elseif($column.htmlType == "inputNumber")
   { key: '${field}', label: '${comment}', prop: '${field}', type: 'number' },
 #elseif($column.htmlType == "imageUpload")
@@ -407,14 +411,14 @@ const ${businessName}FormFields = computed<HynDialogField<${BusinessName}Form>[]
 #else
     options: ${dictType}.value,
 #end
-    placeholder: '请选择${comment}'
+    placeholder: formatSelectPlaceholder('${comment}')
   },
 #elseif($column.htmlType == "select" && $dictType)
-  { key: '${field}', label: '${comment}', prop: '${field}', type: 'select', options: [{ label: '请选择字典生成', value: '' }], placeholder: '请选择${comment}' },
+  { key: '${field}', label: '${comment}', prop: '${field}', type: 'select', options: [{ label: t('app.generator.dictOptionPlaceholder'), value: '' }], placeholder: formatSelectPlaceholder('${comment}') },
 #elseif($column.htmlType == "checkbox" && "" != $dictType)
   { key: '${field}', label: '${comment}', prop: '${field}', type: 'checkbox', options: ${dictType}.value },
 #elseif($column.htmlType == "checkbox" && $dictType)
-  { key: '${field}', label: '${comment}', prop: '${field}', type: 'checkbox', options: [{ label: '请选择字典生成', value: '' }] },
+  { key: '${field}', label: '${comment}', prop: '${field}', type: 'checkbox', options: [{ label: t('app.generator.dictOptionPlaceholder'), value: '' }] },
 #elseif($column.htmlType == "radio" && "" != $dictType)
   {
     key: '${field}',
@@ -428,7 +432,7 @@ const ${businessName}FormFields = computed<HynDialogField<${BusinessName}Form>[]
 #end
   },
 #elseif($column.htmlType == "radio" && $dictType)
-  { key: '${field}', label: '${comment}', prop: '${field}', type: 'radio', options: [{ label: '请选择字典生成', value: '1' }] },
+  { key: '${field}', label: '${comment}', prop: '${field}', type: 'radio', options: [{ label: t('app.generator.dictOptionPlaceholder'), value: '1' }] },
 #elseif($column.htmlType == "switch")
   {
     key: '${field}',
@@ -447,9 +451,9 @@ const ${businessName}FormFields = computed<HynDialogField<${BusinessName}Form>[]
 #end
   },
 #elseif($column.htmlType == "datetime")
-  { key: '${field}', label: '${comment}', prop: '${field}', type: 'date', dateType: 'datetime', valueFormat: 'YYYY-MM-DD HH:mm:ss', placeholder: '请选择${comment}' },
+  { key: '${field}', label: '${comment}', prop: '${field}', type: 'date', dateType: 'datetime', valueFormat: 'YYYY-MM-DD HH:mm:ss', placeholder: formatSelectPlaceholder('${comment}') },
 #elseif($column.htmlType == "textarea")
-  { key: '${field}', label: '${comment}', prop: '${field}', type: 'textarea', placeholder: '请输入内容' },
+  { key: '${field}', label: '${comment}', prop: '${field}', type: 'textarea', placeholder: t('app.upload.editorPlaceholder') },
 #end
 #end
 #end
@@ -489,20 +493,20 @@ const ${businessName}TableColumns = computed<HynTableColumn<${BusinessName}VO>[]
 #end
   {
     key: 'action',
-    label: '操作',
+    label: t('app.common.action'),
     align: 'center',
     fixed: 'right',
     actions: [
       {
         key: 'edit',
-        label: '修改',
+        label: t('app.common.edit'),
         icon: Edit,
         permissions: ['${moduleName}:${businessName}:edit'],
         onClick: handleUpdate
       },
       {
         key: 'delete',
-        label: '删除',
+        label: t('app.common.delete'),
         icon: Delete,
         type: 'danger',
         permissions: ['${moduleName}:${businessName}:remove'],
@@ -582,7 +586,7 @@ const { resetQuery } = useSearchReset({
 
 /** 新增按钮操作 */
 const handleAdd = () => {
-  openDialog('添加${functionName}');
+  openDialog(t('app.generator.addTitle', { name: '${functionName}' }));
 };
 
 /** 修改按钮操作 */
@@ -596,7 +600,7 @@ const handleUpdate = async (row?: Partial<${BusinessName}VO>) => {
   form.value.$column.javaField = form.value.${column.javaField}.split(",");
   #end
 #end
-  showDialog('修改${functionName}');
+  showDialog(t('app.generator.editTitle', { name: '${functionName}' }));
 };
 
 /** 提交按钮 */
@@ -613,7 +617,7 @@ const submitForm = async () => {
     } else {
       await add${BusinessName}(form.value);
     }
-    modal.msgSuccess('操作成功');
+    modal.msgSuccess(t('app.common.success'));
     closeDialog();
     await getList();
   } finally {
@@ -624,9 +628,9 @@ const submitForm = async () => {
 /** 删除按钮操作 */
 const handleDelete = async (row?: Partial<${BusinessName}VO>) => {
   const _${pkColumn.javaField}s = row?.${pkColumn.javaField} || ids.value;
-  await modal.confirm('是否确认删除${functionName}编号为"' + _${pkColumn.javaField}s + '"的数据项？');
+  await modal.confirm(t('app.generator.deleteConfirm', { name: '${functionName}', id: _${pkColumn.javaField}s }));
   await del${BusinessName}(_${pkColumn.javaField}s);
-  modal.msgSuccess('删除成功');
+  modal.msgSuccess(t('app.generator.deleteSuccess'));
   await getList();
 };
 
@@ -644,11 +648,11 @@ const handleExport = () => {
 #if($enableStatus)
 /** 状态修改 */
 const handleStatusChange = async (row: Partial<${BusinessName}VO>) => {
-  const text = row.${statusField} === ${statusField}ActiveValue ? '启用' : '停用';
+  const text = row.${statusField} === ${statusField}ActiveValue ? t('app.generator.enable') : t('app.generator.disable');
   try {
-    await modal.confirm('确认要"' + text + '"吗?');
+    await modal.confirm(t('app.generator.statusConfirm', { action: text }));
     await change${BusinessName}Status(row.${pkColumn.javaField}, row.${statusField});
-    modal.msgSuccess(text + '成功');
+    modal.msgSuccess(t('app.generator.statusSuccess', { action: text }));
   } catch (err) {
     row.${statusField} = row.${statusField} === ${statusField}ActiveValue ? ${statusField}InactiveValue : ${statusField}ActiveValue;
   }
@@ -660,7 +664,7 @@ const handleStatusChange = async (row: Partial<${BusinessName}VO>) => {
 const handleSortChange = async (row: Partial<${BusinessName}VO>) => {
   try {
     await update${BusinessName}Sort(row.${pkColumn.javaField}, row.${sortField});
-    modal.msgSuccess('排序更新成功');
+    modal.msgSuccess(t('app.generator.sortSuccess'));
   } catch (err) {
     await getList();
   }

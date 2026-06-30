@@ -1,31 +1,35 @@
 <template>
   <div class="login-page account-login-page">
     <div class="account-shell">
-      <section class="account-hero" aria-label="统一身份认证介绍">
+      <section class="account-hero" :aria-label="$t('app.auth.accountHeroAria')">
         <img class="hero-background" :src="loginHeroArtwork" alt="" />
         <div class="hero-tint" aria-hidden="true"></div>
         <div class="hero-copy">
-          <p class="hero-kicker">Unified Identity Platform</p>
-          <h1>恒翼能全域统一身份认证中心</h1>
-          <p class="hero-subtitle">安全、高效、便捷的一站式身份认证与访问平台</p>
+          <p class="hero-kicker">{{ $t('app.auth.heroKicker') }}</p>
+          <h1>{{ $t('app.auth.heroTitle') }}</h1>
+          <p class="hero-subtitle">{{ $t('app.auth.heroSubtitle') }}</p>
           <dl class="hero-metrics">
             <div>
-              <dt>OAuth2.0</dt>
-              <dd>标准授权</dd>
+              <dt>{{ $t('app.auth.metricOAuthTitle') }}</dt>
+              <dd>{{ $t('app.auth.metricOAuth') }}</dd>
             </div>
             <div>
-              <dt>SSO</dt>
-              <dd>统一入口</dd>
+              <dt>{{ $t('app.auth.metricSSOTitle') }}</dt>
+              <dd>{{ $t('app.auth.metricSSO') }}</dd>
             </div>
             <div>
-              <dt>Security</dt>
-              <dd>可信认证</dd>
+              <dt>{{ $t('app.auth.metricSecurityTitle') }}</dt>
+              <dd>{{ $t('app.auth.metricSecurity') }}</dd>
             </div>
           </dl>
         </div>
       </section>
 
-      <section class="account-card" :class="{ 'is-custom-panel': rightPanelMode === 'custom' }" aria-label="域账户登录">
+      <section
+        class="account-card"
+        :class="{ 'is-custom-panel': rightPanelMode === 'custom' }"
+        :aria-label="$t('app.auth.accountCardAria')"
+      >
         <div class="language-corner">
           <LoginLanguageSelect />
         </div>
@@ -34,13 +38,13 @@
 
         <el-form v-else ref="formRef" :model="modelValue" :rules="rules" class="account-form" hide-required-asterisk>
           <div class="panel-heading">
-            <span>企业身份认证</span>
-            <h2>域账户登录</h2>
-            <p>使用企业域账号进入统一身份认证平台</p>
+            <span>{{ $t('app.auth.accountPanelKicker') }}</span>
+            <h2>{{ $t('app.auth.accountPanelTitle') }}</h2>
+            <p>{{ $t('app.auth.accountPanelDescription') }}</p>
           </div>
 
           <el-form-item prop="username">
-            <label class="field-label" for="domain-login-username">账号</label>
+            <label class="field-label" for="domain-login-username">{{ $t('app.auth.accountLabel') }}</label>
             <el-input
               id="domain-login-username"
               v-model="username"
@@ -48,7 +52,7 @@
               size="large"
               autocomplete="off"
               name="domainLoginUsername"
-              placeholder="请输入工号/邮箱/手机号"
+              :placeholder="$t('app.auth.accountPlaceholder')"
               @keyup.enter="submit"
             >
               <template #prefix><svg-icon icon-class="user" class="input-icon" /></template>
@@ -56,7 +60,7 @@
           </el-form-item>
 
           <el-form-item prop="password">
-            <label class="field-label" for="domain-login-password">密码</label>
+            <label class="field-label" for="domain-login-password">{{ $t('app.auth.passwordLabel') }}</label>
             <el-input
               id="domain-login-password"
               v-model="password"
@@ -64,7 +68,7 @@
               size="large"
               autocomplete="new-password"
               name="domainLoginPassword"
-              placeholder="请输入密码"
+              :placeholder="$t('app.auth.passwordPlaceholder')"
               show-password
               @keyup.enter="submit"
             >
@@ -73,7 +77,7 @@
           </el-form-item>
 
           <el-form-item v-if="captchaEnabled" prop="code" class="captcha-item">
-            <label class="field-label" for="domain-login-captcha">验证码</label>
+            <label class="field-label" for="domain-login-captcha">{{ $t('app.auth.captchaLabel') }}</label>
             <div class="captcha-row">
               <el-input
                 id="domain-login-captcha"
@@ -100,32 +104,32 @@
           </el-form-item>
 
           <div class="form-meta">
-            <el-checkbox v-model="rememberMe">记住我</el-checkbox>
-            <span class="forgot-link">忘记密码?</span>
+            <el-checkbox v-model="rememberMe">{{ $t('app.auth.rememberMe') }}</el-checkbox>
+            <span class="forgot-link">{{ $t('app.auth.forgotPassword') }}</span>
           </div>
 
           <el-button :loading="loading" size="large" type="primary" class="submit-button" @click.prevent="submit">
-            <span v-if="!loading">登录</span>
+            <span v-if="!loading">{{ $t('app.auth.login') }}</span>
             <span v-else>{{ $t('login.logging') }}</span>
           </el-button>
 
           <div class="other-login">
             <div class="divider">
               <span></span>
-              <strong>其他登录方式</strong>
+              <strong>{{ $t('app.auth.otherLogin') }}</strong>
               <span></span>
             </div>
             <button type="button" class="dingtalk-entry" @click="$emit('dingtalk-click')">
               <span class="entry-icon"><img :src="dingtalkIcon" alt="" /></span>
-              <span>钉钉扫码登录</span>
+              <span>{{ $t('app.auth.dingtalkLogin') }}</span>
             </button>
           </div>
 
           <p class="agreement">
-            登录即代表同意
-            <a href="#" class="agreement-link" @click.prevent>《用户协议》</a>
-            和
-            <a href="#" class="agreement-link" @click.prevent>《隐私政策》</a>
+            {{ $t('app.auth.agreementPrefix') }}
+            <a href="#" class="agreement-link" @click.prevent>{{ $t('app.auth.userAgreement') }}</a>
+            {{ $t('app.auth.agreementJoiner') }}
+            <a href="#" class="agreement-link" @click.prevent>{{ $t('app.auth.privacyPolicy') }}</a>
           </p>
         </el-form>
       </section>
@@ -137,6 +141,7 @@
 import type { LoginData } from '@/api/types';
 import dingtalkIcon from '@/assets/login/dingtalk.svg';
 import loginHeroArtwork from '@/assets/login/image.png@3x.png';
+import { useAppI18n } from '@/utils/i18n';
 import LoginLanguageSelect from './LoginLanguageSelect.vue';
 
 const props = defineProps<{
@@ -156,6 +161,7 @@ const emit = defineEmits<{
 }>();
 
 const formRef = ref<ElFormInstance>();
+const { t } = useAppI18n();
 
 const username = computed<string>({
   get: () => props.modelValue.username ?? '',
@@ -183,7 +189,7 @@ const submit = (): void => {
       emit('submit');
       return;
     }
-    ElMessage.warning('请先完成必填项');
+    ElMessage.warning(t('app.auth.requiredWarning'));
   });
 };
 </script>

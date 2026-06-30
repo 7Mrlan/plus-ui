@@ -2,12 +2,12 @@
   <div class="register">
     <div class="register-shell">
       <section class="register-brand">
-        <span class="brand-pill">YZL SSO Workspace</span>
-        <h1 class="brand-title">SSO统一认证平台</h1>
+        <span class="brand-pill">{{ $t('app.register.brandPill') }}</span>
+        <h1 class="brand-title">{{ $t('app.register.brandTitle') }}</h1>
         <p class="brand-desc">
-          面向企业内部应用的统一认证入口，集中承载账号登录、动态权限、组织用户与安全审计能力。
+          {{ $t('app.register.brandDescLine1') }}
           <br />
-          以 SSO 为核心连接业务系统，让用户一次认证后稳定进入授权工作台。
+          {{ $t('app.register.brandDescLine2') }}
         </p>
         <div class="brand-highlights">
           <span v-for="item in highlights" :key="item" class="highlight-chip">{{ item }}</span>
@@ -23,9 +23,9 @@
       <el-form ref="registerRef" :model="registerForm" :rules="registerRules" class="register-form">
         <div class="title-box">
           <div>
-            <p class="eyebrow">Workspace Register</p>
+            <p class="eyebrow">{{ $t('app.register.eyebrow') }}</p>
             <h3 class="title">{{ title }}</h3>
-            <p class="subtitle">创建新的业务工作台账号，接入当前系统权限与登录体系。</p>
+            <p class="subtitle">{{ $t('app.register.subtitle') }}</p>
           </div>
           <lang-select />
         </div>
@@ -66,7 +66,7 @@
           </el-input>
         </el-form-item>
         <div class="form-meta">
-          <span class="register-tip">注册后将返回登录页继续完成认证</span>
+          <span class="register-tip">{{ $t('app.register.registerTip') }}</span>
           <router-link class="link-type" :to="'/login'">{{ $t('register.switchLoginPage') }}</router-link>
         </div>
 
@@ -86,7 +86,7 @@
     </div>
 
     <div class="el-register-footer">
-      <span>Copyright © 2018-{{ currentYear }} YZL All Rights Reserved.</span>
+      <span>{{ $t('app.register.copyright', { year: currentYear }) }}</span>
     </div>
   </div>
 </template>
@@ -99,15 +99,20 @@ import { RegisterForm } from '@/api/types';
 
 const title = import.meta.env.VITE_APP_TITLE;
 const currentYear = new Date().getFullYear();
-const quickStats = [
-  { label: '细粒度权限管理', value: '动态权限控制' },
-  { label: '主流技术栈', value: '全栈技术集成' },
-  { label: 'UI样式', value: '卡片式' }
-];
-const highlights = ['技术栈全面升级', '动态菜单', '多主题布局', '深浅色主题'];
 const router = useRouter();
 
 const { t } = useI18n();
+const quickStats = computed(() => [
+  { label: t('app.register.metricPermissionLabel'), value: t('app.register.metricPermissionValue') },
+  { label: t('app.register.metricStackLabel'), value: t('app.register.metricStackValue') },
+  { label: t('app.register.metricUiLabel'), value: t('app.register.metricUiValue') }
+]);
+const highlights = computed(() => [
+  t('app.register.highlightTech'),
+  t('app.register.highlightMenu'),
+  t('app.register.highlightLayout'),
+  t('app.register.highlightTheme')
+]);
 
 const registerForm = ref<RegisterForm>({
   username: '',
@@ -177,7 +182,7 @@ const handleRegister = () => {
       const [err] = await to(register(registerForm.value));
       if (!err) {
         const username = registerForm.value.username;
-        await ElMessageBox.alert(t('register.registerSuccess', { username }), '系统提示', {
+        await ElMessageBox.alert(t('register.registerSuccess', { username }), t('app.modal.systemTip'), {
           type: 'success'
         });
         await router.push('/login');

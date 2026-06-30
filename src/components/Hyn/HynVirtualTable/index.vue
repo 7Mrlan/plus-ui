@@ -20,7 +20,7 @@
             :model-value="allVisibleRowsSelected"
             :indeterminate="someVisibleRowsSelected"
             :disabled="selectableRows.length === 0"
-            aria-label="选择全部"
+            :aria-label="t('app.table.selectAll')"
             @change="checked => handleSelectAllChange(Boolean(checked))"
           />
         </div>
@@ -58,7 +58,7 @@
       </div>
 
       <div v-else-if="rows.length === 0" class="hyn-table__empty" :style="loadingTableStyle">
-        {{ emptyText }}
+        {{ resolvedEmptyText }}
       </div>
 
       <div
@@ -95,7 +95,7 @@
                 class="hyn-table__checkbox"
                 :model-value="isRowSelected(rows[virtualRow.index])"
                 :disabled="isRowDisabled(rows[virtualRow.index])"
-                :aria-label="`选择第 ${virtualRow.index + 1} 行`"
+                :aria-label="t('app.table.selectRow', { index: virtualRow.index + 1 })"
                 @change="checked => handleRowSelectionChange(rows[virtualRow.index], Boolean(checked))"
               />
             </div>
@@ -134,6 +134,7 @@
 <script setup lang="ts" generic="TRow">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch, type CSSProperties } from 'vue';
 import { useVirtualizer } from '@tanstack/vue-virtual';
+import { useAppI18n } from '@/utils/i18n';
 import HynTableActionCell from '../HynTable/internal/HynTableActionCell.vue';
 import HynTableOverflowCell from '../HynTable/internal/HynTableOverflowCell.vue';
 import type {
@@ -173,7 +174,7 @@ const props = withDefaults(
     selectedRowKeys: () => [],
     currentRowKey: null,
     loading: false,
-    emptyText: '暂无数据',
+    emptyText: undefined,
     height: undefined,
     visibleRowCount: defaultVisibleRowCount,
     rowHeight: 48,
@@ -204,10 +205,12 @@ const actionColumnMinWidth = 96;
 const minimumVisibleRowCount = 1;
 const skeletonRows = [0, 1, 2, 3, 4, 5, 6, 7];
 const scrollElement = ref<HTMLDivElement | null>(null);
+const { t } = useAppI18n();
 const hasHorizontalOverflow = ref(false);
 const hoveredRowKey = ref<string | null>(null);
 let scrollResizeObserver: ResizeObserver | null = null;
 const selectedKeySet = computed(() => new Set(props.selectedRowKeys.map(key => String(key))));
+const resolvedEmptyText = computed(() => props.emptyText ?? t('app.common.noData'));
 const rowVirtualizer = useVirtualizer<HTMLDivElement, HTMLDivElement>(
   computed(() => ({
     count: props.rows.length,

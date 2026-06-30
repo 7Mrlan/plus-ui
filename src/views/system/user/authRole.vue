@@ -3,14 +3,16 @@
     <el-card shadow="hover" class="search-panel auth-role-info">
       <template #header>
         <div class="panel-heading">
-          <div><h3>基本信息</h3></div>
+          <div>
+            <h3>{{ t('app.systemUser.authRole.basicInfo') }}</h3>
+          </div>
         </div>
       </template>
       <el-form :model="form" :inline="true" class="query-form auth-role-form">
-        <el-form-item label="用户昵称" prop="nickName">
+        <el-form-item :label="t('app.systemUser.field.nickName')" prop="nickName">
           <el-input v-model="form.nickName" disabled />
         </el-form-item>
-        <el-form-item label="登录账号" prop="userName">
+        <el-form-item :label="t('app.systemUser.field.loginAccount')" prop="userName">
           <el-input v-model="form.userName" disabled />
         </el-form-item>
       </el-form>
@@ -20,11 +22,11 @@
       <template #header>
         <div class="toolbar-shell">
           <div class="table-heading">
-            <h3>角色信息</h3>
+            <h3>{{ t('app.systemUser.authRole.roleInfo') }}</h3>
           </div>
           <div class="toolbar-actions">
-            <el-button type="primary" @click="submitForm()">提交</el-button>
-            <el-button @click="close()">返回</el-button>
+            <el-button type="primary" @click="submitForm()">{{ t('app.common.submit') }}</el-button>
+            <el-button @click="close()">{{ t('app.common.back') }}</el-button>
           </div>
         </div>
       </template>
@@ -36,7 +38,7 @@
         :loading="loading"
         :row-disabled="isAuthRoleDisabled"
         selection
-        empty-text="暂无角色数据"
+        :empty-text="t('app.systemUser.authRole.emptyRoles')"
         @row-click="clickRow"
         @selection-change="handleRoleSelectionChange"
         @select-all-change="handleRoleSelectAllChange"
@@ -52,19 +54,21 @@
 
 <script setup name="AuthRole" lang="ts">
 import { RouteLocationNormalized } from 'vue-router';
-import { RoleVO } from '@/api/system/role/types';
-import { getAuthRole, updateAuthRole } from '@/api/system/user';
-import { UserForm } from '@/api/system/user/types';
 import type {
   HynVirtualTableColumn,
   HynVirtualTableKey,
   HynVirtualTableSelectAllChange,
   HynVirtualTableSelectionChange
 } from '@/components/Hyn/types';
+import { RoleVO } from '@/api/system/role/types';
+import { getAuthRole, updateAuthRole } from '@/api/system/user';
+import { UserForm } from '@/api/system/user/types';
 import modal from '@/plugins/modal';
 import tab from '@/plugins/tab';
+import { useAppI18n } from '@/utils/i18n';
 
 const route = useRoute();
+const { t } = useAppI18n();
 
 const loading = ref(true);
 const total = ref(0);
@@ -78,13 +82,15 @@ const form = ref<Partial<UserForm>>({
   userId: undefined
 });
 
-const pagedRoles = computed(() => roles.value.slice((pageNum.value - 1) * pageSize.value, pageNum.value * pageSize.value));
+const pagedRoles = computed(() =>
+  roles.value.slice((pageNum.value - 1) * pageSize.value, pageNum.value * pageSize.value)
+);
 const authRoleTableColumns = computed<HynVirtualTableColumn<RoleVO>[]>(() => [
-  { key: 'index', title: '序号', width: 70, align: 'center', slot: 'index' },
-  { key: 'roleId', title: '角色编号', field: 'roleId', minWidth: 120, align: 'center' },
-  { key: 'roleName', title: '角色名称', field: 'roleName', minWidth: 140, align: 'center' },
-  { key: 'roleKey', title: '权限字符', field: 'roleKey', minWidth: 160, align: 'center' },
-  { key: 'createTime', title: '创建时间', field: 'createTime', width: 180, align: 'center' }
+  { key: 'index', title: t('app.systemUser.authRole.index'), width: 70, align: 'center', slot: 'index' },
+  { key: 'roleId', title: t('app.systemUser.authRole.roleId'), field: 'roleId', minWidth: 120, align: 'center' },
+  { key: 'roleName', title: t('app.systemUser.authRole.roleName'), field: 'roleName', minWidth: 140, align: 'center' },
+  { key: 'roleKey', title: t('app.systemUser.authRole.roleKey'), field: 'roleKey', minWidth: 160, align: 'center' },
+  { key: 'createTime', title: t('app.systemUser.field.createTime'), field: 'createTime', width: 180, align: 'center' }
 ]);
 
 /** 单击选中行数据 */
@@ -92,7 +98,9 @@ const clickRow = (row: RoleVO) => {
   if (checkSelectable(row)) {
     const roleId = getRoleRowKey(row);
     const selected = roleIds.value.some(item => String(item) === String(roleId));
-    roleIds.value = selected ? roleIds.value.filter(item => String(item) !== String(roleId)) : [...roleIds.value, roleId];
+    roleIds.value = selected
+      ? roleIds.value.filter(item => String(item) !== String(roleId))
+      : [...roleIds.value, roleId];
   }
 };
 
@@ -139,7 +147,7 @@ const submitForm = async () => {
   const userId = form.value.userId;
   const rIds = roleIds.value.join(',');
   await updateAuthRole({ userId: userId as string, roleIds: rIds });
-  modal.msgSuccess('授权成功');
+  modal.msgSuccess(t('app.systemUser.authRole.grantSuccess'));
   close();
 };
 

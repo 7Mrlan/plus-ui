@@ -13,7 +13,7 @@
           <svg-icon v-if="!isNest" :icon-class="resolveMenuIcon(singleMenuChild, item)" />
           <template #title>
             <span class="menu-title" :title="hasTitle(singleMenuChild.meta.title)">
-              {{ translateRouteTitle(singleMenuChild.meta.title) }}
+              {{ translateRouteTitle(singleMenuChild.meta.title, singleMenuChild.meta.i18nKey) }}
             </span>
           </template>
         </el-menu-item>
@@ -30,7 +30,9 @@
     >
       <template v-if="item.meta" #title>
         <svg-icon v-if="!isNest" :icon-class="resolveMenuIcon(item, undefined)" />
-        <span class="menu-title" :title="hasTitle(item.meta?.title)">{{ translateRouteTitle(item.meta?.title) }}</span>
+        <span class="menu-title" :title="hasTitle(item.meta?.title)">
+          {{ translateRouteTitle(item.meta?.title, item.meta?.i18nKey) }}
+        </span>
       </template>
 
       <sidebar-item

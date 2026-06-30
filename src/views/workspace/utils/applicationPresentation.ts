@@ -48,10 +48,14 @@ export function normalizeCategory(category: string | null | undefined): string {
 /**
  * 解析分类标签，优先使用系统字典。
  */
-export function getCategoryLabel(category: string | null | undefined, dictOptions: DictDataOption[]): string {
+export function getCategoryLabel(
+  category: string | null | undefined,
+  dictOptions: DictDataOption[],
+  uncategorizedLabel: string
+): string {
   const value = normalizeCategory(category);
   if (value === uncategorizedValue) {
-    return '未分类';
+    return uncategorizedLabel;
   }
   const dict = dictOptions.find(item => item.value === value);
   return dict?.label || value;
@@ -98,10 +102,10 @@ export function toApplicationIconDisplayUrl(baseUrl: string, appIcon: string | n
 /**
  * 读取应用授权入口地址，缺失时抛出带应用上下文的明确错误。
  */
-export function resolveApplicationAuthorizeUrl(app: UserOAuthAppVO): string {
+export function resolveApplicationAuthorizeUrl(app: UserOAuthAppVO, missingUrlMessage: string): string {
   const authorizeUrl = app.authorizeUrl?.trim();
   if (!authorizeUrl) {
-    throw new Error(`应用 ${app.appName || app.appId} 未配置 authorizeUrl，无法跳转`);
+    throw new Error(missingUrlMessage);
   }
   return authorizeUrl;
 }
@@ -116,9 +120,9 @@ export function redirectToAuthorizeUrl(authorizeUrl: string): void {
 /**
  * 格式化最近访问时间，空值展示业务友好的占位。
  */
-export function formatVisitTime(value: string | null | undefined): string {
+export function formatVisitTime(value: string | null | undefined, emptyText: string): string {
   if (!value) {
-    return '暂无访问记录';
+    return emptyText;
   }
   return parseTime(value, '{m}-{d} {h}:{i}') || value;
 }

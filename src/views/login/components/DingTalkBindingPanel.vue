@@ -1,25 +1,25 @@
 <template>
   <div class="binding-page">
     <div class="binding-shell">
-      <section class="binding-art" aria-label="绑定安全插画">
+      <section class="binding-art" :aria-label="$t('app.auth.binding.artAria')">
         <img :src="bindingArtwork" alt="" />
         <div class="binding-art-copy">
-          <span>Account Binding</span>
-          <h1>确认钉钉身份，绑定企业域账号</h1>
-          <p>绑定成功后，系统将使用该域账号完成后续统一认证。</p>
+          <span>{{ $t('app.auth.binding.artKicker') }}</span>
+          <h1>{{ $t('app.auth.binding.artTitle') }}</h1>
+          <p>{{ $t('app.auth.binding.artSubtitle') }}</p>
         </div>
       </section>
 
-      <section class="binding-content" aria-label="用户绑定">
+      <section class="binding-content" :aria-label="$t('app.auth.binding.contentAria')">
         <div class="language-corner">
           <LoginLanguageSelect />
         </div>
 
         <div class="binding-panel">
           <div class="panel-heading">
-            <span>DingTalk Identity</span>
-            <h2>用户绑定</h2>
-            <p>请使用企业域账号确认绑定关系。</p>
+            <span>{{ $t('app.auth.binding.panelKicker') }}</span>
+            <h2>{{ $t('app.auth.binding.panelTitle') }}</h2>
+            <p>{{ $t('app.auth.binding.panelDescription') }}</p>
           </div>
 
           <article class="identity-card">
@@ -33,12 +33,12 @@
               <p>{{ primaryIdentityText }}</p>
               <small v-if="secondaryIdentityText">{{ secondaryIdentityText }}</small>
             </div>
-            <span class="identity-status">待绑定</span>
+            <span class="identity-status">{{ $t('app.auth.binding.pending') }}</span>
           </article>
 
           <el-form ref="formRef" :model="modelValue" :rules="rules" class="binding-form" hide-required-asterisk>
             <el-form-item prop="username">
-              <label class="field-label" for="domain-binding-username">域账号</label>
+              <label class="field-label" for="domain-binding-username">{{ $t('app.auth.binding.domainAccountLabel') }}</label>
               <el-input
                 id="domain-binding-username"
                 v-model="username"
@@ -46,7 +46,7 @@
                 type="text"
                 autocomplete="username"
                 name="domainBindingUsername"
-                placeholder="请输入工号/邮箱/手机号"
+                :placeholder="$t('app.auth.accountPlaceholder')"
                 @keyup.enter="submit"
               >
                 <template #prefix><svg-icon icon-class="user" class="input-icon" /></template>
@@ -54,7 +54,7 @@
             </el-form-item>
 
             <el-form-item prop="password">
-              <label class="field-label" for="domain-binding-password">密码</label>
+              <label class="field-label" for="domain-binding-password">{{ $t('app.auth.passwordLabel') }}</label>
               <el-input
                 id="domain-binding-password"
                 v-model="password"
@@ -62,7 +62,7 @@
                 type="password"
                 autocomplete="current-password"
                 name="domainBindingPassword"
-                placeholder="请输入密码"
+                :placeholder="$t('app.auth.passwordPlaceholder')"
                 show-password
                 @keyup.enter="submit"
               >
@@ -71,12 +71,12 @@
             </el-form-item>
 
             <div class="form-meta">
-              <el-checkbox v-model="rememberMe">记住我</el-checkbox>
-              <span>忘记密码?</span>
+              <el-checkbox v-model="rememberMe">{{ $t('app.auth.rememberMe') }}</el-checkbox>
+              <span>{{ $t('app.auth.forgotPassword') }}</span>
             </div>
 
             <el-button type="primary" size="large" class="bind-button" :loading="loading" @click.prevent="submit">
-              绑定
+              {{ $t('app.auth.binding.bind') }}
             </el-button>
 
             <el-alert
@@ -84,7 +84,7 @@
               type="info"
               show-icon
               :closable="false"
-              title="绑定成功后，系统将使用该域账户为您自动登录"
+              :title="$t('app.auth.binding.successTip')"
             />
             <el-alert v-if="errorMessage" class="bind-tip" type="error" show-icon :closable="false" :title="errorMessage" />
           </el-form>
@@ -98,6 +98,7 @@
 import type { DingTalkIdentity } from '@/api/oauth/types';
 import dingtalkIcon from '@/assets/login/dingtalk.svg';
 import bindingArtwork from '@/assets/login/image.png@3x.png';
+import { useAppI18n } from '@/utils/i18n';
 import type { DomainBindingForm } from '../types';
 import LoginLanguageSelect from './LoginLanguageSelect.vue';
 
@@ -120,6 +121,7 @@ const emit = defineEmits<{
 }>();
 
 const formRef = ref<ElFormInstance>();
+const { t } = useAppI18n();
 
 const resolveOptionalText = (value: string | null | undefined): string | undefined => {
   const trimmedValue = value?.trim();
@@ -142,17 +144,36 @@ const buildIdentityMetaItem = (label: string, value: string | null | undefined):
  */
 const primaryIdentityText = computed<string>(() => {
   const email = resolveOptionalText(props.identity.email);
-  return email ? `邮箱：${email}` : `钉钉用户ID：${props.identity.dingTalkUserId}`;
+  if (email) {
+    return t('app.auth.binding.metaText', {
+      label: t('app.auth.binding.email'),
+      value: email
+    });
+  }
+  return t('app.auth.binding.metaText', {
+    label: t('app.auth.binding.dingTalkUserId'),
+    value: props.identity.dingTalkUserId
+  });
 });
 
 const secondaryIdentityText = computed<string>(() => {
   const items = [
-    buildIdentityMetaItem('钉钉用户ID', resolveOptionalText(props.identity.email) ? props.identity.dingTalkUserId : undefined),
-    buildIdentityMetaItem('OpenID', props.identity.openId),
-    buildIdentityMetaItem('部门', props.identity.department),
-    buildIdentityMetaItem('岗位', props.identity.title)
+    buildIdentityMetaItem(
+      t('app.auth.binding.dingTalkUserId'),
+      resolveOptionalText(props.identity.email) ? props.identity.dingTalkUserId : undefined
+    ),
+    buildIdentityMetaItem(t('app.auth.binding.openId'), props.identity.openId),
+    buildIdentityMetaItem(t('app.auth.binding.department'), props.identity.department),
+    buildIdentityMetaItem(t('app.auth.binding.title'), props.identity.title)
   ].filter((item): item is IdentityMetaItem => Boolean(item));
-  return items.map(item => `${item.label}：${item.value}`).join(' / ');
+  return items
+    .map(item =>
+      t('app.auth.binding.metaText', {
+        label: item.label,
+        value: item.value
+      })
+    )
+    .join(' / ');
 });
 
 const username = computed<string>({
@@ -176,7 +197,7 @@ const submit = (): void => {
       emit('submit');
       return;
     }
-    ElMessage.warning('请先填写域账号和密码');
+    ElMessage.warning(t('app.auth.binding.validationWarning'));
   });
 };
 </script>

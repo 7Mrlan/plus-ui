@@ -5,6 +5,7 @@ import zhCN from 'element-plus/es/locale/lang/zh-cn';
 import { defineStore } from 'pinia';
 import { computed, reactive, ref } from 'vue';
 import { LanguageEnum } from '@/enums/LanguageEnum';
+import { normalizeLanguage, setI18nLanguage } from '@/lang';
 
 type SidebarCloseOptions = {
   withoutAnimation: boolean;
@@ -96,7 +97,7 @@ export const useAppStore = defineStore('app', () => {
     [LanguageEnum.zh_CN]: zhCN
   };
   const locale = computed(() => {
-    return languageObj[language.value];
+    return languageObj[normalizeLanguage(language.value)];
   });
 
   /**
@@ -301,7 +302,7 @@ export const useAppStore = defineStore('app', () => {
    * 持久化当前应用语言。
    */
   const changeLanguage = (val: LanguageEnum): void => {
-    language.value = val;
+    language.value = setI18nLanguage(val);
   };
 
   return {

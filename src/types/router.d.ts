@@ -1,4 +1,6 @@
 import { LocationQuery, type RouteMeta as VRouteMeta } from 'vue-router';
+import type { RouteI18nKey } from '@/utils/i18n';
+
 declare module 'vue-router' {
   /** 项目扩展的路由 meta，供菜单、页签缓存、面包屑和外链逻辑共同读取。 */
   interface RouteMeta extends VRouteMeta {
@@ -6,6 +8,8 @@ declare module 'vue-router' {
     link?: string;
     /** 菜单、页签和面包屑展示标题。 */
     title?: string;
+    /** 菜单、页签和面包屑展示标题对应的稳定 i18n key。 */
+    i18nKey?: RouteI18nKey;
     /** 是否固定在页签栏，通常首页使用。 */
     affix?: boolean;
     /** 是否禁用 keep-alive 缓存，需与页面组件 name 和菜单缓存配置一起考虑。 */

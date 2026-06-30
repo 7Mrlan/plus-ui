@@ -1,24 +1,24 @@
 <template>
   <div class="success-page">
     <div class="success-shell">
-      <section class="success-art" aria-label="绑定成功插画">
+      <section class="success-art" :aria-label="$t('app.auth.success.artAria')">
         <img :src="successArtwork" alt="" />
         <div class="success-art-copy">
-          <span>Binding Complete</span>
-          <h1>统一认证关系已建立</h1>
-          <p>后续可通过钉钉身份完成更轻量的授权登录。</p>
+          <span>{{ $t('app.auth.success.artKicker') }}</span>
+          <h1>{{ $t('app.auth.success.artTitle') }}</h1>
+          <p>{{ $t('app.auth.success.artSubtitle') }}</p>
         </div>
       </section>
-      <section class="success-content" aria-label="绑定成功">
+      <section class="success-content" :aria-label="$t('app.auth.success.contentAria')">
         <div class="success-panel">
           <div class="success-check">
             <span></span>
           </div>
-          <h2>绑定成功</h2>
-          <p>将为您自动跳转系统页面</p>
+          <h2>{{ $t('app.auth.success.title') }}</h2>
+          <p>{{ $t('app.auth.success.redirecting') }}</p>
           <!-- <p v-else>绑定流程已跑通，等待后端返回系统登录凭证后自动跳转</p> -->
           <el-button v-if="!hasSystemToken" class="back-button" type="primary" plain @click="$emit('back-account')">
-            返回账号登录
+            {{ $t('app.auth.success.backAccount') }}
           </el-button>
         </div>
       </section>

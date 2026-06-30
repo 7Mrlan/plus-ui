@@ -3,9 +3,9 @@
     <transition-group name="breadcrumb">
       <el-breadcrumb-item v-for="(item, index) in levelList" :key="item.path">
         <span v-if="item.redirect === 'noRedirect' || index == levelList.length - 1" class="no-redirect">
-          {{ translateRouteTitle(item.meta?.title) }}
+          {{ translateRouteTitle(item.meta?.title, item.meta?.i18nKey) }}
         </span>
-        <a v-else @click.prevent="handleLink(item)">{{ translateRouteTitle(item.meta?.title) }}</a>
+        <a v-else @click.prevent="handleLink(item)">{{ translateRouteTitle(item.meta?.title, item.meta?.i18nKey) }}</a>
       </el-breadcrumb-item>
     </transition-group>
   </el-breadcrumb>
@@ -45,7 +45,7 @@ const getBreadcrumb = () => {
   }
   // 判断是否为首页
   if (!isDashboard(matched[0])) {
-    matched = [{ path: '/index', meta: { title: '首页' } }].concat(matched);
+    matched = [{ path: '/index', meta: { title: '首页', i18nKey: 'route.首页' } }].concat(matched);
   }
   levelList.value = matched.filter(item => item.meta && item.meta.title && item.meta.breadcrumb !== false);
 };

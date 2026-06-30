@@ -17,8 +17,7 @@
       <section v-if="hasToolbar" class="hyn-table-dialog__toolbar">
         <div v-if="hasSummary" class="hyn-table-dialog__summary">
           <slot name="summary" v-bind="slotState">
-            <span>共 {{ normalizedTotal }} 条记录</span>
-            <span v-if="normalizedSelectedCount > 0">已选 {{ normalizedSelectedCount }} 项</span>
+            <span>{{ t('app.table.totalSelected', { total: normalizedTotal, selected: normalizedSelectedCount }) }}</span>
           </slot>
         </div>
         <div v-if="slots.actions" class="hyn-table-dialog__actions">
@@ -39,9 +38,9 @@
       <slot name="footer" v-bind="slotState">
         <div class="dialog-footer">
           <el-button type="primary" :loading="confirmLoading" :disabled="confirmDisabled" @click="emit('confirm')">
-            {{ confirmText }}
+            {{ resolvedConfirmText }}
           </el-button>
-          <el-button @click="handleCancel">{{ cancelText }}</el-button>
+          <el-button @click="handleCancel">{{ resolvedCancelText }}</el-button>
         </div>
       </slot>
     </template>
@@ -50,19 +49,21 @@
 
 <script setup lang="ts">
 import type { HynTableDialogEmits, HynTableDialogProps, HynTableDialogSlotState } from './types';
+import { useAppI18n } from '@/utils/i18n';
 
 const props = withDefaults(defineProps<HynTableDialogProps>(), {
   width: 'min(1120px, calc(100vw - 32px))',
   loading: false,
   showFooter: false,
-  confirmText: '确 定',
-  cancelText: '取 消',
+  confirmText: undefined,
+  cancelText: undefined,
   confirmLoading: false,
   confirmDisabled: false
 });
 
 const emit = defineEmits<HynTableDialogEmits>();
 const slots = useSlots();
+const { t } = useAppI18n();
 
 defineSlots<{
   filters?: () => unknown;
@@ -77,6 +78,8 @@ const normalizedTotal = computed(() => props.total ?? 0);
 const normalizedSelectedCount = computed(() => props.selectedCount ?? 0);
 const hasSummary = computed(() => Boolean(slots.summary) || props.total !== undefined || props.selectedCount !== undefined);
 const hasToolbar = computed(() => hasSummary.value || Boolean(slots.actions));
+const resolvedConfirmText = computed(() => props.confirmText ?? t('common.confirm'));
+const resolvedCancelText = computed(() => props.cancelText ?? t('common.cancel'));
 const slotState = computed<HynTableDialogSlotState>(() => ({
   total: normalizedTotal.value,
   selectedCount: normalizedSelectedCount.value,

@@ -34,8 +34,8 @@
     <template v-if="showFooter" #footer>
       <slot name="footer">
         <div class="dialog-footer">
-          <el-button type="primary" :loading="confirmLoading" @click="handleConfirm">{{ confirmText }}</el-button>
-          <el-button @click="handleCancel">{{ cancelText }}</el-button>
+          <el-button type="primary" :loading="confirmLoading" @click="handleConfirm">{{ resolvedConfirmText }}</el-button>
+          <el-button @click="handleCancel">{{ resolvedCancelText }}</el-button>
         </div>
       </slot>
     </template>
@@ -52,14 +52,15 @@ import type {
 } from './types';
 import HynForm from '../HynForm/index.vue';
 import type { HynFormExpose } from '../HynForm/types';
+import { useAppI18n } from '@/utils/i18n';
 
 const props = withDefaults(defineProps<HynDialogProps>(), {
   width: undefined,
   top: undefined,
   bodyClass: undefined,
   scrollMode: 'auto',
-  confirmText: '确 定',
-  cancelText: '取 消',
+  confirmText: undefined,
+  cancelText: undefined,
   confirmLoading: false,
   showFooter: true,
   destroyOnClose: false,
@@ -77,6 +78,7 @@ const props = withDefaults(defineProps<HynDialogProps>(), {
 const emit = defineEmits<HynDialogEmits>();
 const slots = useSlots();
 const formRef = ref<HynFormExpose>();
+const { t } = useAppI18n();
 
 const isConfigForm = computed(() => Boolean(props.model && props.fields?.length));
 const fields = computed<HynDialogField[]>(() => (props.fields ?? []) as HynDialogField[]);
@@ -84,6 +86,8 @@ const formModel = computed(() => (props.model ?? {}) as HynDialogModel);
 const dialogWidth = computed(() => props.width ?? (isConfigForm.value ? '640px' : '560px'));
 const dialogClass = computed(() => ['hyn-dialog', `is-scroll-${props.scrollMode}`]);
 const bodyClassList = computed(() => [props.bodyClass, `is-scroll-${props.scrollMode}`]);
+const resolvedConfirmText = computed(() => props.confirmText ?? t('common.confirm'));
+const resolvedCancelText = computed(() => props.cancelText ?? t('common.cancel'));
 const forwardedSlotNames = computed(() =>
   Object.keys(slots).filter(slotName => !['default', 'footer'].includes(slotName))
 );

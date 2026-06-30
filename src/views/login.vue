@@ -2,7 +2,7 @@
   <div class="login-stage-root">
     <div v-if="!preloadReady" class="login-loading">
       <div class="loading-dot"></div>
-      <p>正在加载...</p>
+      <p>{{ $t('app.auth.flow.preloading') }}</p>
     </div>
 
     <AccountLoginPanel
@@ -56,6 +56,7 @@
 import { useRoute, useRouter, type LocationQuery, type LocationQueryValue } from 'vue-router';
 import type { DingTalkBindingStatus, DingTalkBindOutcome, DingTalkIdentity, DingTalkLoginOutcome } from '@/api/oauth/types';
 import { useUserStore } from '@/store/modules/user';
+import { useAppI18n } from '@/utils/i18n';
 import type { DomainBindingForm, LoginStage } from './login/types';
 import AccountLoginPanel from './login/components/AccountLoginPanel.vue';
 import BindingSuccessPanel from './login/components/BindingSuccessPanel.vue';
@@ -89,6 +90,7 @@ const binding = useDingTalkBinding();
 const preload = useLoginImagePreload();
 const { ready: preloadReady } = preload;
 const userStore = useUserStore();
+const { t } = useAppI18n();
 const { loginForm, loginRules, codeUrl, captchaEnabled, loading: accountLoading, getCode, updateLoginForm } = account;
 const { status: scanStatus } = scan;
 const { loading: bindingLoading, errorMessage: bindingErrorMessage } = binding;
@@ -111,14 +113,14 @@ const bindingRules = computed<ElFormRules>(() => ({
     {
       required: true,
       trigger: 'blur',
-      message: '请输入工号/邮箱/手机号'
+      message: t('app.auth.flow.bindingUsernameRequired')
     }
   ],
   password: [
     {
       required: true,
       trigger: 'blur',
-      message: '请输入密码'
+      message: t('app.auth.flow.bindingPasswordRequired')
     }
   ]
 }));
@@ -212,7 +214,7 @@ const continueAfterScan = async (outcome: DingTalkLoginOutcome): Promise<void> =
   if (bindingStatus.bound) {
     const boundLoginToken = resolveBoundLoginToken(outcome, bindingStatus);
     if (!boundLoginToken) {
-      throw new Error('钉钉账号已绑定，但后端未返回系统登录 token');
+      throw new Error(t('app.auth.flow.missingBoundToken'));
     }
     await applySystemToken(boundLoginToken);
     return;
@@ -268,7 +270,7 @@ const continueAfterBinding = async (outcome: DingTalkBindOutcome): Promise<void>
 
 const handleBindingSubmit = async (): Promise<void> => {
   if (!scannedIdentity.value) {
-    ElMessage.error('缺少钉钉扫码身份，请重新扫码');
+    ElMessage.error(t('app.auth.flow.missingScanIdentity'));
     stage.value = 'scan';
     return;
   }
