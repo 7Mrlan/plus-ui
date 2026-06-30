@@ -1,6 +1,7 @@
 import type { DatePickerType, FormItemRule, FormRules, ModelValueType } from 'element-plus';
 import type { Component } from 'vue';
 import type { HynEntityAdapter, HynEntityPageQuery } from '../HynEntityPicker/types';
+import type { HynTextOverflowMode } from '../shared/overflow';
 import type { UploadExtraData } from '@/utils/upload';
 
 /**
@@ -432,6 +433,8 @@ export interface HynFormProps<TModel extends object = HynFormModel> {
   scrollToError?: boolean;
   /** 是否在 rules 变化时重新触发表单校验。 */
   validateOnRuleChange?: boolean;
+  /** label 文本溢出策略，默认 fit 会尽量完整单行显示。 */
+  labelOverflowMode?: HynTextOverflowMode;
 }
 
 /**

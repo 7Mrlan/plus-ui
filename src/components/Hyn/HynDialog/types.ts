@@ -1,5 +1,6 @@
 import type { FormRules } from 'element-plus';
 import type { HynEntityPageQuery } from '../HynEntityPicker/types';
+import type { HynTextOverflowMode } from '../shared/overflow';
 import type {
   HynFormBaseField,
   HynFormCheckboxField,
@@ -149,6 +150,10 @@ export interface HynDialogProps {
   labelWidth?: string | number;
   /** 表单列数，普通弹窗只支持一列或两列。 */
   columns?: 1 | 2;
+  /** 配置化表单弹窗是否按当前语言 label 和控件宽度自动放宽。 */
+  autoWidth?: boolean;
+  /** 内部 HynForm label 文本溢出策略，默认 fit 会尽量完整单行显示。 */
+  labelOverflowMode?: HynTextOverflowMode;
   /** 表单区域 loading。 */
   formLoading?: boolean;
   /** 校验失败时是否滚动到第一个错误字段。 */

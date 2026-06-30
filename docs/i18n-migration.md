@@ -42,7 +42,7 @@ pnpm i18n:audit
 - `src` 和 `gen` 中新增的中文或英文 UI 硬编码。
 - Vue 模板文本、常用 UI 属性、脚本中的 UI 消息上下文和生成模板文本。
 
-当前系统仍存在未全量迁移的历史文案，暂存在 `tools/i18n-audit.allowlist.json` 的文件级基线中；当前基线为 1009 条已批准历史问题。迁移某个文件后如果审计提示 stale allowlist entry，应运行：
+当前系统 i18n 审计已无历史文件级基线；`tools/i18n-audit.allowlist.json` 当前为 0 条已批准历史问题。迁移某个文件后如果审计提示 stale allowlist entry，应运行：
 
 ```bash
 pnpm i18n:audit:update

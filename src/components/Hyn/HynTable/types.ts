@@ -1,4 +1,5 @@
 import type { Component, CSSProperties } from 'vue';
+import type { HynTextOverflowMode } from '../shared/overflow';
 
 /**
  * HYN 表格统一行主键类型。
@@ -105,7 +106,18 @@ export interface HynTableColumn<TRow> {
   fixed?: boolean | 'left' | 'right';
   /** 自定义单元格 slot 名，slot scope 使用 `HynTableSlotScope`。 */
   slot?: string;
-  /** 是否启用溢出 tooltip；长文本列默认应打开。 */
+  /**
+   * 文本溢出展示策略。
+   *
+   * @remarks
+   * 未声明时继承表格级 `overflowMode`；只有 `ellipsis` 会省略并在真实溢出时展示 tooltip。
+   */
+  overflowMode?: HynTextOverflowMode;
+  /**
+   * 旧版文本溢出 tooltip 开关。
+   *
+   * @deprecated 新代码使用 `overflowMode`；保留该字段是为了让既有页面在迁移窗口内保持类型和行为一致。
+   */
   tooltip?: boolean;
   /** 日期列展示格式，配合内置 `date` 类型使用。 */
   dateFormat?: string;

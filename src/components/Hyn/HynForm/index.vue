@@ -4,9 +4,11 @@
     v-loading="loading"
     :model="model"
     :rules="resolvedRules"
-    :label-width="labelWidth"
+    :label-width="resolvedLabelWidth"
+    :label-position="resolvedLabelPosition"
     :validate-on-rule-change="validateOnRuleChange"
     class="hyn-form"
+    :class="{ 'is-label-stacked': resolvedLabelPosition === 'top' }"
   >
     <div class="hyn-form__grid" :style="gridStyle">
       <el-form-item
@@ -17,11 +19,13 @@
         :class="getFieldClass(field)"
       >
         <template #label>
-          <span class="hyn-form__label">
+          <span class="hyn-form__label" :class="`is-overflow-${labelOverflowMode}`">
             <el-tooltip v-if="field.tooltip" :content="field.tooltip" placement="top">
               <el-icon class="hyn-form__label-icon"><QuestionFilled /></el-icon>
             </el-tooltip>
-            <span>{{ field.label }}</span>
+            <HynOverflowText :content="field.label" :mode="labelOverflowMode" class="hyn-form__label-text">
+              {{ field.label }}
+            </HynOverflowText>
           </span>
         </template>
 
@@ -47,6 +51,22 @@ import { QuestionFilled } from '@element-plus/icons-vue';
 import { useAppI18n } from '@/utils/i18n';
 import type { HynFormExpose, HynFormField as FormField, HynFormFieldSpan, HynFormModel } from './types';
 import HynFormField from './HynFormField.vue';
+import HynOverflowText from '../internal/HynOverflowText.vue';
+import {
+  measureHynTextWidth,
+  resolveHynMeasureFont,
+  resolveHynTextOverflowMode,
+  type HynTextOverflowMode
+} from '../shared/overflow';
+import {
+  getHynFormControlMinWidth,
+  HYN_FORM_LABEL_BASE_INLINE_PADDING,
+  HYN_FORM_LABEL_REQUIRED_MARKER_WIDTH,
+  HYN_FORM_LABEL_TOOLTIP_ICON_WIDTH,
+  HYN_FORM_REGULAR_CONTROL_MIN_WIDTH,
+  resolveHynFormColumnCount,
+  resolveHynFormLabelPosition
+} from '../shared/formLayout';
 import { isFormFieldVisible, resolveFormFieldSpan, resolveFormFieldState, resolveFormRuleTrigger } from './utils';
 
 const props = withDefaults(
@@ -59,6 +79,7 @@ const props = withDefaults(
     loading?: boolean;
     scrollToError?: boolean;
     validateOnRuleChange?: boolean;
+    labelOverflowMode?: HynTextOverflowMode;
   }>(),
   {
     rules: undefined,
@@ -66,18 +87,54 @@ const props = withDefaults(
     columns: 2,
     loading: false,
     scrollToError: true,
-    validateOnRuleChange: false
+    validateOnRuleChange: false,
+    labelOverflowMode: 'fit'
   }
 );
 
 const { t } = useAppI18n();
 const formRef = ref<ElFormInstance>();
+const formWidth = ref(0);
+const measuredLabelWidth = ref(0);
 const formModel = computed(() => props.model as HynFormModel);
 const formFields = computed<FormField[]>(() => props.fields as FormField[]);
 const visibleFields = computed(() => formFields.value.filter(field => isFormFieldVisible(field, formModel.value)));
+let resizeObserver: ResizeObserver | undefined;
 
+type FormInstanceWithElement = ElFormInstance & {
+  $el?: HTMLElement;
+};
+
+const normalizedLabelWidth = computed(() => normalizeLabelWidth(props.labelWidth));
+const labelOverflowMode = computed(() => resolveHynTextOverflowMode(props.labelOverflowMode, 'fit'));
+const shouldMeasureLabelWidth = computed(() => labelOverflowMode.value === 'fit');
+const resolvedLabelWidthValue = computed(() =>
+  shouldMeasureLabelWidth.value ? Math.max(normalizedLabelWidth.value, measuredLabelWidth.value) : normalizedLabelWidth.value
+);
+const resolvedLabelWidth = computed(() => `${resolvedLabelWidthValue.value}px`);
+const resolvedControlMinWidth = computed(() =>
+  visibleFields.value
+    .filter(field => resolveFormFieldSpan(field) === 1)
+    .reduce((maxWidth, field) => Math.max(maxWidth, getFieldControlMinWidth(field)), HYN_FORM_REGULAR_CONTROL_MIN_WIDTH)
+);
+const resolvedLabelPosition = computed<'right' | 'top'>(() => {
+  return resolveHynFormLabelPosition({
+    formWidth: formWidth.value,
+    labelWidth: resolvedLabelWidthValue.value,
+    controlMinWidth: resolvedControlMinWidth.value
+  });
+});
+const resolvedColumns = computed<1 | 2>(() => {
+  return resolveHynFormColumnCount({
+    requestedColumns: props.columns,
+    formWidth: formWidth.value,
+    labelWidth: resolvedLabelWidthValue.value,
+    controlMinWidth: resolvedControlMinWidth.value
+  });
+});
 const gridStyle = computed<CSSProperties>(() => ({
-  '--hyn-form-columns': String(props.columns)
+  '--hyn-form-columns': String(resolvedColumns.value),
+  '--hyn-form-control-min-width': `${HYN_FORM_REGULAR_CONTROL_MIN_WIDTH}px`
 }));
 
 const resolvedRules = computed<FormRules>(() => {
@@ -108,6 +165,89 @@ const resolvedRules = computed<FormRules>(() => {
   });
   return rules;
 });
+
+/** 返回 HYN 表单根节点，用于根据实际容器宽度计算字段栅格。 */
+function resolveFormElement(): HTMLElement | undefined {
+  return (formRef.value as FormInstanceWithElement | undefined)?.$el;
+}
+
+/** 将 HYN label 宽度配置归一为像素，组件公共边界只接受稳定的 px 宽度。 */
+function normalizeLabelWidth(labelWidth: string | number): number {
+  if (typeof labelWidth === 'number') {
+    return labelWidth;
+  }
+  const matchedWidth = labelWidth.trim().match(/^(\d+(?:\.\d+)?)px$/);
+  if (!matchedWidth) {
+    throw new Error(`HynForm labelWidth only supports pixel values, received: ${labelWidth}`);
+  }
+  return Number(matchedWidth[1]);
+}
+
+/** 根据字段类型推导控件最小宽度，和 HynDialog 的弹窗宽度估算保持一致。 */
+function getFieldControlMinWidth(field: FormField): number {
+  return getHynFormControlMinWidth(field.type);
+}
+
+/** 判断字段是否会被 Element Plus 渲染必填星号，外部 rules 和字段 required 都要计入。 */
+function isFieldRequired(field: FormField): boolean {
+  if (field.required) {
+    return true;
+  }
+  if (!field.prop) {
+    return false;
+  }
+  const fieldRules = resolvedRules.value[field.prop];
+  if (Array.isArray(fieldRules)) {
+    return fieldRules.some(rule => rule.required === true);
+  }
+  return fieldRules?.required === true;
+}
+
+/** 计算 label 文案之外的必填星号、帮助图标和安全间距，避免附加元素把 label 推到控件上。 */
+function getFieldLabelExtraWidth(field: FormField): number {
+  return (
+    HYN_FORM_LABEL_BASE_INLINE_PADDING +
+    (isFieldRequired(field) ? HYN_FORM_LABEL_REQUIRED_MARKER_WIDTH : 0) +
+    (field.tooltip ? HYN_FORM_LABEL_TOOLTIP_ICON_WIDTH : 0)
+  );
+}
+
+/** 使用真实字体测量当前语言 label 文案宽度，避免英文长标签在固定宽度内折行。 */
+function measureVisibleLabelWidth(): void {
+  const formElement = resolveFormElement();
+  if (!formElement) {
+    return;
+  }
+  if (!shouldMeasureLabelWidth.value) {
+    measuredLabelWidth.value = 0;
+    return;
+  }
+  const font = resolveHynMeasureFont(formElement, undefined);
+  const maxTextWidth = visibleFields.value.reduce((maxWidth, field) => {
+    const textWidth = measureHynTextWidth(field.label, font) + getFieldLabelExtraWidth(field);
+    return Math.max(maxWidth, textWidth);
+  }, 0);
+  measuredLabelWidth.value = Math.ceil(maxTextWidth);
+}
+
+/** 监听表单容器宽度变化，弹窗打开、窗口缩放和侧栏变化时保持排版稳定。 */
+function observeFormResize(): void {
+  const formElement = resolveFormElement();
+  if (!formElement) {
+    return;
+  }
+  formWidth.value = formElement.getBoundingClientRect().width;
+  measureVisibleLabelWidth();
+  resizeObserver = new ResizeObserver(entries => {
+    const entry = entries[0];
+    if (!entry) {
+      return;
+    }
+    formWidth.value = entry.contentRect.width;
+    measureVisibleLabelWidth();
+  });
+  resizeObserver.observe(formElement);
+}
 
 /** 根据字段配置输出栅格占位类名。 */
 function getFieldClass(field: FormField): Record<string, boolean> {
@@ -185,5 +325,23 @@ defineExpose<HynFormExpose>({
   clearValidate,
   scrollToField,
   getFormRef
+});
+
+onMounted(() => {
+  observeFormResize();
+});
+
+watch(
+  () => [visibleFields.value.map(field => field.label).join('\n'), labelOverflowMode.value] as const,
+  () => {
+    nextTick(() => {
+      measureVisibleLabelWidth();
+    });
+  }
+);
+
+onBeforeUnmount(() => {
+  resizeObserver?.disconnect();
+  resizeObserver = undefined;
 });
 </script>

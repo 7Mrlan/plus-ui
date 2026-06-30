@@ -12,7 +12,7 @@ export type ObjKeysToUnion<T, TPrefix extends string = ''> = T extends object
     }[keyof T]
   : TPrefix;
 export type I18nKey = ObjKeysToUnion<LanguageType>;
-export type RouteI18nKey = Extract<I18nKey, `route.${string}` | `app.route.${string}`>;
+export type RouteI18nKey = Extract<I18nKey, `route.${string}` | `app.route.${string}` | `hynDocs.catalog.title.${string}`>;
 
 /** 通过全局 i18n 实例翻译文案，供非 setup 文件和工具函数使用。 */
 export const t = (key: I18nKey | string, params?: TranslateParams): string => {

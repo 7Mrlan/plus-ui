@@ -27,8 +27,41 @@
 .hyn-form__label {
   display: inline-flex;
   min-width: 0;
+  max-width: 100%;
   align-items: center;
   gap: 4px;
+  line-height: var(--app-line-height-base);
+  white-space: nowrap;
+}
+
+.hyn-form__label-text {
+  flex: 0 1 auto;
+  width: auto;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.hyn-form .hyn-form__label-text.hyn-overflow-text {
+  width: auto;
+}
+
+.hyn-form__label-text.is-overflow-fit {
+  overflow: visible;
+  text-overflow: clip;
+  white-space: nowrap;
+}
+
+.hyn-form__label-text.is-overflow-ellipsis {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hyn-form__label-text.is-overflow-wrap {
+  overflow: visible;
+  text-overflow: clip;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .hyn-form__label-icon {
@@ -46,7 +79,7 @@
 .hyn-form__content {
   display: flex;
   width: 100%;
-  min-width: 0;
+  min-width: var(--hyn-form-control-min-width, 160px);
   align-items: center;
 
   &.is-control {
@@ -187,6 +220,23 @@
   width: 30px;
   height: calc(var(--app-control-height) / 2);
   line-height: calc(var(--app-control-height) / 2);
+}
+
+.hyn-form.is-label-stacked .el-form-item__label {
+  width: auto !important;
+  min-height: 0;
+  justify-content: flex-start;
+  margin-bottom: 6px;
+  line-height: var(--app-line-height-base);
+  white-space: normal;
+}
+
+.hyn-form.is-label-stacked .hyn-form__label {
+  white-space: normal;
+}
+
+.hyn-form.is-label-stacked .hyn-form__content {
+  min-width: 0;
 }
 
 .hyn-form .el-radio-group,

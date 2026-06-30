@@ -10,10 +10,10 @@ const repoRoot = resolve(scriptDir, '..');
 const allowlistPath = resolve(repoRoot, 'tools/i18n-audit.allowlist.json');
 const defaultScopes = ['src', 'gen'];
 const scanExtensions = new Set(['.ts', '.tsx', '.js', '.mjs', '.vue', '.vm']);
-const localePairs = [
-  ['src/lang/zh_CN.ts', 'src/lang/en_US.ts'],
-  ['src/lang/modules/zh_CN/app.ts', 'src/lang/modules/en_US/app.ts']
-];
+const rootLocalePair = ['src/lang/zh_CN.ts', 'src/lang/en_US.ts'];
+const localeModuleRoot = 'src/lang/modules';
+const sourceLocale = 'zh_CN';
+const targetLocale = 'en_US';
 const ignoredPathPrefixes = ['src/lang/', 'src/types/auto-imports.d.ts', 'src/types/components.d.ts'];
 const cjkPattern = /[\u3400-\u9fff\uf900-\ufaff]/;
 const latinUiPattern = /(?:[A-Z][a-z]{2,}|[a-z]{2,}\s+[a-z]{2,})/;
@@ -454,7 +454,45 @@ function collectLocaleKeys(projectPath) {
   return new Set(collectObjectKeys(getDefaultExportExpression(sourceFile)));
 }
 
+function collectLocaleModuleFiles(language) {
+  const absoluteDir = resolve(repoRoot, localeModuleRoot, language);
+  if (!existsSync(absoluteDir)) {
+    return [];
+  }
+  return readdirSync(absoluteDir)
+    .filter(fileName => extname(fileName) === '.ts')
+    .toSorted();
+}
+
+function collectLocalePairs() {
+  const moduleFiles = new Set([
+    ...collectLocaleModuleFiles(sourceLocale),
+    ...collectLocaleModuleFiles(targetLocale)
+  ]);
+  const modulePairs = [...moduleFiles].map(fileName => [
+    `${localeModuleRoot}/${sourceLocale}/${fileName}`,
+    `${localeModuleRoot}/${targetLocale}/${fileName}`
+  ]);
+  return [rootLocalePair, ...modulePairs];
+}
+
 function auditLocalePair(sourcePath, targetPath) {
+  const sourceExists = existsSync(resolve(repoRoot, sourcePath));
+  const targetExists = existsSync(resolve(repoRoot, targetPath));
+  if (!sourceExists && targetExists) {
+    return [
+      createIssue('locale-file-extra', targetPath, 1, `${targetPath} has no matching source locale file ${sourcePath}`)
+    ];
+  }
+  if (sourceExists && !targetExists) {
+    return [
+      createIssue('locale-file-missing', targetPath, 1, `${targetPath} is missing matching locale file for ${sourcePath}`)
+    ];
+  }
+  if (!sourceExists && !targetExists) {
+    return [];
+  }
+
   const sourceKeys = collectLocaleKeys(sourcePath);
   const targetKeys = collectLocaleKeys(targetPath);
   const missingInTarget = [...sourceKeys].filter(key => !targetKeys.has(key));
@@ -471,7 +509,7 @@ function auditLocalePair(sourcePath, targetPath) {
 }
 
 function auditLocaleStructure() {
-  return localePairs.flatMap(([sourcePath, targetPath]) => auditLocalePair(sourcePath, targetPath));
+  return collectLocalePairs().flatMap(([sourcePath, targetPath]) => auditLocalePair(sourcePath, targetPath));
 }
 
 function loadAllowlist() {
@@ -482,14 +520,21 @@ function loadAllowlist() {
 }
 
 function writeAllowlist(issues) {
+  const existingEntries = loadAllowlist().entries ?? [];
+  const existingEntryByFile = new Map(existingEntries.map(entry => [entry.file, entry]));
   const entries = [...groupIssuesByFile(issues).entries()]
-    .map(([file, fileIssues]) => ({
-      file,
-      fingerprint: fingerprintIssues(fileIssues),
-      issueCount: fileIssues.length,
-      reason: defaultAllowReason,
-      removeWhen: defaultRemoveWhen
-    }))
+    .map(([file, fileIssues]) => {
+      const fingerprint = fingerprintIssues(fileIssues);
+      const existingEntry = existingEntryByFile.get(file);
+      const canReuseMetadata = existingEntry?.fingerprint === fingerprint;
+      return {
+        file,
+        fingerprint,
+        issueCount: fileIssues.length,
+        reason: canReuseMetadata ? existingEntry.reason : defaultAllowReason,
+        removeWhen: canReuseMetadata ? existingEntry.removeWhen : defaultRemoveWhen
+      };
+    })
     .sort((left, right) => left.file.localeCompare(right.file));
 
   mkdirSync(dirname(allowlistPath), { recursive: true });

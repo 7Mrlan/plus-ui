@@ -4,7 +4,9 @@ import { createI18n } from 'vue-i18n';
 import { LanguageEnum } from '@/enums/LanguageEnum';
 import en_US from '@/lang/en_US';
 import enUSApp from '@/lang/modules/en_US/app';
+import enUSHynDocs from '@/lang/modules/en_US/hynDocs';
 import zhCNApp from '@/lang/modules/zh_CN/app';
+import zhCNHynDocs from '@/lang/modules/zh_CN/hynDocs';
 import zh_CN from '@/lang/zh_CN';
 
 type LocaleMessageRecord = Record<string, unknown>;
@@ -72,9 +74,11 @@ function buildLocaleMessages(base: LocaleMessageRecord, language: LanguageEnum) 
 const messages = {
   [LanguageEnum.zh_CN]: buildLocaleMessages(zh_CN, LanguageEnum.zh_CN) as typeof zh_CN & {
     app: typeof zhCNApp;
+    hynDocs: typeof zhCNHynDocs;
   },
   [LanguageEnum.en_US]: buildLocaleMessages(en_US, LanguageEnum.en_US) as typeof en_US & {
     app: typeof enUSApp;
+    hynDocs: typeof enUSHynDocs;
   }
 };
 

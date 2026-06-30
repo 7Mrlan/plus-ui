@@ -42,7 +42,7 @@ HYN 不是 Element Plus 的替代品。普通按钮、输入框、表单项、�
 - 大数据平铺表优先使用 `HynVirtualTable`，标准行操作优先写在 `columns.actions`。
 - 日志、审计、授权、选择器等列表弹窗使用 `HynTableDialog` 承载筛选、批量操作、表格和分页；普通新增/编辑表单不得迁移到 `HynTableDialog`。
 - 虚拟表和虚拟树表默认通过 `visibleRowCount=10` 提供稳定 viewport；父容器没有高度时不要让虚拟表退化成全量 DOM，特殊容器可显式传 `height` 或自定义 `visibleRowCount`。
-- `HynTable`、`HynVirtualTable` 和 `HynVirtualTreeTable` 必须共享 `data-table` 视觉协议：字体、行高、hover/current 背景、checkbox、溢出 tooltip、空态、loading 和操作列按钮不能退化。
+- `HynTable`、`HynVirtualTable` 和 `HynVirtualTreeTable` 必须共享 `data-table` 视觉协议：字体、行高、hover/current 背景、checkbox、空态、loading 和操作列按钮不能退化；文本默认 `overflowMode: 'fit'` 完整单行显示并允许横向滚动，只有显式 `overflowMode: 'ellipsis'` 才省略并在真实溢出时显示 tooltip，显式 `overflowMode: 'wrap'` 才换行。
 - 虚拟树表选择框固定渲染在树主列内、展开按钮右侧；业务页通过 `selectedRowKeys` 受控维护真实选中主键，可见祖先只展示半选态，不新增最左独立选择列。
 - 返回数组并包含 `id/parentId`、`treeCode/treeParentCode`、`children` 等树关系字段时，优先使用 `HynVirtualTreeTable`。
 - Swagger/OpenAPI 同时提供子节点标记和按父节点查询接口时，优先配置 `useHynVirtualTreeTable.lazy`。
@@ -89,9 +89,9 @@ HYN 文档是人类和 AI 的共同开发协议，不是只给页面展示的 de
 ## HynForm / HynDialog 配置化边界
 
 - 普通新增、编辑弹窗默认传入 `model`、`fields`、`rules`，确认按钮由 `HynDialog` 内部委托 `HynForm.validate()`，校验通过后触发 `@submit`。
-- 配置化表单弹窗默认按标准两列表单处理：宽度 `640px`、label 宽度 `92px`；小型单列表单可显式使用 `columns=1` 和 `430px-500px` 宽度。
+- 配置化表单弹窗默认按标准两列表单处理：`autoWidth=true`，`width` 作为期望下限，实际宽度按当前语言最长 label、字段控件最小宽度、列间距和 body padding 计算；小型单列表单仍可显式使用 `columns=1` 和 `430px-500px` 宽度。
 - 复杂表单、富文本、权限树、预览和列表类弹窗由调用方显式放宽到 `720px-900px` 或使用专属弹窗组件，不做字段数量驱动的运行时自动变宽。
-- `HynForm` 内部负责字段网格、label tooltip、控件宽度、`el-select` 多选 tag 对齐、`el-input-number` 右侧按钮、校验错误滚动和移动端单列布局。
+- `HynForm` 内部负责字段网格、label tooltip、label 溢出策略、控件宽度、`el-select` 多选 tag 对齐、`el-input-number` 右侧按钮、校验错误滚动和移动端单列布局；label 默认 `labelOverflowMode: 'fit'` 完整显示，只有显式 `ellipsis` 才省略并 tooltip。
 - `HynDialog` 只负责弹窗壳和提交流程；有 `model + fields` 时组合 `HynForm`，纯 slot 弹窗继续触发 `@confirm`。内容超过视口时由 body 内部滚动，不为消除滚动条无限放大弹窗。
 - `fileUpload` / `imageUpload` 用于通用上传并写回后端文件路径；`filePicker` 只选择本地文件并写回 `File`，适合简单 Excel 导入在 `@submit` 中自行构造 `FormData`。
 - `slot` 只作为逃生口，用于详情、复杂导入、预览、权限树、代码预览等非标准表单内容；普通表单字段不得回退到页面级 `.dialog-form` 样式。

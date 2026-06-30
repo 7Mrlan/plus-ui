@@ -32,7 +32,9 @@
           :style="getColumnStyle(column)"
           role="columnheader"
         >
-          {{ column.title }}
+          <HynOverflowText :content="column.title" :mode="getColumnOverflowMode(column)" class="hyn-table__header-text">
+            {{ column.title }}
+          </HynOverflowText>
         </div>
       </div>
 
@@ -112,7 +114,10 @@
                 :row="rows[virtualRow.index]"
                 :actions="column.actions"
               />
-              <HynTableOverflowCell v-else :content="formatCellValue(resolveColumnValue(rows[virtualRow.index], column))">
+              <HynTableOverflowCell
+                v-else-if="isEllipsisColumn(column)"
+                :content="formatCellValue(resolveColumnValue(rows[virtualRow.index], column))"
+              >
                 <slot
                   :name="getSlotName(column)"
                   :row="rows[virtualRow.index]"
@@ -123,6 +128,23 @@
                   {{ formatCellValue(resolveColumnValue(rows[virtualRow.index], column)) }}
                 </slot>
               </HynTableOverflowCell>
+              <HynOverflowText
+                v-else
+                :content="formatCellValue(resolveColumnValue(rows[virtualRow.index], column))"
+                :mode="getColumnOverflowMode(column)"
+                tag="div"
+                class="hyn-table__cell-text"
+              >
+                <slot
+                  :name="getSlotName(column)"
+                  :row="rows[virtualRow.index]"
+                  :row-index="virtualRow.index"
+                  :value="resolveColumnValue(rows[virtualRow.index], column)"
+                  :column="column"
+                >
+                  {{ formatCellValue(resolveColumnValue(rows[virtualRow.index], column)) }}
+                </slot>
+              </HynOverflowText>
             </div>
           </template>
         </div>
@@ -137,6 +159,8 @@ import { useVirtualizer } from '@tanstack/vue-virtual';
 import { useAppI18n } from '@/utils/i18n';
 import HynTableActionCell from '../HynTable/internal/HynTableActionCell.vue';
 import HynTableOverflowCell from '../HynTable/internal/HynTableOverflowCell.vue';
+import HynOverflowText from '../internal/HynOverflowText.vue';
+import { measureHynTextWidth, resolveHynMeasureFont, resolveHynTextOverflowMode, type HynTextOverflowMode } from '../shared/overflow';
 import type {
   HynVirtualTableColumn,
   HynVirtualTableColumnStyle,
@@ -168,6 +192,7 @@ const props = withDefaults(
     multiple?: boolean;
     selectionWidth?: number;
     fit?: boolean;
+    overflowMode?: HynTextOverflowMode;
     rowDisabled?: HynVirtualTableRowDisabled<TRow>;
   }>(),
   {
@@ -184,6 +209,7 @@ const props = withDefaults(
     multiple: true,
     selectionWidth: 55,
     fit: true,
+    overflowMode: 'fit',
     rowDisabled: undefined
   }
 );
@@ -202,12 +228,15 @@ const actionButtonSize = 28;
 const actionButtonGap = 8;
 const actionColumnPadding = 32;
 const actionColumnMinWidth = 96;
+const tableCellHorizontalPadding = 24;
+const tableCellSafetyWidth = 12;
 const minimumVisibleRowCount = 1;
 const skeletonRows = [0, 1, 2, 3, 4, 5, 6, 7];
 const scrollElement = ref<HTMLDivElement | null>(null);
 const { t } = useAppI18n();
 const hasHorizontalOverflow = ref(false);
 const hoveredRowKey = ref<string | null>(null);
+const headerMeasureFont = ref('normal normal 500 14px Arial, sans-serif');
 let scrollResizeObserver: ResizeObserver | null = null;
 const selectedKeySet = computed(() => new Set(props.selectedRowKeys.map(key => String(key))));
 const resolvedEmptyText = computed(() => props.emptyText ?? t('app.common.noData'));
@@ -328,12 +357,27 @@ const handleScroll = (): void => {
   updateScrollState();
 };
 
+/** 刷新虚拟表表头字体，确保不同语言切换后按真实文本宽度计算列宽。 */
+function refreshMeasureContext(): void {
+  const element = scrollElement.value;
+  if (!element) {
+    return;
+  }
+  headerMeasureFont.value = resolveHynMeasureFont(element, '500');
+}
+
+/** 根据当前语言表头文本计算列最小内容宽度，避免固定行高虚拟表出现无提示省略。 */
+function getHeaderContentWidth(column: HynVirtualTableColumn<TRow>): number {
+  return measureHynTextWidth(column.title, headerMeasureFont.value) + tableCellHorizontalPadding + tableCellSafetyWidth;
+}
+
 function getColumnBaseWidth(column: HynVirtualTableColumn<TRow>): number {
   const actionButtonCount = getActionButtonCount(column);
+  const headerWidth = getHeaderContentWidth(column);
   if (actionButtonCount !== undefined) {
-    return Math.max(getActionColumnWidth(actionButtonCount), column.minWidth ?? 0);
+    return Math.ceil(Math.max(getActionColumnWidth(actionButtonCount), column.minWidth ?? 0, headerWidth));
   }
-  return column.width ?? column.minWidth ?? defaultColumnWidth;
+  return Math.ceil(Math.max(defaultColumnWidth, column.width ?? 0, column.minWidth ?? 0, headerWidth));
 }
 
 const getColumnStyle = (column: HynVirtualTableColumn<TRow>): HynVirtualTableColumnStyle => {
@@ -360,12 +404,25 @@ const getColumnStyle = (column: HynVirtualTableColumn<TRow>): HynVirtualTableCol
 const getCellClasses = (column: HynVirtualTableColumn<TRow>): Array<string | Record<string, boolean>> => {
   return [
     `is-${column.align ?? 'left'}`,
+    `is-overflow-${getColumnOverflowMode(column)}`,
     {
       'is-sticky-right': column.sticky === 'right',
       'is-action': getActionButtonCount(column) !== undefined
     }
   ];
 };
+
+/** 解析当前列的溢出策略，操作列始终完整显示。 */
+function getColumnOverflowMode(column: HynVirtualTableColumn<TRow>): HynTextOverflowMode {
+  if (getActionButtonCount(column) !== undefined) {
+    return 'fit';
+  }
+  return resolveHynTextOverflowMode(column.overflowMode, props.overflowMode);
+}
+
+function isEllipsisColumn(column: HynVirtualTableColumn<TRow>): boolean {
+  return getColumnOverflowMode(column) === 'ellipsis';
+}
 
 const getSlotName = (column: HynVirtualTableColumn<TRow>): string => {
   return column.slot ?? column.key;
@@ -513,11 +570,13 @@ const handleRowMouseLeave = (row: TRow | undefined): void => {
 };
 
 onMounted(() => {
+  refreshMeasureContext();
   scheduleScrollStateUpdate();
   if (typeof ResizeObserver === 'undefined' || !scrollElement.value) {
     return;
   }
   scrollResizeObserver = new ResizeObserver(() => {
+    refreshMeasureContext();
     updateScrollState();
   });
   scrollResizeObserver.observe(scrollElement.value);
@@ -707,16 +766,39 @@ defineExpose({
   width: 100%;
 }
 
+.hyn-table__header-text {
+  width: 100%;
+  min-width: 0;
+}
+
 .hyn-table__cell-text {
   display: block;
   width: 100%;
   min-width: 0;
+}
+
+.hyn-table__header-text.is-overflow-fit,
+.hyn-table__cell-text.is-overflow-fit {
+  overflow: visible;
+  text-overflow: clip;
+  white-space: nowrap;
+}
+
+.hyn-table__header-text.is-overflow-wrap,
+.hyn-table__cell-text.is-overflow-wrap {
+  overflow: visible;
+  text-overflow: clip;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.hyn-table__header-text.is-overflow-ellipsis,
+.hyn-table__cell-text.is-overflow-ellipsis {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.hyn-table__cell.is-sticky-right .hyn-table__cell-text,
 .hyn-table__cell.is-action .hyn-table__cell-text {
   display: flex;
   width: 100%;

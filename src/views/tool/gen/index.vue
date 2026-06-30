@@ -195,7 +195,6 @@ const genTableColumns = computed<HynTableColumn<TableVO>[]>(() => [
     key: 'index',
     label: t('app.common.index'),
     width: 50,
-    tooltip: false,
     formatter: ({ rowIndex }) => String((queryParams.value.pageNum - 1) * queryParams.value.pageSize + rowIndex + 1)
   },
   { key: 'tableName', label: t('app.toolGen.field.tableName'), prop: 'tableName', minWidth: 160 },

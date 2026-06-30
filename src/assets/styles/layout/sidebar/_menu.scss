@@ -8,9 +8,10 @@
     .el-sub-menu__title,
     .el-menu-item {
       border-radius: var(--side-menu-item-radius, var(--app-radius-md));
-      width: var(--app-sidebar-menu-item-width);
+      width: calc(100% - 12px);
+      min-width: 0;
       height: var(--app-sidebar-menu-item-height);
-      margin: 0 10px 6px;
+      margin: 0 6px 6px;
       line-height: var(--app-sidebar-menu-item-height);
       background: transparent !important;
       color: var(--side-menu-text) !important;
@@ -20,7 +21,7 @@
 
     & .nest-menu .el-sub-menu > .el-sub-menu__title,
     & .el-sub-menu .el-menu-item {
-      min-width: var(--app-sidebar-menu-item-width) !important;
+      min-width: 0 !important;
     }
 
     .el-menu-item .svg-icon,

@@ -623,7 +623,7 @@ const userTableColumns = computed<HynTableColumn<UserVO>[]>(() => {
       prop: 'userName',
       minWidth: 140,
       slot: 'userName',
-      tooltip: true
+      overflowMode: 'ellipsis'
     });
   }
   if (columns.value[2].visible) {

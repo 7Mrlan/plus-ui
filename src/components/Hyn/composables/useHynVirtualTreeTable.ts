@@ -1,5 +1,6 @@
 ﻿import { computed, ref, shallowRef, type ComputedRef, type Ref, type ShallowRef } from 'vue';
 import type { HynVirtualTreeTableKey, HynVirtualTreeTableRow } from '../HynVirtualTreeTable/types';
+import { t } from '@/utils/i18n';
 
 /**
  * 虚拟树表索引结构。
@@ -419,7 +420,7 @@ export function useHynVirtualTreeTable<TRow>(
     const taskId = ++expandTaskId;
     expanding.value = true;
     expandProgress.value = 0;
-    expandProgressLabel.value = '正在展开一级';
+    expandProgressLabel.value = t('app.table.expandingRootLevel');
     try {
       if (rootRows.length === 0) {
         expandProgress.value = 1;
