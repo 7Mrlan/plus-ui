@@ -44,6 +44,7 @@
 import type { FormItemRule, FormRules } from 'element-plus';
 import type { CSSProperties } from 'vue';
 import { QuestionFilled } from '@element-plus/icons-vue';
+import { useAppI18n } from '@/utils/i18n';
 import type { HynFormExpose, HynFormField as FormField, HynFormFieldSpan, HynFormModel } from './types';
 import HynFormField from './HynFormField.vue';
 import { isFormFieldVisible, resolveFormFieldSpan, resolveFormFieldState, resolveFormRuleTrigger } from './utils';
@@ -69,6 +70,7 @@ const props = withDefaults(
   }
 );
 
+const { t } = useAppI18n();
 const formRef = ref<ElFormInstance>();
 const formModel = computed(() => props.model as HynFormModel);
 const formFields = computed<FormField[]>(() => props.fields as FormField[]);
@@ -90,7 +92,7 @@ const resolvedRules = computed<FormRules>(() => {
     if (field.required) {
       fieldRules.push({
         required: true,
-        message: `${field.label}不能为空`,
+        message: t('app.hynForm.required', { label: field.label }),
         trigger: resolveFormRuleTrigger(field)
       });
     }

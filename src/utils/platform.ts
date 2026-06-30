@@ -1,3 +1,5 @@
+import { t as translate } from '@/utils/i18n';
+
 /**
  * 按表格页沿用的占位符模式格式化日期类值。
  */
@@ -36,7 +38,7 @@ export function parseTime(time: any, pattern?: string) {
     let value = formatObj[key];
     // Note: getDay() returns 0 on Sunday
     if (key === 'a') {
-      return ['日', '一', '二', '三', '四', '五', '六'][value];
+      return translate(`time.weekday.${value}`);
     }
     if (result.length > 0 && value < 10) {
       value = '0' + value;

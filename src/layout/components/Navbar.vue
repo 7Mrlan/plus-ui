@@ -32,7 +32,7 @@
     >
       <svg-icon class-name="search-icon" icon-class="search" />
       <span>{{ t('app.search.triggerPlaceholder') }}</span>
-      <kbd>Ctrl K</kbd>
+      <kbd>{{ t('app.search.shortcutOpen') }}</kbd>
     </button>
     <div class="right-menu flex align-center">
       <template v-if="appStore.device !== 'mobile'">

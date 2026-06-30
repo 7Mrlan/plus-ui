@@ -19,26 +19,26 @@
     <template #genPath>
       <el-input v-model="infoForm.genPath">
         <template #append>
-          <el-button type="primary" @click="restoreDefaultGenPath">恢复默认路径</el-button>
+          <el-button type="primary" @click="restoreDefaultGenPath">{{ t('app.toolGen.restoreDefaultPath') }}</el-button>
         </template>
       </el-input>
     </template>
   </hyn-form>
 
   <template v-if="infoForm.tplCategory === 'tree'">
-    <h4 class="form-header">其他信息</h4>
+    <h4 class="form-header">{{ t('app.toolGen.section.otherInfo') }}</h4>
     <hyn-form ref="treeFormRef" :model="infoForm" :fields="treeInfoFields" label-width="150px" />
   </template>
 
   <template v-if="infoForm.tplCategory === 'sub'">
-    <h4 class="form-header">关联信息</h4>
+    <h4 class="form-header">{{ t('app.toolGen.section.relationInfo') }}</h4>
     <hyn-form ref="subTableFormRef" :model="infoForm" :fields="subTableFields" label-width="150px">
       <template #subTableName>
-        <el-select v-model="infoForm.subTableName" placeholder="请选择" @change="handleSubTableChange">
+        <el-select v-model="infoForm.subTableName" :placeholder="t('app.toolGen.placeholder.select')" @change="handleSubTableChange">
           <el-option
             v-for="table in tables"
             :key="table.tableName"
-            :label="table.tableName + '：' + table.tableComment"
+            :label="formatBackendNameComment(table.tableName, table.tableComment)"
             :value="table.tableName"
           />
         </el-select>
@@ -53,6 +53,7 @@ import { listMenu } from '@/api/system/menu';
 import type { MenuVO } from '@/api/system/menu/types';
 import type { DbColumnVO, DbTableVO, GenTemplateCategory } from '@/api/tool/gen/types';
 import type { HynFormExpose, HynFormField, HynFormOption } from '@/components/Hyn/types';
+import { useAppI18n } from '@/utils/i18n';
 import { handleTree } from '@/utils/platform';
 
 interface MenuOptionsType {
@@ -67,6 +68,7 @@ const props = defineProps<{
   tables: DbTableVO[];
 }>();
 
+const { t } = useAppI18n();
 const menuOptions = ref<MenuOptionsType[]>([]);
 const baseFormRef = ref<HynFormExpose>();
 const treeFormRef = ref<HynFormExpose>();
@@ -81,97 +83,99 @@ const subTableColumns = computed(() => {
   return subTable?.columns ?? [];
 });
 
-const templateCategoryOptions: HynFormOption<GenTemplateCategory>[] = [
-  { label: '单表（增删改查）', value: 'crud' },
-  { label: '树表（增删改查）', value: 'tree' },
-  { label: '主子表（增删改查）', value: 'sub' }
-];
-const genTypeOptions: HynFormOption[] = [
-  { label: 'zip压缩包', value: '0' },
-  { label: '自定义路径', value: '1' }
-];
+const formatBackendNameComment = (name: string, comment: string): string => t('app.toolGen.valuePair', { name, comment });
+
+const templateCategoryOptions = computed<HynFormOption<GenTemplateCategory>[]>(() => [
+  { label: t('app.toolGen.templateCategory.crud'), value: 'crud' },
+  { label: t('app.toolGen.templateCategory.tree'), value: 'tree' },
+  { label: t('app.toolGen.templateCategory.sub'), value: 'sub' }
+]);
+const genTypeOptions = computed<HynFormOption[]>(() => [
+  { label: t('app.toolGen.genType.zip'), value: '0' },
+  { label: t('app.toolGen.genType.customPath'), value: '1' }
+]);
 const columnOptions = computed<HynFormOption<string>[]>(() =>
   availableColumns.value.map(column => ({
-    label: column.columnName + '：' + column.columnComment,
+    label: formatBackendNameComment(column.columnName, column.columnComment),
     value: column.columnName
   }))
 );
 const subTableColumnOptions = computed<HynFormOption<string>[]>(() =>
   subTableColumns.value.map(column => ({
-    label: column.columnName + '：' + column.columnComment,
+    label: formatBackendNameComment(column.columnName, column.columnComment),
     value: column.columnName
   }))
 );
 
-const rules: FormRules<Partial<DbTableVO>> = {
-  tplCategory: [{ required: true, message: '请选择生成模板', trigger: 'blur' }],
-  packageName: [{ required: true, message: '请输入生成包路径', trigger: 'blur' }],
-  moduleName: [{ required: true, message: '请输入生成模块名', trigger: 'blur' }],
-  businessName: [{ required: true, message: '请输入生成业务名', trigger: 'blur' }],
-  functionName: [{ required: true, message: '请输入生成功能名', trigger: 'blur' }]
-};
+const rules = computed<FormRules<Partial<DbTableVO>>>(() => ({
+  tplCategory: [{ required: true, message: t('app.toolGen.rule.tplCategory'), trigger: 'blur' }],
+  packageName: [{ required: true, message: t('app.toolGen.rule.packageName'), trigger: 'blur' }],
+  moduleName: [{ required: true, message: t('app.toolGen.rule.moduleName'), trigger: 'blur' }],
+  businessName: [{ required: true, message: t('app.toolGen.rule.businessName'), trigger: 'blur' }],
+  functionName: [{ required: true, message: t('app.toolGen.rule.functionName'), trigger: 'blur' }]
+}));
 
 const baseInfoFields = computed<HynFormField<Partial<DbTableVO>>[]>(() => [
   {
     key: 'tplCategory',
-    label: '生成模板',
+    label: t('app.toolGen.field.tplCategory'),
     prop: 'tplCategory',
     type: 'slot'
   },
   {
     key: 'packageName',
-    label: '生成包路径',
+    label: t('app.toolGen.field.packageName'),
     prop: 'packageName',
     type: 'input',
-    tooltip: '生成在哪个包下，例如 RuoYi.System'
+    tooltip: t('app.toolGen.tooltip.packageName')
   },
   {
     key: 'moduleName',
-    label: '生成模块名',
+    label: t('app.toolGen.field.moduleName'),
     prop: 'moduleName',
     type: 'input',
-    tooltip: '可理解为子系统名，例如 system'
+    tooltip: t('app.toolGen.tooltip.moduleName')
   },
   {
     key: 'businessName',
-    label: '生成业务名',
+    label: t('app.toolGen.field.businessName'),
     prop: 'businessName',
     type: 'input',
-    tooltip: '可理解为功能英文名，例如 user'
+    tooltip: t('app.toolGen.tooltip.businessName')
   },
   {
     key: 'functionName',
-    label: '生成功能名',
+    label: t('app.toolGen.field.functionName'),
     prop: 'functionName',
     type: 'input',
-    tooltip: '用作类描述，例如 用户'
+    tooltip: t('app.toolGen.tooltip.functionName')
   },
   {
     key: 'parentMenuId',
-    label: '上级菜单',
+    label: t('app.toolGen.field.parentMenuId'),
     prop: 'parentMenuId',
     type: 'treeSelect',
     data: menuOptions.value,
     props: menuTreeProps,
     valueKey: 'menuId',
-    placeholder: '请选择系统菜单',
-    tooltip: '分配到指定菜单下，例如 系统管理'
+    placeholder: t('app.toolGen.placeholder.parentMenuId'),
+    tooltip: t('app.toolGen.tooltip.parentMenuId')
   },
   {
     key: 'genType',
-    label: '生成代码方式',
+    label: t('app.toolGen.field.genType'),
     prop: 'genType',
     type: 'radio',
-    options: genTypeOptions,
-    tooltip: '默认为 zip 压缩包下载，也可以自定义生成路径'
+    options: genTypeOptions.value,
+    tooltip: t('app.toolGen.tooltip.genType')
   },
   {
     key: 'genPath',
-    label: '自定义路径',
+    label: t('app.toolGen.field.genPath'),
     prop: 'genPath',
     type: 'slot',
     span: 'full',
-    tooltip: '填写磁盘绝对路径，若不填写，则生成到当前 Web 项目下',
+    tooltip: t('app.toolGen.tooltip.genPath'),
     visible: model => model.genType === '1'
   }
 ]);
@@ -179,49 +183,49 @@ const baseInfoFields = computed<HynFormField<Partial<DbTableVO>>[]>(() => [
 const treeInfoFields = computed<HynFormField<Partial<DbTableVO>>[]>(() => [
   {
     key: 'treeCode',
-    label: '树编码字段',
+    label: t('app.toolGen.field.treeCode'),
     prop: 'treeCode',
     type: 'select',
     options: columnOptions.value,
-    placeholder: '请选择',
-    tooltip: '树显示的编码字段名，如：dept_id'
+    placeholder: t('app.toolGen.placeholder.select'),
+    tooltip: t('app.toolGen.tooltip.treeCode')
   },
   {
     key: 'treeParentCode',
-    label: '树父编码字段',
+    label: t('app.toolGen.field.treeParentCode'),
     prop: 'treeParentCode',
     type: 'select',
     options: columnOptions.value,
-    placeholder: '请选择',
-    tooltip: '树显示的父编码字段名，如：parent_id'
+    placeholder: t('app.toolGen.placeholder.select'),
+    tooltip: t('app.toolGen.tooltip.treeParentCode')
   },
   {
     key: 'treeName',
-    label: '树名称字段',
+    label: t('app.toolGen.field.treeName'),
     prop: 'treeName',
     type: 'select',
     options: columnOptions.value,
-    placeholder: '请选择',
-    tooltip: '树节点的显示名称字段名，如：dept_name'
+    placeholder: t('app.toolGen.placeholder.select'),
+    tooltip: t('app.toolGen.tooltip.treeName')
   }
 ]);
 
 const subTableFields = computed<HynFormField<Partial<DbTableVO>>[]>(() => [
   {
     key: 'subTableName',
-    label: '关联子表的表名',
+    label: t('app.toolGen.field.subTableName'),
     prop: 'subTableName',
     type: 'slot',
-    tooltip: '关联子表的表名，如：sys_user'
+    tooltip: t('app.toolGen.tooltip.subTableName')
   },
   {
     key: 'subTableFkName',
-    label: '子表关联的外键名',
+    label: t('app.toolGen.field.subTableFkName'),
     prop: 'subTableFkName',
     type: 'select',
     options: subTableColumnOptions.value,
-    placeholder: '请选择',
-    tooltip: '子表关联的外键名，如：user_id'
+    placeholder: t('app.toolGen.placeholder.select'),
+    tooltip: t('app.toolGen.tooltip.subTableFkName')
   }
 ]);
 

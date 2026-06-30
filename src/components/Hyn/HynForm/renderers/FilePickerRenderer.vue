@@ -18,7 +18,7 @@
         <UploadFilled />
       </el-icon>
       <div class="el-upload__text">
-        将文件拖到此处，或
+        {{ t('app.hynForm.filePicker.dragText') }}
         <em>{{ resolvedButtonText }}</em>
       </div>
     </template>
@@ -33,16 +33,18 @@
 import type { UploadFile, UploadRawFile, UploadUserFile } from 'element-plus';
 import { UploadFilled } from '@element-plus/icons-vue';
 import modal from '@/plugins/modal';
+import { useAppI18n } from '@/utils/i18n';
 import type { HynFormFilePickerField, HynFormModel, HynFormRendererProps } from '../types';
 import { getFormFieldValue, setFormFieldValue } from '../utils';
 
 const props = defineProps<HynFormRendererProps>();
+const { t } = useAppI18n();
 
 const filePickerRef = ref<ElUploadInstance>();
 const fileList = ref<UploadUserFile[]>([]);
 const filePickerField = computed(() => props.field as HynFormFilePickerField<HynFormModel>);
 
-const resolvedButtonText = computed(() => filePickerField.value.buttonText || '点击选择');
+const resolvedButtonText = computed(() => filePickerField.value.buttonText || t('app.hynForm.filePicker.chooseFile'));
 const resolvedAccept = computed(() => {
   if (filePickerField.value.accept) {
     return filePickerField.value.accept;
@@ -54,7 +56,9 @@ const resolvedTip = computed(() => {
     return filePickerField.value.tip;
   }
   if (filePickerField.value.fileType?.length) {
-    return `仅允许选择 ${filePickerField.value.fileType.join('、')} 格式文件。`;
+    return t('app.hynForm.filePicker.typeTip', {
+      types: formatFileTypes(filePickerField.value.fileType)
+    });
   }
   return undefined;
 });
@@ -92,14 +96,23 @@ function toUploadUserFile(file: File): UploadUserFile {
 /** 校验选择文件的后缀和大小，只通过真实本地文件。 */
 function validateRawFile(file: UploadRawFile): boolean {
   if (filePickerField.value.fileType?.length && !isAllowedFileType(file.name, filePickerField.value.fileType)) {
-    modal.msgError(`文件格式不正确，请选择 ${filePickerField.value.fileType.join('/')} 格式文件`);
+    modal.msgError(
+      t('app.hynForm.filePicker.invalidType', {
+        types: formatFileTypes(filePickerField.value.fileType)
+      })
+    );
     return false;
   }
   if (filePickerField.value.fileSize && file.size / 1024 / 1024 > filePickerField.value.fileSize) {
-    modal.msgError(`文件大小不能超过 ${filePickerField.value.fileSize} MB`);
+    modal.msgError(t('app.hynForm.filePicker.invalidSize', { size: filePickerField.value.fileSize }));
     return false;
   }
   return true;
+}
+
+/** 按当前语言格式化文件类型列表，避免上传提示里混用中文顿号。 */
+function formatFileTypes(fileTypes: string[]): string {
+  return fileTypes.join(t('app.hynForm.filePicker.fileTypeSeparator'));
 }
 
 /** 判断文件名后缀是否命中字段配置允许列表。 */
@@ -130,7 +143,7 @@ function handleFileChange(file: UploadFile): void {
 
 /** 限制导入类字段一次只选择一个文件，避免模型值语义变成数组。 */
 function handleFileExceed(): void {
-  modal.msgError('只能选择一个文件');
+  modal.msgError(t('app.hynForm.filePicker.singleFileOnly'));
 }
 
 /** 移除文件时同步清空表单模型。 */

@@ -1,3 +1,5 @@
+import { t as translate } from '@/utils/i18n';
+
 /** 标准后端响应结构，内部 JSON API 只允许返回这些顶层字段。 */
 export interface ApiResult<T = unknown> {
   /** 后端业务状态码，200 表示成功，其他值由请求层统一拒绝。 */
@@ -84,13 +86,19 @@ function formatContext(context: ApiResponseContext): string {
 function createApiResultContractError(payload: unknown, context: ApiResponseContext, reasons: string[]): Error {
   const responseSummary = summarizeValue(payload);
   const reasonText = reasons.join('; ');
-  return new Error(`API 响应格式不符合 { code, msg, data? } 契约: ${reasonText}; ${formatContext(context)}; response=${responseSummary}`);
+  return new Error(
+    translate('apiResponseContract.invalidShape', {
+      reasons: reasonText,
+      context: formatContext(context),
+      response: responseSummary
+    })
+  );
 }
 
 /** 按响应契约校验后端响应，缺少业务数据字段时补为 null。 */
 export function assertApiResult<T>(payload: unknown, context: ApiResponseContext): ApiResult<T> {
   if (!isResponseRecord(payload)) {
-    throw createApiResultContractError(payload, context, ['响应必须是对象']);
+    throw createApiResultContractError(payload, context, [translate('apiResponseContract.notObject')]);
   }
 
   const keys = Object.keys(payload);
@@ -100,15 +108,15 @@ export function assertApiResult<T>(payload: unknown, context: ApiResponseContext
   const invalidTypes: string[] = [];
 
   if (Object.prototype.hasOwnProperty.call(payload, 'code') && typeof payload.code !== 'number') {
-    invalidTypes.push(`code 应为 number，实际为 ${typeof payload.code}`);
+    invalidTypes.push(translate('apiResponseContract.invalidCodeType', { actualType: typeof payload.code }));
   }
   if (Object.prototype.hasOwnProperty.call(payload, 'msg') && typeof payload.msg !== 'string') {
-    invalidTypes.push(`msg 应为 string，实际为 ${typeof payload.msg}`);
+    invalidTypes.push(translate('apiResponseContract.invalidMsgType', { actualType: typeof payload.msg }));
   }
 
   const reasons = [
-    missingKeys.length > 0 ? `缺少字段 ${missingKeys.join(',')}` : '',
-    extraKeys.length > 0 ? `存在额外字段 ${extraKeys.join(',')}` : '',
+    missingKeys.length > 0 ? translate('apiResponseContract.missingKeys', { keys: missingKeys.join(',') }) : '',
+    extraKeys.length > 0 ? translate('apiResponseContract.extraKeys', { keys: extraKeys.join(',') }) : '',
     ...invalidTypes
   ].filter(Boolean);
 

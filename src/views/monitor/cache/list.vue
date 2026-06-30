@@ -6,10 +6,17 @@
           <template #header>
             <div class="toolbar-shell">
               <div class="table-heading">
-                <h3>缓存列表</h3>
+                <h3>{{ t('app.monitorCacheList.cacheNameTitle') }}</h3>
               </div>
               <div class="toolbar-actions">
-                <el-button link type="primary" icon="RefreshRight" @click="refreshCacheNames"></el-button>
+                <el-button
+                  link
+                  type="primary"
+                  icon="RefreshRight"
+                  :title="t('app.monitorCacheList.action.refreshCacheNames')"
+                  :aria-label="t('app.monitorCacheList.action.refreshCacheNames')"
+                  @click="refreshCacheNames"
+                ></el-button>
               </div>
             </div>
           </template>
@@ -20,7 +27,7 @@
             :loading="loading"
             :current-row-key="currentCacheName"
             height="calc(100vh - 220px)"
-            empty-text="暂无缓存数据"
+            :empty-text="t('app.monitorCacheList.empty.cacheNames')"
             @row-click="handleCacheNameClick"
           />
         </el-card>
@@ -31,10 +38,17 @@
           <template #header>
             <div class="toolbar-shell">
               <div class="table-heading">
-                <h3>键名列表</h3>
+                <h3>{{ t('app.monitorCacheList.cacheKeyTitle') }}</h3>
               </div>
               <div class="toolbar-actions">
-                <el-button link type="primary" icon="RefreshRight" @click="refreshCacheKeys"></el-button>
+                <el-button
+                  link
+                  type="primary"
+                  icon="RefreshRight"
+                  :title="t('app.monitorCacheList.action.refreshCacheKeys')"
+                  :aria-label="t('app.monitorCacheList.action.refreshCacheKeys')"
+                  @click="refreshCacheKeys"
+                ></el-button>
               </div>
             </div>
           </template>
@@ -45,7 +59,7 @@
             :loading="keyLoading"
             :current-row-key="cacheForm.cacheKey"
             height="calc(100vh - 220px)"
-            empty-text="暂无缓存键名"
+            :empty-text="t('app.monitorCacheList.empty.cacheKeys')"
             @row-click="handleCacheKeyClick"
           />
         </el-card>
@@ -56,21 +70,23 @@
           <template #header>
             <div class="toolbar-shell">
               <div class="table-heading">
-                <h3>缓存内容</h3>
+                <h3>{{ t('app.monitorCacheList.cacheContentTitle') }}</h3>
               </div>
               <div class="toolbar-actions">
-                <el-button link type="danger" @click="handleClearCacheAll">清理全部</el-button>
+                <el-button link type="danger" @click="handleClearCacheAll">
+                  {{ t('app.monitorCacheList.action.clearAll') }}
+                </el-button>
               </div>
             </div>
           </template>
           <el-form :model="cacheForm" label-width="90px" class="cache-content-form">
-            <el-form-item label="缓存名称">
+            <el-form-item :label="t('app.monitorCacheList.field.cacheName')">
               <el-input v-model="cacheForm.cacheName" readonly />
             </el-form-item>
-            <el-form-item label="缓存键名">
+            <el-form-item :label="t('app.monitorCacheList.field.cacheKey')">
               <el-input v-model="cacheForm.cacheKey" readonly />
             </el-form-item>
-            <el-form-item label="缓存内容">
+            <el-form-item :label="t('app.monitorCacheList.field.cacheValue')">
               <el-input v-model="cacheForm.cacheValue" type="textarea" :rows="10" readonly />
             </el-form-item>
           </el-form>
@@ -93,11 +109,13 @@ import {
 import type { CacheNameVO, CacheValueVO } from '@/api/monitor/cache/types';
 import type { HynTableColumn, HynTableKey } from '@/components/Hyn/types';
 import modal from '@/plugins/modal';
+import { useAppI18n } from '@/utils/i18n';
 
 interface CacheKeyRow {
   cacheKey: string;
 }
 
+const { t } = useAppI18n();
 const cacheNames = ref<CacheNameVO[]>([]);
 const cacheKeys = ref<CacheKeyRow[]>([]);
 const cacheForm = ref<CacheValueVO>({
@@ -109,24 +127,24 @@ const loading = ref(false);
 const keyLoading = ref(false);
 const currentCacheName = ref('');
 const cacheNameTableColumns = computed<HynTableColumn<CacheNameVO>[]>(() => [
-  { key: 'index', label: '序号', type: 'index', width: 60, tooltip: false },
+  { key: 'index', label: t('app.common.index'), type: 'index', width: 60, tooltip: false },
   {
     key: 'cacheName',
-    label: '缓存名称',
+    label: t('app.monitorCacheList.field.cacheName'),
     prop: 'cacheName',
     minWidth: 140,
     formatter: ({ value }) => formatCacheName(String(value ?? ''))
   },
-  { key: 'remark', label: '备注', prop: 'remark', minWidth: 120 },
+  { key: 'remark', label: t('app.common.remark'), prop: 'remark', minWidth: 120 },
   {
     key: 'action',
-    label: '操作',
+    label: t('app.common.action'),
     align: 'center',
     fixed: 'right',
     actions: [
       {
         key: 'clear',
-        label: '清理',
+        label: t('app.monitorCacheList.action.clear'),
         icon: Delete,
         onClick: handleClearCacheName
       }
@@ -134,23 +152,23 @@ const cacheNameTableColumns = computed<HynTableColumn<CacheNameVO>[]>(() => [
   }
 ]);
 const cacheKeyTableColumns = computed<HynTableColumn<CacheKeyRow>[]>(() => [
-  { key: 'index', label: '序号', type: 'index', width: 60, tooltip: false },
+  { key: 'index', label: t('app.common.index'), type: 'index', width: 60, tooltip: false },
   {
     key: 'cacheKey',
-    label: '缓存键名',
+    label: t('app.monitorCacheList.field.cacheKey'),
     prop: 'cacheKey',
     minWidth: 180,
     formatter: ({ value }) => formatCacheKey(String(value ?? ''))
   },
   {
     key: 'action',
-    label: '操作',
+    label: t('app.common.action'),
     align: 'center',
     fixed: 'right',
     actions: [
       {
         key: 'clear',
-        label: '清理',
+        label: t('app.monitorCacheList.action.clear'),
         icon: Delete,
         onClick: handleClearCacheKey
       }
@@ -198,12 +216,12 @@ const getCacheKeys = async (cacheName = currentCacheName.value) => {
 
 const refreshCacheNames = async () => {
   await getCacheNames();
-  modal.msgSuccess('刷新缓存列表成功');
+  modal.msgSuccess(t('app.monitorCacheList.message.refreshCacheNamesSuccess'));
 };
 
 const refreshCacheKeys = async () => {
   await getCacheKeys();
-  modal.msgSuccess('刷新键名列表成功');
+  modal.msgSuccess(t('app.monitorCacheList.message.refreshCacheKeysSuccess'));
 };
 
 const handleCacheNameClick = async (cacheNameRow: CacheNameVO) => {
@@ -226,19 +244,19 @@ const handleCacheKeyClick = async (row: CacheKeyRow) => {
 
 const handleClearCacheName = async (cacheNameRow: CacheNameVO) => {
   await clearCacheName(cacheNameRow.cacheName);
-  modal.msgSuccess('清理缓存名称[' + cacheNameRow.cacheName + ']成功');
+  modal.msgSuccess(t('app.monitorCacheList.message.clearCacheNameSuccess', { name: cacheNameRow.cacheName }));
   await getCacheKeys();
 };
 
 const handleClearCacheKey = async (row: CacheKeyRow) => {
   const cacheKey = row.cacheKey;
   await clearCacheKey(cacheKey);
-  modal.msgSuccess('清理缓存键名[' + cacheKey + ']成功');
+  modal.msgSuccess(t('app.monitorCacheList.message.clearCacheKeySuccess', { key: cacheKey }));
   await getCacheKeys();
 };
 
 const handleClearCacheAll = async () => {
-  await modal.confirm('是否确认清理全部缓存?');
+  await modal.confirm(t('app.monitorCacheList.message.clearAllConfirm'));
   await clearCacheAll();
   cacheKeys.value = [];
   cacheForm.value = {
@@ -246,7 +264,7 @@ const handleClearCacheAll = async () => {
     cacheKey: '',
     cacheValue: ''
   };
-  modal.msgSuccess('清理全部缓存成功');
+  modal.msgSuccess(t('app.monitorCacheList.message.clearAllSuccess'));
 };
 
 onMounted(() => {

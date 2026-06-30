@@ -2,6 +2,7 @@ import axiosModule from 'axios';
 import { HttpStatus } from '@/enums/RespEnum';
 import { assertApiResult, tryExtractErrorMessage, type ApiResponseContext, type ApiResult } from '@/utils/api-response';
 import { errorCode } from '@/utils/errorCode';
+import { t as translate } from '@/utils/i18n';
 
 /** OAuth/钉钉适配接口的轻量请求配置，响应仍强制遵循统一 ApiResult 契约。 */
 export interface OAuthRequestConfig {
@@ -68,13 +69,13 @@ const resolveOAuthBaseUrl = (): string => {
 
 const normalizeOAuthTransportMessage = (message: string): string => {
   if (message === 'Network Error') {
-    return 'OAuth接口连接异常';
+    return translate('oauthRequest.networkError');
   }
   if (message.includes('timeout')) {
-    return 'OAuth接口请求超时';
+    return translate('oauthRequest.timeout');
   }
   if (message.includes('Request failed with status code')) {
-    return 'OAuth接口请求失败';
+    return translate('oauthRequest.statusError');
   }
   return message;
 };
@@ -108,7 +109,7 @@ const buildOAuthErrorMessage = (error: OAuthAxiosError): string => {
   return (
     resolveOAuthErrorResponseMessage(error.response?.data) ||
     normalizeOAuthTransportMessage(error.message) ||
-    `OAuth 接口请求失败: ${buildOAuthErrorContext(error).url || 'UNKNOWN'}`
+    translate('oauthRequest.requestFailedWithUrl', { url: buildOAuthErrorContext(error).url || 'UNKNOWN' })
   );
 };
 

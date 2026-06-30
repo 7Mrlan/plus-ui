@@ -1,6 +1,6 @@
 <template>
   <div class="relative" :style="{ width: width }">
-    <el-input v-model="modelValue" readonly placeholder="点击选择图标" @click="visible = !visible">
+    <el-input v-model="modelValue" readonly :placeholder="t('app.iconSelect.choose')" @click="visible = !visible">
       <template #prepend>
         <svg-icon :icon-class="modelValue" />
       </template>
@@ -17,18 +17,18 @@
         </div>
       </template>
 
-      <el-input v-model="filterValue" class="p-2" placeholder="搜索图标" clearable @input="filterIcons" />
+      <el-input v-model="filterValue" class="p-2" :placeholder="t('app.iconSelect.search')" clearable @input="filterIcons" />
 
       <div class="iconify-panel">
-        <div class="iconify-heading">也可以直接输入 Iconify 图标名</div>
+        <div class="iconify-heading">{{ t('app.iconSelect.customHint') }}</div>
         <div class="iconify-form">
           <el-input
             v-model="customIcon"
-            placeholder="例如：mdi:account-circle-outline"
+            :placeholder="t('app.iconSelect.customPlaceholder')"
             clearable
             @keyup.enter="applyCustomIcon"
           />
-          <el-button type="primary" plain @click="applyCustomIcon">使用</el-button>
+          <el-button type="primary" plain @click="applyCustomIcon">{{ t('app.iconSelect.use') }}</el-button>
         </div>
       </div>
 
@@ -55,6 +55,7 @@
 
 <script setup lang="ts">
 import icons from '@/components/IconSelect/requireIcons';
+import { useAppI18n } from '@/utils/i18n';
 import { propTypes } from '@/utils/propTypes';
 
 const props = defineProps({
@@ -63,6 +64,7 @@ const props = defineProps({
 });
 
 const emit = defineEmits(['update:modelValue']);
+const { t } = useAppI18n();
 const visible = ref(false);
 const { modelValue, width } = toRefs(props);
 const iconNames = ref<string[]>(icons);

@@ -5,36 +5,36 @@
         <template #header>
           <div class="panel-heading search-panel-toggle" @click.stop="showSearch = !showSearch">
             <div>
-              <span class="panel-kicker">Search Filters</span>
-              <h3>筛选条件</h3>
+              <span class="panel-kicker">{{ t('app.systemNotice.searchKicker') }}</span>
+              <h3>{{ t('app.systemNotice.filterTitle') }}</h3>
             </div>
           </div>
         </template>
         <el-form ref="queryFormRef" :model="queryParams" :inline="true" class="query-form">
-          <el-form-item label="公告标题" prop="noticeTitle">
+          <el-form-item :label="t('app.systemNotice.field.noticeTitle')" prop="noticeTitle">
             <el-input
               v-model="queryParams.noticeTitle"
-              placeholder="请输入公告标题"
+              :placeholder="t('app.systemNotice.placeholder.noticeTitle')"
               clearable
               @keyup.enter="handleQuery"
             />
           </el-form-item>
-          <el-form-item label="操作人员" prop="createByName">
+          <el-form-item :label="t('app.systemNotice.field.operator')" prop="createByName">
             <el-input
               v-model="queryParams.createByName"
-              placeholder="请输入操作人员"
+              :placeholder="t('app.systemNotice.placeholder.operator')"
               clearable
               @keyup.enter="handleQuery"
             />
           </el-form-item>
-          <el-form-item label="类型" prop="noticeType">
-            <el-select v-model="queryParams.noticeType" placeholder="公告类型" clearable>
+          <el-form-item :label="t('app.systemNotice.field.type')" prop="noticeType">
+            <el-select v-model="queryParams.noticeType" :placeholder="t('app.systemNotice.placeholder.type')" clearable>
               <el-option v-for="dict in sys_notice_type" :key="dict.value" :label="dict.label" :value="dict.value" />
             </el-select>
           </el-form-item>
           <el-form-item>
-            <el-button type="primary" icon="Search" @click="handleQuery">搜索</el-button>
-            <el-button icon="Refresh" @click="resetQuery">重置</el-button>
+            <el-button type="primary" icon="Search" @click="handleQuery">{{ t('app.common.search') }}</el-button>
+            <el-button icon="Refresh" @click="resetQuery">{{ t('app.common.reset') }}</el-button>
           </el-form-item>
         </el-form>
       </el-card>
@@ -44,13 +44,13 @@
       <template #header>
         <div class="toolbar-shell">
           <div class="table-heading">
-            <span class="panel-kicker">Notice Dataset</span>
-            <h3>公告列表</h3>
-            <p>共 {{ total }} 条记录，支持类型筛选、内容编辑和状态管理。</p>
+            <span class="panel-kicker">{{ t('app.systemNotice.listKicker') }}</span>
+            <h3>{{ t('app.systemNotice.listTitle') }}</h3>
+            <p>{{ t('app.systemNotice.listSummary', { total }) }}</p>
           </div>
           <div class="toolbar-actions">
             <el-button v-hasPermi="['system:notice:add']" type="primary" plain icon="Plus" @click="handleAdd">
-              新增
+              {{ t('app.common.add') }}
             </el-button>
             <el-button
               v-hasPermi="['system:notice:edit']"
@@ -60,7 +60,7 @@
               :disabled="single"
               @click="handleUpdate()"
             >
-              修改
+              {{ t('app.common.edit') }}
             </el-button>
             <el-button
               v-hasPermi="['system:notice:remove']"
@@ -70,7 +70,7 @@
               :disabled="multiple"
               @click="handleDelete()"
             >
-              删除
+              {{ t('app.common.delete') }}
             </el-button>
             <right-toolbar v-model:show-search="showSearch" :search="false" @query-table="getList"></right-toolbar>
           </div>
@@ -84,7 +84,7 @@
         :row-key="getNoticeRowKey"
         :loading="loading"
         selection
-        empty-text="暂无公告数据"
+        :empty-text="t('app.systemNotice.emptyText')"
         @selection-change="handleNoticeSelectionChange"
       >
         <template #noticeType="{ row }">
@@ -123,7 +123,7 @@
 
     <hyn-dialog
       v-model="detailDialog.visible"
-      :title="detailDialog.title"
+      :title="t('app.systemNotice.detailTitle')"
       width="820px"
       :show-footer="false"
       @closed="handleDetailDialogClosed"
@@ -133,19 +133,19 @@
           <div class="notice-detail__title">{{ detailForm.noticeTitle || '-' }}</div>
           <div class="notice-detail__meta">
             <div class="notice-detail__meta-item">
-              <span class="notice-detail__meta-label">类型：</span>
+              <span class="notice-detail__meta-label">{{ t('app.systemNotice.detail.type') }}</span>
               <dict-tag :options="sys_notice_type" :value="detailForm.noticeType" />
             </div>
             <div class="notice-detail__meta-item">
-              <span class="notice-detail__meta-label">状态：</span>
+              <span class="notice-detail__meta-label">{{ t('app.systemNotice.detail.status') }}</span>
               <dict-tag :options="sys_notice_status" :value="detailForm.status" />
             </div>
             <div class="notice-detail__meta-item">
-              <span class="notice-detail__meta-label">创建者：</span>
+              <span class="notice-detail__meta-label">{{ t('app.systemNotice.detail.creator') }}</span>
               <span>{{ detailForm.createByName || '-' }}</span>
             </div>
             <div class="notice-detail__meta-item">
-              <span class="notice-detail__meta-label">创建时间：</span>
+              <span class="notice-detail__meta-label">{{ t('app.systemNotice.detail.createTime') }}</span>
               <span>{{ parseTime(detailForm.createTime, '{y}-{m}-{d} {h}:{i}:{s}') || '-' }}</span>
             </div>
           </div>
@@ -158,6 +158,7 @@
 </template>
 
 <script setup name="Notice" lang="ts">
+import type { FormRules } from 'element-plus';
 import { Delete, Edit, View } from '@element-plus/icons-vue';
 import { useRoute, useRouter } from 'vue-router';
 import type {
@@ -177,9 +178,11 @@ import { useSearchToggle } from '@/hooks/form/useSearchToggle';
 import { useTableSelection } from '@/hooks/table/useTableSelection';
 import modal from '@/plugins/modal';
 import { useDict } from '@/utils/dict';
+import { useAppI18n } from '@/utils/i18n';
 import { parseTime } from '@/utils/platform';
 import { sanitizeHtml } from '@/utils/sanitize';
 
+const { t } = useAppI18n();
 const { sys_notice_status, sys_notice_type } = toRefs<any>(useDict('sys_notice_status', 'sys_notice_type'));
 const route = useRoute();
 const router = useRouter();
@@ -193,7 +196,7 @@ const total = ref(0);
 const queryFormRef = ref<ElFormInstance>();
 const noticeDialogRef = ref<HynDialogExpose>();
 const routeDetailSyncing = ref(false);
-const emptyNoticeContent = '<p>暂无公告内容</p>';
+const emptyNoticeContent = computed(() => `<p>${t('app.systemNotice.emptyContent')}</p>`);
 
 const initFormData: NoticeForm = {
   noticeId: undefined,
@@ -205,7 +208,7 @@ const initFormData: NoticeForm = {
   createByName: ''
 };
 const detailForm = ref<NoticeVO>({} as NoticeVO);
-const safeNoticeContent = computed(() => sanitizeHtml(detailForm.value.noticeContent || emptyNoticeContent));
+const safeNoticeContent = computed(() => sanitizeHtml(detailForm.value.noticeContent || emptyNoticeContent.value));
 const data = reactive<PageData<NoticeForm, NoticeQuery>>({
   form: { ...initFormData },
   queryParams: {
@@ -216,65 +219,86 @@ const data = reactive<PageData<NoticeForm, NoticeQuery>>({
     status: '',
     noticeType: ''
   },
-  rules: {
-    noticeTitle: [{ required: true, message: '公告标题不能为空', trigger: 'blur' }],
-    noticeType: [{ required: true, message: '公告类型不能为空', trigger: 'change' }]
-  }
+  rules: {}
 });
 
-const { queryParams, form, rules } = toRefs(data);
+const { queryParams, form } = toRefs(data);
 const { ids, single, multiple, handleSelectionChange } = useTableSelection<NoticeVO>(item => item.noticeId);
 const { dialog, dialogLoading, resetForm, openDialog, showDialog, closeDialog, withDialogLoading } = useFormDialog({
   form,
   formRef: noticeDialogRef,
   initialFormData: initFormData
 });
+const rules = computed<FormRules>(() => ({
+  noticeTitle: [{ required: true, message: t('app.systemNotice.rule.noticeTitle'), trigger: 'blur' }],
+  noticeType: [{ required: true, message: t('app.systemNotice.rule.noticeType'), trigger: 'change' }]
+}));
 const noticeFormFields = computed<HynDialogField<NoticeForm>[]>(() => [
-  { key: 'noticeTitle', label: '公告标题', prop: 'noticeTitle', type: 'input', placeholder: '请输入公告标题' },
+  {
+    key: 'noticeTitle',
+    label: t('app.systemNotice.field.noticeTitle'),
+    prop: 'noticeTitle',
+    type: 'input',
+    placeholder: t('app.systemNotice.placeholder.noticeTitle')
+  },
   {
     key: 'noticeType',
-    label: '公告类型',
+    label: t('app.systemNotice.field.noticeType'),
     prop: 'noticeType',
     type: 'select',
     options: sys_notice_type.value,
-    placeholder: '请选择'
+    placeholder: t('app.systemNotice.placeholder.select')
   },
-  { key: 'status', label: '状态', prop: 'status', type: 'radio', span: 'full', options: sys_notice_status.value },
-  { key: 'noticeContent', label: '内容', prop: 'noticeContent', type: 'editor', minHeight: 192 }
+  {
+    key: 'status',
+    label: t('app.systemNotice.field.status'),
+    prop: 'status',
+    type: 'radio',
+    span: 'full',
+    options: sys_notice_status.value
+  },
+  { key: 'noticeContent', label: t('app.systemNotice.field.content'), prop: 'noticeContent', type: 'editor', minHeight: 192 }
 ]);
 const {
   dialog: detailDialog,
   openDialog: openDetailDialog,
   closeDialog: closeDetailDialog
-} = useDialogState('公告详情');
+} = useDialogState();
 const noticeTableColumns = computed<HynTableColumn<NoticeVO>[]>(() => [
-  { key: 'noticeTitle', label: '公告标题', prop: 'noticeTitle', minWidth: 180 },
-  { key: 'noticeType', label: '公告类型', prop: 'noticeType', width: 110, slot: 'noticeType' },
-  { key: 'status', label: '状态', prop: 'status', width: 100, slot: 'status' },
-  { key: 'createByName', label: '创建者', prop: 'createByName', minWidth: 120 },
-  { key: 'createTime', label: '创建时间', prop: 'createTime', type: 'date', dateFormat: '{y}-{m}-{d}', width: 160 },
+  { key: 'noticeTitle', label: t('app.systemNotice.field.noticeTitle'), prop: 'noticeTitle', minWidth: 180 },
+  { key: 'noticeType', label: t('app.systemNotice.field.noticeType'), prop: 'noticeType', width: 110, slot: 'noticeType' },
+  { key: 'status', label: t('app.systemNotice.field.status'), prop: 'status', width: 100, slot: 'status' },
+  { key: 'createByName', label: t('app.systemNotice.field.creator'), prop: 'createByName', minWidth: 120 },
+  {
+    key: 'createTime',
+    label: t('app.systemNotice.field.createTime'),
+    prop: 'createTime',
+    type: 'date',
+    dateFormat: '{y}-{m}-{d}',
+    width: 160
+  },
   {
     key: 'action',
-    label: '操作',
+    label: t('app.common.action'),
     align: 'center',
     fixed: 'right',
     actions: [
       {
         key: 'detail',
-        label: '详情',
+        label: t('app.common.detail'),
         icon: View,
         onClick: handleDetail
       },
       {
         key: 'edit',
-        label: '修改',
+        label: t('app.common.edit'),
         icon: Edit,
         permissions: ['system:notice:edit'],
         onClick: handleUpdate
       },
       {
         key: 'delete',
-        label: '删除',
+        label: t('app.common.delete'),
         icon: Delete,
         type: 'danger',
         permissions: ['system:notice:remove'],
@@ -311,13 +335,13 @@ const { resetQuery } = useSearchReset({
 });
 /** 新增按钮操作 */
 const handleAdd = () => {
-  openDialog('添加公告');
+  openDialog(t('app.systemNotice.dialog.create'));
 };
 /**修改按钮操作 */
 const handleUpdate = async (row?: Partial<NoticeVO>) => {
   resetForm();
   const noticeId = row?.noticeId || ids.value[0];
-  showDialog('修改公告');
+  showDialog(t('app.systemNotice.dialog.edit'));
   await withDialogLoading(async () => {
     const { data } = await getNotice(noticeId);
     Object.assign(form.value, data);
@@ -353,17 +377,17 @@ const submitForm = async () => {
   await withDialogLoading(async () => {
     form.value.noticeId ? await updateNotice(form.value) : await addNotice(form.value);
   });
-  modal.msgSuccess('操作成功');
+  modal.msgSuccess(t('app.common.success'));
   closeDialog();
   await getList();
 };
 /** 删除按钮操作 */
 const handleDelete = async (row?: Partial<NoticeVO>) => {
   const noticeIds = row?.noticeId || ids.value;
-  await modal.confirm('是否确认删除公告编号为"' + noticeIds + '"的数据项？');
+  await modal.confirm(t('app.systemNotice.deleteConfirm', { ids: String(noticeIds) }));
   await delNotice(noticeIds);
   await getList();
-  modal.msgSuccess('删除成功');
+  modal.msgSuccess(t('app.systemNotice.deleteSuccess'));
 };
 
 /** 返回公告列表稳定主键，供 HynTable 维护选择和行复用。 */

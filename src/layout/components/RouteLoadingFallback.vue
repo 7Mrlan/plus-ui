@@ -1,5 +1,5 @@
 <template>
-  <div class="route-loading-fallback" role="status" aria-live="polite" aria-label="页面加载中">
+  <div class="route-loading-fallback" role="status" aria-live="polite" :aria-label="t('app.aria.pageLoading')">
     <div class="route-loading-fallback__search">
       <span class="route-loading-fallback__line is-title"></span>
       <span class="route-loading-fallback__line"></span>
@@ -17,7 +17,11 @@
   </div>
 </template>
 
-<script setup name="RouteLoadingFallback" lang="ts"></script>
+<script setup name="RouteLoadingFallback" lang="ts">
+import { useAppI18n } from '@/utils/i18n';
+
+const { t } = useAppI18n();
+</script>
 
 <style lang="scss" scoped>
 .route-loading-fallback {

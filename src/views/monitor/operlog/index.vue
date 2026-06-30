@@ -5,50 +5,60 @@
         <template #header>
           <div class="panel-heading search-panel-toggle" @click.stop="showSearch = !showSearch">
             <div>
-              <span class="panel-kicker">Search Filters</span>
-              <h3>筛选条件</h3>
+              <span class="panel-kicker">{{ t('app.monitorOperlog.searchKicker') }}</span>
+              <h3>{{ t('app.monitorOperlog.filterTitle') }}</h3>
             </div>
           </div>
         </template>
         <el-form ref="queryFormRef" :model="queryParams" :inline="true" class="query-form">
-          <el-form-item label="操作地址" prop="operIp">
-            <el-input v-model="queryParams.operIp" placeholder="请输入操作地址" clearable @keyup.enter="handleQuery" />
-          </el-form-item>
-          <el-form-item label="系统模块" prop="title">
-            <el-input v-model="queryParams.title" placeholder="请输入系统模块" clearable @keyup.enter="handleQuery" />
-          </el-form-item>
-          <el-form-item label="操作人员" prop="operName">
+          <el-form-item :label="t('app.monitorOperlog.field.operIp')" prop="operIp">
             <el-input
-              v-model="queryParams.operName"
-              placeholder="请输入操作人员"
+              v-model="queryParams.operIp"
+              :placeholder="t('app.monitorOperlog.placeholder.operIp')"
               clearable
               @keyup.enter="handleQuery"
             />
           </el-form-item>
-          <el-form-item label="类型" prop="businessType">
-            <el-select v-model="queryParams.businessType" placeholder="操作类型" clearable>
+          <el-form-item :label="t('app.monitorOperlog.field.title')" prop="title">
+            <el-input
+              v-model="queryParams.title"
+              :placeholder="t('app.monitorOperlog.placeholder.title')"
+              clearable
+              @keyup.enter="handleQuery"
+            />
+          </el-form-item>
+          <el-form-item :label="t('app.monitorOperlog.field.operName')" prop="operName">
+            <el-input
+              v-model="queryParams.operName"
+              :placeholder="t('app.monitorOperlog.placeholder.operName')"
+              clearable
+              @keyup.enter="handleQuery"
+            />
+          </el-form-item>
+          <el-form-item :label="t('app.monitorOperlog.field.type')" prop="businessType">
+            <el-select v-model="queryParams.businessType" :placeholder="t('app.monitorOperlog.placeholder.businessType')" clearable>
               <el-option v-for="dict in sys_oper_type" :key="dict.value" :label="dict.label" :value="dict.value" />
             </el-select>
           </el-form-item>
-          <el-form-item label="状态" prop="status">
-            <el-select v-model="queryParams.status" placeholder="操作状态" clearable>
+          <el-form-item :label="t('app.common.status')" prop="status">
+            <el-select v-model="queryParams.status" :placeholder="t('app.monitorOperlog.placeholder.status')" clearable>
               <el-option v-for="dict in sys_common_status" :key="dict.value" :label="dict.label" :value="dict.value" />
             </el-select>
           </el-form-item>
-          <el-form-item label="操作时间" style="width: 308px">
+          <el-form-item :label="t('app.monitorOperlog.field.operTime')" style="width: 308px">
             <el-date-picker
               v-model="dateRange"
               value-format="YYYY-MM-DD HH:mm:ss"
               type="daterange"
               range-separator="-"
-              start-placeholder="开始日期"
-              end-placeholder="结束日期"
+              :start-placeholder="t('app.common.startDate')"
+              :end-placeholder="t('app.common.endDate')"
               :default-time="[new Date(2000, 1, 1, 0, 0, 0), new Date(2000, 1, 1, 23, 59, 59)]"
             ></el-date-picker>
           </el-form-item>
           <el-form-item>
-            <el-button type="primary" icon="Search" @click="handleQuery">搜索</el-button>
-            <el-button icon="Refresh" @click="resetQuery">重置</el-button>
+            <el-button type="primary" icon="Search" @click="handleQuery">{{ t('app.common.search') }}</el-button>
+            <el-button icon="Refresh" @click="resetQuery">{{ t('app.common.reset') }}</el-button>
           </el-form-item>
         </el-form>
       </el-card>
@@ -58,9 +68,9 @@
       <template #header>
         <div class="toolbar-shell">
           <div class="table-heading">
-            <span class="panel-kicker">Operation Logs</span>
-            <h3>操作日志</h3>
-            <p>共 {{ total }} 条记录，支持类型过滤、详情查看、批量清空和导出。</p>
+            <span class="panel-kicker">{{ t('app.monitorOperlog.listKicker') }}</span>
+            <h3>{{ t('app.monitorOperlog.listTitle') }}</h3>
+            <p>{{ t('app.monitorOperlog.listSummary', { total }) }}</p>
           </div>
           <div class="toolbar-actions">
             <el-button
@@ -71,7 +81,7 @@
               :disabled="multiple"
               @click="handleDelete()"
             >
-              删除
+              {{ t('app.common.delete') }}
             </el-button>
             <el-button
               v-hasPermi="['monitor:operlog:remove']"
@@ -80,7 +90,7 @@
               icon="WarnTriangleFilled"
               @click="handleClean"
             >
-              清空
+              {{ t('app.common.clear') }}
             </el-button>
             <el-button
               v-hasPermi="['monitor:operlog:export']"
@@ -89,7 +99,7 @@
               icon="Download"
               @click="handleExport"
             >
-              导出
+              {{ t('app.common.export') }}
             </el-button>
             <right-toolbar v-model:show-search="showSearch" :search="false" @query-table="getList"></right-toolbar>
           </div>
@@ -105,7 +115,7 @@
         :loading="loading"
         :default-sort="defaultSort"
         selection
-        empty-text="暂无操作日志数据"
+        :empty-text="t('app.monitorOperlog.emptyText')"
         @selection-change="handleSelectionChange"
         @sort-change="handleSortChange"
       >
@@ -148,10 +158,12 @@ import { useTableSelection } from '@/hooks/table/useTableSelection';
 import { useTableSortQuery } from '@/hooks/table/useTableSortQuery';
 import modal from '@/plugins/modal';
 import { useDict } from '@/utils/dict';
+import { useAppI18n } from '@/utils/i18n';
 import { download as requestDownload } from '@/utils/request';
 import OperInfoDialog from './operInfoDialog.vue';
 
 const { sys_oper_type, sys_common_status } = toRefs<any>(useDict('sys_oper_type', 'sys_common_status'));
+const { t } = useAppI18n();
 
 const operlogList = ref<OperLogVO[]>([]);
 const { loading, withLoading } = useLoading(true);
@@ -205,23 +217,23 @@ const {
   handleSelectionChange: handleTableSelectionChange
 } = useTableSelection<OperLogVO>(item => item.operId);
 const operLogTableColumns = computed<HynTableColumn<OperLogVO>[]>(() => [
-  { key: 'operId', label: '日志编号', prop: 'operId', width: 100 },
-  { key: 'title', label: '系统模块', prop: 'title', minWidth: 140 },
-  { key: 'businessType', label: '操作类型', prop: 'businessType', width: 110, slot: 'businessType' },
+  { key: 'operId', label: t('app.monitorOperlog.field.operId'), prop: 'operId', width: 100 },
+  { key: 'title', label: t('app.monitorOperlog.field.title'), prop: 'title', minWidth: 140 },
+  { key: 'businessType', label: t('app.monitorOperlog.field.businessType'), prop: 'businessType', width: 110, slot: 'businessType' },
   {
     key: 'operName',
-    label: '操作人员',
+    label: t('app.monitorOperlog.field.operName'),
     prop: 'operName',
     width: 110,
     sortable: 'custom',
     sortOrders: ['descending', 'ascending']
   },
-  { key: 'deptName', label: '部门', prop: 'deptName', width: 130 },
-  { key: 'operIp', label: '操作地址', prop: 'operIp', width: 130 },
-  { key: 'status', label: '操作状态', prop: 'status', width: 100, slot: 'status' },
+  { key: 'deptName', label: t('app.monitorOperlog.field.deptName'), prop: 'deptName', width: 130 },
+  { key: 'operIp', label: t('app.monitorOperlog.field.operIp'), prop: 'operIp', width: 130 },
+  { key: 'status', label: t('app.monitorOperlog.field.status'), prop: 'status', width: 100, slot: 'status' },
   {
     key: 'operTime',
-    label: '操作日期',
+    label: t('app.monitorOperlog.field.operDate'),
     prop: 'operTime',
     type: 'date',
     width: 180,
@@ -230,22 +242,22 @@ const operLogTableColumns = computed<HynTableColumn<OperLogVO>[]>(() => [
   },
   {
     key: 'costTime',
-    label: '消耗时间',
+    label: t('app.monitorOperlog.field.costTime'),
     prop: 'costTime',
     width: 110,
     sortable: 'custom',
     sortOrders: ['descending', 'ascending'],
-    formatter: ({ value }) => `${value ?? ''}毫秒`
+    formatter: ({ value }) => t('app.monitorOperlog.costTimeValue', { value: String(value ?? '') })
   },
   {
     key: 'action',
-    label: '操作',
+    label: t('app.common.action'),
     align: 'center',
     fixed: 'right',
     actions: [
       {
         key: 'view',
-        label: '详细',
+        label: t('app.common.detail'),
         icon: View,
         permissions: ['monitor:operlog:query'],
         onClick: handleView
@@ -301,18 +313,18 @@ const handleSelectionChange = (payload: HynTableSelectionChange<OperLogVO>): voi
 /** 删除按钮操作 */
 const handleDelete = async (row?: Partial<OperLogVO>) => {
   const operIds = row?.operId || ids.value;
-  await modal.confirm('是否确认删除日志编号为"' + operIds + '"的数据项?');
+  await modal.confirm(t('app.monitorOperlog.deleteConfirm', { ids: String(operIds) }));
   await delOperlog(operIds);
   await getList();
-  modal.msgSuccess('删除成功');
+  modal.msgSuccess(t('app.common.deleteSuccess'));
 };
 
 /** 清空按钮操作 */
 const handleClean = async () => {
-  await modal.confirm('是否确认清空所有操作日志数据项?');
+  await modal.confirm(t('app.monitorOperlog.cleanConfirm'));
   await cleanOperlog();
   await getList();
-  modal.msgSuccess('清空成功');
+  modal.msgSuccess(t('app.monitorOperlog.cleanSuccess'));
 };
 
 /** 导出按钮操作 */

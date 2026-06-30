@@ -9,6 +9,7 @@ import auth from '@/plugins/auth';
 import { constantRoutes, dynamicRoutes, getDynamicRoutesRevision, registerDynamicRoutes } from '@/router';
 import store from '@/store';
 import { createCustomNameComponent, type PreloadableComponentLoader } from '@/utils/createCustomNameComponent';
+import { t } from '@/utils/i18n';
 import { isHttp } from '@/utils/validate';
 
 // 预先构建视图查找表，避免动态路由解析时重复 O(n) 扫描；本地 HYN 文档不进入生产依赖图。
@@ -344,20 +345,25 @@ function duplicateRouteChecker(localRoutes: Route[], routes: Route[]) {
 
   const allRoutes = flatRoutes([...localRoutes, ...routes]);
 
-  const nameList: string[] = [];
+  const nameList = new Set<string>();
+  const reportedDuplicateNames = new Set<string>();
   allRoutes.forEach(route => {
     const name = route.name?.toString() ?? '';
     if (!name) return;
-    if (nameList.includes(name)) {
-      const message = `路由名称: [${name}] 重复, 会造成 404`;
-      console.error(message);
+    if (nameList.has(name)) {
+      if (reportedDuplicateNames.has(name)) {
+        return;
+      }
+      reportedDuplicateNames.add(name);
+      const message = t('app.routeDiagnostics.duplicateRouteMessage', { name });
+      console.warn(message);
       ElNotification({
-        title: '路由名称重复',
+        title: t('app.routeDiagnostics.duplicateRouteTitle'),
         message,
-        type: 'error'
+        type: 'warning'
       });
       return;
     }
-    nameList.push(name);
+    nameList.add(name);
   });
 }

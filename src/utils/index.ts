@@ -1,4 +1,5 @@
 import { parseTime } from '@/utils/platform';
+import { t as translate } from '@/utils/i18n';
 
 /**
  * 将表格中的时间值格式化为 `yyyy-MM-dd HH:mm:ss`。
@@ -16,7 +17,7 @@ export const formatDate = (cellValue: string) => {
 };
 
 /**
- * 将时间戳格式化为相对时间；超过两天时按指定格式或中文月日时间展示。
+ * 将时间戳格式化为相对时间；超过两天时按指定格式或当前语言短日期时间展示。
  */
 export const formatTime = (time: string, option: string) => {
   let t: number;
@@ -31,19 +32,24 @@ export const formatTime = (time: string, option: string) => {
   const diff = (now - d) / 1000;
 
   if (diff < 30) {
-    return '刚刚';
+    return translate('time.justNow');
   } else if (diff < 3600) {
     // less 1 hour
-    return Math.ceil(diff / 60) + '分钟前';
+    return translate('time.minutesAgo', { count: Math.ceil(diff / 60) });
   } else if (diff < 3600 * 24) {
-    return Math.ceil(diff / 3600) + '小时前';
+    return translate('time.hoursAgo', { count: Math.ceil(diff / 3600) });
   } else if (diff < 3600 * 24 * 2) {
-    return '1天前';
+    return translate('time.oneDayAgo');
   }
   if (option) {
     return parseTime(t, option);
   } else {
-    return d.getMonth() + 1 + '月' + d.getDate() + '日' + d.getHours() + '时' + d.getMinutes() + '分';
+    return translate('time.shortDateTime', {
+      month: d.getMonth() + 1,
+      day: d.getDate(),
+      hour: d.getHours(),
+      minute: d.getMinutes()
+    });
   }
 };
 

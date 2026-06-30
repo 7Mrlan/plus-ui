@@ -5,36 +5,41 @@
         <template #header>
           <div class="panel-heading search-panel-toggle" @click.stop="showSearch = !showSearch">
             <div>
-              <span class="panel-kicker">Search Filters</span>
-              <h3>筛选条件</h3>
+              <span class="panel-kicker">{{ t('app.toolGen.searchKicker') }}</span>
+              <h3>{{ t('app.toolGen.filterTitle') }}</h3>
             </div>
           </div>
         </template>
         <el-form ref="queryFormRef" :model="queryParams" :inline="true" class="query-form">
-          <el-form-item label="表名称" prop="tableName">
-            <el-input v-model="queryParams.tableName" placeholder="请输入表名称" clearable @keyup.enter="handleQuery" />
-          </el-form-item>
-          <el-form-item label="表描述" prop="tableComment">
+          <el-form-item :label="t('app.toolGen.field.tableName')" prop="tableName">
             <el-input
-              v-model="queryParams.tableComment"
-              placeholder="请输入表描述"
+              v-model="queryParams.tableName"
+              :placeholder="t('app.toolGen.placeholder.tableName')"
               clearable
               @keyup.enter="handleQuery"
             />
           </el-form-item>
-          <el-form-item label="创建时间" style="width: 308px">
+          <el-form-item :label="t('app.toolGen.field.tableComment')" prop="tableComment">
+            <el-input
+              v-model="queryParams.tableComment"
+              :placeholder="t('app.toolGen.placeholder.tableComment')"
+              clearable
+              @keyup.enter="handleQuery"
+            />
+          </el-form-item>
+          <el-form-item :label="t('app.toolGen.field.createTime')" style="width: 308px">
             <el-date-picker
               v-model="dateRange"
               value-format="YYYY-MM-DD"
               type="daterange"
               range-separator="-"
-              start-placeholder="开始日期"
-              end-placeholder="结束日期"
+              :start-placeholder="t('app.common.startDate')"
+              :end-placeholder="t('app.common.endDate')"
             ></el-date-picker>
           </el-form-item>
           <el-form-item>
-            <el-button type="primary" icon="Search" @click="handleQuery">搜索</el-button>
-            <el-button icon="Refresh" @click="resetQuery">重置</el-button>
+            <el-button type="primary" icon="Search" @click="handleQuery">{{ t('app.common.search') }}</el-button>
+            <el-button icon="Refresh" @click="resetQuery">{{ t('app.common.reset') }}</el-button>
           </el-form-item>
         </el-form>
       </el-card>
@@ -44,16 +49,16 @@
       <template #header>
         <div class="toolbar-shell">
           <div class="table-heading">
-            <span class="panel-kicker">Code Generator</span>
-            <h3>数据表列表</h3>
-            <p>共 {{ total }} 条记录，支持导入表结构、同步数据库和代码预览生成。</p>
+            <span class="panel-kicker">{{ t('app.toolGen.listKicker') }}</span>
+            <h3>{{ t('app.toolGen.listTitle') }}</h3>
+            <p>{{ t('app.toolGen.listSummary', { total }) }}</p>
           </div>
           <div class="toolbar-actions">
             <el-button v-hasPermi="['tool:gen:code']" type="primary" plain icon="Download" @click="handleGenTable()">
-              生成
+              {{ t('app.toolGen.action.generate') }}
             </el-button>
             <el-button v-hasPermi="['tool:gen:import']" type="info" plain icon="Upload" @click="openImportTable">
-              导入
+              {{ t('app.common.import') }}
             </el-button>
             <el-button
               v-hasPermi="['tool:gen:edit']"
@@ -63,7 +68,7 @@
               :disabled="single"
               @click="handleEditTable()"
             >
-              修改
+              {{ t('app.common.edit') }}
             </el-button>
             <el-button
               v-hasPermi="['tool:gen:remove']"
@@ -73,7 +78,7 @@
               :disabled="multiple"
               @click="handleDelete()"
             >
-              删除
+              {{ t('app.common.delete') }}
             </el-button>
             <right-toolbar v-model:show-search="showSearch" :search="false" @query-table="getList"></right-toolbar>
           </div>
@@ -87,7 +92,7 @@
         :row-key="getGenTableRowKey"
         :loading="loading"
         selection
-        empty-text="暂无数据表"
+        :empty-text="t('app.toolGen.emptyText')"
         @selection-change="handleTableSelectionChange"
       />
       <pagination
@@ -102,7 +107,7 @@
     <!-- 预览界面 -->
     <hyn-dialog
       v-model="dialog.visible"
-      :title="dialog.title"
+      :title="t('app.toolGen.previewTitle')"
       width="80%"
       top="5vh"
       :show-footer="false"
@@ -121,7 +126,7 @@
             icon="DocumentCopy"
             style="float: right"
           >
-            &nbsp;复制
+            &nbsp;{{ t('app.toolGen.copy') }}
           </el-link>
           <highlightjs :code="value" />
         </el-tab-pane>
@@ -146,9 +151,11 @@ import { useTableSelection } from '@/hooks/table/useTableSelection';
 import download from '@/plugins/download';
 import modal from '@/plugins/modal';
 import router from '@/router';
+import { useAppI18n } from '@/utils/i18n';
 import ImportTable from './importTable.vue';
 
 const route = useRoute();
+const { t } = useAppI18n();
 
 const tableList = ref<TableVO[]>([]);
 const { loading, withLoading } = useLoading(true);
@@ -182,43 +189,43 @@ const {
   multiple,
   handleSelectionChange: updateSelection
 } = useTableSelection<TableVO>(item => item.tableId);
-const { dialog, openDialog: openPreviewDialog } = useDialogState('代码预览');
+const { dialog, openDialog: openPreviewDialog } = useDialogState();
 const genTableColumns = computed<HynTableColumn<TableVO>[]>(() => [
   {
     key: 'index',
-    label: '序号',
+    label: t('app.common.index'),
     width: 50,
     tooltip: false,
     formatter: ({ rowIndex }) => String((queryParams.value.pageNum - 1) * queryParams.value.pageSize + rowIndex + 1)
   },
-  { key: 'tableName', label: '表名称', prop: 'tableName', minWidth: 160 },
-  { key: 'tableComment', label: '表描述', prop: 'tableComment', minWidth: 180 },
-  { key: 'className', label: '实体', prop: 'className', minWidth: 160 },
-  { key: 'createTime', label: '创建时间', prop: 'createTime', type: 'date', width: 160 },
-  { key: 'updateTime', label: '更新时间', prop: 'updateTime', type: 'date', width: 160 },
+  { key: 'tableName', label: t('app.toolGen.field.tableName'), prop: 'tableName', minWidth: 160 },
+  { key: 'tableComment', label: t('app.toolGen.field.tableComment'), prop: 'tableComment', minWidth: 180 },
+  { key: 'className', label: t('app.toolGen.field.entity'), prop: 'className', minWidth: 160 },
+  { key: 'createTime', label: t('app.toolGen.field.createTime'), prop: 'createTime', type: 'date', width: 160 },
+  { key: 'updateTime', label: t('app.toolGen.field.updateTime'), prop: 'updateTime', type: 'date', width: 160 },
   {
     key: 'action',
-    label: '操作',
+    label: t('app.common.action'),
     align: 'center',
     fixed: 'right',
     actions: [
       {
         key: 'preview',
-        label: '预览',
+        label: t('app.toolGen.action.preview'),
         icon: View,
         permissions: ['tool:gen:preview'],
         onClick: handlePreview
       },
       {
         key: 'edit',
-        label: '编辑',
+        label: t('app.common.edit'),
         icon: Edit,
         permissions: ['tool:gen:edit'],
         onClick: handleEditTable
       },
       {
         key: 'delete',
-        label: '删除',
+        label: t('app.common.delete'),
         icon: Delete,
         type: 'danger',
         permissions: ['tool:gen:remove'],
@@ -226,14 +233,14 @@ const genTableColumns = computed<HynTableColumn<TableVO>[]>(() => [
       },
       {
         key: 'sync',
-        label: '同步',
+        label: t('app.toolGen.action.sync'),
         icon: Refresh,
         permissions: ['tool:gen:edit'],
         onClick: handleSynchDb
       },
       {
         key: 'gen',
-        label: '生成代码',
+        label: t('app.toolGen.action.generateCode'),
         icon: Download,
         permissions: ['tool:gen:code'],
         onClick: handleGenTable
@@ -268,18 +275,18 @@ const handleQuery = () => {
 const handleGenTable = async (row?: Partial<TableVO>) => {
   const currentRows = row ? [row] : selectedRows.value;
   if (!currentRows.length) {
-    modal.msgError('请选择要生成的数据');
+    modal.msgError(t('app.toolGen.selectGenerateData'));
     return;
   }
 
   const tableNames = currentRows.map(item => item.tableName).filter(Boolean).join(',');
   if (!tableNames) {
-    modal.msgError('请选择要生成的数据');
+    modal.msgError(t('app.toolGen.selectGenerateData'));
     return;
   }
   if (row?.genType === '1' && row.tableName) {
     await genCode(row.tableName);
-    modal.msgSuccess('成功生成到自定义路径：' + (row.genPath || ''));
+    modal.msgSuccess(t('app.toolGen.customPathSuccess', { path: row.genPath || '' }));
     return;
   }
   download.zip('/tool/gen/batchGenCode?tables=' + tableNames, 'ruoyi-net.zip');
@@ -287,12 +294,12 @@ const handleGenTable = async (row?: Partial<TableVO>) => {
 /** 同步数据库操作 */
 const handleSynchDb = async (row: Partial<TableVO>) => {
   if (!row.tableName) {
-    modal.msgError('请选择要同步的数据');
+    modal.msgError(t('app.toolGen.selectSyncData'));
     return;
   }
-  await modal.confirm('确认要强制同步"' + row.tableName + '"表结构吗？');
+  await modal.confirm(t('app.toolGen.syncConfirm', { name: row.tableName }));
   await synchDb(row.tableName);
-  modal.msgSuccess('同步成功');
+  modal.msgSuccess(t('app.toolGen.syncSuccess'));
 };
 /** 打开导入表弹窗 */
 const openImportTable = () => {
@@ -318,7 +325,7 @@ const handlePreview = async (row: Partial<TableVO>) => {
 };
 /** 复制代码成功 */
 const copyTextSuccess = () => {
-  modal.msgSuccess('复制成功');
+  modal.msgSuccess(t('app.toolGen.copySuccess'));
 };
 /** 修改按钮操作 */
 const handleEditTable = (row?: Partial<TableVO>) => {
@@ -331,10 +338,10 @@ const handleEditTable = (row?: Partial<TableVO>) => {
 /** 删除按钮操作 */
 const handleDelete = async (row?: Partial<TableVO>) => {
   const tableIds = row?.tableId || ids.value;
-  await modal.confirm('是否确认删除表编号为"' + tableIds + '"的数据项？');
+  await modal.confirm(t('app.toolGen.deleteConfirm', { ids: String(tableIds) }));
   await delTable(tableIds);
   await getList();
-  modal.msgSuccess('删除成功');
+  modal.msgSuccess(t('app.common.deleteSuccess'));
 };
 
 onMounted(() => {

@@ -1,6 +1,7 @@
 import { Cron, type CronOptions } from 'croner';
 import cronstrue from 'cronstrue';
 import zhCnLocaleModule from 'cronstrue/locales/zh_CN.js';
+import { t } from '@/utils/i18n';
 
 const DEFAULT_QUARTZ_EXPRESSION = '0 0/5 * * * ?';
 const MIN_YEAR = 1970;
@@ -270,7 +271,7 @@ export function parseQuartzExpressionToModel(expression: string, year: number): 
 
   const parts = splitQuartzExpression(normalizedExpression);
   if (!parts) {
-    return createRawParseResult(normalizedExpression, fallbackModel, 'Quartz Cron 需要 6 段或 7 段字段');
+    return createRawParseResult(normalizedExpression, fallbackModel, t('quartzCron.validation.fieldCount'));
   }
 
   const questionMarkError = getQuestionMarkFieldError(parts);
@@ -287,7 +288,7 @@ export function parseQuartzExpressionToModel(expression: string, year: number): 
   const yearField = parseYearFieldExpression(parts[6] ?? '', year);
 
   if (!second || !minute || !hour || !day || !month || !yearField) {
-    return createRawParseResult(normalizedExpression, fallbackModel, '当前表达式包含可视化面板暂不支持的 Quartz 写法');
+    return createRawParseResult(normalizedExpression, fallbackModel, t('quartzCron.validation.unsupportedVisualSyntax'));
   }
 
   const parsedModel = {
@@ -303,7 +304,7 @@ export function parseQuartzExpressionToModel(expression: string, year: number): 
     return createRawParseResult(
       normalizedExpression,
       parsedModel,
-      '当前表达式合法，但日/周字段属于高级模式，请在表单输入框中维护原始表达式'
+      t('quartzCron.validation.advancedDayWeek')
     );
   }
 
@@ -386,18 +387,18 @@ export function formatQuartzRunTime(date: Date): string {
 export function getQuartzCronSummary(expression: string): QuartzCronSummary {
   const normalizedExpression = normalizeQuartzExpression(expression);
   if (!normalizedExpression) {
-    return createInvalidSummary(normalizedExpression, 'Cron 表达式不能为空', false);
+    return createInvalidSummary(normalizedExpression, t('quartzCron.validation.required'), false);
   }
 
   const parts = splitQuartzExpression(normalizedExpression);
   if (!parts) {
-    return createInvalidSummary(normalizedExpression, 'Quartz Cron 需要 6 段或 7 段字段', false);
+    return createInvalidSummary(normalizedExpression, t('quartzCron.validation.fieldCount'), false);
   }
 
   const questionMarkError = getQuestionMarkFieldError(parts);
   const dayWeekError = getQuartzDayWeekError(parts);
   if (questionMarkError || dayWeekError) {
-    return createInvalidSummary(normalizedExpression, questionMarkError ?? dayWeekError ?? 'Cron 表达式无效', true);
+    return createInvalidSummary(normalizedExpression, questionMarkError ?? dayWeekError ?? t('quartzCron.validation.invalid'), true);
   }
 
   try {
@@ -587,7 +588,7 @@ function splitQuartzExpression(expression: string): string[] | undefined {
 function getQuestionMarkFieldError(parts: string[]): string | undefined {
   const invalidIndex = parts.findIndex((part, index) => part.includes('?') && !QUESTION_MARK_ALLOWED_FIELDS.has(index));
   if (invalidIndex >= 0) {
-    return 'Quartz Cron 只有日和周字段支持 ? 占位符';
+    return t('quartzCron.validation.questionMarkAllowed');
   }
   return undefined;
 }
@@ -597,7 +598,7 @@ function getQuartzDayWeekError(parts: string[]): string | undefined {
   const dayIsNone = parts[3] === '?';
   const weekIsNone = parts[5] === '?';
   if (dayIsNone === weekIsNone) {
-    return 'Quartz Cron 的日和周字段必须且只能有一个使用 ?';
+    return t('quartzCron.validation.dayWeekQuestionMark');
   }
   return undefined;
 }
@@ -892,7 +893,7 @@ function resolveCronPreviewExpression(parts: string[]): CronPreviewResolution {
 
   const offset = Number(lastDayOffsetMatch[1]);
   if (!Number.isInteger(offset) || offset < 1 || offset > 31) {
-    throw new Error('L-N 写法中的 N 必须介于 1 到 31 之间');
+    throw new Error(t('quartzCron.validation.lastDayOffsetRange'));
   }
 
   const previewParts = [...parts];
@@ -900,7 +901,7 @@ function resolveCronPreviewExpression(parts: string[]): CronPreviewResolution {
   return {
     expression: previewParts.join(' '),
     supported: false,
-    warningMessage: '当前表达式包含 L-N 写法，已完成格式校验，但前端不计算最近执行时间'
+    warningMessage: t('quartzCron.validation.lastDayOffsetPreviewUnsupported')
   };
 }
 
@@ -1083,12 +1084,12 @@ function normalizeNumberList(values: number[], min: number, max: number): number
 /** 将第三方解析错误转换成页面可读的中文提示。 */
 function getCronErrorMessage(error: unknown): string {
   if (error instanceof Error && error.message) {
-    return `Cron 表达式解析失败：${error.message}`;
+    return t('quartzCron.validation.parseFailed', { message: error.message });
   }
   if (typeof error === 'string' && error) {
-    return `Cron 表达式解析失败：${error}`;
+    return t('quartzCron.validation.parseFailed', { message: error });
   }
-  return 'Cron 表达式解析失败，请检查 Quartz 字段格式';
+  return t('quartzCron.validation.parseFailedGeneric');
 }
 
 /** 补齐日期数字前导零，保持预览时间宽度稳定。 */

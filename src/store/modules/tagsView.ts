@@ -2,6 +2,7 @@ import type { LocationQuery, RouteLocationNormalized, RouteMeta } from 'vue-rout
 import { defineStore } from 'pinia';
 import { ref } from 'vue';
 import { useSettingsStore } from './settings';
+import { t as translate } from '@/utils/i18n';
 
 const PERSIST_KEY = 'tags-view-visited';
 
@@ -342,7 +343,7 @@ export const useTagsViewStore = defineStore('tagsView', () => {
   const addCachedView = (view: RouteLocationNormalized): void => {
     const viewName = view.name as string;
     if (!viewName) {
-      warnCacheSkip(view, '路由缺少 name，页面无法进入 keep-alive 缓存。');
+      warnCacheSkip(view, translate('tagsView.cacheMissingName'));
       return;
     }
     if (cachedViews.value.includes(viewName)) return;
@@ -350,7 +351,7 @@ export const useTagsViewStore = defineStore('tagsView', () => {
       cachedViews.value.push(viewName);
       return;
     }
-    warnCacheSkip(view, '菜单或路由配置了 meta.noCache=true，页面不会进入 keep-alive 缓存。');
+    warnCacheSkip(view, translate('tagsView.cacheDisabledByNoCache'));
   };
 
   return {

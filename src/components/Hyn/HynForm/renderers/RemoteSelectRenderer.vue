@@ -4,7 +4,7 @@
     :adapter="remoteField.adapter"
     :search-param="remoteField.searchParam"
     :page-size="remoteField.pageSize || 20"
-    :placeholder="remoteField.placeholder || `请选择${remoteField.label}`"
+    :placeholder="resolvedPlaceholder"
     :multiple="remoteField.multiple"
     :clearable="remoteField.clearable !== false"
     :collapse-tags="remoteField.collapseTags !== false"
@@ -17,15 +17,20 @@
 <script setup lang="ts">
 import type { HynEntityModelValue, HynEntityPageQuery } from '../../HynEntityPicker/types';
 import HynRemoteSelect from '../../HynRemoteSelect/index.vue';
+import { useAppI18n } from '@/utils/i18n';
 import type { HynFormModel, HynFormRemoteSelectField, HynFormRendererProps } from '../types';
 import { getFormFieldValue, setFormFieldValue } from '../utils';
 
 const props = defineProps<HynFormRendererProps>();
+const { t } = useAppI18n();
 
 type RemoteSelectQuery = HynEntityPageQuery & Record<string, unknown>;
 
 const remoteField = computed(
   () => props.field as HynFormRemoteSelectField<HynFormModel, unknown, RemoteSelectQuery>
+);
+const resolvedPlaceholder = computed(
+  () => remoteField.value.placeholder || t('app.hynForm.selectPlaceholder', { label: remoteField.value.label })
 );
 
 const modelValue = computed<HynEntityModelValue>({

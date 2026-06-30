@@ -17,6 +17,7 @@
 <script setup lang="ts">
 import animateConfig from '@/animate';
 import logoMark from '@/assets/logo/hynn-logo-mark.png';
+import { useAppI18n } from '@/utils/i18n';
 
 defineProps({
   collapse: {
@@ -25,8 +26,9 @@ defineProps({
   }
 });
 
-const logoAlt = '恒翼能';
-const title = 'SSO统一认证';
+const { t } = useAppI18n();
+const logoAlt = computed(() => t('app.brand.logoAlt'));
+const title = computed(() => t('app.brand.title'));
 </script>
 
 <style lang="scss" scoped>

@@ -1,6 +1,7 @@
 import { ref } from 'vue';
 import { getDingTalkQrConfig, loginByDingTalkAuthCode } from '@/api/oauth';
 import type { DingTalkLoginOutcome } from '@/api/oauth/types';
+import { t } from '@/utils/i18n';
 import { loadScript } from '@/utils/load-script';
 
 type DingTalkScanStatus = 'idle' | 'loading' | 'rendering' | 'waiting' | 'authorizing' | 'success' | 'error';
@@ -101,7 +102,7 @@ const isDingTalkLoginOrigin = (origin: string): boolean => {
 };
 
 const resolveFrameMessageError = (payload: DingTalkFrameMessagePayload): string => {
-  return payload.message || payload.msg || payload.errorMsg || payload.error || '钉钉未返回错误原因';
+  return payload.message || payload.msg || payload.errorMsg || payload.error || t('dingTalkScan.noErrorReason');
 };
 
 const clearContainer = (containerId: string): void => {
@@ -180,7 +181,7 @@ export function useDingTalkScan(containerId: string, frameSize: DingTalkFrameSiz
     preconnectDingTalkOrigins();
     const [config] = await Promise.all([getDingTalkQrConfig(), loadScript(resolveScriptUrl(), dingtalkScriptElementId)]);
     if (!window.DTFrameLogin) {
-      throw new Error('钉钉 SDK 已加载，但 window.DTFrameLogin 不存在');
+      throw new Error(t('dingTalkScan.sdkUnavailable'));
     }
 
     frameRenderVersion += 1;
@@ -212,8 +213,8 @@ export function useDingTalkScan(containerId: string, frameSize: DingTalkFrameSiz
       };
 
       const rejectWithMessage = (message: string | undefined): void => {
-        const normalizedMessage = message?.trim() || '钉钉未返回错误原因';
-        rejectOnce(new Error(`钉钉扫码失败: ${normalizedMessage}`));
+        const normalizedMessage = message?.trim() || t('dingTalkScan.noErrorReason');
+        rejectOnce(new Error(t('dingTalkScan.scanFailed', { message: normalizedMessage })));
       };
 
       const handleMessage = (event: MessageEvent<unknown>): void => {
@@ -227,7 +228,7 @@ export function useDingTalkScan(containerId: string, frameSize: DingTalkFrameSiz
         if (payload.success === true) {
           try {
             if (!extractAuthCode(payload)) {
-              rejectOnce(new Error('钉钉扫码结果缺少 authCode'));
+              rejectOnce(new Error(t('dingTalkScan.missingResultAuthCode')));
               return;
             }
             resolveOnce(payload);
@@ -274,7 +275,7 @@ export function useDingTalkScan(containerId: string, frameSize: DingTalkFrameSiz
   const authorizeAuthCode = async (authCode: string, appId: string): Promise<DingTalkLoginOutcome> => {
     const normalizedAuthCode = authCode.trim();
     if (!normalizedAuthCode) {
-      const error = new Error('钉钉扫码回调缺少 authCode');
+      const error = new Error(t('dingTalkScan.missingCallbackAuthCode'));
       status.value = 'error';
       errorMessage.value = error.message;
       throw error;
@@ -303,7 +304,7 @@ export function useDingTalkScan(containerId: string, frameSize: DingTalkFrameSiz
       const loginResult = await waitDingTalkFrameResult();
       const authCode = extractAuthCode(loginResult);
       if (!authCode) {
-        throw new Error('钉钉扫码结果缺少 authCode');
+        throw new Error(t('dingTalkScan.missingResultAuthCode'));
       }
       return await authorizeAuthCode(authCode, extractAppId(loginResult));
     } catch (error) {

@@ -2,11 +2,11 @@
   <hyn-entity-picker
     v-model="selectedUserIds"
     v-model:visible="visible"
-    title="选择用户"
+    :title="t('app.systemRoleSelectUser.title')"
     :adapter="adapter"
     :columns="userColumns"
     :search-fields="searchFields"
-    empty-text="暂无可分配用户"
+    :empty-text="t('app.systemRoleSelectUser.emptyText')"
     @confirm="handleSelectUser"
   >
     <template #status="{ row }">
@@ -30,6 +30,7 @@ import type {
 } from '@/components/Hyn/types';
 import modal from '@/plugins/modal';
 import { useDict } from '@/utils/dict';
+import { useAppI18n } from '@/utils/i18n';
 import { parseTime } from '@/utils/platform';
 
 const props = defineProps<{
@@ -41,22 +42,38 @@ const emit = defineEmits<{
 }>();
 
 const { sys_normal_disable } = toRefs(useDict('sys_normal_disable'));
+const { t } = useAppI18n();
 const visible = ref(false);
 const selectedUserIds = ref<HynEntityKey[]>([]);
 
-const userColumns: HynEntityPickerColumn<UserVO>[] = [
-  { key: 'userName', title: '用户名称', field: 'userName', minWidth: 96 },
-  { key: 'nickName', title: '用户昵称', field: 'nickName', minWidth: 92 },
-  { key: 'email', title: '邮箱', field: 'email', minWidth: 112 },
-  { key: 'phonenumber', title: '手机', field: 'phonenumber', minWidth: 72 },
-  { key: 'status', title: '状态', field: 'status', width: 74, align: 'center', slot: 'status' },
-  { key: 'createTime', title: '创建时间', field: 'createTime', width: 180, align: 'center', slot: 'createTime' }
-];
+const userColumns = computed<HynEntityPickerColumn<UserVO>[]>(() => [
+  { key: 'userName', title: t('app.systemRoleAuthUser.field.userName'), field: 'userName', minWidth: 96 },
+  { key: 'nickName', title: t('app.systemRoleAuthUser.field.nickName'), field: 'nickName', minWidth: 92 },
+  { key: 'email', title: t('app.systemRoleAuthUser.field.email'), field: 'email', minWidth: 112 },
+  { key: 'phonenumber', title: t('app.systemRoleAuthUser.field.phone'), field: 'phonenumber', minWidth: 72 },
+  { key: 'status', title: t('app.systemRoleAuthUser.field.status'), field: 'status', width: 74, align: 'center', slot: 'status' },
+  {
+    key: 'createTime',
+    title: t('app.systemRoleAuthUser.field.createTime'),
+    field: 'createTime',
+    width: 180,
+    align: 'center',
+    slot: 'createTime'
+  }
+]);
 
-const searchFields: HynEntitySearchField<UserQuery>[] = [
-  { key: 'userName', label: '用户名称', placeholder: '请输入用户名称' },
-  { key: 'phonenumber', label: '手机号码', placeholder: '请输入手机号码' }
-];
+const searchFields = computed<HynEntitySearchField<UserQuery>[]>(() => [
+  {
+    key: 'userName',
+    label: t('app.systemRoleAuthUser.field.userName'),
+    placeholder: t('app.systemRoleAuthUser.placeholder.userName')
+  },
+  {
+    key: 'phonenumber',
+    label: t('app.systemRoleAuthUser.field.phonenumber'),
+    placeholder: t('app.systemRoleAuthUser.placeholder.phonenumber')
+  }
+]);
 
 const adapter: HynEntityAdapter<UserVO, UserQuery> = {
   async fetchPage(query): Promise<PageResult<UserVO>> {
@@ -91,11 +108,11 @@ function show(): void {
 async function handleSelectUser(): Promise<void> {
   const ids = selectedUserIds.value.join(',');
   if (ids === '') {
-    modal.msgError('请选择要分配的用户');
+    modal.msgError(t('app.systemRoleSelectUser.selectRequired'));
     return;
   }
   await authUserSelectAll({ roleId: props.roleId, userIds: ids });
-  modal.msgSuccess('分配成功');
+  modal.msgSuccess(t('app.systemRoleSelectUser.assignSuccess'));
   emit('ok');
   visible.value = false;
 }

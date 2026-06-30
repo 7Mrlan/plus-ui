@@ -5,42 +5,47 @@
         <template #header>
           <div class="panel-heading search-panel-toggle" @click.stop="showSearch = !showSearch">
             <div>
-              <span class="panel-kicker">Search Filters</span>
-              <h3>筛选条件</h3>
+              <span class="panel-kicker">{{ t('app.monitorLoginInfo.searchKicker') }}</span>
+              <h3>{{ t('app.monitorLoginInfo.filterTitle') }}</h3>
             </div>
           </div>
         </template>
         <el-form ref="queryFormRef" :model="queryParams" :inline="true" class="query-form">
-          <el-form-item label="登录地址" prop="ipaddr">
-            <el-input v-model="queryParams.ipaddr" placeholder="请输入登录地址" clearable @keyup.enter="handleQuery" />
-          </el-form-item>
-          <el-form-item label="用户名称" prop="userName">
+          <el-form-item :label="t('app.monitorLoginInfo.field.ipaddr')" prop="ipaddr">
             <el-input
-              v-model="queryParams.userName"
-              placeholder="请输入用户名称"
+              v-model="queryParams.ipaddr"
+              :placeholder="t('app.monitorLoginInfo.placeholder.ipaddr')"
               clearable
               @keyup.enter="handleQuery"
             />
           </el-form-item>
-          <el-form-item label="状态" prop="status">
-            <el-select v-model="queryParams.status" placeholder="登录状态" clearable>
+          <el-form-item :label="t('app.monitorLoginInfo.field.userName')" prop="userName">
+            <el-input
+              v-model="queryParams.userName"
+              :placeholder="t('app.monitorLoginInfo.placeholder.userName')"
+              clearable
+              @keyup.enter="handleQuery"
+            />
+          </el-form-item>
+          <el-form-item :label="t('app.common.status')" prop="status">
+            <el-select v-model="queryParams.status" :placeholder="t('app.monitorLoginInfo.placeholder.status')" clearable>
               <el-option v-for="dict in sys_common_status" :key="dict.value" :label="dict.label" :value="dict.value" />
             </el-select>
           </el-form-item>
-          <el-form-item label="登录时间" style="width: 308px">
+          <el-form-item :label="t('app.monitorLoginInfo.field.loginTime')" style="width: 308px">
             <el-date-picker
               v-model="dateRange"
               value-format="YYYY-MM-DD HH:mm:ss"
               type="daterange"
               range-separator="-"
-              start-placeholder="开始日期"
-              end-placeholder="结束日期"
+              :start-placeholder="t('app.common.startDate')"
+              :end-placeholder="t('app.common.endDate')"
               :default-time="[new Date(2000, 1, 1, 0, 0, 0), new Date(2000, 1, 1, 23, 59, 59)]"
             ></el-date-picker>
           </el-form-item>
           <el-form-item>
-            <el-button type="primary" icon="Search" @click="handleQuery">搜索</el-button>
-            <el-button icon="Refresh" @click="resetQuery">重置</el-button>
+            <el-button type="primary" icon="Search" @click="handleQuery">{{ t('app.common.search') }}</el-button>
+            <el-button icon="Refresh" @click="resetQuery">{{ t('app.common.reset') }}</el-button>
           </el-form-item>
         </el-form>
       </el-card>
@@ -50,9 +55,9 @@
       <template #header>
         <div class="toolbar-shell">
           <div class="table-heading">
-            <span class="panel-kicker">Access Logs</span>
-            <h3>登录日志</h3>
-            <p>共 {{ total }} 条记录，支持排序、批量清理、导出和账号解锁。</p>
+            <span class="panel-kicker">{{ t('app.monitorLoginInfo.listKicker') }}</span>
+            <h3>{{ t('app.monitorLoginInfo.listTitle') }}</h3>
+            <p>{{ t('app.monitorLoginInfo.listSummary', { total }) }}</p>
           </div>
           <div class="toolbar-actions">
             <el-button
@@ -63,10 +68,10 @@
               :disabled="multiple"
               @click="handleDelete()"
             >
-              删除
+              {{ t('app.common.delete') }}
             </el-button>
             <el-button v-hasPermi="['monitor:logininfor:remove']" type="danger" plain icon="Delete" @click="handleClean">
-              清空
+              {{ t('app.common.clear') }}
             </el-button>
             <el-button
               v-hasPermi="['monitor:logininfor:unlock']"
@@ -76,7 +81,7 @@
               :disabled="single"
               @click="handleUnlock"
             >
-              解锁
+              {{ t('app.monitorLoginInfo.action.unlock') }}
             </el-button>
             <el-button
               v-hasPermi="['monitor:logininfor:export']"
@@ -85,7 +90,7 @@
               icon="Download"
               @click="handleExport"
             >
-              导出
+              {{ t('app.common.export') }}
             </el-button>
             <right-toolbar v-model:show-search="showSearch" :search="false" @query-table="getList"></right-toolbar>
           </div>
@@ -101,7 +106,7 @@
         :loading="loading"
         :default-sort="defaultSort"
         selection
-        empty-text="暂无登录日志数据"
+        :empty-text="t('app.monitorLoginInfo.emptyText')"
         @selection-change="handleSelectionChange"
         @sort-change="handleSortChange"
       >
@@ -138,9 +143,11 @@ import { useTableSelection } from '@/hooks/table/useTableSelection';
 import { useTableSortQuery } from '@/hooks/table/useTableSortQuery';
 import modal from '@/plugins/modal';
 import { useDict } from '@/utils/dict';
+import { useAppI18n } from '@/utils/i18n';
 import { download as requestDownload } from '@/utils/request';
 
 const { sys_common_status } = toRefs<any>(useDict('sys_common_status'));
+const { t } = useAppI18n();
 
 const loginInfoList = ref<LoginInfoVO[]>([]);
 const { loading, withLoading } = useLoading(true);
@@ -170,24 +177,24 @@ const {
 } = useTableSelection<LoginInfoVO>(item => item.infoId);
 const selectName = computed(() => selectedRows.value.map(item => item.userName));
 const loginInfoTableColumns = computed<HynTableColumn<LoginInfoVO>[]>(() => [
-  { key: 'infoId', label: '访问编号', prop: 'infoId', width: 100 },
+  { key: 'infoId', label: t('app.monitorLoginInfo.field.infoId'), prop: 'infoId', width: 100 },
   {
     key: 'userName',
-    label: '用户名称',
+    label: t('app.monitorLoginInfo.field.userName'),
     prop: 'userName',
     minWidth: 140,
     sortable: 'custom',
     sortOrders: ['descending', 'ascending']
   },
-  { key: 'ipaddr', label: '地址', prop: 'ipaddr', minWidth: 140 },
-  { key: 'loginLocation', label: '登录地点', prop: 'loginLocation', minWidth: 140 },
-  { key: 'os', label: '操作系统', prop: 'os', minWidth: 130 },
-  { key: 'browser', label: '浏览器', prop: 'browser', minWidth: 130 },
-  { key: 'status', label: '登录状态', prop: 'status', width: 100, slot: 'status' },
-  { key: 'msg', label: '描述', prop: 'msg', minWidth: 180 },
+  { key: 'ipaddr', label: t('app.monitorLoginInfo.field.address'), prop: 'ipaddr', minWidth: 140 },
+  { key: 'loginLocation', label: t('app.monitorLoginInfo.field.loginLocation'), prop: 'loginLocation', minWidth: 140 },
+  { key: 'os', label: t('app.monitorLoginInfo.field.os'), prop: 'os', minWidth: 130 },
+  { key: 'browser', label: t('app.monitorLoginInfo.field.browser'), prop: 'browser', minWidth: 130 },
+  { key: 'status', label: t('app.monitorLoginInfo.field.status'), prop: 'status', width: 100, slot: 'status' },
+  { key: 'msg', label: t('app.monitorLoginInfo.field.msg'), prop: 'msg', minWidth: 180 },
   {
     key: 'loginTime',
-    label: '访问时间',
+    label: t('app.monitorLoginInfo.field.accessTime'),
     prop: 'loginTime',
     type: 'date',
     width: 180,
@@ -237,24 +244,24 @@ const handleSelectionChange = (payload: HynTableSelectionChange<LoginInfoVO>): v
 /** 删除按钮操作 */
 const handleDelete = async (row?: LoginInfoVO) => {
   const infoIds = row?.infoId || ids.value;
-  await modal.confirm('是否确认删除访问编号为"' + infoIds + '"的数据项?');
+  await modal.confirm(t('app.monitorLoginInfo.deleteConfirm', { ids: String(infoIds) }));
   await delLoginInfo(infoIds);
   await getList();
-  modal.msgSuccess('删除成功');
+  modal.msgSuccess(t('app.common.deleteSuccess'));
 };
 /** 清空按钮操作 */
 const handleClean = async () => {
-  await modal.confirm('是否确认清空所有登录日志数据项?');
+  await modal.confirm(t('app.monitorLoginInfo.cleanConfirm'));
   await cleanLoginInfo();
   await getList();
-  modal.msgSuccess('清空成功');
+  modal.msgSuccess(t('app.monitorLoginInfo.cleanSuccess'));
 };
 /** 解锁按钮操作 */
 const handleUnlock = async () => {
   const username = selectName.value;
-  await modal.confirm('是否确认解锁用户"' + username + '"数据项?');
+  await modal.confirm(t('app.monitorLoginInfo.unlockConfirm', { name: username.join(', ') }));
   await unlockLoginInfo(username);
-  modal.msgSuccess('用户' + username + '解锁成功');
+  modal.msgSuccess(t('app.monitorLoginInfo.unlockSuccess', { name: username.join(', ') }));
 };
 /** 导出按钮操作 */
 const handleExport = () => {

@@ -7,11 +7,11 @@
         <span class="visual-core">!</span>
       </div>
       <div class="backend-error-title">
-        <p class="backend-error-eyebrow">System Message</p>
-        <h1 id="backendErrorTitle">错误提示</h1>
+        <p class="backend-error-eyebrow">{{ t('app.errorPage.backendEyebrow') }}</p>
+        <h1 id="backendErrorTitle">{{ t('app.errorPage.backendTitle') }}</h1>
       </div>
     </header>
-    <div class="backend-error-message" aria-label="后端错误信息">
+    <div class="backend-error-message" :aria-label="t('app.errorPage.backendMessageAria')">
       {{ errorMessage }}
     </div>
   </main>
@@ -20,8 +20,10 @@
 <script setup name="Error" lang="ts">
 import { computed } from 'vue';
 import { useRoute } from 'vue-router';
+import { useAppI18n } from '@/utils/i18n';
 
 const route = useRoute();
+const { t } = useAppI18n();
 
 const errorMessage = computed<string>(() => {
   const queryMessage = route.query.msg;

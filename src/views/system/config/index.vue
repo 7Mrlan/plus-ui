@@ -5,47 +5,47 @@
         <template #header>
           <div class="panel-heading search-panel-toggle" @click.stop="showSearch = !showSearch">
             <div>
-              <span class="panel-kicker">Search Filters</span>
-              <h3>筛选条件</h3>
+              <span class="panel-kicker">{{ t('app.systemConfig.searchKicker') }}</span>
+              <h3>{{ t('app.systemConfig.filterTitle') }}</h3>
             </div>
           </div>
         </template>
         <el-form ref="queryFormRef" :model="queryParams" :inline="true" class="query-form">
-          <el-form-item label="参数名称" prop="configName">
+          <el-form-item :label="t('app.systemConfig.field.configName')" prop="configName">
             <el-input
               v-model="queryParams.configName"
-              placeholder="请输入参数名称"
+              :placeholder="t('app.systemConfig.placeholder.configName')"
               clearable
               @keyup.enter="handleQuery"
             />
           </el-form-item>
-          <el-form-item label="参数键名" prop="configKey">
+          <el-form-item :label="t('app.systemConfig.field.configKey')" prop="configKey">
             <el-input
               v-model="queryParams.configKey"
-              placeholder="请输入参数键名"
+              :placeholder="t('app.systemConfig.placeholder.configKey')"
               clearable
               @keyup.enter="handleQuery"
             />
           </el-form-item>
-          <el-form-item label="系统内置" prop="configType">
-            <el-select v-model="queryParams.configType" placeholder="系统内置" clearable>
+          <el-form-item :label="t('app.systemConfig.field.configType')" prop="configType">
+            <el-select v-model="queryParams.configType" :placeholder="t('app.systemConfig.field.configType')" clearable>
               <el-option v-for="dict in sys_yes_no" :key="dict.value" :label="dict.label" :value="dict.value" />
             </el-select>
           </el-form-item>
-          <el-form-item label="创建时间" style="width: 308px">
+          <el-form-item :label="t('app.systemConfig.field.createTime')" style="width: 308px">
             <el-date-picker
               v-model="dateRange"
               value-format="YYYY-MM-DD HH:mm:ss"
               type="daterange"
               range-separator="-"
-              start-placeholder="开始日期"
-              end-placeholder="结束日期"
+              :start-placeholder="t('app.generator.startDate')"
+              :end-placeholder="t('app.generator.endDate')"
               :default-time="[new Date(2000, 1, 1, 0, 0, 0), new Date(2000, 1, 1, 23, 59, 59)]"
             ></el-date-picker>
           </el-form-item>
           <el-form-item>
-            <el-button type="primary" icon="Search" @click="handleQuery">搜索</el-button>
-            <el-button icon="Refresh" @click="resetQuery">重置</el-button>
+            <el-button type="primary" icon="Search" @click="handleQuery">{{ t('app.common.search') }}</el-button>
+            <el-button icon="Refresh" @click="resetQuery">{{ t('app.common.reset') }}</el-button>
           </el-form-item>
         </el-form>
       </el-card>
@@ -55,13 +55,13 @@
       <template #header>
         <div class="toolbar-shell">
           <div class="table-heading">
-            <span class="panel-kicker">Config Dataset</span>
-            <h3>参数列表</h3>
-            <p>共 {{ total }} 条记录，支持键值维护、导出和缓存刷新。</p>
+            <span class="panel-kicker">{{ t('app.systemConfig.listKicker') }}</span>
+            <h3>{{ t('app.systemConfig.listTitle') }}</h3>
+            <p>{{ t('app.systemConfig.listSummary', { total }) }}</p>
           </div>
           <div class="toolbar-actions">
             <el-button v-hasPermi="['system:config:add']" type="primary" plain icon="Plus" @click="handleAdd">
-              新增
+              {{ t('app.common.add') }}
             </el-button>
             <el-button
               v-hasPermi="['system:config:edit']"
@@ -71,7 +71,7 @@
               :disabled="single"
               @click="handleUpdate()"
             >
-              修改
+              {{ t('app.common.edit') }}
             </el-button>
             <el-button
               v-hasPermi="['system:config:remove']"
@@ -81,10 +81,10 @@
               :disabled="multiple"
               @click="handleDelete()"
             >
-              删除
+              {{ t('app.common.delete') }}
             </el-button>
             <el-button v-hasPermi="['system:config:export']" type="warning" plain icon="Download" @click="handleExport">
-              导出
+              {{ t('app.common.export') }}
             </el-button>
             <el-button
               v-hasPermi="['system:config:remove']"
@@ -93,7 +93,7 @@
               icon="Refresh"
               @click="handleRefreshCache"
             >
-              刷新缓存
+              {{ t('app.systemConfig.refreshCache') }}
             </el-button>
             <right-toolbar v-model:show-search="showSearch" :search="false" @query-table="getList"></right-toolbar>
           </div>
@@ -107,7 +107,7 @@
         :row-key="getConfigRowKey"
         :loading="loading"
         selection
-        empty-text="暂无参数数据"
+        :empty-text="t('app.systemConfig.emptyText')"
         @selection-change="handleConfigSelectionChange"
       >
         <template #configType="{ row }">
@@ -161,8 +161,10 @@ import { useSearchToggle } from '@/hooks/form/useSearchToggle';
 import { useTableSelection } from '@/hooks/table/useTableSelection';
 import modal from '@/plugins/modal';
 import { useDict } from '@/utils/dict';
+import { useAppI18n } from '@/utils/i18n';
 import { download as requestDownload } from '@/utils/request';
 
+const { t } = useAppI18n();
 const { sys_yes_no } = toRefs<any>(useDict('sys_yes_no'));
 
 const configList = ref<ConfigVO[]>([]);
@@ -193,9 +195,9 @@ const data = reactive<PageData<ConfigForm, ConfigQuery>>({
     configType: ''
   },
   rules: {
-    configName: [{ required: true, message: '参数名称不能为空', trigger: 'blur' }],
-    configKey: [{ required: true, message: '参数键名不能为空', trigger: 'blur' }],
-    configValue: [{ required: true, message: '参数键值不能为空', trigger: 'blur' }]
+    configName: [{ required: true, message: t('app.systemConfig.rule.configName'), trigger: 'blur' }],
+    configKey: [{ required: true, message: t('app.systemConfig.rule.configKey'), trigger: 'blur' }],
+    configValue: [{ required: true, message: t('app.systemConfig.rule.configValue'), trigger: 'blur' }]
   }
 });
 
@@ -206,35 +208,59 @@ const { dialog, dialogLoading, resetForm, openDialog, showDialog, closeDialog, w
   initialFormData: initFormData
 });
 const configFormFields = computed<HynDialogField<ConfigForm>[]>(() => [
-  { key: 'configName', label: '参数名称', prop: 'configName', type: 'input', placeholder: '请输入参数名称' },
-  { key: 'configKey', label: '参数键名', prop: 'configKey', type: 'input', placeholder: '请输入参数键名' },
-  { key: 'configValue', label: '参数键值', prop: 'configValue', type: 'textarea', placeholder: '请输入参数键值' },
-  { key: 'configType', label: '系统内置', prop: 'configType', type: 'radio', options: sys_yes_no.value },
-  { key: 'remark', label: '备注', prop: 'remark', type: 'textarea', placeholder: '请输入内容' }
+  {
+    key: 'configName',
+    label: t('app.systemConfig.field.configName'),
+    prop: 'configName',
+    type: 'input',
+    placeholder: t('app.systemConfig.placeholder.configName')
+  },
+  {
+    key: 'configKey',
+    label: t('app.systemConfig.field.configKey'),
+    prop: 'configKey',
+    type: 'input',
+    placeholder: t('app.systemConfig.placeholder.configKey')
+  },
+  {
+    key: 'configValue',
+    label: t('app.systemConfig.field.configValue'),
+    prop: 'configValue',
+    type: 'textarea',
+    placeholder: t('app.systemConfig.placeholder.configValue')
+  },
+  { key: 'configType', label: t('app.systemConfig.field.configType'), prop: 'configType', type: 'radio', options: sys_yes_no.value },
+  {
+    key: 'remark',
+    label: t('app.systemConfig.field.remark'),
+    prop: 'remark',
+    type: 'textarea',
+    placeholder: t('app.systemConfig.placeholder.remark')
+  }
 ]);
 const configTableColumns = computed<HynTableColumn<ConfigVO>[]>(() => [
-  { key: 'configName', label: '参数名称', prop: 'configName', minWidth: 180 },
-  { key: 'configKey', label: '参数键名', prop: 'configKey', minWidth: 180 },
-  { key: 'configValue', label: '参数键值', prop: 'configValue', minWidth: 180 },
-  { key: 'configType', label: '系统内置', prop: 'configType', width: 110, slot: 'configType' },
-  { key: 'remark', label: '备注', prop: 'remark', minWidth: 180 },
-  { key: 'createTime', label: '创建时间', prop: 'createTime', type: 'date', width: 180 },
+  { key: 'configName', label: t('app.systemConfig.field.configName'), prop: 'configName', minWidth: 180 },
+  { key: 'configKey', label: t('app.systemConfig.field.configKey'), prop: 'configKey', minWidth: 180 },
+  { key: 'configValue', label: t('app.systemConfig.field.configValue'), prop: 'configValue', minWidth: 180 },
+  { key: 'configType', label: t('app.systemConfig.field.configType'), prop: 'configType', width: 110, slot: 'configType' },
+  { key: 'remark', label: t('app.systemConfig.field.remark'), prop: 'remark', minWidth: 180 },
+  { key: 'createTime', label: t('app.systemConfig.field.createTime'), prop: 'createTime', type: 'date', width: 180 },
   {
     key: 'action',
-    label: '操作',
+    label: t('app.common.action'),
     align: 'center',
     fixed: 'right',
     actions: [
       {
         key: 'edit',
-        label: '修改',
+        label: t('app.common.edit'),
         icon: Edit,
         permissions: ['system:config:edit'],
         onClick: handleUpdate
       },
       {
         key: 'delete',
-        label: '删除',
+        label: t('app.common.delete'),
         icon: Delete,
         type: 'danger',
         permissions: ['system:config:remove'],
@@ -275,13 +301,13 @@ const handleQuery = () => {
 };
 /** 新增按钮操作 */
 const handleAdd = () => {
-  openDialog('添加参数');
+  openDialog(t('app.systemConfig.dialog.create'));
 };
 /** 修改按钮操作 */
 const handleUpdate = async (row?: Partial<ConfigVO>) => {
   resetForm();
   const configId = row?.configId || ids.value[0];
-  showDialog('修改参数');
+  showDialog(t('app.systemConfig.dialog.edit'));
   await withDialogLoading(async () => {
     const res = await getConfig(configId);
     Object.assign(form.value, res.data);
@@ -292,17 +318,17 @@ const submitForm = async () => {
   await withDialogLoading(async () => {
     form.value.configId ? await updateConfig(form.value) : await addConfig(form.value);
   });
-  modal.msgSuccess('操作成功');
+  modal.msgSuccess(t('app.common.success'));
   closeDialog();
   await getList();
 };
 /** 删除按钮操作 */
 const handleDelete = async (row?: Partial<ConfigVO>) => {
   const configIds = row?.configId || ids.value;
-  await modal.confirm('是否确认删除参数编号为"' + configIds + '"的数据项？');
+  await modal.confirm(t('app.systemConfig.deleteConfirm', { ids: configIds }));
   await delConfig(configIds);
   await getList();
-  modal.msgSuccess('删除成功');
+  modal.msgSuccess(t('app.systemConfig.deleteSuccess'));
 };
 /** 导出按钮操作 */
 const handleExport = () => {
@@ -317,7 +343,7 @@ const handleExport = () => {
 /** 刷新缓存按钮操作 */
 const handleRefreshCache = async () => {
   await refreshCache();
-  modal.msgSuccess('刷新缓存成功');
+  modal.msgSuccess(t('app.systemConfig.refreshCacheSuccess'));
 };
 
 /** 返回参数列表稳定主键，供 HynTable 维护选择和行复用。 */
