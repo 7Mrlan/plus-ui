@@ -188,6 +188,7 @@ import { useVirtualizer, type VirtualItem } from '@tanstack/vue-virtual';
 import { useAppI18n } from '@/utils/i18n';
 import HynTableActionCell from '../HynTable/internal/HynTableActionCell.vue';
 import HynOverflowText from '../internal/HynOverflowText.vue';
+import { useHynGlobalConfig } from '../config';
 import {
   measureHynTextWidth,
   resolveHynMeasureFont,
@@ -229,8 +230,8 @@ const props = withDefaults(
     selection?: boolean;
     /** 是否允许多选；单选会在选中下一行时自动替换已有主键。 */
     multiple?: boolean;
-    /** 文本溢出显示策略，默认完整显示并通过横向滚动承载长文本。 */
-    overflowMode?: HynTextOverflowMode;
+      /** 文本溢出显示策略；未传时继承 HYN 全局配置。 */
+      overflowMode?: HynTextOverflowMode;
     /** 按业务行禁用选择，禁用行不参与表头批量选择。 */
     rowDisabled?: HynVirtualTreeTableRowDisabled<TRow>;
   }>(),
@@ -249,7 +250,6 @@ const props = withDefaults(
     treeIndent: 22,
     selection: false,
     multiple: true,
-    overflowMode: 'fit',
     rowDisabled: undefined
   }
 );
@@ -275,11 +275,13 @@ const minimumVisibleRowCount = 1;
 const skeletonRows = [0, 1, 2, 3, 4, 5, 6, 7];
 const scrollElement = ref<HTMLDivElement | null>(null);
 const { t } = useAppI18n();
+const hynConfig = useHynGlobalConfig();
 const hasHorizontalOverflow = ref(false);
 const headerMeasureFont = ref('normal normal 500 14px Arial, sans-serif');
 let scrollResizeObserver: ResizeObserver | null = null;
 const selectedKeySet = computed(() => new Set(props.selectedRowKeys.map(key => String(key))));
 const resolvedEmptyText = computed(() => props.emptyText ?? t('app.common.noData'));
+const tableOverflowMode = computed<HynTextOverflowMode>(() => resolveHynTextOverflowMode(props.overflowMode, hynConfig.overflowMode));
 const indeterminateKeySet = computed(() => {
   const keys = new Set<string>();
   const ancestorStack: HynVirtualTreeTableRow<TRow>[] = [];
@@ -463,7 +465,7 @@ function getColumnOverflowMode(column: HynVirtualTreeTableColumn<TRow>): HynText
   if (getActionButtonCount(column) !== undefined) {
     return 'fit';
   }
-  return resolveHynTextOverflowMode(column.overflowMode, props.overflowMode);
+  return resolveHynTextOverflowMode(column.overflowMode, tableOverflowMode.value);
 }
 
 /** 判断当前列是否承载选择框；树表选择必须跟随树主列缩进和展开控件。 */

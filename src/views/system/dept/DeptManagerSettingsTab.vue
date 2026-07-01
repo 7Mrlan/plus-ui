@@ -20,14 +20,14 @@
       <span v-else class="dept-manager-settings__empty">{{ t('app.systemDept.userSettings.noManagers') }}</span>
     </div>
 
-  <div class="dept-manager-settings__query" @keydown.enter.prevent="handleQuery">
-    <hyn-form
-      :model="userQuery"
-      :fields="userSearchFields"
-      label-width="76px"
-      :columns="2"
-      class="dept-manager-settings__query-form"
-    />
+    <div class="dept-manager-settings__query" @keydown.enter.prevent="handleQuery">
+      <hyn-form
+        :model="userQuery"
+        :fields="userSearchFields"
+        label-width="76px"
+        :columns="2"
+        class="dept-manager-settings__query-form"
+      />
       <div class="dept-manager-settings__query-actions">
         <el-button type="primary" icon="Search" @click="handleQuery">{{ t('app.common.search') }}</el-button>
         <el-button icon="Refresh" @click="resetQuery">{{ t('app.common.reset') }}</el-button>
@@ -76,14 +76,11 @@ interface ManagerTag {
 }
 
 const props = defineProps<{
-  deptId: HynTableKey | '';
   entryDeptId?: HynTableKey;
+  initialManagerUserIds: HynTableKey[];
+  initialManagerUsers: UserVO[];
   deptOptions: DeptTreeVO[];
   visible: boolean;
-}>();
-
-const emit = defineEmits<{
-  'update:deptId': [deptId: HynTableKey | ''];
 }>();
 
 const { t } = useAppI18n();
@@ -105,9 +102,9 @@ const userQuery = reactive<UserQuery>({
   roleId: ''
 });
 
-const activeDeptKey = computed(() => normalizeDeptKey(userQuery.deptId));
+const targetDeptKey = computed(() => normalizeDeptKey(props.entryDeptId));
 const managerUserIds = computed<HynTableKey[]>({
-  get: () => managerUserIdsByDeptKey.value.get(activeDeptKey.value) ?? [],
+  get: () => managerUserIdsByDeptKey.value.get(targetDeptKey.value) ?? [],
   set: ids => {
     setManagerUserIds(ids);
   }
@@ -160,33 +157,47 @@ watch(
     if (!visible) {
       return;
     }
-    resetQueryState(props.deptId);
+    resetQueryState(props.entryDeptId ?? '');
     void loadUsers();
   },
   { immediate: true }
 );
 
 watch(
-  () => props.deptId,
+  () => props.entryDeptId,
   deptId => {
-    if (normalizeDeptKey(userQuery.deptId) === normalizeDeptKey(deptId)) {
+    if (!props.visible || normalizeDeptKey(userQuery.deptId) === normalizeDeptKey(deptId)) {
       return;
     }
-    userQuery.deptId = deptId;
+    resetQueryState(deptId ?? '');
+    void loadUsers();
   }
+);
+
+watch(
+  () => props.initialManagerUserIds,
+  userIds => {
+    setInitialManagerUserIds(userIds);
+  },
+  { immediate: true }
+);
+
+watch(
+  () => props.initialManagerUsers,
+  users => {
+    cacheUsers(users);
+  },
+  { immediate: true }
 );
 
 watch(
   () => userQuery.deptId,
   (deptId, previousDeptId) => {
-    if (normalizeDeptKey(deptId) === normalizeDeptKey(previousDeptId)) {
+    if (!props.visible || normalizeDeptKey(deptId) === normalizeDeptKey(previousDeptId)) {
       return;
     }
-    emit('update:deptId', deptId ?? '');
-    if (props.visible) {
-      userQuery.pageNum = 1;
-      void loadUsers();
-    }
+    userQuery.pageNum = 1;
+    void loadUsers();
   }
 );
 
@@ -214,10 +225,9 @@ function handleQuery(): void {
 
 /** 重置用户查询条件，并回到打开弹窗时的部门。 */
 function resetQuery(): void {
-  const resetDeptId = props.entryDeptId ?? props.deptId;
+  const resetDeptId = props.entryDeptId ?? '';
   const shouldLoadAfterReset = normalizeDeptKey(userQuery.deptId) === normalizeDeptKey(resetDeptId);
   resetQueryState(resetDeptId);
-  emit('update:deptId', resetDeptId);
   if (shouldLoadAfterReset) {
     void loadUsers();
   }
@@ -238,23 +248,46 @@ function clearManagers(): void {
   setManagerUserIds([]);
 }
 
-/** 写入当前归属部门的管理员主键集合，避免切换部门时混用选择状态。 */
+/** 写入目标部门的管理员主键集合，搜索筛选部门变化不会影响保存目标。 */
 function setManagerUserIds(userIds: HynTableKey[]): void {
   const normalizedUserIds = normalizeManagerUserIds(userIds);
   const nextMap = new Map(managerUserIdsByDeptKey.value);
-  if (activeDeptKey.value) {
-    nextMap.set(activeDeptKey.value, normalizedUserIds);
+  if (targetDeptKey.value) {
+    nextMap.set(targetDeptKey.value, normalizedUserIds);
+  }
+  managerUserIdsByDeptKey.value = nextMap;
+}
+
+/** 按后端回显初始化目标部门管理员集合，不因历史数据超过 UI 限制而截断。 */
+function setInitialManagerUserIds(userIds: HynTableKey[]): void {
+  const nextMap = new Map(managerUserIdsByDeptKey.value);
+  if (targetDeptKey.value) {
+    nextMap.set(targetDeptKey.value, uniqueUserIds(userIds));
   }
   managerUserIdsByDeptKey.value = nextMap;
 }
 
 /** 限制管理员选择数量，与页面提示和后端预期容量保持一致。 */
 function normalizeManagerUserIds(userIds: HynTableKey[]): HynTableKey[] {
-  if (userIds.length <= managerLimit) {
-    return userIds;
+  const uniqueIds = uniqueUserIds(userIds);
+  if (uniqueIds.length <= managerLimit) {
+    return uniqueIds;
   }
   modal.msgWarning(t('app.systemDept.userSettings.managerLimitWarning', { max: managerLimit }));
-  return userIds.slice(0, managerLimit);
+  return uniqueIds.slice(0, managerLimit);
+}
+
+/** 去重管理员主键，避免分页勾选或回显数据重复导致提交多余 ID。 */
+function uniqueUserIds(userIds: HynTableKey[]): HynTableKey[] {
+  const knownKeys = new Set<string>();
+  return userIds.filter(userId => {
+    const key = String(userId);
+    if (knownKeys.has(key)) {
+      return false;
+    }
+    knownKeys.add(key);
+    return true;
+  });
 }
 
 /** 缓存用户详情，避免跨分页选择后标签只能显示主键。 */
@@ -292,6 +325,15 @@ function normalizeDeptKey(deptId: unknown): string {
   }
   return String(deptId);
 }
+
+/** 返回目标部门当前管理员主键集合，供父弹窗确认保存时计算差异。 */
+function getManagerUserIds(): HynTableKey[] {
+  return managerUserIds.value;
+}
+
+defineExpose({
+  getManagerUserIds
+});
 </script>
 
 <style lang="scss" scoped>

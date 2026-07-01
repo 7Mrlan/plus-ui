@@ -15,6 +15,7 @@
         v-for="field in visibleFields"
         :key="field.key"
         :prop="field.prop"
+        :label-width="getFormItemLabelWidth(field)"
         class="hyn-form__item"
         :class="getFieldClass(field)"
       >
@@ -52,6 +53,7 @@ import { useAppI18n } from '@/utils/i18n';
 import type { HynFormExpose, HynFormField as FormField, HynFormFieldSpan, HynFormModel } from './types';
 import HynFormField from './HynFormField.vue';
 import HynOverflowText from '../internal/HynOverflowText.vue';
+import { useHynGlobalConfig } from '../config';
 import {
   measureHynTextWidth,
   resolveHynMeasureFont,
@@ -67,7 +69,12 @@ import {
   resolveHynFormColumnCount,
   resolveHynFormLabelPosition
 } from '../shared/formLayout';
-import { isFormFieldVisible, resolveFormFieldSpan, resolveFormFieldState, resolveFormRuleTrigger } from './utils';
+import {
+  isFormFieldVisible,
+  resolveFormFieldSpan,
+  resolveFormFieldState,
+  resolveFormRuleTrigger
+} from './utils';
 
 const props = withDefaults(
   defineProps<{
@@ -87,15 +94,15 @@ const props = withDefaults(
     columns: 2,
     loading: false,
     scrollToError: true,
-    validateOnRuleChange: false,
-    labelOverflowMode: 'fit'
+    validateOnRuleChange: false
   }
 );
 
 const { t } = useAppI18n();
+const hynConfig = useHynGlobalConfig();
 const formRef = ref<ElFormInstance>();
 const formWidth = ref(0);
-const measuredLabelWidth = ref(0);
+const measuredLabelWidths = ref<Record<string, number>>({});
 const formModel = computed(() => props.model as HynFormModel);
 const formFields = computed<FormField[]>(() => props.fields as FormField[]);
 const visibleFields = computed(() => formFields.value.filter(field => isFormFieldVisible(field, formModel.value)));
@@ -106,10 +113,10 @@ type FormInstanceWithElement = ElFormInstance & {
 };
 
 const normalizedLabelWidth = computed(() => normalizeLabelWidth(props.labelWidth));
-const labelOverflowMode = computed(() => resolveHynTextOverflowMode(props.labelOverflowMode, 'fit'));
+const labelOverflowMode = computed(() => resolveHynTextOverflowMode(props.labelOverflowMode, hynConfig.overflowMode));
 const shouldMeasureLabelWidth = computed(() => labelOverflowMode.value === 'fit');
 const resolvedLabelWidthValue = computed(() =>
-  shouldMeasureLabelWidth.value ? Math.max(normalizedLabelWidth.value, measuredLabelWidth.value) : normalizedLabelWidth.value
+  shouldMeasureLabelWidth.value ? getSharedLabelWidthValue() : normalizedLabelWidth.value
 );
 const resolvedLabelWidth = computed(() => `${resolvedLabelWidthValue.value}px`);
 const resolvedControlMinWidth = computed(() =>
@@ -183,9 +190,37 @@ function normalizeLabelWidth(labelWidth: string | number): number {
   return Number(matchedWidth[1]);
 }
 
-/** 根据字段类型推导控件最小宽度，和 HynDialog 的弹窗宽度估算保持一致。 */
+/** 根据字段类型推导列布局基线宽度，避免单个 choice 字段把整张表单挤成单列。 */
 function getFieldControlMinWidth(field: FormField): number {
   return getHynFormControlMinWidth(field.type);
+}
+
+/** 判断字段是否使用共享 label 宽度；整行字段不反向挤压两列字段的控件宽度。 */
+function shouldUseSharedLabelWidth(field: FormField): boolean {
+  if (props.columns === 1) {
+    return true;
+  }
+  return resolveFormFieldSpan(field) === 1;
+}
+
+/** 读取字段当前语言下的真实 label 宽度，至少保持调用方给定的 labelWidth 下限。 */
+function getMeasuredFieldLabelWidth(field: FormField): number {
+  return Math.max(normalizedLabelWidth.value, measuredLabelWidths.value[field.key] ?? 0);
+}
+
+/** 计算普通两列字段共享的 label 宽度，整行长 label 只影响自身行。 */
+function getSharedLabelWidthValue(): number {
+  const sharedFields = visibleFields.value.filter(field => shouldUseSharedLabelWidth(field));
+  const labelFields = sharedFields.length > 0 ? sharedFields : visibleFields.value;
+  return labelFields.reduce((maxWidth, field) => Math.max(maxWidth, getMeasuredFieldLabelWidth(field)), normalizedLabelWidth.value);
+}
+
+/** 为每个表单项输出最终 label 宽度，保持两列字段舒展，同时让整行长 label 完整显示。 */
+function getFormItemLabelWidth(field: FormField): string {
+  if (!shouldMeasureLabelWidth.value || shouldUseSharedLabelWidth(field)) {
+    return resolvedLabelWidth.value;
+  }
+  return `${Math.max(resolvedLabelWidthValue.value, getMeasuredFieldLabelWidth(field))}px`;
 }
 
 /** 判断字段是否会被 Element Plus 渲染必填星号，外部 rules 和字段 required 都要计入。 */
@@ -219,15 +254,14 @@ function measureVisibleLabelWidth(): void {
     return;
   }
   if (!shouldMeasureLabelWidth.value) {
-    measuredLabelWidth.value = 0;
+    measuredLabelWidths.value = {};
     return;
   }
-  const font = resolveHynMeasureFont(formElement, undefined);
-  const maxTextWidth = visibleFields.value.reduce((maxWidth, field) => {
-    const textWidth = measureHynTextWidth(field.label, font) + getFieldLabelExtraWidth(field);
-    return Math.max(maxWidth, textWidth);
-  }, 0);
-  measuredLabelWidth.value = Math.ceil(maxTextWidth);
+  const font = resolveHynMeasureFont(formElement, '500');
+  measuredLabelWidths.value = visibleFields.value.reduce<Record<string, number>>((widths, field) => {
+    widths[field.key] = Math.ceil(measureHynTextWidth(field.label, font) + getFieldLabelExtraWidth(field));
+    return widths;
+  }, {});
 }
 
 /** 监听表单容器宽度变化，弹窗打开、窗口缩放和侧栏变化时保持排版稳定。 */

@@ -56,27 +56,23 @@ import { useAppI18n } from '@/utils/i18n';
 interface DefaultRoleForm {
   currentDept: string;
   defaultRoleId: HynEntityKey | null;
-  roleRemark: string;
 }
 
 const props = defineProps<{
   deptId: HynTableKey | '';
   deptName: string;
+  initialDefaultRoleId: HynEntityKey | null;
 }>();
 
 const { t } = useAppI18n();
-const defaultRoleIdByDeptKey = ref<Map<string, HynEntityKey | null>>(new Map());
-const roleRemarkByDeptKey = ref<Map<string, string>>(new Map());
-const selectedRoleNameByDeptKey = ref<Map<string, string>>(new Map());
+const selectedRoleName = ref('-');
+let selectedRoleRequestId = 0;
 
-const activeDeptKey = computed(() => normalizeDeptKey(props.deptId));
 const roleForm = reactive<DefaultRoleForm>({
   currentDept: '',
-  defaultRoleId: null,
-  roleRemark: ''
+  defaultRoleId: null
 });
 const hasDefaultRole = computed(() => roleForm.defaultRoleId !== null && roleForm.defaultRoleId !== '');
-const selectedRoleName = computed(() => selectedRoleNameByDeptKey.value.get(activeDeptKey.value) || '-');
 const roleFormFields = computed<HynFormField<DefaultRoleForm>[]>(() => [
   {
     key: 'currentDept',
@@ -97,21 +93,11 @@ const roleFormFields = computed<HynFormField<DefaultRoleForm>[]>(() => [
     placeholder: t('app.systemDept.userSettings.defaultRolePlaceholder'),
     clearable: true,
     teleported: true
-  },
-  {
-    key: 'roleRemark',
-    label: t('app.systemDept.userSettings.roleDescription'),
-    prop: 'roleRemark',
-    type: 'textarea',
-    rows: 4,
-    maxlength: 100,
-    showWordLimit: true,
-    placeholder: t('app.systemDept.userSettings.roleDescriptionPlaceholder')
   }
 ]);
 
 watch(
-  () => [props.deptId, props.deptName] as const,
+  () => [props.deptId, props.deptName, props.initialDefaultRoleId] as const,
   () => {
     syncFormFromActiveDept();
   },
@@ -121,65 +107,53 @@ watch(
 watch(
   () => roleForm.defaultRoleId,
   roleId => {
-    const nextMap = new Map(defaultRoleIdByDeptKey.value);
-    if (activeDeptKey.value) {
-      nextMap.set(activeDeptKey.value, roleId);
-    }
-    defaultRoleIdByDeptKey.value = nextMap;
     void syncSelectedRoleName(roleId);
   }
 );
 
-watch(
-  () => roleForm.roleRemark,
-  remark => {
-    const nextMap = new Map(roleRemarkByDeptKey.value);
-    if (activeDeptKey.value) {
-      nextMap.set(activeDeptKey.value, remark);
-    }
-    roleRemarkByDeptKey.value = nextMap;
-  }
-);
-
-/** 按当前活动部门回填默认角色表单，切换部门时互不覆盖已编辑值。 */
+/** 按当前目标部门回填默认角色表单，初始值来自部门详情的 defaultRoleId。 */
 function syncFormFromActiveDept(): void {
   roleForm.currentDept = props.deptName || '-';
-  roleForm.defaultRoleId = defaultRoleIdByDeptKey.value.get(activeDeptKey.value) ?? null;
-  roleForm.roleRemark = roleRemarkByDeptKey.value.get(activeDeptKey.value) ?? '';
+  roleForm.defaultRoleId = normalizeDefaultRoleId(props.initialDefaultRoleId);
 }
 
 /** 根据默认角色主键回显角色名称，用于下方已选信息卡。 */
 async function syncSelectedRoleName(roleId: HynEntityKey | null): Promise<void> {
-  const deptKey = activeDeptKey.value;
-  if (!deptKey) {
+  const requestId = ++selectedRoleRequestId;
+  const normalizedRoleId = normalizeDefaultRoleId(roleId);
+  if (normalizedRoleId === null) {
+    selectedRoleName.value = '-';
     return;
   }
-  const nextMap = new Map(selectedRoleNameByDeptKey.value);
-  if (roleId === null || roleId === '') {
-    nextMap.delete(deptKey);
-    selectedRoleNameByDeptKey.value = nextMap;
+  const [role] = await roleEntityAdapter.fetchByKeys([normalizedRoleId]);
+  if (requestId !== selectedRoleRequestId || normalizeRoleCompareKey(roleForm.defaultRoleId) !== normalizeRoleCompareKey(normalizedRoleId)) {
     return;
   }
-  const [role] = await roleEntityAdapter.fetchByKeys([roleId]);
-  if (defaultRoleIdByDeptKey.value.get(deptKey) !== roleId) {
-    return;
-  }
-  if (!role) {
-    nextMap.delete(deptKey);
-    selectedRoleNameByDeptKey.value = nextMap;
-    return;
-  }
-  nextMap.set(deptKey, roleEntityAdapter.getLabel(role));
-  selectedRoleNameByDeptKey.value = nextMap;
+  selectedRoleName.value = role ? roleEntityAdapter.getLabel(role) : '-';
 }
 
-/** 将部门主键归一化为字符串，供不同来源的部门值稳定比较。 */
-function normalizeDeptKey(deptId: unknown): string {
-  if (deptId === null || deptId === undefined || deptId === '') {
-    return '';
+/** 将清空态统一为 null，保存差异比较和接口提交都按同一语义处理。 */
+function normalizeDefaultRoleId(roleId: HynEntityKey | null | undefined): HynEntityKey | null {
+  if (roleId === null || roleId === undefined || roleId === '') {
+    return null;
   }
-  return String(deptId);
+  return roleId;
 }
+
+/** 将默认角色主键转为比较 key，避免数字和字符串形态导致回显请求被误判为过期。 */
+function normalizeRoleCompareKey(roleId: HynEntityKey | null | undefined): string | null {
+  const normalizedRoleId = normalizeDefaultRoleId(roleId);
+  return normalizedRoleId === null ? null : String(normalizedRoleId);
+}
+
+/** 返回当前选择的默认角色主键，供父弹窗确认保存时计算差异。 */
+function getDefaultRoleId(): HynEntityKey | null {
+  return normalizeDefaultRoleId(roleForm.defaultRoleId);
+}
+
+defineExpose({
+  getDefaultRoleId
+});
 </script>
 
 <style lang="scss" scoped>

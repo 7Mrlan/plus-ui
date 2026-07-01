@@ -38,7 +38,7 @@ export interface HynVirtualTableColumn<TRow> {
    * 文本溢出展示策略。
    *
    * @remarks
-   * 虚拟表默认用 `fit` 计算稳定列宽；只有显式 `ellipsis` 才省略并展示 tooltip。
+   * 未声明时继承虚拟表级 `overflowMode`，表格级未声明时继承 HYN 全局配置；只有显式 `ellipsis` 才省略并展示 tooltip。
    */
   overflowMode?: HynTextOverflowMode;
   /** 操作按钮配置，默认由 HYN 内置 Element Plus Tooltip/Button 渲染。 */

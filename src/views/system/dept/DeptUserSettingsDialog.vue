@@ -5,11 +5,12 @@
     width="min(1040px, calc(100vw - 32px))"
     top="5vh"
     destroy-on-close
+    :confirm-loading="isDialogBusy"
     @confirm="handleSave"
     @cancel="handleCancel"
     @closed="resetDialog"
   >
-    <el-tabs v-model="activeTab" stretch class="dept-user-settings-tabs">
+    <el-tabs v-model="activeTab" v-loading="settingsLoading" stretch class="dept-user-settings-tabs">
       <el-tab-pane name="manager">
         <template #label>
           <span class="dept-user-settings-tabs__label">
@@ -18,10 +19,12 @@
           </span>
         </template>
         <dept-manager-settings-tab
-          v-model:dept-id="activeDeptId"
+          ref="managerSettingsTabRef"
           :visible="visible"
           :dept-options="deptOptions"
-          :entry-dept-id="entryDept?.deptId"
+          :entry-dept-id="targetDeptId"
+          :initial-manager-user-ids="initialManagerUserIds"
+          :initial-manager-users="initialManagerUsers"
         />
       </el-tab-pane>
       <el-tab-pane name="defaultRole">
@@ -31,7 +34,12 @@
             <span>{{ t('app.systemDept.userSettings.defaultRoleTab') }}</span>
           </span>
         </template>
-        <dept-default-role-settings-tab :dept-id="activeDeptId" :dept-name="activeDeptName" />
+        <dept-default-role-settings-tab
+          ref="defaultRoleSettingsTabRef"
+          :dept-id="targetDeptId"
+          :dept-name="targetDeptName"
+          :initial-default-role-id="initialDefaultRoleId"
+        />
       </el-tab-pane>
     </el-tabs>
   </hyn-dialog>
@@ -39,9 +47,13 @@
 
 <script setup name="DeptUserSettingsDialog" lang="ts">
 import { Key as KeyIcon, UserFilled } from '@element-plus/icons-vue';
-import type { HynTableKey } from '@/components/Hyn/types';
+import type { HynEntityKey, HynTableKey } from '@/components/Hyn/types';
+import { userEntityAdapter } from '@/components/Hyn/adapters/system';
+import { getDept, setDeptDefaultRole } from '@/api/system/dept';
 import type { DeptTreeVO, DeptVO } from '@/api/system/dept/types';
+import { listDeptUsers, replaceDeptAdmins } from '@/api/system/deptUser';
 import { deptTreeSelect } from '@/api/system/user';
+import type { UserVO } from '@/api/system/user/types';
 import modal from '@/plugins/modal';
 import { useAppI18n } from '@/utils/i18n';
 import DeptDefaultRoleSettingsTab from './DeptDefaultRoleSettingsTab.vue';
@@ -49,24 +61,44 @@ import DeptManagerSettingsTab from './DeptManagerSettingsTab.vue';
 
 type DeptUserSettingsTab = 'manager' | 'defaultRole';
 
+const emit = defineEmits<{
+  saved: [];
+}>();
+
 const { t } = useAppI18n();
 const visible = ref(false);
+const settingsLoading = ref(false);
+const saveLoading = ref(false);
 const activeTab = ref<DeptUserSettingsTab>('manager');
 const entryDept = ref<DeptVO>();
-const activeDeptId = ref<HynTableKey | ''>('');
 const deptOptions = ref<DeptTreeVO[]>([]);
+const initialManagerUserIds = ref<HynTableKey[]>([]);
+const initialManagerUsers = ref<UserVO[]>([]);
+const initialDefaultRoleId = ref<HynEntityKey | null>(null);
+const managerSettingsTabRef = ref<InstanceType<typeof DeptManagerSettingsTab>>();
+const defaultRoleSettingsTabRef = ref<InstanceType<typeof DeptDefaultRoleSettingsTab>>();
+let settingsRequestId = 0;
 
-const activeDeptName = computed(() => resolveDeptName(activeDeptId.value));
-const dialogTitle = computed(() => t('app.systemDept.userSettings.title', { name: activeDeptName.value }));
+const targetDeptId = computed<HynTableKey | ''>(() => entryDept.value?.deptId ?? '');
+const targetDeptName = computed(() => resolveDeptName(targetDeptId.value));
+const dialogTitle = computed(() => t('app.systemDept.userSettings.title', { name: targetDeptName.value }));
+const isDialogBusy = computed(() => settingsLoading.value || saveLoading.value);
 
 /** 打开部门用户设置弹窗，并将入口部门作为默认活动部门。 */
 async function openDialog(dept: DeptVO): Promise<void> {
   resetDialog();
+  const requestId = ++settingsRequestId;
   entryDept.value = dept;
-  activeDeptId.value = dept.deptId;
   activeTab.value = 'manager';
   visible.value = true;
-  await loadDeptOptions();
+  settingsLoading.value = true;
+  try {
+    await Promise.all([loadDeptOptions(), loadInitialSettings(dept.deptId, requestId)]);
+  } finally {
+    if (requestId === settingsRequestId) {
+      settingsLoading.value = false;
+    }
+  }
 }
 
 /** 加载部门树筛选项，复用用户管理部门树接口。 */
@@ -78,9 +110,57 @@ async function loadDeptOptions(): Promise<void> {
   deptOptions.value = response.data;
 }
 
-/** 保存部门用户设置；真实接口发布前不向占位路径发起请求。 */
-function handleSave(): void {
-  modal.msgWarning(t('app.systemDept.userSettings.apiPending'));
+/** 加载弹窗初始设置，作为确认保存时的差异比较基线。 */
+async function loadInitialSettings(deptId: HynTableKey, requestId: number): Promise<void> {
+  const [deptResponse, managerResponse] = await Promise.all([getDept(deptId), listDeptUsers(deptId)]);
+  const managerUserIds = managerResponse.data.map(item => item.userId);
+  const managerUsers = managerUserIds.length > 0 ? await userEntityAdapter.fetchByKeys(managerUserIds) : [];
+  if (requestId !== settingsRequestId) {
+    return;
+  }
+  entryDept.value = deptResponse.data;
+  initialDefaultRoleId.value = normalizeOptionalKey(deptResponse.data.defaultRoleId);
+  initialManagerUserIds.value = managerUserIds;
+  initialManagerUsers.value = managerUsers;
+}
+
+/** 保存部门用户设置，只提交发生变化的默认角色或管理员最终集合。 */
+async function handleSave(): Promise<void> {
+  if (isDialogBusy.value) {
+    return;
+  }
+  const deptId = targetDeptId.value;
+  if (!deptId) {
+    throw new Error('部门用户设置保存失败：缺少入口部门主键');
+  }
+  const currentDefaultRoleId = normalizeOptionalKey(defaultRoleSettingsTabRef.value?.getDefaultRoleId());
+  const currentManagerUserIds = managerSettingsTabRef.value?.getManagerUserIds() ?? [];
+  const shouldSaveDefaultRole = !areOptionalKeysEqual(currentDefaultRoleId, initialDefaultRoleId.value);
+  const shouldSaveManagers = !areKeySetsEqual(currentManagerUserIds, initialManagerUserIds.value);
+  if (!shouldSaveDefaultRole && !shouldSaveManagers) {
+    visible.value = false;
+    return;
+  }
+  saveLoading.value = true;
+  try {
+    if (shouldSaveDefaultRole) {
+      await setDeptDefaultRole({
+        deptId: toApiIntegerId(deptId, 'deptId'),
+        defaultRoleId: currentDefaultRoleId === null ? null : toApiIntegerId(currentDefaultRoleId, 'defaultRoleId')
+      });
+    }
+    if (shouldSaveManagers) {
+      await replaceDeptAdmins({
+        deptId: toApiIntegerId(deptId, 'deptId'),
+        userIds: currentManagerUserIds.map((userId, index) => toApiIntegerId(userId, `userIds[${index}]`))
+      });
+    }
+    modal.msgSuccess(t('app.systemDept.userSettings.saveSuccess'));
+    visible.value = false;
+    emit('saved');
+  } finally {
+    saveLoading.value = false;
+  }
 }
 
 /** 取消弹窗。 */
@@ -90,9 +170,57 @@ function handleCancel(): void {
 
 /** 关闭后清理弹窗内状态，避免下次打开继承旧部门。 */
 function resetDialog(): void {
+  settingsRequestId += 1;
+  settingsLoading.value = false;
+  saveLoading.value = false;
   activeTab.value = 'manager';
   entryDept.value = undefined;
-  activeDeptId.value = '';
+  initialManagerUserIds.value = [];
+  initialManagerUsers.value = [];
+  initialDefaultRoleId.value = null;
+}
+
+/** 将可清空的主键归一化，避免空字符串和 null 被误判为不同设置。 */
+function normalizeOptionalKey(key: HynEntityKey | HynTableKey | null | undefined): HynEntityKey | null {
+  if (key === null || key === undefined || key === '') {
+    return null;
+  }
+  return key;
+}
+
+/** 比较可清空主键，保存时只关心真实业务值是否变化。 */
+function areOptionalKeysEqual(left: HynEntityKey | null, right: HynEntityKey | null): boolean {
+  return normalizeCompareKey(left) === normalizeCompareKey(right);
+}
+
+/** 按集合语义比较主键数组，管理员选择顺序变化不触发保存。 */
+function areKeySetsEqual(left: HynTableKey[], right: HynTableKey[]): boolean {
+  const leftSet = new Set(left.map(key => String(key)));
+  const rightSet = new Set(right.map(key => String(key)));
+  if (leftSet.size !== rightSet.size) {
+    return false;
+  }
+  return [...leftSet].every(key => rightSet.has(key));
+}
+
+/** 归一化比较用主键，空值统一视为 null。 */
+function normalizeCompareKey(key: HynEntityKey | HynTableKey | null): string | null {
+  if (key === null || key === '') {
+    return null;
+  }
+  return String(key);
+}
+
+/** 将前端主键转换为 Swagger 契约要求的整数请求字段。 */
+function toApiIntegerId(value: HynEntityKey | HynTableKey, fieldName: string): number {
+  if (value === '') {
+    throw new Error(`部门用户设置参数错误：${fieldName} 不能为空`);
+  }
+  const numericValue = Number(value);
+  if (!Number.isSafeInteger(numericValue)) {
+    throw new Error(`部门用户设置参数错误：${fieldName}=${String(value)} 不是有效整数`);
+  }
+  return numericValue;
 }
 
 /** 将部门主键归一化为字符串，供树节点和行数据稳定比较。 */

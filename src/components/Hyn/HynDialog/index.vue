@@ -54,7 +54,7 @@ import type {
 } from './types';
 import HynForm from '../HynForm/index.vue';
 import type { HynFormExpose, HynFormField, HynFormFieldSpan } from '../HynForm/types';
-import { isFormFieldVisible, resolveFormFieldSpan } from '../HynForm/utils';
+import { getFormFieldValue, isFormFieldVisible, resolveFormFieldSpan, resolveFormOptions } from '../HynForm/utils';
 import {
   measureHynTextWidth,
   parseHynCssSizeToPixels,
@@ -62,13 +62,14 @@ import {
   type HynTextOverflowMode
 } from '../shared/overflow';
 import {
-  getHynFormControlMinWidth,
+  getHynFormFieldControlMinWidth,
   HYN_FORM_COLUMN_GAP,
   HYN_FORM_LABEL_BASE_INLINE_PADDING,
   HYN_FORM_LABEL_REQUIRED_MARKER_WIDTH,
   HYN_FORM_LABEL_TOOLTIP_ICON_WIDTH,
   HYN_FORM_REGULAR_CONTROL_MIN_WIDTH
 } from '../shared/formLayout';
+import { useHynGlobalConfig } from '../config';
 import { useAppI18n } from '@/utils/i18n';
 
 const props = withDefaults(defineProps<HynDialogProps>(), {
@@ -88,7 +89,6 @@ const props = withDefaults(defineProps<HynDialogProps>(), {
   labelWidth: '92px',
   columns: 2,
   autoWidth: true,
-  labelOverflowMode: 'fit',
   formLoading: false,
   scrollToError: true,
   validateOnRuleChange: false
@@ -98,6 +98,7 @@ const emit = defineEmits<HynDialogEmits>();
 const slots = useSlots();
 const formRef = ref<HynFormExpose>();
 const { t } = useAppI18n();
+const hynConfig = useHynGlobalConfig();
 const viewportWidth = ref(typeof window === 'undefined' ? 0 : window.innerWidth);
 const formMeasureFont = 'normal normal 500 14px Arial, sans-serif';
 const defaultConfigDialogWidth = 640;
@@ -105,11 +106,14 @@ const defaultSlotDialogWidth = 560;
 const dialogViewportGutter = 40;
 const dialogMobileViewportGutter = 16;
 const dialogBodyHorizontalPadding = 40;
+const formControlMeasureFont = 'normal normal 400 14px Arial, sans-serif';
 
 const isConfigForm = computed(() => Boolean(props.model && props.fields?.length));
 const fields = computed<HynDialogField[]>(() => (props.fields ?? []) as HynDialogField[]);
 const formModel = computed(() => (props.model ?? {}) as HynDialogModel);
-const labelOverflowMode = computed<HynTextOverflowMode>(() => resolveHynTextOverflowMode(props.labelOverflowMode, 'fit'));
+const labelOverflowMode = computed<HynTextOverflowMode>(() =>
+  resolveHynTextOverflowMode(props.labelOverflowMode, hynConfig.overflowMode)
+);
 const dialogWidth = computed(() => resolveDialogWidth());
 const dialogClass = computed(() => ['hyn-dialog', `is-scroll-${props.scrollMode}`]);
 const bodyClassList = computed(() => [props.bodyClass, `is-scroll-${props.scrollMode}`]);
@@ -148,20 +152,74 @@ function parseDialogLabelWidth(labelWidth: string | number): number {
   return Number(matchedWidth[1]);
 }
 
-/** 根据当前语言字段 label 计算配置化表单需要的 label 宽度。 */
-function getMeasuredDialogLabelWidth(visibleFields: HynFormField[]): number {
+/** 根据当前语言字段 label 计算单个字段需要的 label 宽度。 */
+function getMeasuredDialogFieldLabelWidth(field: HynFormField): number {
+  const baseWidth = parseDialogLabelWidth(props.labelWidth);
   if (labelOverflowMode.value !== 'fit') {
-    return parseDialogLabelWidth(props.labelWidth);
+    return baseWidth;
   }
-  const maxTextWidth = visibleFields.reduce((maxWidth, field) => {
-    return Math.max(maxWidth, measureHynTextWidth(field.label, formMeasureFont) + getFieldLabelExtraWidth(field));
-  }, 0);
-  return Math.ceil(Math.max(parseDialogLabelWidth(props.labelWidth), maxTextWidth));
+  return Math.ceil(Math.max(baseWidth, measureHynTextWidth(field.label, formMeasureFont) + getFieldLabelExtraWidth(field)));
+}
+
+/** 计算普通两列字段共享的 label 宽度，整行长 label 不反向挤压双列字段。 */
+function getMeasuredDialogSharedLabelWidth(visibleFields: HynFormField[]): number {
+  const columnFields = props.columns === 2 ? visibleFields.filter(field => getDialogFieldSpan(field) === 1) : visibleFields;
+  const labelFields = columnFields.length > 0 ? columnFields : visibleFields;
+  return labelFields.reduce(
+    (maxWidth, field) => Math.max(maxWidth, getMeasuredDialogFieldLabelWidth(field)),
+    parseDialogLabelWidth(props.labelWidth)
+  );
+}
+
+/** 整行字段使用自己的 label 宽度，但不小于双列字段共享宽度，避免短 label 行突然左移。 */
+function getMeasuredDialogItemLabelWidth(field: HynFormField, sharedLabelWidth: number): number {
+  if (props.columns === 1 || getDialogFieldSpan(field) === 1) {
+    return sharedLabelWidth;
+  }
+  return Math.max(sharedLabelWidth, getMeasuredDialogFieldLabelWidth(field));
 }
 
 /** 根据字段类型推导控件最小宽度，避免长 label 把输入框挤成不可用宽度。 */
 function getFieldControlMinWidth(field: HynFormField): number {
-  return getHynFormControlMinWidth(field.type);
+  return getHynFormFieldControlMinWidth({
+    fieldType: field.type,
+    optionLabels: getFieldDisplayLabels(field),
+    measureFont: formControlMeasureFont
+  });
+}
+
+/** 读取 choice 字段当前选项文本，使弹窗自然宽度按当前语言真实内容计算。 */
+function getFieldDisplayLabels(field: HynFormField): string[] {
+  if (field.type !== 'radio' && field.type !== 'checkbox' && field.type !== 'select') {
+    return [];
+  }
+  const options = resolveFormOptions(field.options, formModel.value);
+  if (field.type === 'radio' || field.type === 'checkbox') {
+    return options.map(option => option.label);
+  }
+
+  const labels = new Set<string>();
+  options.forEach(option => labels.add(option.label));
+  if (field.placeholder) {
+    labels.add(field.placeholder);
+  }
+  getSelectedOptionLabels(field, options).forEach(label => labels.add(label));
+  return Array.from(labels).filter(label => label.length > 0);
+}
+
+/** 从当前表单值反查 select 展示文案；选项尚未加载时使用原值文本参与宽度估算。 */
+function getSelectedOptionLabels(
+  field: Extract<HynFormField, { type: 'select' }>,
+  options: ReturnType<typeof resolveFormOptions>
+): string[] {
+  const value = getFormFieldValue(formModel.value, field);
+  const values = Array.isArray(value) ? value : [value];
+  return values
+    .filter(item => item !== undefined && item !== null && item !== '')
+    .map(item => {
+      const matchedOption = options.find(option => option.value === item);
+      return matchedOption?.label ?? String(item);
+    });
 }
 
 /** 判断字段是否会由表单规则渲染必填星号。 */
@@ -200,18 +258,24 @@ function getConfigFormDialogWidth(): number {
     return defaultConfigDialogWidth;
   }
   const columnCount = props.columns;
-  const labelWidth = getMeasuredDialogLabelWidth(visibleFields);
+  const labelWidth = getMeasuredDialogSharedLabelWidth(visibleFields);
   const columnControlWidth = visibleFields
     .filter(field => getDialogFieldSpan(field) === 1)
     .reduce((maxWidth, field) => Math.max(maxWidth, getFieldControlMinWidth(field)), HYN_FORM_REGULAR_CONTROL_MIN_WIDTH);
-  const fullControlWidth = visibleFields
+  const allControlWidth = visibleFields.reduce(
+    (maxWidth, field) => Math.max(maxWidth, getFieldControlMinWidth(field)),
+    HYN_FORM_REGULAR_CONTROL_MIN_WIDTH
+  );
+  const fullFieldWidth = visibleFields
     .filter(field => getDialogFieldSpan(field) !== 1)
-    .reduce((maxWidth, field) => Math.max(maxWidth, getFieldControlMinWidth(field)), HYN_FORM_REGULAR_CONTROL_MIN_WIDTH);
+    .reduce(
+      (maxWidth, field) => Math.max(maxWidth, getMeasuredDialogItemLabelWidth(field, labelWidth) + getFieldControlMinWidth(field)),
+      labelWidth + HYN_FORM_REGULAR_CONTROL_MIN_WIDTH
+    );
   const columnLayoutWidth =
     columnCount === 2
       ? labelWidth * 2 + columnControlWidth * 2 + HYN_FORM_COLUMN_GAP
-      : labelWidth + Math.max(columnControlWidth, fullControlWidth);
-  const fullFieldWidth = labelWidth + Math.max(fullControlWidth, columnControlWidth);
+      : labelWidth + allControlWidth;
   return Math.ceil(Math.max(columnLayoutWidth, fullFieldWidth) + dialogBodyHorizontalPadding);
 }
 

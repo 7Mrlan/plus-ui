@@ -12,6 +12,8 @@ export default {
   },
   catalog: {
     title: {
+      i18nBoundary: 'Multilingual Boundary',
+      globalConfig: 'Global Configuration',
       table: 'HynTable',
       form: 'HynForm',
       dialog: 'HynDialog',
@@ -22,11 +24,14 @@ export default {
       entityPicker: 'HynRemoteSelect / HynEntityPicker'
     },
     category: {
+      guide: 'Guide',
       dataDisplay: 'Data Display',
       dataEntry: 'Data Entry',
       feedback: 'Feedback'
     },
     caption: {
+      i18nBoundary: 'Text ownership, backend contracts, and audit judgment for AI coding',
+      globalConfig: 'Shared HYN defaults, local overrides, and maintenance rules',
       table: 'Default table for paged CRUD pages, with unified columns, tooltips, and action cells',
       form: 'Project form protocol with unified labels, field grids, control widths, and inner alignment',
       dialog: 'Default entry for create, edit, and detail dialogs, backed by el-dialog',
@@ -40,6 +45,210 @@ export default {
       stable: 'Stable',
       preview: 'Preview',
       planned: 'Planned'
+    }
+  },
+  globalConfig: {
+    hero: {
+      kicker: 'HYN Global Configuration',
+      title: 'Global Configuration',
+      description:
+        'Shared HYN behavior defaults are maintained through one entry. The overview stays limited to selection and navigation; full protocols belong on this dedicated menu page.',
+      pills: {
+        singleEntry: 'Single config entry',
+        localOverride: 'Explicit local overrides',
+        docsRequired: 'New configs require docs'
+      }
+    },
+    reference: {
+      kicker: 'Config Table',
+      title: 'Supported Settings',
+      description:
+        'The HYN-owned config entry is `src/components/Hyn/config.ts`. The root component injects it with `provideHynGlobalConfig(hynGlobalConfig)`; it does not belong in Pinia or Element Plus ConfigProvider.',
+      aria: 'HYN global configuration reference',
+      columns: {
+        name: 'Config',
+        defaultValue: 'Default',
+        description: 'Description'
+      },
+      rows: {
+        overflowMode:
+          'Controls the default text overflow strategy for HynTable, HynVirtualTable, HynVirtualTreeTable, HynForm labels, and HynDialog labels.',
+        overflowModeOverride:
+          'Table, virtual table, virtual tree table, and column text overflow strategy. When omitted, it inherits hynGlobalConfig.overflowMode.',
+        localDefault: 'inherits global',
+        labelOverflowMode:
+          'Local label overflow prop for HynForm and HynDialog. When omitted, it inherits hynGlobalConfig.overflowMode for that form or dialog.',
+        autoWidth:
+          'Enabled by default for HynDialog config forms. width is the desired minimum; final width is calculated from current-language labels, control text, column gap, and body padding.',
+        supportedName: 'supported components',
+        supportedDefault: 'HYN public components',
+        supportedComponents:
+          'Scope: HynTable, HynVirtualTable, HynVirtualTreeTable, HynForm, and HynDialog. HynDialog additionally supports autoWidth.',
+        priorityName: 'priority and docs rule',
+        required: 'required',
+        priorityRule:
+          'Priority is fixed: local prop, column setting, or explicit label config > HYN global config > fit. Every new shared HYN behavior config must be added to this menu, HYN_COMPONENT_SYSTEM.md, and the HYN AI reference.'
+      },
+      codeTitle: 'Config Entry'
+    },
+    modes: {
+      kicker: 'Overflow Strategy',
+      title: 'The Three-State overflowMode Protocol',
+      description:
+        'This config expresses layout intent, not just a CSS clipping switch. The default fit mode serves complete multilingual display; ellipsis and wrap require an explicit caller choice.',
+      cards: {
+        fit: {
+          title: 'Prefer Complete Display',
+          description:
+            'Prefer complete single-line display and carry long text with column width, dialog width, or horizontal scrolling. Let layout switch only when the viewport truly cannot hold it.'
+        },
+        ellipsis: {
+          title: 'Ellipsis Only on Real Overflow',
+          description:
+            'Use only when the caller explicitly asks for truncation. It must provide a tooltip based on real overflow detection, never silent clipping.'
+        },
+        wrap: {
+          title: 'Explicit Wrapping',
+          description:
+            'Use when the caller knows wrapping is acceptable. Fixed-row-height virtual tables must not inherit wrap by accident and break row measurement.'
+        }
+      }
+    },
+    priority: {
+      kicker: 'Override Order',
+      title: 'Local Overrides Win Over Global Defaults',
+      description:
+        'Global config provides defaults only. It must not erase explicit page or column intent; when the caller writes a prop or column config, HYN respects it.',
+      cardTitle: 'Resolution Order',
+      checks: {
+        explicit: 'Component props, column-level overflowMode, labelOverflowMode, and other explicit settings come first.',
+        global: 'When no local setting exists, read hynGlobalConfig.overflowMode.',
+        default: 'When nothing is injected or configured, fall back to fit.',
+        virtualTable:
+          'Virtual tables still use fit to carry horizontal space by default; only explicit ellipsis or wrap changes the cell display protocol.'
+      },
+      codeTitle: 'Local Override Examples'
+    },
+    maintenance: {
+      kicker: 'Maintenance',
+      title: 'Documentation Rules for New Public Configs',
+      description:
+        'Global config is a public HYN contract, not a hidden implementation detail. New configs must update user-facing docs and the AI reference together.',
+      cardTitle: 'Acceptance Checklist',
+      checks: {
+        configFile: 'The config entry stays in src/components/Hyn/config.ts.',
+        publicTypes: 'Public types are exported from the HYN public types entry, so pages do not import internal files.',
+        docsPage: 'This menu explains defaults, scope, local override behavior, and validation points.',
+        overview: 'Global config content stays on this menu. The overview carries entry-level information only, not the full config protocol.',
+        references: 'Update HYN_COMPONENT_SYSTEM.md and .codex/skills/frontend-crud-coding/references/hyn-components.md together.'
+      }
+    }
+  },
+  i18nBoundary: {
+    hero: {
+      kicker: 'AI i18n Guide',
+      title: 'Multilingual Boundary',
+      description:
+        'This page is not a fixed page template. It is the guardrail AI must use whenever a task touches copy, backend display values, or HYN docs examples.',
+      pills: {
+        fixedUi: 'Frontend keys own fixed UI',
+        backendContract: 'Business values follow backend contracts',
+        audit: 'i18n audit guards regressions'
+      }
+    },
+    ownership: {
+      kicker: 'First Principle',
+      title: 'Classify Text Ownership First',
+      description:
+        'Do not start by translating. First decide who owns the text. Correct ownership keeps business data from being translated in the frontend by guesswork.',
+      cards: {
+        fixedUi: {
+          kind: 'Frontend',
+          title: 'Fixed UI Copy',
+          description:
+            'Buttons, titles, placeholders, dialogs, messages, rules, empty states, aria text, and upload/download prompts use stable i18n keys with synchronized zh_CN/en_US.'
+        },
+        businessData: {
+          kind: 'Backend',
+          title: 'Business Data',
+          description:
+            'Departments, roles, posts, apps, dictionaries, menus, error messages, and user input show original values by default. Translate only when backend provides keys or localized fields.'
+        },
+        docsDemo: {
+          kind: 'Docs / Demo',
+          title: 'Docs and Local Examples',
+          description:
+            'HYN docs pages, Component Atlas, and local demos are frontend-visible content and use `hynDocs.*`, but demo business values must not become real business translation maps.'
+        }
+      }
+    },
+    matrix: {
+      kicker: 'Decision Matrix',
+      title: 'What To Do By Scenario',
+      description: 'Features and page shapes vary, but text ownership boundaries stay stable.',
+      aria: 'Multilingual boundary decision matrix',
+      columns: {
+        scene: 'Scene',
+        frontend: 'Frontend Action',
+        backend: 'Backend Contract'
+      },
+      rows: {
+        button: {
+          scene: 'Buttons / dialogs / rules / empty states',
+          frontend: 'Add stable keys, fill zh_CN and en_US, and use t() or $t().',
+          backend: 'No backend work needed.',
+          codeTitle: 'Fixed UI: key plus business-value interpolation'
+        },
+        department: {
+          scene: 'Department trees / org trees / posts / roles / apps',
+          frontend: 'Without a contract, show original fields such as deptName, roleName, postName, and appName. Do not guess English.',
+          backend: 'To show English, provide nameKey or labels.zh_CN/en_US.',
+          codeTitle: 'Business tree: translated column title, raw node names'
+        },
+        dictionary: {
+          scene: 'Dictionary items / business enums',
+          frontend: 'Without a contract, show dictLabel. With labelKey or localized labels, translate by contract.',
+          backend: 'Provide stable code plus labelKey, or labels.zh_CN/en_US.',
+          codeTitle: 'Dictionary items: consume backend labels, no guessing map'
+        },
+        backendError: {
+          scene: 'Backend business errors',
+          frontend: 'Without messageKey/code, use the existing error display strategy. Do not infer English from Chinese error messages.',
+          backend: 'Provide stable error code or messageKey.',
+          codeTitle: 'Backend errors: translate only with a key'
+        },
+        hynDocs: {
+          scene: 'HYN docs / local demos',
+          frontend: 'Use `hynDocs.*` for every visible string and keep zh/en structures aligned.',
+          backend: 'No backend work needed. Real business pages still follow API contracts.',
+          codeTitle: 'HYN docs: local examples use hynDocs keys'
+        }
+      }
+    },
+    codeExamples: {
+      kicker: 'Synced Examples',
+      title: 'Scenarios And Code Stay Together',
+      description:
+        'The code blocks below are rendered from the same matrix data. When a scenario changes, update its matching code example so AI has an executable pattern.'
+    },
+    aiChecklist: {
+      kicker: 'AI Execution',
+      title: 'Minimum Check For Every Task',
+      description: 'This is not a waterfall process. It is a pause point whenever a change touches visible copy or business display values.',
+      cardTitle: 'Before Handoff',
+      items: {
+        classifyText: 'Did you classify new or changed text as fixed UI, HYN demo, backend business value, or developer diagnostic?',
+        addKeys: 'Did fixed UI and HYN demos receive synchronized `src/lang/modules/zh_CN` and `src/lang/modules/en_US` keys?',
+        noGuessing: 'Did you avoid frontend maps that guess English from Chinese business values?',
+        audit: 'If UI copy, locale files, public components, or templates changed, did `pnpm i18n:audit` pass?',
+        handoff: 'Did the handoff name any backend key or localized-field contract that is still missing?'
+      },
+      codeTitle: 'Handoff Template',
+      code: `i18n handling:
+- Fixed UI copy: zh_CN/en_US keys are complete.
+- Business data: backend values such as departments, dictionaries, and menus are displayed from original fields; no frontend guessing map was added.
+- Backend blocker: English business values require backend nameKey, labelKey, messageKey, or labels.zh_CN/en_US.
+Validation: pnpm i18n:audit passed.`
     }
   },
   home: {
@@ -129,6 +338,31 @@ export default {
 - Do not override .hyn-table, .hyn-dialog, .data-table, :deep(.el-table*), or :deep(.el-form-item) styles in pages.
 - After implementation, run vue-tsc, lint, build:dev, and verify table tooltips, dialog borders, scrolling, and footer behavior in the browser.`
     },
+    i18nBoundary: {
+      kicker: 'Multilingual Boundary',
+      title: 'Multilingual Boundary',
+      description:
+        'HYN docs serve people and AI, but they still follow the system-wide i18n boundary: frontend keys own fixed UI text, while real business data depends on backend contracts.',
+      cards: {
+        docs: {
+          kind: 'Docs / Demo',
+          title: 'Docs and Local Examples',
+          description: 'Component Atlas, component docs, and local demos use `hynDocs.*` visible text with synchronized zh_CN and en_US messages.'
+        },
+        business: {
+          kind: 'Business Data',
+          title: 'Do Not Guess Values',
+          description:
+            'Departments, roles, posts, apps, dictionaries, and menu names only use confirmed backend keys or localized fields. Without that contract, show the original value.'
+        },
+        audit: {
+          kind: 'AI Guardrail',
+          title: 'Execution Guardrail',
+          description:
+            '`docs/i18n-ai-coding-guide.md` carries the full judgment path. It is a text-ownership and review guide, not a fixed page implementation flow.'
+        }
+      }
+    },
     design: {
       kicker: 'Docs Design',
       title: 'Documentation Principles',
@@ -165,7 +399,8 @@ export default {
         viewPath: 'Docs pages live under `src/views/component/hyn/` and are included in gitignore.',
         routePath: 'Docs routes live under `src/router/modules/*.local.ts` and load only under the Vite dev server.',
         noStaticImport: 'Production code does not statically import HYN docs files.',
-        localMarkdown: 'Markdown component docs also stay local and do not enter the remote repository.'
+        localMarkdown: 'Markdown component docs also stay local and do not enter the remote repository.',
+        i18nBoundary: 'Visible docs and local demo text use `hynDocs.*`; real business data still follows backend key or localized-field contracts.'
       },
       grepTitle: 'Grep Acceptance'
     }
@@ -936,7 +1171,8 @@ const postTableColumns = computed<HynTableColumn<PostVO>[]>(() => [
         columnType: 'Date columns keep stable widths; action columns reuse the unified action cell.',
         sortable: 'Passes through Element Plus sorting. Backend sorting uses sortable: custom.',
         sortOrders: 'Custom sort order sequence used with sortable.',
-        overflowMode: 'Defaults to fit for complete one-line display; only explicit ellipsis truncates and shows tooltip on real overflow.',
+        overflowMode:
+          'Inherits `hynGlobalConfig.overflowMode` by default; column-level values override it. Only explicit ellipsis truncates and shows tooltip on real overflow.',
         actions: 'Action column config, either passed as props or declared in columns.'
       }
     },

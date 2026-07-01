@@ -67,6 +67,21 @@
 
     <section class="hyn-doc-section">
       <div class="hyn-doc-section__heading">
+        <span class="hyn-doc-kicker">{{ t('hynDocs.home.i18nBoundary.kicker') }}</span>
+        <h2 data-doc-heading>{{ t('hynDocs.home.i18nBoundary.title') }}</h2>
+        <p>{{ t('hynDocs.home.i18nBoundary.description') }}</p>
+      </div>
+      <div class="hyn-doc-grid">
+        <article v-for="item in i18nBoundaryCards" :key="item.title" class="hyn-doc-card">
+          <span class="hyn-doc-kicker">{{ item.kind }}</span>
+          <h2>{{ item.title }}</h2>
+          <p>{{ item.description }}</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="hyn-doc-section">
+      <div class="hyn-doc-section__heading">
         <span class="hyn-doc-kicker">{{ t('hynDocs.home.aiCopy.kicker') }}</span>
         <h2 data-doc-heading>{{ t('hynDocs.home.aiCopy.title') }}</h2>
         <p>{{ t('hynDocs.home.aiCopy.description') }}</p>
@@ -111,7 +126,7 @@
 <script setup name="HynComponentDocsHome" lang="ts">
 import DocCodeBlock from './docs/DocCodeBlock.vue';
 import type { HynComponentDocEntry } from './docs/catalog';
-import { getSortedHynComponentDocEntries } from './docs/catalog';
+import { getSortedHynComponentEntries } from './docs/catalog';
 import { useAppI18n } from '@/utils/i18n';
 
 interface HomeMetric {
@@ -133,7 +148,7 @@ interface MatrixRow {
 }
 
 const { t } = useAppI18n();
-const docEntries = getSortedHynComponentDocEntries();
+const docEntries = getSortedHynComponentEntries();
 
 const metrics = computed<HomeMetric[]>(() => [
   {
@@ -181,6 +196,24 @@ const matrixRows = computed<MatrixRow[]>(() => [
   }
 ]);
 
+const i18nBoundaryCards = computed<DocPrinciple[]>(() => [
+  {
+    kind: t('hynDocs.home.i18nBoundary.cards.docs.kind'),
+    title: t('hynDocs.home.i18nBoundary.cards.docs.title'),
+    description: t('hynDocs.home.i18nBoundary.cards.docs.description')
+  },
+  {
+    kind: t('hynDocs.home.i18nBoundary.cards.business.kind'),
+    title: t('hynDocs.home.i18nBoundary.cards.business.title'),
+    description: t('hynDocs.home.i18nBoundary.cards.business.description')
+  },
+  {
+    kind: t('hynDocs.home.i18nBoundary.cards.audit.kind'),
+    title: t('hynDocs.home.i18nBoundary.cards.audit.title'),
+    description: t('hynDocs.home.i18nBoundary.cards.audit.description')
+  }
+]);
+
 const principles = computed<DocPrinciple[]>(() => [
   {
     kind: t('hynDocs.home.design.principles.apiLayers.kind'),
@@ -208,7 +241,8 @@ const localOnlyChecks = computed<string[]>(() => [
   t('hynDocs.home.localOnly.checks.viewPath'),
   t('hynDocs.home.localOnly.checks.routePath'),
   t('hynDocs.home.localOnly.checks.noStaticImport'),
-  t('hynDocs.home.localOnly.checks.localMarkdown')
+  t('hynDocs.home.localOnly.checks.localMarkdown'),
+  t('hynDocs.home.localOnly.checks.i18nBoundary')
 ]);
 
 const grepExample = `git check-ignore -v HYN_COMPONENT_SYSTEM.md \\

@@ -160,6 +160,7 @@ import { useAppI18n } from '@/utils/i18n';
 import HynTableActionCell from '../HynTable/internal/HynTableActionCell.vue';
 import HynTableOverflowCell from '../HynTable/internal/HynTableOverflowCell.vue';
 import HynOverflowText from '../internal/HynOverflowText.vue';
+import { useHynGlobalConfig } from '../config';
 import { measureHynTextWidth, resolveHynMeasureFont, resolveHynTextOverflowMode, type HynTextOverflowMode } from '../shared/overflow';
 import type {
   HynVirtualTableColumn,
@@ -192,7 +193,8 @@ const props = withDefaults(
     multiple?: boolean;
     selectionWidth?: number;
     fit?: boolean;
-    overflowMode?: HynTextOverflowMode;
+      /** 文本溢出显示策略；未传时继承 HYN 全局配置。 */
+      overflowMode?: HynTextOverflowMode;
     rowDisabled?: HynVirtualTableRowDisabled<TRow>;
   }>(),
   {
@@ -209,7 +211,6 @@ const props = withDefaults(
     multiple: true,
     selectionWidth: 55,
     fit: true,
-    overflowMode: 'fit',
     rowDisabled: undefined
   }
 );
@@ -234,12 +235,14 @@ const minimumVisibleRowCount = 1;
 const skeletonRows = [0, 1, 2, 3, 4, 5, 6, 7];
 const scrollElement = ref<HTMLDivElement | null>(null);
 const { t } = useAppI18n();
+const hynConfig = useHynGlobalConfig();
 const hasHorizontalOverflow = ref(false);
 const hoveredRowKey = ref<string | null>(null);
 const headerMeasureFont = ref('normal normal 500 14px Arial, sans-serif');
 let scrollResizeObserver: ResizeObserver | null = null;
 const selectedKeySet = computed(() => new Set(props.selectedRowKeys.map(key => String(key))));
 const resolvedEmptyText = computed(() => props.emptyText ?? t('app.common.noData'));
+const tableOverflowMode = computed<HynTextOverflowMode>(() => resolveHynTextOverflowMode(props.overflowMode, hynConfig.overflowMode));
 const rowVirtualizer = useVirtualizer<HTMLDivElement, HTMLDivElement>(
   computed(() => ({
     count: props.rows.length,
@@ -417,7 +420,7 @@ function getColumnOverflowMode(column: HynVirtualTableColumn<TRow>): HynTextOver
   if (getActionButtonCount(column) !== undefined) {
     return 'fit';
   }
-  return resolveHynTextOverflowMode(column.overflowMode, props.overflowMode);
+  return resolveHynTextOverflowMode(column.overflowMode, tableOverflowMode.value);
 }
 
 function isEllipsisColumn(column: HynVirtualTableColumn<TRow>): boolean {

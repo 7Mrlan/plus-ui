@@ -433,7 +433,7 @@ export interface HynFormProps<TModel extends object = HynFormModel> {
   scrollToError?: boolean;
   /** 是否在 rules 变化时重新触发表单校验。 */
   validateOnRuleChange?: boolean;
-  /** label 文本溢出策略，默认 fit 会尽量完整单行显示。 */
+  /** label 文本溢出策略；未传时继承 HYN 全局配置，项目默认 fit 会尽量完整单行显示。 */
   labelOverflowMode?: HynTextOverflowMode;
 }
 

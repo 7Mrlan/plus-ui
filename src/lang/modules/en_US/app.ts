@@ -805,14 +805,11 @@ export default {
       otherSearchRequired: 'Enter username or nickname before searching',
       noOtherUsers: 'No matching users from other departments',
       defaultRoleNotice: 'When new members join this department, the selected default role will be assigned automatically.',
-      roleDescription: 'Role Description',
-      roleDescriptionPlaceholder: 'Enter role description (optional)',
       selectedRoleInfo: 'Selected Role Info',
       selectedRoleEmptyTitle: 'No default role selected',
       selectedRoleEmptyDesc: 'The selected role will become the default role for new members.',
       selectedRoleReadyTitle: 'Selected default role: {role}',
       selectedRoleReadyDesc: 'After saving, this role will be used as the default role for new members of the current department.',
-      apiPending: 'The department settings save API has not been published by the backend. Confirm the endpoint first.',
       saveSuccess: 'Department user settings saved'
     },
     dialog: {

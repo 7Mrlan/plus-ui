@@ -92,6 +92,7 @@ import { useAppI18n } from '@/utils/i18n';
 import HynTableActionCell from './internal/HynTableActionCell.vue';
 import HynTableOverflowCell from './internal/HynTableOverflowCell.vue';
 import HynOverflowText from '../internal/HynOverflowText.vue';
+import { useHynGlobalConfig } from '../config';
 import {
   measureHynTextWidth,
   parseHynCssSizeToPixels,
@@ -137,8 +138,7 @@ const props = withDefaults(
     maxHeight: undefined,
     defaultSort: undefined,
     showSelection: false,
-    selection: false,
-    overflowMode: 'fit'
+    selection: false
   }
 );
 
@@ -169,6 +169,7 @@ const tableWidth = ref(0);
 const bodyMeasureFont = ref('normal normal 400 14px Arial, sans-serif');
 const headerMeasureFont = ref('normal normal 500 14px Arial, sans-serif');
 const { t } = useAppI18n();
+const hynConfig = useHynGlobalConfig();
 let resizeObserver: ResizeObserver | null = null;
 let layoutFrameId: number | null = null;
 let layoutTimeoutId: ReturnType<typeof setTimeout> | null = null;
@@ -186,6 +187,7 @@ const sortableHeaderExtraWidth = 28;
 const selectedKeySet = computed(() => new Set(props.selectedRowKeys.map(key => String(key))));
 const selectionEnabled = computed(() => props.showSelection || props.selection);
 const resolvedEmptyText = computed(() => props.emptyText ?? t('app.common.noData'));
+const tableOverflowMode = computed<HynTextOverflowMode>(() => resolveHynTextOverflowMode(props.overflowMode, hynConfig.overflowMode));
 const displayColumns = computed(() => {
   if (!props.actions || props.actions.length === 0) {
     return props.columns;
@@ -213,7 +215,7 @@ watch(
 );
 
 watch(
-  () => [props.rows, props.columns, props.height, props.maxHeight, props.overflowMode] as const,
+  () => [props.rows, props.columns, props.height, props.maxHeight, tableOverflowMode.value] as const,
   () => {
     scheduleTableLayout();
   },
@@ -412,7 +414,7 @@ function getColumnOverflowMode(column: HynTableColumn<TRow>): HynTextOverflowMod
   if (column.tooltip === false) {
     return 'fit';
   }
-  return resolveHynTextOverflowMode(column.overflowMode, props.overflowMode);
+  return resolveHynTextOverflowMode(column.overflowMode, tableOverflowMode.value);
 }
 
 function isEllipsisColumn(column: HynTableColumn<TRow>): boolean {

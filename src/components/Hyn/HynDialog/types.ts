@@ -152,7 +152,7 @@ export interface HynDialogProps {
   columns?: 1 | 2;
   /** 配置化表单弹窗是否按当前语言 label 和控件宽度自动放宽。 */
   autoWidth?: boolean;
-  /** 内部 HynForm label 文本溢出策略，默认 fit 会尽量完整单行显示。 */
+  /** 内部 HynForm label 文本溢出策略；未传时继承 HYN 全局配置，项目默认 fit 会尽量完整单行显示。 */
   labelOverflowMode?: HynTextOverflowMode;
   /** 表单区域 loading。 */
   formLoading?: boolean;

@@ -803,14 +803,11 @@ export default {
       otherSearchRequired: '请输入用户名或昵称后再搜索',
       noOtherUsers: '暂无匹配的其他部门用户',
       defaultRoleNotice: '新成员加入该部门时，将自动分配所选的默认角色',
-      roleDescription: '角色描述',
-      roleDescriptionPlaceholder: '请输入角色描述（选填）',
       selectedRoleInfo: '已选角色信息',
       selectedRoleEmptyTitle: '尚未选择默认角色',
       selectedRoleEmptyDesc: '选择角色后将作为新成员的默认角色',
       selectedRoleReadyTitle: '选择默认角色：{role}',
       selectedRoleReadyDesc: '保存后该角色将作为当前部门新成员的默认角色',
-      apiPending: '部门用户设置保存接口尚未由后端发布，请先确认接口契约。',
       saveSuccess: '部门用户设置保存成功'
     },
     dialog: {
