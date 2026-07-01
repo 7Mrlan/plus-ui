@@ -42,7 +42,7 @@ HYN 不是 Element Plus 的替代品。普通按钮、输入框、表单项、�
 - 大数据平铺表优先使用 `HynVirtualTable`，标准行操作优先写在 `columns.actions`。
 - 日志、审计、授权、选择器等列表弹窗使用 `HynTableDialog` 承载筛选、批量操作、表格和分页；普通新增/编辑表单不得迁移到 `HynTableDialog`。
 - 虚拟表和虚拟树表默认通过 `visibleRowCount=10` 提供稳定 viewport；父容器没有高度时不要让虚拟表退化成全量 DOM，特殊容器可显式传 `height` 或自定义 `visibleRowCount`。
-- `HynTable`、`HynVirtualTable` 和 `HynVirtualTreeTable` 必须共享 `data-table` 视觉协议：字体、行高、hover/current 背景、checkbox、空态、loading 和操作列按钮不能退化；文本默认 `overflowMode: 'fit'` 完整单行显示并允许横向滚动，只有显式 `overflowMode: 'ellipsis'` 才省略并在真实溢出时显示 tooltip，显式 `overflowMode: 'wrap'` 才换行。
+- `HynTable`、`HynVirtualTable` 和 `HynVirtualTreeTable` 必须共享 `data-table` 视觉协议：字体、行高、hover/current 背景、checkbox、空态、loading 和操作列按钮不能退化；文本默认继承 `hynGlobalConfig.overflowMode`，项目默认值为 `fit`，完整单行显示并允许横向滚动，只有显式 `overflowMode: 'ellipsis'` 才省略并在真实溢出时显示 tooltip，显式 `overflowMode: 'wrap'` 才换行。
 - 虚拟树表选择框固定渲染在树主列内、展开按钮右侧；业务页通过 `selectedRowKeys` 受控维护真实选中主键，可见祖先只展示半选态，不新增最左独立选择列。
 - 返回数组并包含 `id/parentId`、`treeCode/treeParentCode`、`children` 等树关系字段时，优先使用 `HynVirtualTreeTable`。
 - Swagger/OpenAPI 同时提供子节点标记和按父节点查询接口时，优先配置 `useHynVirtualTreeTable.lazy`。
@@ -63,6 +63,23 @@ HYN 组件文档使用前端本地隐藏路由，不依赖后端菜单，也不�
 
 新增 HYN 组件时必须同步新增本地组件文档页和 catalog 元信息，但这些文档文件继续保持 gitignore。不要把 HYN 文档配置到后端菜单。
 
+文档信息架构固定为：
+
+- `src/views/component/hyn/index.vue` 是总览页，只保留组件入口、选型矩阵和少量全局原则，不承载完整配置协议、迁移方案或组件 API。
+- 全局配置、默认值、覆盖优先级和维护清单统一放在 `/component/hyn/global-config`。
+- 多语言归属、后端契约和 i18n 审计规则统一放在 `/component/hyn/i18n-boundary`。
+- 具体组件 API、字段 recipes、demo、Do/Don’t 和验收清单放在对应组件页。
+
+## HYN 全局配置
+
+- HYN 公共默认行为集中在 `src/components/Hyn/config.ts`，根组件通过 `provideHynGlobalConfig(hynGlobalConfig)` 注入，不放进 Pinia，也不复用 Element Plus ConfigProvider。
+- `hynGlobalConfig.overflowMode` 控制 HYN 表格、虚拟表、虚拟树表、表单 label 和弹窗 label 的默认溢出策略；项目默认值为 `fit`。`overflowMode` 和 `labelOverflowMode` 是局部覆盖参数，不传时继承该全局值。
+- `HynDialog.autoWidth` 是配置化表单弹窗的局部布局参数，默认 `true`；`width` 作为期望下限，最终宽度按当前语言 label、控件文本、列间距和 body padding 计算。
+- 支持范围固定为 `HynTable`、`HynVirtualTable`、`HynVirtualTreeTable`、`HynForm` 和 `HynDialog`。
+- 解析优先级固定为：组件 prop、列配置或 label 显式配置 > `hynGlobalConfig.overflowMode` > `fit`。
+- `fit` 表示优先完整单行显示并通过列宽、弹窗宽度或横向滚动承载内容；`ellipsis` 表示仅真实溢出时省略并配套 tooltip；`wrap` 表示调用方明确允许换行。
+- 新增 HYN 公共配置时，必须同步维护 HYN 组件文档的独立“全局配置”菜单页、本文和 `.codex/skills/frontend-crud-coding/references/hyn-components.md`。
+
 ## 组件文档维护规则
 
 HYN 文档是人类和 AI 的共同开发协议，不是只给页面展示的 demo。新增或调整全局 HYN 组件时，必须同步维护组件文档、本文和 AI reference。
@@ -70,6 +87,8 @@ HYN 文档是人类和 AI 的共同开发协议，不是只给页面展示的 de
 - 组件文档页必须包含：适用边界、字段配置或 props/emits/slots/expose、关键代码、内部关键组件或函数职责、AI 可复制示例、Do/Don’t、视觉协议和验证方式。
 - 复杂组件拆出的私有子组件也要写清职责边界；私有组件不一定进入 catalog，但必须能让维护者知道为什么存在、谁能引用、不能被什么场景滥用。
 - 字段配置说明必须以真实 TypeScript 类型为准；没有实现的 prop 不写进文档，已废弃的页面写法不得继续作为示例。
+- 新增或调整 HYN 全局配置时，必须维护 `/component/hyn/global-config` 独立菜单页，说明配置入口、默认值、作用范围和局部覆盖方式；总览页只保留入口级信息，不承载完整配置协议。
+- HYN 文档页和本地 demo 的用户可见文本属于前端固定 UI，使用 `hynDocs.*` 等稳定 key；真实业务页中的部门、角色、岗位、应用、字典和菜单名仍按后端契约展示，不能从中文猜译，完整判断见 `docs/i18n-ai-coding-guide.md`。
 - 文档更新优先合并到现有章节，不新增历史叙事或“本次改动”流水账；文档记录当前状态。
 - 只改代码不改 HYN 组件文档视为未完成；只改组件文档不维护本文和 `.codex/skills/frontend-crud-coding/references/hyn-components.md` 也视为未完成。
 
@@ -91,7 +110,8 @@ HYN 文档是人类和 AI 的共同开发协议，不是只给页面展示的 de
 - 普通新增、编辑弹窗默认传入 `model`、`fields`、`rules`，确认按钮由 `HynDialog` 内部委托 `HynForm.validate()`，校验通过后触发 `@submit`。
 - 配置化表单弹窗默认按标准两列表单处理：`autoWidth=true`，`width` 作为期望下限，实际宽度按当前语言最长 label、字段控件最小宽度、列间距和 body padding 计算；小型单列表单仍可显式使用 `columns=1` 和 `430px-500px` 宽度。
 - 复杂表单、富文本、权限树、预览和列表类弹窗由调用方显式放宽到 `720px-900px` 或使用专属弹窗组件，不做字段数量驱动的运行时自动变宽。
-- `HynForm` 内部负责字段网格、label tooltip、label 溢出策略、控件宽度、`el-select` 多选 tag 对齐、`el-input-number` 右侧按钮、校验错误滚动和移动端单列布局；label 默认 `labelOverflowMode: 'fit'` 完整显示，只有显式 `ellipsis` 才省略并 tooltip。
+- `HynForm` 内部负责字段网格、label tooltip、label 溢出策略、控件宽度、`el-select` 多选 tag 对齐、`el-input-number` 右侧按钮、校验错误滚动和移动端单列布局；label 默认继承 `hynGlobalConfig.overflowMode`，项目默认 `fit` 完整显示，只有显式 `ellipsis` 才省略并 tooltip。
+- 两列配置化表单的 label 宽度只由两列字段共同决定；整行字段使用自己的长 label 宽度，不能把双列字段的输入框和选择框挤窄。
 - `HynDialog` 只负责弹窗壳和提交流程；有 `model + fields` 时组合 `HynForm`，纯 slot 弹窗继续触发 `@confirm`。内容超过视口时由 body 内部滚动，不为消除滚动条无限放大弹窗。
 - `fileUpload` / `imageUpload` 用于通用上传并写回后端文件路径；`filePicker` 只选择本地文件并写回 `File`，适合简单 Excel 导入在 `@submit` 中自行构造 `FormData`。
 - `slot` 只作为逃生口，用于详情、复杂导入、预览、权限树、代码预览等非标准表单内容；普通表单字段不得回退到页面级 `.dialog-form` 样式。

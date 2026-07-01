@@ -15,6 +15,7 @@
 }
 
 .hyn-form__item {
+  width: 100%;
   min-width: 0;
   margin-bottom: 16px;
 
@@ -71,6 +72,8 @@
 }
 
 .hyn-form .el-form-item__content {
+  flex: 1 1 0;
+  width: 0;
   min-width: 0;
   align-items: center;
   line-height: normal;
@@ -78,6 +81,7 @@
 
 .hyn-form__content {
   display: flex;
+  flex: 1 1 0;
   width: 100%;
   min-width: var(--hyn-form-control-min-width, 160px);
   align-items: center;
@@ -239,17 +243,48 @@
   min-width: 0;
 }
 
+.hyn-form.is-label-stacked .el-form-item__content {
+  width: 100%;
+}
+
 .hyn-form .el-radio-group,
 .hyn-form .el-checkbox-group {
   display: inline-flex;
+  align-items: center;
+  min-height: var(--app-control-height);
+  gap: 0 16px;
+}
+
+.hyn-form .el-radio-group {
+  min-width: max-content;
+  flex-wrap: nowrap;
+}
+
+.hyn-form .el-checkbox-group {
   min-width: 0;
   flex-wrap: wrap;
-  gap: 0 16px;
 }
 
 .hyn-form .el-radio,
 .hyn-form .el-checkbox {
+  flex: 0 0 auto;
   margin-right: 0;
+}
+
+.hyn-form .el-radio__label,
+.hyn-form .el-checkbox__label {
+  white-space: nowrap;
+}
+
+.hyn-form.is-label-stacked .el-radio-group {
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+.hyn-form.is-label-stacked .el-radio__label,
+.hyn-form.is-label-stacked .el-checkbox__label {
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 @media (max-width: 640px) {

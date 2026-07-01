@@ -5,11 +5,13 @@
 </template>
 
 <script setup lang="ts">
+import { hynGlobalConfig, provideHynGlobalConfig } from '@/components/Hyn/config';
 import { useAppStore } from '@/store/modules/app';
 import { useSettingsStore } from '@/store/modules/settings';
 import { handleThemeStyle } from '@/utils/theme';
 
 const appStore = useAppStore();
+provideHynGlobalConfig(hynGlobalConfig);
 
 onMounted(() => {
   nextTick(() => {

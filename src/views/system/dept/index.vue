@@ -120,7 +120,7 @@
       @cancel="cancel"
       @closed="reset"
     />
-    <dept-user-settings-dialog ref="deptUserSettingsDialogRef" />
+    <dept-user-settings-dialog ref="deptUserSettingsDialogRef" @saved="handleDeptUserSettingsSaved" />
   </div>
 </template>
 
@@ -462,6 +462,11 @@ const handleSyncDomainUser = async (): Promise<void> => {
 /** 打开部门用户设置弹窗，当前行即为已选择部门。 */
 const handleOpenDeptUserSettings = (row: DeptVO): void => {
   void deptUserSettingsDialogRef.value?.openDialog(row);
+};
+
+/** 部门用户设置保存成功后刷新部门树，确保默认角色字段保持最新。 */
+const handleDeptUserSettingsSaved = (): void => {
+  void getList();
 };
 
 /** 取消按钮 */

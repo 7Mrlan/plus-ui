@@ -12,6 +12,8 @@ export default {
   },
   catalog: {
     title: {
+      i18nBoundary: '多语言边界',
+      globalConfig: '全局配置',
       table: 'HynTable',
       form: 'HynForm',
       dialog: 'HynDialog',
@@ -22,11 +24,14 @@ export default {
       entityPicker: 'HynRemoteSelect / HynEntityPicker'
     },
     category: {
+      guide: '指南',
       dataDisplay: '数据展示',
       dataEntry: '数据录入',
       feedback: '反馈'
     },
     caption: {
+      i18nBoundary: 'AI 编码时的文本归属、后端契约和审计判断',
+      globalConfig: 'HYN 公共行为默认值、局部覆盖和维护规则',
       table: '普通分页 CRUD 默认表格，统一列配置、tooltip 和操作列',
       form: '项目标准表单协议，统一 label、字段栅格、控件宽度和内部对齐',
       dialog: '普通新增、编辑、详情弹窗默认入口，底层复用 el-dialog',
@@ -40,6 +45,198 @@ export default {
       stable: '稳定',
       preview: '预览',
       planned: '规划'
+    }
+  },
+  globalConfig: {
+    hero: {
+      kicker: 'HYN 全局配置',
+      title: '全局配置',
+      description:
+        'HYN 公共行为默认值集中在一个入口里维护。总览只保留选型和导航，这类完整协议必须进入独立菜单页。',
+      pills: {
+        singleEntry: '单一配置入口',
+        localOverride: '局部显式覆盖',
+        docsRequired: '新增配置必须补文档'
+      }
+    },
+    reference: {
+      kicker: '配置表',
+      title: '当前支持项',
+      description:
+        'HYN 自有配置入口是 `src/components/Hyn/config.ts`。根组件通过 `provideHynGlobalConfig(hynGlobalConfig)` 注入，不放进 Pinia，也不混入 Element Plus ConfigProvider。',
+      aria: 'HYN 全局配置说明',
+      columns: {
+        name: '配置',
+        defaultValue: '默认值',
+        description: '说明'
+      },
+      rows: {
+        overflowMode:
+          '控制 HynTable、HynVirtualTable、HynVirtualTreeTable、HynForm label 和 HynDialog label 的默认文本溢出策略。',
+        overflowModeOverride:
+          '表格、虚拟表、虚拟树表和列级文本溢出策略；不传时继承 hynGlobalConfig.overflowMode。',
+        localDefault: '继承全局',
+        labelOverflowMode:
+          'HynForm 与 HynDialog 的 label 溢出局部参数；不传时继承 hynGlobalConfig.overflowMode，用于覆盖单个表单或弹窗。',
+        autoWidth:
+          'HynDialog 配置化表单弹窗默认开启。width 是期望下限，实际宽度按当前语言 label、控件文本、列间距和 body padding 计算。',
+        supportedName: '支持组件',
+        supportedDefault: 'HYN 公共组件',
+        supportedComponents:
+          '支持范围：HynTable、HynVirtualTable、HynVirtualTreeTable、HynForm、HynDialog；HynDialog 额外支持 autoWidth。',
+        priorityName: '优先级与文档规则',
+        required: '必须遵守',
+        priorityRule:
+          '优先级固定为：局部 prop、列配置或 label 显式配置 > HYN 全局配置 > fit。新增 HYN 公共行为配置必须同步补到本菜单、HYN_COMPONENT_SYSTEM.md 和 HYN AI reference。'
+      },
+      codeTitle: '配置入口'
+    },
+    modes: {
+      kicker: '溢出策略',
+      title: 'overflowMode 三态协议',
+      description: '这个配置表达布局意图，不只是 CSS 裁剪开关。默认 fit 服务多语言完整展示，ellipsis 和 wrap 需要调用方明确选择。',
+      cards: {
+        fit: {
+          title: '优先完整显示',
+          description: '优先单行完整显示，通过列宽、弹窗宽度或横向滚动承载长文本；空间确实不足时再由布局切换处理。'
+        },
+        ellipsis: {
+          title: '真实溢出才省略',
+          description: '只在调用方明确要求省略时使用；必须基于真实溢出检测提供 tooltip，不能无提示截断。'
+        },
+        wrap: {
+          title: '明确允许换行',
+          description: '用于调用方确定可以换行的内容；虚拟表固定行高场景不能无意继承 wrap 造成行高错乱。'
+        }
+      }
+    },
+    priority: {
+      kicker: '覆盖关系',
+      title: '局部覆盖优先于全局',
+      description: '全局配置只负责默认值，不能夺走页面或列配置的明确意图。调用方写了 prop 或列级配置时，HYN 必须尊重它。',
+      cardTitle: '解析顺序',
+      checks: {
+        explicit: '组件 prop、列级 overflowMode、labelOverflowMode 等显式配置优先。',
+        global: '没有局部配置时读取 hynGlobalConfig.overflowMode。',
+        default: '没有注入或配置为空时固定回到 fit。',
+        virtualTable: '虚拟表默认仍以 fit 承载横向空间，只有显式 ellipsis 或 wrap 才改变单元格展示协议。'
+      },
+      codeTitle: '局部覆盖示例'
+    },
+    maintenance: {
+      kicker: '维护约束',
+      title: '新增公共配置的文档规则',
+      description: '全局配置是 HYN 公共契约，不是隐藏实现细节。新增配置必须同步更新用户可见文档和 AI reference。',
+      cardTitle: '验收清单',
+      checks: {
+        configFile: '配置入口仍保持在 src/components/Hyn/config.ts。',
+        publicTypes: '公共类型从 HYN public types 入口暴露，不让页面导入内部文件。',
+        docsPage: '本菜单必须写清默认值、作用范围、局部覆盖方式和验证要点。',
+        overview: '全局配置相关内容继续放在本菜单；总览保持精简，只放入口级信息，不承载完整配置协议。',
+        references: '同步维护 HYN_COMPONENT_SYSTEM.md 和 .codex/skills/frontend-crud-coding/references/hyn-components.md。'
+      }
+    }
+  },
+  i18nBoundary: {
+    hero: {
+      kicker: 'AI 多语言指南',
+      title: '多语言边界',
+      description:
+        '这页不是固定页面模板，而是 AI 在任何功能里遇到文案、后端展示值或 HYN 文档示例时必须执行的判断护栏。',
+      pills: {
+        fixedUi: '固定 UI 前端 key 化',
+        backendContract: '业务值看后端契约',
+        audit: 'i18n 审计兜底'
+      }
+    },
+    ownership: {
+      kicker: '第一性原则',
+      title: '先判断文本归属',
+      description: '不要先想翻译，而是先判断谁拥有这段文本。归属判断正确，多语言实现才不会把业务数据误翻译。',
+      cards: {
+        fixedUi: {
+          kind: 'Frontend',
+          title: '固定 UI 文案',
+          description: '按钮、标题、placeholder、弹窗、消息、校验、空状态、aria 和上传下载提示都使用稳定 i18n key，并同步 zh_CN/en_US。'
+        },
+        businessData: {
+          kind: 'Backend',
+          title: '业务数据',
+          description: '部门、角色、岗位、应用、字典、菜单、错误消息和用户输入默认展示原值；只有后端给 key 或 localized 字段时才翻译。'
+        },
+        docsDemo: {
+          kind: 'Docs / Demo',
+          title: '文档与本地示例',
+          description: 'HYN 组件文档页、Component Atlas 和本地 demo 是前端可见内容，使用 `hynDocs.*`，但 demo 中模拟的业务值不能推广成真实业务翻译。'
+        }
+      }
+    },
+    matrix: {
+      kicker: '决策矩阵',
+      title: '遇到这些场景怎么做',
+      description: '功能和页面没有固定形态，但文本责任边界是固定的。',
+      aria: '多语言边界决策矩阵',
+      columns: {
+        scene: '场景',
+        frontend: '前端动作',
+        backend: '后端契约'
+      },
+      rows: {
+        button: {
+          scene: '按钮 / 弹窗 / 校验 / 空状态',
+          frontend: '新增稳定 key，补齐 zh_CN 与 en_US，使用 t() 或 $t()。',
+          backend: '不需要后端参与。',
+          codeTitle: '固定 UI：key + 插值业务值'
+        },
+        department: {
+          scene: '部门树 / 组织树 / 岗位 / 角色 / 应用',
+          frontend: '无契约时展示 deptName、roleName、postName、appName 等原值，不猜英文。',
+          backend: '如需英文，提供 nameKey 或 labels.zh_CN/en_US。',
+          codeTitle: '业务树：列标题翻译，节点名原样展示'
+        },
+        dictionary: {
+          scene: '字典项 / 业务枚举',
+          frontend: '无契约时展示 dictLabel；有 labelKey 或 localized label 时按契约翻译。',
+          backend: '提供稳定 code 加 labelKey，或 labels.zh_CN/en_US。',
+          codeTitle: '字典项：消费后端 label，不写前端猜译表'
+        },
+        backendError: {
+          scene: '后端业务错误',
+          frontend: '无 messageKey/code 时按原错误处理策略展示，不从中文错误消息猜译。',
+          backend: '提供稳定 error code 或 messageKey。',
+          codeTitle: '后端错误：有 key 才前端翻译'
+        },
+        hynDocs: {
+          scene: 'HYN 文档 / 本地 demo',
+          frontend: '所有可见文字使用 `hynDocs.*`，页面示例保持中英结构一致。',
+          backend: '不需要后端参与；真实业务页另按接口契约处理。',
+          codeTitle: 'HYN 文档：本地示例也走 hynDocs key'
+        }
+      }
+    },
+    codeExamples: {
+      kicker: '同步示例',
+      title: '场景与代码一一对应',
+      description: '下面的代码块由同一组矩阵数据渲染，修改场景时必须同时修改对应示例，避免 AI 只读规则不懂落地。'
+    },
+    aiChecklist: {
+      kicker: 'AI 执行',
+      title: '每次任务的最小检查',
+      description: '这不是瀑布流程，只是在改到可见文本或业务展示值时必须停一下做判断。',
+      cardTitle: '交付前检查',
+      items: {
+        classifyText: '新增或修改的文本是否已经分成固定 UI、HYN demo、后端业务值、开发诊断？',
+        addKeys: '固定 UI 和 HYN demo 是否同步补齐 `src/lang/modules/zh_CN` 与 `src/lang/modules/en_US`？',
+        noGuessing: '是否避免了中文业务值到英文值的前端猜译映射？',
+        audit: '涉及 UI 文案、语言包、公共组件或模板时是否运行 `pnpm i18n:audit`？',
+        handoff: '交付说明是否写清后端缺失的 key 或 localized 字段？'
+      },
+      codeTitle: '交付说明模板',
+      code: `多语言处理：
+- 固定 UI 文案：已补齐 zh_CN/en_US。
+- 业务数据：部门、字典、菜单等后端值按原字段展示，未做前端猜译。
+- 后端阻塞：如需英文业务值，需要后端提供 nameKey、labelKey、messageKey 或 labels.zh_CN/en_US。
+验证：pnpm i18n:audit 通过。`
     }
   },
   home: {
@@ -129,6 +326,28 @@ export default {
 - 页面不得写 .hyn-table、.hyn-dialog、.data-table、:deep(.el-table*)、:deep(.el-form-item) 覆盖样式。
 - 完成后运行 vue-tsc、lint、build:dev，并用浏览器检查表格 tooltip、弹窗边框、滚动和 footer。`
     },
+    i18nBoundary: {
+      kicker: '多语言边界',
+      title: 'Multilingual Boundary',
+      description: 'HYN 文档页服务人和 AI，但仍遵守全系统多语言边界：固定 UI 由前端 key 化，真实业务数据由后端契约决定。',
+      cards: {
+        docs: {
+          kind: 'Docs / Demo',
+          title: '文档与本地示例',
+          description: '组件 Atlas、组件文档页和本地 demo 的可见文本使用 `hynDocs.*`，同步维护 zh_CN 与 en_US。'
+        },
+        business: {
+          kind: 'Business Data',
+          title: '业务值不猜译',
+          description: '部门、角色、岗位、应用、字典和菜单名只消费后端确认的 key 或 localized 字段；没有契约时展示原值。'
+        },
+        audit: {
+          kind: 'AI Guardrail',
+          title: '执行护栏',
+          description: '完整判断写在 `docs/i18n-ai-coding-guide.md`；该文档是文本归属和审查指南，不是固定页面实现流程。'
+        }
+      }
+    },
     design: {
       kicker: '文档设计',
       title: '文档设计原则',
@@ -165,7 +384,8 @@ export default {
         viewPath: '文档页位于 `src/views/component/hyn/`，已加入 gitignore。',
         routePath: '文档路由位于 `src/router/modules/*.local.ts`，只在 Vite dev server 下加载。',
         noStaticImport: '生产代码不静态 import HYN 文档文件。',
-        localMarkdown: 'markdown 组件文档也只保留在本地，不进入远端。'
+        localMarkdown: 'markdown 组件文档也只保留在本地，不进入远端。',
+        i18nBoundary: '文档页和本地 demo 的可见文本使用 `hynDocs.*`；真实业务数据仍按后端 key 或 localized 字段契约处理。'
       },
       grepTitle: 'Grep 验收'
     }
@@ -936,7 +1156,8 @@ const postTableColumns = computed<HynTableColumn<PostVO>[]>(() => [
         columnType: '日期列默认稳定宽度，操作列复用统一 action cell。',
         sortable: '透传 Element Plus 排序能力；后端排序使用 sortable: custom。',
         sortOrders: '自定义排序顺序，配合 sortable 使用。',
-        overflowMode: '默认 fit 完整单行显示；只有显式 ellipsis 才省略，并在真实溢出时显示 tooltip。',
+        overflowMode:
+          '默认继承 `hynGlobalConfig.overflowMode`；列级配置优先覆盖。只有显式 ellipsis 才省略，并在真实溢出时显示 tooltip。',
         actions: '可作为 props 追加右侧操作列，也可写在 columns 中。'
       }
     },

@@ -1,6 +1,6 @@
 import type { AxiosPromise } from '@/utils/api-types';
 import request from '@/utils/request';
-import { type DeptForm, type DeptQuery, type DeptVO } from './types';
+import { type DeptDefaultRolePayload, type DeptForm, type DeptQuery, type DeptVO } from './types';
 
 // 查询部门列表
 /**
@@ -70,6 +70,20 @@ export const addDept = (data: DeptForm) => {
 export const updateDept = (data: DeptForm) => {
   return request({
     url: '/system/dept',
+    method: 'put',
+    data: data
+  });
+};
+
+/**
+ * 设置部门默认角色。
+ *
+ * @remarks
+ * 只用于部门用户设置弹窗保存默认角色，不替代完整部门编辑接口。
+ */
+export const setDeptDefaultRole = (data: DeptDefaultRolePayload): AxiosPromise<boolean> => {
+  return request({
+    url: '/system/dept/defaultRole',
     method: 'put',
     data: data
   });
