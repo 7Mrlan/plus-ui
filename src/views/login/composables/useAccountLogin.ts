@@ -111,8 +111,8 @@ export function useAccountLogin() {
     await redirectAfterLogin(router, redirect.value);
   };
 
-  const handleLogin = async (): Promise<void> => {
-    loading.value = true;
+  /** 保存用户选择的记住账号偏好，继续禁止本地持久化密码。 */
+  const persistRememberedAccount = (): void => {
     if (loginForm.value.rememberMe) {
       localStorage.setItem('username', String(loginForm.value.username));
       localStorage.setItem('rememberMe', String(loginForm.value.rememberMe));
@@ -121,14 +121,27 @@ export function useAccountLogin() {
       localStorage.removeItem('rememberMe');
     }
     localStorage.removeItem('password');
+  };
+
+  /** 仅完成账号密码认证并写入 token，不执行登录后的业务跳转。 */
+  const authenticateWithAccount = async (): Promise<boolean> => {
+    loading.value = true;
+    persistRememberedAccount();
     const [err] = await to(userStore.login(buildLoginPayload()));
     loading.value = false;
     if (!err) {
-      await redirectToTarget();
-      return;
+      return true;
     }
     if (captchaEnabled.value) {
       await getCode();
+    }
+    return false;
+  };
+
+  const handleLogin = async (): Promise<void> => {
+    const authenticated = await authenticateWithAccount();
+    if (authenticated) {
+      await redirectToTarget();
     }
   };
 
@@ -149,6 +162,7 @@ export function useAccountLogin() {
     loading,
     register,
     redirectToTarget,
+    authenticateWithAccount,
     handleLogin,
     getCode,
     updateLoginForm,

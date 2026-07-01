@@ -85,6 +85,24 @@ export default {
       redirecting: '将为您自动跳转系统页面',
       backAccount: '返回账号登录'
     },
+    authorization: {
+      aria: '授权登录账号确认',
+      kicker: 'Authorization',
+      title: '选择要登录的账号',
+      subtitle: '您正在使用当前已登录账号完成统一身份认证授权。',
+      continueWithAccount: '以此账号授权登录',
+      authorizing: '正在跳转授权...',
+      useOtherAccount: '使用其他账号',
+      missingRedirectUrl: '缺少授权跳转地址，无法继续授权登录',
+      unknownUser: '当前用户',
+      accountLabel: '账号',
+      nameLabel: '姓名',
+      employeeNoLabel: '工号',
+      nicknameLabel: '姓名',
+      emailLabel: '邮箱',
+      mobileLabel: '手机',
+      privacyNote: '确认后仅跳转到应用指定地址，本页不会向地址追加用户资料或 token。'
+    },
     flow: {
       preloading: '正在加载...',
       missingBoundToken: '钉钉账号已绑定，但后端未返回系统登录 token',
@@ -625,8 +643,8 @@ export default {
     },
     field: {
       userId: '用户编号',
-      userName: '用户名称',
-      nickName: '用户昵称',
+      userName: '工号',
+      nickName: '姓名',
       deptName: '部门',
       dept: '归属部门',
       phonenumber: '手机号码',
@@ -645,8 +663,8 @@ export default {
       role: '角色'
     },
     placeholder: {
-      userName: '请输入用户名称',
-      nickName: '请输入用户昵称',
+      userName: '请输入工号',
+      nickName: '请输入姓名',
       phonenumber: '请输入手机号码',
       status: '用户状态',
       dept: '请选择归属部门',
@@ -658,9 +676,9 @@ export default {
       remark: '请输入内容'
     },
     rule: {
-      userNameRequired: '用户名称不能为空',
-      userNameLength: '用户名称长度必须介于 2 和 20 之间',
-      nickNameRequired: '用户昵称不能为空',
+      userNameRequired: '工号不能为空',
+      userNameLength: '工号长度必须介于 2 和 20 之间',
+      nickNameRequired: '姓名不能为空',
       passwordRequired: '用户密码不能为空',
       passwordLength: '用户密码长度必须介于 5 和 20 之间',
       passwordLengthShort: '长度在 6 到 20 个字符',

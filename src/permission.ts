@@ -2,6 +2,7 @@ import { to as tos } from 'await-to-js';
 import { ElMessage } from 'element-plus/es';
 import * as NProgressModule from 'nprogress';
 import 'nprogress/nprogress.css';
+import type { LocationQueryValue } from 'vue-router';
 import { useAppStore } from '@/store/modules/app';
 import { usePermissionStore } from '@/store/modules/permission';
 import { useSettingsStore } from '@/store/modules/settings';
@@ -40,6 +41,19 @@ const isWhiteList = (path: string): boolean => {
  */
 const isAuthenticationEntry = (path: string): boolean => {
   return authenticationEntryPaths.includes(path);
+};
+
+const readFirstQueryValue = (value: LocationQueryValue | LocationQueryValue[] | undefined): string | undefined => {
+  const firstValue = Array.isArray(value) ? value[0] : value;
+  const normalizedValue = firstValue?.trim();
+  return normalizedValue || undefined;
+};
+
+/**
+ * 识别后端要求前端停留的授权确认入口；只有小写 `silent=false` 才打断已有 token 自动跳转。
+ */
+const isAuthorizationConsentLogin = (path: string, silent: LocationQueryValue | LocationQueryValue[] | undefined): boolean => {
+  return path === '/login' && readFirstQueryValue(silent) === 'false';
 };
 
 const finishRouteFeedbackAfterPaint = (fullPath: string): void => {
@@ -127,6 +141,9 @@ router.beforeEach(async to => {
     to.meta.title && useSettingsStore().setTitle(to.meta.title as string);
     /* has token*/
     if (to.path === '/login') {
+      if (isAuthorizationConsentLogin(to.path, to.query.silent)) {
+        return true;
+      }
       const userStore = useUserStore();
       const permissionStore = usePermissionStore();
       const redirect = readLoginRedirectQuery(to.query.redirect);

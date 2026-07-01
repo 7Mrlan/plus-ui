@@ -260,6 +260,7 @@ import type {
   HynDialogExpose,
   HynDialogField,
   HynTableColumn,
+  HynTableFormatterContext,
   HynTableKey,
   HynTableSelectionChange
 } from '@/components/Hyn/types';
@@ -506,6 +507,12 @@ const userDialogTitleKey = ref<'app.systemUser.dialog.create' | 'app.systemUser.
 );
 const userDialogTitle = computed(() => t(userDialogTitleKey.value));
 const selectedProtectedAdminUser = computed(() => includesProtectedAdminUser(ids.value));
+
+/** 从后端返回的部门对象中读取部门名称，用户列表不再依赖顶层 deptName 字段。 */
+const formatUserDeptName = ({ row }: HynTableFormatterContext<UserVO>): string => {
+  return row.dept?.deptName ?? '';
+};
+
 const userFormFields = computed<HynDialogField<UserForm>[]>(() => {
   const fields: HynDialogField<UserForm>[] = [
     {
@@ -630,7 +637,14 @@ const userTableColumns = computed<HynTableColumn<UserVO>[]>(() => {
     result.push({ key: 'nickName', label: t('app.systemUser.field.nickName'), prop: 'nickName', minWidth: 140 });
   }
   if (columns.value[3].visible) {
-    result.push({ key: 'deptName', label: t('app.systemUser.field.deptName'), prop: 'deptName', minWidth: 140 });
+    result.push({
+      key: 'deptName',
+      label: t('app.systemUser.field.deptName'),
+      prop: 'dept',
+      minWidth: 140,
+      formatter: formatUserDeptName,
+      overflowMode: 'ellipsis'
+    });
   }
   if (columns.value[4].visible) {
     result.push({ key: 'phonenumber', label: t('app.systemUser.field.phonenumber'), prop: 'phonenumber', width: 120 });

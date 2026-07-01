@@ -1,7 +1,7 @@
 import { to } from 'await-to-js';
 import { defineStore } from 'pinia';
 import { ref } from 'vue';
-import type { UserInfo } from '@/api/system/user/types';
+import type { UserInfo, UserVO } from '@/api/system/user/types';
 import type { LoginData, LoginResult } from '@/api/types';
 import type { ApiResult } from '@/utils/api-types';
 import { getInfo as getUserInfo, getInfoSilently as getUserInfoSilently, login as loginApi, logout as logoutApi } from '@/api/login';
@@ -43,6 +43,7 @@ export const useUserStore = defineStore('user', () => {
   const nickname = ref('');
   const userId = ref<string | number>('');
   const avatar = ref('');
+  const currentUser = ref<UserVO>();
   const roles = ref<Array<string>>([]); // 用户角色编码集合 → 判断路由权限
   const permissions = ref<Array<string>>([]); // 用户权限编码集合 → 判断按钮权限
 
@@ -55,6 +56,7 @@ export const useUserStore = defineStore('user', () => {
     nickname.value = '';
     userId.value = '';
     avatar.value = '';
+    currentUser.value = undefined;
     roles.value = [];
     permissions.value = [];
     removeToken();
@@ -89,6 +91,7 @@ export const useUserStore = defineStore('user', () => {
       clearRouteState();
       setToken(loginToken);
       token.value = loginToken;
+      currentUser.value = undefined;
       return Promise.resolve();
     }
     return Promise.reject(err);
@@ -104,6 +107,7 @@ export const useUserStore = defineStore('user', () => {
     clearRouteState();
     setToken(loginToken);
     token.value = loginToken;
+    currentUser.value = undefined;
   };
 
   /**
@@ -128,6 +132,7 @@ export const useUserStore = defineStore('user', () => {
     nickname.value = user.nickName;
     avatar.value = profile;
     userId.value = user.userId;
+    currentUser.value = user;
   };
 
   /**
@@ -181,6 +186,7 @@ export const useUserStore = defineStore('user', () => {
 
   return {
     userId,
+    currentUser,
     token,
     nickname,
     avatar,

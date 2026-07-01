@@ -71,8 +71,10 @@ export default {
         description: '说明'
       },
       rows: {
+        typeSource:
+          '三态协议类型定义在 src/components/Hyn/shared/overflow.ts。它只限制可选值，不提供运行时默认值；全局配置、表格列、表单 label 和弹窗 label 都复用这个类型。',
         overflowMode:
-          '控制 HynTable、HynVirtualTable、HynVirtualTreeTable、HynForm label 和 HynDialog label 的默认文本溢出策略。',
+          '运行时默认值来自 src/components/Hyn/config.ts 的 hynGlobalConfig.overflowMode，当前为 fit；它控制 HynTable、HynVirtualTable、HynVirtualTreeTable、HynForm label 和 HynDialog label 的默认文本溢出策略。',
         overflowModeOverride:
           '表格、虚拟表、虚拟树表和列级文本溢出策略；不传时继承 hynGlobalConfig.overflowMode。',
         localDefault: '继承全局',
@@ -89,12 +91,57 @@ export default {
         priorityRule:
           '优先级固定为：局部 prop、列配置或 label 显式配置 > HYN 全局配置 > fit。新增 HYN 公共行为配置必须同步补到本菜单、HYN_COMPONENT_SYSTEM.md 和 HYN AI reference。'
       },
-      codeTitle: '配置入口'
+      codeTitle: '配置入口',
+      code: `// src/components/Hyn/shared/overflow.ts
+// 这个 type 只限制合法值，不提供运行时默认值。
+export type HynTextOverflowMode = 'fit' | 'ellipsis' | 'wrap';
+
+// src/components/Hyn/config.ts
+import type { InjectionKey } from 'vue';
+import { inject, provide } from 'vue';
+import type { HynTextOverflowMode } from './shared/overflow';
+
+/** HYN 全局组件配置，集中维护跨 HYN 公共组件共享的默认展示协议。 */
+export interface HynGlobalConfig {
+  /** 文本超出组件可用范围时的默认处理方式，局部组件 prop 或列配置优先级更高。 */
+  overflowMode: HynTextOverflowMode;
+}
+
+// 运行时默认值来自这里，所以系统默认是 fit。
+export const hynGlobalConfig: HynGlobalConfig = {
+  overflowMode: 'fit'
+};
+
+// App.vue
+provideHynGlobalConfig(hynGlobalConfig);`
     },
     modes: {
       kicker: '溢出策略',
       title: 'overflowMode 三态协议',
       description: '这个配置表达布局意图，不只是 CSS 裁剪开关。默认 fit 服务多语言完整展示，ellipsis 和 wrap 需要调用方明确选择。',
+      codeTitle: '三态协议类型源头',
+      code: `// 1. 修改三态协议的唯一类型源头；这里不会产生默认值
+// src/components/Hyn/shared/overflow.ts
+export type HynTextOverflowMode = 'fit' | 'ellipsis' | 'wrap';
+
+// 2. 全系统运行时默认策略只改这里
+// src/components/Hyn/config.ts
+export const hynGlobalConfig: HynGlobalConfig = {
+  overflowMode: 'fit'
+};
+
+// 3. 未注入 provider 的独立场景也会回到这个默认配置
+export function useHynGlobalConfig(): HynGlobalConfig {
+  return inject(hynGlobalConfigKey, hynGlobalConfig);
+}
+
+// 4. 页面或列确实需要不同策略时，使用局部覆盖
+<hyn-table overflow-mode="ellipsis" />
+<hyn-form label-overflow-mode="wrap" />
+
+const columns: HynTableColumn<UserRow>[] = [
+  { prop: 'name', label: t('app.user.name'), overflowMode: 'fit' }
+];`,
       cards: {
         fit: {
           title: '优先完整显示',

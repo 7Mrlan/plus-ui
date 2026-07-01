@@ -71,8 +71,10 @@ export default {
         description: 'Description'
       },
       rows: {
+        typeSource:
+          'The three-state protocol type is defined in src/components/Hyn/shared/overflow.ts. It only limits valid values and does not provide a runtime default. Global config, table columns, form labels, and dialog labels all reuse it.',
         overflowMode:
-          'Controls the default text overflow strategy for HynTable, HynVirtualTable, HynVirtualTreeTable, HynForm labels, and HynDialog labels.',
+          'The runtime default comes from hynGlobalConfig.overflowMode in src/components/Hyn/config.ts, currently fit. It controls the default text overflow strategy for HynTable, HynVirtualTable, HynVirtualTreeTable, HynForm labels, and HynDialog labels.',
         overflowModeOverride:
           'Table, virtual table, virtual tree table, and column text overflow strategy. When omitted, it inherits hynGlobalConfig.overflowMode.',
         localDefault: 'inherits global',
@@ -89,13 +91,58 @@ export default {
         priorityRule:
           'Priority is fixed: local prop, column setting, or explicit label config > HYN global config > fit. Every new shared HYN behavior config must be added to this menu, HYN_COMPONENT_SYSTEM.md, and the HYN AI reference.'
       },
-      codeTitle: 'Config Entry'
+      codeTitle: 'Config Entry',
+      code: `// src/components/Hyn/shared/overflow.ts
+// This type only limits valid values. It does not provide a runtime default.
+export type HynTextOverflowMode = 'fit' | 'ellipsis' | 'wrap';
+
+// src/components/Hyn/config.ts
+import type { InjectionKey } from 'vue';
+import { inject, provide } from 'vue';
+import type { HynTextOverflowMode } from './shared/overflow';
+
+/** HYN global component config for shared display defaults across public HYN components. */
+export interface HynGlobalConfig {
+  /** Default behavior when text exceeds component space; local props or column settings win. */
+  overflowMode: HynTextOverflowMode;
+}
+
+// The runtime default comes from this object, so the system default is fit.
+export const hynGlobalConfig: HynGlobalConfig = {
+  overflowMode: 'fit'
+};
+
+// App.vue
+provideHynGlobalConfig(hynGlobalConfig);`
     },
     modes: {
       kicker: 'Overflow Strategy',
       title: 'The Three-State overflowMode Protocol',
       description:
         'This config expresses layout intent, not just a CSS clipping switch. The default fit mode serves complete multilingual display; ellipsis and wrap require an explicit caller choice.',
+      codeTitle: 'Three-State Protocol Type Source',
+      code: `// 1. Change the single type source for the three-state protocol; this does not create a default.
+// src/components/Hyn/shared/overflow.ts
+export type HynTextOverflowMode = 'fit' | 'ellipsis' | 'wrap';
+
+// 2. Change the system runtime default only here.
+// src/components/Hyn/config.ts
+export const hynGlobalConfig: HynGlobalConfig = {
+  overflowMode: 'fit'
+};
+
+// 3. Standalone cases without a provider also fall back to this default config.
+export function useHynGlobalConfig(): HynGlobalConfig {
+  return inject(hynGlobalConfigKey, hynGlobalConfig);
+}
+
+// 4. Use local overrides only when a page or column really needs another strategy.
+<hyn-table overflow-mode="ellipsis" />
+<hyn-form label-overflow-mode="wrap" />
+
+const columns: HynTableColumn<UserRow>[] = [
+  { prop: 'name', label: t('app.user.name'), overflowMode: 'fit' }
+];`,
       cards: {
         fit: {
           title: 'Prefer Complete Display',

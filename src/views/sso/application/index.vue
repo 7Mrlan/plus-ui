@@ -415,7 +415,7 @@ const applicationFormFields = computed<HynDialogField<ApplicationForm>[]>(() => 
   }
 ]);
 const applicationTableColumns = computed<HynTableColumn<ApplicationVO>[]>(() => [
-  { key: 'applicationInfo', label: t('app.ssoApplication.field.appInfo'), minWidth: 260, slot: 'applicationInfo' },
+  { key: 'applicationInfo', label: t('app.ssoApplication.field.appInfo'), minWidth: 260, align: 'left', slot: 'applicationInfo' },
   { key: 'appKey', label: t('app.ssoApplication.field.appKey'), prop: 'appKey', minWidth: 160 },
   { key: 'appCategory', label: t('app.ssoApplication.field.appCategory'), prop: 'appCategory', minWidth: 140, slot: 'appCategory' },
   { key: 'grantType', label: t('app.ssoApplication.field.grantType'), prop: 'grantType', minWidth: 160 },
@@ -770,6 +770,8 @@ onMounted(() => {
   display: flex;
   align-items: center;
   gap: 10px;
+  width: 100%;
+  text-align: left;
 }
 
 .application-logo {
