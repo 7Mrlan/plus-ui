@@ -31,7 +31,7 @@
           <p>{{ item.description }}</p>
         </div>
       </div>
-      <doc-code-block :title="t('hynDocs.globalConfig.reference.codeTitle')" :code="codeSnippets.configEntry" />
+      <doc-code-block :title="t('hynDocs.globalConfig.reference.codeTitle')" :code="configEntryCode" />
     </section>
 
     <section class="hyn-doc-section">
@@ -47,6 +47,7 @@
           <p>{{ item.description }}</p>
         </article>
       </div>
+      <doc-code-block :title="t('hynDocs.globalConfig.modes.codeTitle')" :code="modeProtocolCode" />
     </section>
 
     <section class="hyn-doc-section">
@@ -98,16 +99,9 @@ interface ModeCard {
   description: string;
 }
 
-const { t } = useAppI18n();
+const { t, tm } = useAppI18n();
 
 const codeSnippets = {
-  configEntry: `// src/components/Hyn/config.ts
-export const hynGlobalConfig: HynGlobalConfig = {
-  overflowMode: 'fit'
-};
-
-// App.vue
-provideHynGlobalConfig(hynGlobalConfig);`,
   localOverride: `<hyn-table overflow-mode="ellipsis" />
 <hyn-form label-overflow-mode="wrap" />
 <hyn-dialog label-overflow-mode="fit" :auto-width="true" />
@@ -121,7 +115,24 @@ const columns: HynTableColumn<UserRow>[] = [
 ];`
 } as const;
 
+const configEntryCode = computed(() => getRawDocMessage('hynDocs.globalConfig.reference.code'));
+const modeProtocolCode = computed(() => getRawDocMessage('hynDocs.globalConfig.modes.code'));
+
+/** 代码块读取原始文案，避免 Vue I18n 把 TypeScript 对象字面量解析成插值模板。 */
+function getRawDocMessage(key: string): string {
+  const value = tm(key);
+  if (typeof value !== 'string') {
+    throw new Error(`HYN docs message must be a string. key=${key}`);
+  }
+  return value;
+}
+
 const configRows = computed<ConfigRow[]>(() => [
+  {
+    name: 'HynTextOverflowMode',
+    defaultValue: "'fit' | 'ellipsis' | 'wrap'",
+    description: t('hynDocs.globalConfig.reference.rows.typeSource')
+  },
   {
     name: 'hynGlobalConfig.overflowMode',
     defaultValue: "'fit'",

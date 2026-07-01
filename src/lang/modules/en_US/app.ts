@@ -85,6 +85,24 @@ export default {
       redirecting: 'Redirecting you to the system page',
       backAccount: 'Back to account login'
     },
+    authorization: {
+      aria: 'Authorization login account confirmation',
+      kicker: 'Authorization',
+      title: 'Choose an account to sign in',
+      subtitle: 'Continue unified authentication authorization with the account already signed in.',
+      continueWithAccount: 'Authorize with this account',
+      authorizing: 'Redirecting to authorization...',
+      useOtherAccount: 'Use another account',
+      missingRedirectUrl: 'Missing authorization redirect URL. Authorization cannot continue.',
+      unknownUser: 'Current user',
+      accountLabel: 'Account',
+      nameLabel: 'Name',
+      employeeNoLabel: 'Employee ID',
+      nicknameLabel: 'Name',
+      emailLabel: 'Email',
+      mobileLabel: 'Mobile',
+      privacyNote: 'After confirmation, the browser only opens the app-provided URL. This page does not append user data or tokens.'
+    },
     flow: {
       preloading: 'Loading...',
       missingBoundToken: 'The DingTalk account is bound, but the backend did not return a system login token',
@@ -627,8 +645,8 @@ export default {
     },
     field: {
       userId: 'User ID',
-      userName: 'Username',
-      nickName: 'Nickname',
+      userName: 'Employee No.',
+      nickName: 'Name',
       deptName: 'Department',
       dept: 'Department',
       phonenumber: 'Mobile',
@@ -647,8 +665,8 @@ export default {
       role: 'Role'
     },
     placeholder: {
-      userName: 'Enter username',
-      nickName: 'Enter nickname',
+      userName: 'Enter employee number',
+      nickName: 'Enter name',
       phonenumber: 'Enter mobile number',
       status: 'User status',
       dept: 'Select department',
@@ -660,9 +678,9 @@ export default {
       remark: 'Enter content'
     },
     rule: {
-      userNameRequired: 'Username is required',
-      userNameLength: 'Username length must be between 2 and 20 characters',
-      nickNameRequired: 'Nickname is required',
+      userNameRequired: 'Employee number is required',
+      userNameLength: 'Employee number length must be between 2 and 20 characters',
+      nickNameRequired: 'Name is required',
       passwordRequired: 'Password is required',
       passwordLength: 'Password length must be between 5 and 20 characters',
       passwordLengthShort: 'Length must be between 6 and 20 characters',

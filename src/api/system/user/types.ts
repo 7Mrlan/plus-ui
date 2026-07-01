@@ -71,6 +71,72 @@ export interface SyncUserFromAdRequest {
 }
 
 /**
+ * 用户列表和详情中嵌套返回的部门对象。
+ */
+export interface UserDeptInfo extends BaseEntity {
+  /**
+   * 部门主键。
+   */
+  deptId: string | number;
+  /**
+   * 父级部门主键。
+   */
+  parentId?: string | number | null;
+  /**
+   * 祖级部门链路。
+   */
+  ancestors?: string | null;
+  /**
+   * 部门名称。
+   */
+  deptName: string;
+  /**
+   * 显示排序值。
+   */
+  orderNum?: number | null;
+  /**
+   * 部门负责人姓名或账号。
+   */
+  leader?: string | null;
+  /**
+   * 联系电话。
+   */
+  phone?: string | null;
+  /**
+   * 邮箱地址。
+   */
+  email?: string | null;
+  /**
+   * 状态值；具体枚举或字典以当前后端契约为准。
+   */
+  status?: string | null;
+  /**
+   * AD 对象 GUID。
+   */
+  objectGuid?: string | null;
+  /**
+   * AD distinguishedName。
+   */
+  distinguishedName?: string | null;
+  /**
+   * 部门默认角色主键；新成员加入该部门时由后端按该字段分配默认角色。
+   */
+  defaultRoleId?: string | number | null;
+  /**
+   * 父级部门名称。
+   */
+  parentName?: string | null;
+  /**
+   * 子部门列表。
+   */
+  children?: UserDeptInfo[];
+  /**
+   * 删除标记，具体取值以后端契约为准。
+   */
+  delFlag?: string | number | null;
+}
+
+/**
  * 用户返回对象
  */
 export interface UserVO extends BaseEntity {
@@ -81,7 +147,7 @@ export interface UserVO extends BaseEntity {
   /**
    * 部门主键。
    */
-  deptId: number;
+  deptId: string | number;
   /**
    * 用户登录账号。
    */
@@ -93,23 +159,27 @@ export interface UserVO extends BaseEntity {
   /**
    * 用户类型，具体取值以后端用户体系为准。
    */
-  userType: string;
+  userType: string | number;
   /**
    * 邮箱地址。
    */
-  email: string;
+  email: string | null;
   /**
    * 手机号码。
    */
-  phonenumber: string;
+  phonenumber: string | null;
   /**
    * 性别字典值。
    */
-  sex: string;
+  sex: string | null;
   /**
    * 头像资源路径。
    */
-  avatar: string;
+  avatar: string | null;
+  /**
+   * 密码字段；列表和详情仅按后端返回值透传，表单提交使用 UserForm。
+   */
+  password?: string | null;
   /**
    * 状态值；具体枚举或字典以当前后端契约为准。
    */
@@ -117,37 +187,39 @@ export interface UserVO extends BaseEntity {
   /**
    * 删除标记，具体取值以后端契约为准。
    */
-  delFlag: string;
+  delFlag: string | number;
   /**
    * 最近登录 IP。
    */
-  loginIp: string;
+  loginIp: string | null;
   /**
    * 最近登录时间。
    */
-  loginDate: string;
+  loginDate: string | null;
   /**
    * 业务备注，展示或提交时不参与核心状态判断。
    */
-  remark: string;
+  remark: string | null;
   /**
-   * 部门名称。
+   * 旧接口或局部缓存中的顶层部门名称；用户管理列表展示以 dept.deptName 为准。
    */
-  deptName: string;
-  /** 详情接口可能返回嵌套部门 */
-  dept?: { deptName?: string };
+  deptName?: string | null;
+  /**
+   * 后端用户列表和详情返回的嵌套部门对象。
+   */
+  dept: UserDeptInfo | null;
   /**
    * 接口契约字段 roles；前端按后端返回或提交形态透传，具体业务语义以 Swagger/OpenAPI 为准。
    */
-  roles: RoleVO[];
+  roles?: RoleVO[];
   /**
    * 角色主键集合。
    */
-  roleIds: Array<string | number>;
+  roleIds?: Array<string | number>;
   /**
    * 岗位主键集合。
    */
-  postIds: Array<string | number>;
+  postIds?: Array<string | number>;
   /**
    * 角色主键。
    */

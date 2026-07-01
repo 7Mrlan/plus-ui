@@ -6,17 +6,17 @@
     </div>
 
     <AccountLoginPanel
-      v-if="preloadReady && (stage === 'account' || stage === 'scan')"
+      v-if="preloadReady && isAccountShellStage"
       class="login-account-layer"
-      :class="{ 'is-active': stage === 'account' || stage === 'scan' }"
-      :aria-hidden="stage !== 'account' && stage !== 'scan'"
-      :inert="stage !== 'account' && stage !== 'scan'"
+      :class="{ 'is-active': isAccountShellStage }"
+      :aria-hidden="!isAccountShellStage"
+      :inert="!isAccountShellStage"
       :model-value="loginForm"
       :rules="loginRules"
       :loading="accountLoading"
       :code-url="codeUrl"
       :captcha-enabled="captchaEnabled"
-      :right-panel-mode="stage === 'scan' ? 'custom' : 'account'"
+      :right-panel-mode="stage === 'scan' || stage === 'authorization' ? 'custom' : 'account'"
       @update:model-value="updateLoginForm"
       @submit="handleAccountLogin"
       @refresh-code="getCode"
@@ -28,6 +28,16 @@
           :status="scanStatus"
           @account-click="showAccountStage"
           @start-real-scan="handleRealScan"
+        />
+      </template>
+      <template v-else-if="stage === 'authorization'" #right-panel>
+        <AuthorizationConsentPanel
+          :user="userStore.currentUser"
+          :avatar="userStore.avatar"
+          :loading="authorizationLoading"
+          :error-message="authorizationErrorMessage"
+          @confirm="handleAuthorizationConfirm"
+          @switch-account="handleAuthorizationSwitchAccount"
         />
       </template>
     </AccountLoginPanel>
@@ -57,8 +67,10 @@ import { useRoute, useRouter, type LocationQuery, type LocationQueryValue } from
 import type { DingTalkBindingStatus, DingTalkBindOutcome, DingTalkIdentity, DingTalkLoginOutcome } from '@/api/oauth/types';
 import { useUserStore } from '@/store/modules/user';
 import { useAppI18n } from '@/utils/i18n';
+import { redirectAfterLogin } from '@/utils/loginRedirect';
 import type { DomainBindingForm, LoginStage } from './login/types';
 import AccountLoginPanel from './login/components/AccountLoginPanel.vue';
+import AuthorizationConsentPanel from './login/components/AuthorizationConsentPanel.vue';
 import BindingSuccessPanel from './login/components/BindingSuccessPanel.vue';
 import DingTalkBindingPanel from './login/components/DingTalkBindingPanel.vue';
 import DingTalkScanPanel from './login/components/DingTalkScanPanel.vue';
@@ -91,12 +103,22 @@ const preload = useLoginImagePreload();
 const { ready: preloadReady } = preload;
 const userStore = useUserStore();
 const { t } = useAppI18n();
-const { loginForm, loginRules, codeUrl, captchaEnabled, loading: accountLoading, getCode, updateLoginForm } = account;
+const {
+  loginForm,
+  loginRules,
+  codeUrl,
+  captchaEnabled,
+  loading: accountLoading,
+  getCode,
+  updateLoginForm,
+  authenticateWithAccount
+} = account;
 const { status: scanStatus } = scan;
 const { loading: bindingLoading, errorMessage: bindingErrorMessage } = binding;
 const stage = ref<LoginStage>('account');
 const scannedIdentity = ref<DingTalkIdentity>();
 const successHasSystemToken = ref(false);
+const authorizationLoading = ref(false);
 const bindingForm = ref<DomainBindingForm>({
   username: '',
   password: '',
@@ -124,6 +146,7 @@ const bindingRules = computed<ElFormRules>(() => ({
     }
   ]
 }));
+const isAccountShellStage = computed<boolean>(() => stage.value === 'account' || stage.value === 'scan' || stage.value === 'authorization');
 
 const readFirstQueryValue = (value: LocationQueryValue | LocationQueryValue[] | undefined): string | undefined => {
   const firstValue = Array.isArray(value) ? value[0] : value;
@@ -140,6 +163,15 @@ const readFirstQueryValueByKeys = (query: LocationQuery, keys: readonly string[]
   }
   return undefined;
 };
+
+const authorizationFlowRequested = computed<boolean>(() => readFirstQueryValue(route.query.silent) === 'false');
+const authorizationRedirectUrl = computed<string>(() => readFirstQueryValue(route.query.redirectUrl) || '');
+const authorizationErrorMessage = computed<string>(() => {
+  if (!authorizationFlowRequested.value || authorizationRedirectUrl.value) {
+    return '';
+  }
+  return t('app.auth.authorization.missingRedirectUrl');
+});
 
 /**
  * 从钉钉 OAuth2 回调地址中提取授权码；非钉钉回调不进入扫码登录流程。
@@ -197,6 +229,55 @@ const showScanStage = (): void => {
   });
 };
 
+/**
+ * 授权确认入口只复用已有登录态和 `/getInfo` 用户资料；token 不可用时回到账号登录。
+ */
+const prepareAuthorizationStage = async (): Promise<void> => {
+  if (!authorizationFlowRequested.value) {
+    return;
+  }
+  if (!userStore.token) {
+    await preload.ensure('account');
+    stage.value = 'account';
+    return;
+  }
+  authorizationLoading.value = true;
+  try {
+    await userStore.getInfoSilently();
+    await preload.ensure('authorization');
+    stage.value = 'authorization';
+  } catch {
+    userStore.clearSession();
+    await preload.ensure('account');
+    stage.value = 'account';
+  } finally {
+    authorizationLoading.value = false;
+  }
+};
+
+/** 用户显式确认当前账号后，将浏览器交还给后端授权入口返回的跳转地址。 */
+const handleAuthorizationConfirm = async (): Promise<void> => {
+  const redirectUrl = authorizationRedirectUrl.value;
+  if (!redirectUrl) {
+    ElMessage.warning(t('app.auth.authorization.missingRedirectUrl'));
+    return;
+  }
+  authorizationLoading.value = true;
+  try {
+    await redirectAfterLogin(router, redirectUrl);
+  } catch (error) {
+    ElMessage.error(error instanceof Error ? error.message : String(error));
+  } finally {
+    authorizationLoading.value = false;
+  }
+};
+
+/** 切换账号会清理当前 token，避免授权确认页继续沿用旧登录态。 */
+const handleAuthorizationSwitchAccount = async (): Promise<void> => {
+  userStore.clearSession();
+  await showAccountStage();
+};
+
 const applySystemToken = async (systemToken: string): Promise<void> => {
   userStore.applyLoginToken(systemToken);
   await account.redirectToTarget();
@@ -230,6 +311,13 @@ const continueAfterScan = async (outcome: DingTalkLoginOutcome): Promise<void> =
 };
 
 const handleAccountLogin = async (): Promise<void> => {
+  if (authorizationFlowRequested.value) {
+    const authenticated = await authenticateWithAccount();
+    if (authenticated) {
+      await prepareAuthorizationStage();
+    }
+    return;
+  }
   await account.handleLogin();
 };
 
@@ -282,6 +370,15 @@ const handleBindingSubmit = async (): Promise<void> => {
   }
 };
 
+watch(
+  () => [route.query.silent, route.query.redirectUrl],
+  () => {
+    if (authorizationFlowRequested.value) {
+      void prepareAuthorizationStage();
+    }
+  }
+);
+
 onMounted(() => {
   const callbackRequest = resolveDingTalkCallbackRequest(route.query);
   void account.initialize();
@@ -290,6 +387,10 @@ onMounted(() => {
     return;
   }
   void preload.preloadAll();
+  if (authorizationFlowRequested.value) {
+    void prepareAuthorizationStage();
+    return;
+  }
   runWhenBrowserIdle(() => {
     void scan.prewarmScan().catch(() => undefined);
   });

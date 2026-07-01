@@ -73,11 +73,13 @@ HYN 组件文档使用前端本地隐藏路由，不依赖后端菜单，也不�
 ## HYN 全局配置
 
 - HYN 公共默认行为集中在 `src/components/Hyn/config.ts`，根组件通过 `provideHynGlobalConfig(hynGlobalConfig)` 注入，不放进 Pinia，也不复用 Element Plus ConfigProvider。
-- `hynGlobalConfig.overflowMode` 控制 HYN 表格、虚拟表、虚拟树表、表单 label 和弹窗 label 的默认溢出策略；项目默认值为 `fit`。`overflowMode` 和 `labelOverflowMode` 是局部覆盖参数，不传时继承该全局值。
+- `HynTextOverflowMode` 的唯一类型源头是 `src/components/Hyn/shared/overflow.ts`；它只限制合法值，不提供运行时默认值。`HynGlobalConfig.overflowMode`、表格列 `overflowMode` 和表单/弹窗 `labelOverflowMode` 都必须复用该类型。
+- `hynGlobalConfig.overflowMode` 才是 HYN 溢出策略的运行时默认值来源，当前值为 `fit`；它控制 HYN 表格、虚拟表、虚拟树表、表单 label 和弹窗 label 的默认溢出策略。`overflowMode` 和 `labelOverflowMode` 是局部覆盖参数，不传时继承该全局值。
 - `HynDialog.autoWidth` 是配置化表单弹窗的局部布局参数，默认 `true`；`width` 作为期望下限，最终宽度按当前语言 label、控件文本、列间距和 body padding 计算。
 - 支持范围固定为 `HynTable`、`HynVirtualTable`、`HynVirtualTreeTable`、`HynForm` 和 `HynDialog`。
 - 解析优先级固定为：组件 prop、列配置或 label 显式配置 > `hynGlobalConfig.overflowMode` > `fit`。
 - `fit` 表示优先完整单行显示并通过列宽、弹窗宽度或横向滚动承载内容；`ellipsis` 表示仅真实溢出时省略并配套 tooltip；`wrap` 表示调用方明确允许换行。
+- 若未来调整三态协议，必须先修改 `HynTextOverflowMode` 类型源头，再由 TypeScript 暴露所有需要同步的组件 prop、列配置、文档示例和验证点；不得在页面或组件里新增脱离该类型的字符串协议。
 - 新增 HYN 公共配置时，必须同步维护 HYN 组件文档的独立“全局配置”菜单页、本文和 `.codex/skills/frontend-crud-coding/references/hyn-components.md`。
 
 ## 组件文档维护规则

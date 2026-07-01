@@ -8,9 +8,9 @@
     @closed="info = null"
   >
     <el-descriptions v-if="info" v-loading="loading" :column="2" border>
-      <el-descriptions-item :label="t('app.systemUser.field.userName')">{{ info.nickName }}</el-descriptions-item>
+      <el-descriptions-item :label="t('app.systemUser.field.nickName')">{{ info.nickName || '-' }}</el-descriptions-item>
       <el-descriptions-item :label="t('app.systemUser.field.dept')">
-        {{ info.deptName || (info.dept && info.dept.deptName) || '-' }}
+        {{ info.dept?.deptName || '-' }}
       </el-descriptions-item>
       <el-descriptions-item :label="t('app.systemUser.field.phonenumber')">
         {{ info.phonenumber || '-' }}

@@ -11,7 +11,8 @@ import type { LoginStage } from '../types';
 const stageImageUrls: Record<Exclude<LoginStage, 'scan'>, string> = {
   account: accountImageUrl,
   binding: accountImageUrl,
-  success: accountImageUrl
+  success: accountImageUrl,
+  authorization: accountImageUrl
 };
 
 interface ImagePreloadFailure {

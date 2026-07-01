@@ -1,5 +1,5 @@
-/** 登录页当前展示阶段，用于图片预加载和账号/扫码/绑定流程切换。 */
-export type LoginStage = 'account' | 'scan' | 'binding' | 'success';
+/** 登录页当前展示阶段，用于图片预加载和账号/扫码/绑定/授权确认流程切换。 */
+export type LoginStage = 'account' | 'scan' | 'binding' | 'success' | 'authorization';
 
 /** 钉钉身份绑定企业域账号时使用的本地表单状态。 */
 export interface DomainBindingForm {
