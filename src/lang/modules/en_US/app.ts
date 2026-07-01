@@ -96,7 +96,6 @@ export default {
       missingRedirectUrl: 'Missing authorization redirect URL. Authorization cannot continue.',
       unknownUser: 'Current user',
       accountLabel: 'Account',
-      nameLabel: 'Name',
       employeeNoLabel: 'Employee ID',
       nicknameLabel: 'Name',
       emailLabel: 'Email',

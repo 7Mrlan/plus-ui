@@ -165,7 +165,7 @@ const readFirstQueryValueByKeys = (query: LocationQuery, keys: readonly string[]
 };
 
 const authorizationFlowRequested = computed<boolean>(() => readFirstQueryValue(route.query.silent) === 'false');
-const authorizationRedirectUrl = computed<string>(() => readFirstQueryValue(route.query.redirectUrl) || '');
+const authorizationRedirectUrl = computed<string>(() => readFirstQueryValueByKeys(route.query, ['redirectUrl', 'redirect']) || '');
 const authorizationErrorMessage = computed<string>(() => {
   if (!authorizationFlowRequested.value || authorizationRedirectUrl.value) {
     return '';
@@ -371,7 +371,7 @@ const handleBindingSubmit = async (): Promise<void> => {
 };
 
 watch(
-  () => [route.query.silent, route.query.redirectUrl],
+  () => [route.query.silent, route.query.redirectUrl, route.query.redirect],
   () => {
     if (authorizationFlowRequested.value) {
       void prepareAuthorizationStage();
