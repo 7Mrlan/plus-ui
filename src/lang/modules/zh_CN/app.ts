@@ -96,7 +96,6 @@ export default {
       missingRedirectUrl: '缺少授权跳转地址，无法继续授权登录',
       unknownUser: '当前用户',
       accountLabel: '账号',
-      nameLabel: '姓名',
       employeeNoLabel: '工号',
       nicknameLabel: '姓名',
       emailLabel: '邮箱',

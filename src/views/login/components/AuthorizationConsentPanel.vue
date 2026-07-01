@@ -20,7 +20,6 @@
             </el-avatar>
           </span>
           <span class="authorization-user">
-            <span class="authorization-user-label">{{ $t('app.auth.authorization.nameLabel') }}</span>
             <strong>{{ displayName }}</strong>
           </span>
         </span>
@@ -310,19 +309,11 @@ const profileItems = computed<AuthorizationUserMeta[]>(() => {
   gap: 5px;
 }
 
-.authorization-user-label,
 .authorization-user strong {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.authorization-user-label {
-  color: #8a95a6;
-  font-size: var(--login-text-xs);
-  font-weight: 800;
-  line-height: 1.2;
 }
 
 .authorization-user strong {
