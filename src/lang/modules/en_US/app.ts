@@ -697,6 +697,10 @@ export default {
     authRole: {
       basicInfo: 'Basic Info',
       roleInfo: 'Role Info',
+      selectedSummary: 'Selected Roles ({total})',
+      noSelectedRoles: 'No roles selected',
+      showMoreSelected: 'Show More',
+      collapseSelected: 'Collapse',
       emptyRoles: 'No role data',
       grantSuccess: 'Authorization updated successfully',
       index: 'No.',

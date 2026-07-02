@@ -5,7 +5,7 @@ import type { UserInfo, UserVO } from '@/api/system/user/types';
 import type { LoginData, LoginResult } from '@/api/types';
 import type { ApiResult } from '@/utils/api-types';
 import { getInfo as getUserInfo, getInfoSilently as getUserInfoSilently, login as loginApi, logout as logoutApi } from '@/api/login';
-import defAva from '@/assets/images/profile.jpg';
+import defAva from '@/assets/login/defaultProfile.svg';
 import { resetDynamicRoutes } from '@/router';
 import { usePermissionStore } from '@/store/modules/permission';
 import { getToken, removeToken, setToken } from '@/utils/auth';
