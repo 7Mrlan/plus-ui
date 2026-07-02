@@ -164,8 +164,14 @@ const readFirstQueryValueByKeys = (query: LocationQuery, keys: readonly string[]
   return undefined;
 };
 
-const authorizationFlowRequested = computed<boolean>(() => readFirstQueryValue(route.query.silent) === 'false');
 const authorizationRedirectUrl = computed<string>(() => readFirstQueryValueByKeys(route.query, ['redirectUrl', 'redirect']) || '');
+const authorizationSilent = computed<string | undefined>(() => readFirstQueryValue(route.query.silent));
+const authorizationFlowRequested = computed<boolean>(() => {
+  if (authorizationSilent.value === 'false') {
+    return true;
+  }
+  return !authorizationSilent.value && Boolean(authorizationRedirectUrl.value);
+});
 const authorizationErrorMessage = computed<string>(() => {
   if (!authorizationFlowRequested.value || authorizationRedirectUrl.value) {
     return '';
@@ -255,16 +261,21 @@ const prepareAuthorizationStage = async (): Promise<void> => {
   }
 };
 
-/** 用户显式确认当前账号后，将浏览器交还给后端授权入口返回的跳转地址。 */
-const handleAuthorizationConfirm = async (): Promise<void> => {
+/** 主动授权流完成身份选择后，将浏览器交还给后端授权入口返回的跳转地址。 */
+const redirectAuthorizationTarget = async (): Promise<void> => {
   const redirectUrl = authorizationRedirectUrl.value;
   if (!redirectUrl) {
     ElMessage.warning(t('app.auth.authorization.missingRedirectUrl'));
+    await showAccountStage();
     return;
   }
+  await redirectAfterLogin(router, redirectUrl);
+};
+
+const handleAuthorizationConfirm = async (): Promise<void> => {
   authorizationLoading.value = true;
   try {
-    await redirectAfterLogin(router, redirectUrl);
+    await redirectAuthorizationTarget();
   } catch (error) {
     ElMessage.error(error instanceof Error ? error.message : String(error));
   } finally {
@@ -314,7 +325,7 @@ const handleAccountLogin = async (): Promise<void> => {
   if (authorizationFlowRequested.value) {
     const authenticated = await authenticateWithAccount();
     if (authenticated) {
-      await prepareAuthorizationStage();
+      await redirectAuthorizationTarget();
     }
     return;
   }

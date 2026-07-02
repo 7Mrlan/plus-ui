@@ -30,6 +30,47 @@
           </div>
         </div>
       </template>
+      <div class="auth-role-selected">
+        <div class="auth-role-selected__title">
+          <strong>{{ t('app.systemUser.authRole.selectedSummary', { total: roleIds.length }) }}</strong>
+          <div class="auth-role-selected__actions">
+            <el-button
+              v-if="hasSelectedRoleOverflow"
+              class="auth-role-selected__toggle"
+              text
+              type="primary"
+              :icon="selectedRolesExpanded ? ArrowUp : ArrowDown"
+              @click="toggleSelectedRolesExpanded"
+            >
+              {{
+                selectedRolesExpanded
+                  ? t('app.systemUser.authRole.collapseSelected')
+                  : t('app.systemUser.authRole.showMoreSelected')
+              }}
+            </el-button>
+            <el-button v-if="hasRemovableSelectedRoles" text type="primary" @click="clearSelectedRoles">
+              {{ t('app.common.clear') }}
+            </el-button>
+          </div>
+        </div>
+        <div
+          v-if="selectedRoleTags.length"
+          class="auth-role-selected__tag-shell"
+          :class="{ 'is-expanded': selectedRolesExpanded }"
+        >
+          <div ref="selectedTagsRef" class="auth-role-selected__tags">
+            <el-tag
+              v-for="tag in selectedRoleTags"
+              :key="tag.id"
+              :closable="canRemoveRoleTag(tag.id)"
+              @close="removeRoleById(tag.id)"
+            >
+              {{ tag.label }}
+            </el-tag>
+          </div>
+        </div>
+        <span v-else class="auth-role-selected__empty">{{ t('app.systemUser.authRole.noSelectedRoles') }}</span>
+      </div>
       <hyn-virtual-table
         v-model:selected-row-keys="roleIds"
         :rows="pagedRoles"
@@ -53,38 +94,81 @@
 </template>
 
 <script setup name="AuthRole" lang="ts">
-import { RouteLocationNormalized } from 'vue-router';
+import type { LocationQueryRaw, LocationQueryValue } from 'vue-router';
+import { ArrowDown, ArrowUp } from '@element-plus/icons-vue';
+import type { RoleVO } from '@/api/system/role/types';
+import type { UserAuthRolePayload, UserForm } from '@/api/system/user/types';
 import type {
   HynVirtualTableColumn,
   HynVirtualTableKey,
   HynVirtualTableSelectAllChange,
   HynVirtualTableSelectionChange
 } from '@/components/Hyn/types';
-import { RoleVO } from '@/api/system/role/types';
 import { getAuthRole, updateAuthRole } from '@/api/system/user';
-import { UserForm } from '@/api/system/user/types';
 import modal from '@/plugins/modal';
 import tab from '@/plugins/tab';
 import { useAppI18n } from '@/utils/i18n';
 
+interface RoleTag {
+  id: HynVirtualTableKey;
+  label: string;
+}
+
+const userListReturnQueryKeys = [
+  'userName',
+  'nickName',
+  'phonenumber',
+  'status',
+  'deptId',
+  'roleId',
+  'pageNum',
+  'pageSize',
+  'beginTime',
+  'endTime'
+] as const;
+
 const route = useRoute();
+const router = useRouter();
 const { t } = useAppI18n();
 
 const loading = ref(true);
 const total = ref(0);
 const pageNum = ref(1);
 const pageSize = ref(10);
-const roleIds = ref<Array<string | number>>([]);
+const roleIds = ref<HynVirtualTableKey[]>([]);
 const roles = ref<RoleVO[]>([]);
+const selectedRoles = ref<RoleVO[]>([]);
+const selectedRolesExpanded = ref(false);
+const hasSelectedRoleOverflow = ref(false);
+const selectedTagsRef = ref<HTMLElement | null>(null);
 const form = ref<Partial<UserForm>>({
   nickName: undefined,
   userName: '',
   userId: undefined
 });
+let selectedTagsResizeObserver: ResizeObserver | null = null;
+let selectedTagsMeasureFrame: number | null = null;
+let selectedTagsMeasureTimer: number | null = null;
 
 const pagedRoles = computed(() =>
   roles.value.slice((pageNum.value - 1) * pageSize.value, pageNum.value * pageSize.value)
 );
+const roleMap = computed(() => {
+  const nextMap = new Map<string, RoleVO>();
+  roles.value.forEach(role => nextMap.set(String(role.roleId), role));
+  selectedRoles.value.forEach(role => nextMap.set(String(role.roleId), role));
+  return nextMap;
+});
+const selectedRoleTags = computed<RoleTag[]>(() =>
+  roleIds.value.map(id => ({
+    id,
+    label: resolveRoleLabel(id)
+  }))
+);
+const selectedRoleTagSignature = computed(() =>
+  selectedRoleTags.value.map(tag => `${String(tag.id)}:${tag.label}`).join('|')
+);
+const hasRemovableSelectedRoles = computed(() => roleIds.value.some(roleId => canRemoveRoleTag(roleId)));
 const authRoleTableColumns = computed<HynVirtualTableColumn<RoleVO>[]>(() => [
   { key: 'index', title: t('app.systemUser.authRole.index'), width: 70, align: 'center', slot: 'index' },
   { key: 'roleId', title: t('app.systemUser.authRole.roleId'), field: 'roleId', minWidth: 120, align: 'center' },
@@ -114,6 +198,25 @@ const handleRoleSelectAllChange = (payload: HynVirtualTableSelectAllChange<RoleV
   roleIds.value = payload.selectedRowKeys;
 };
 
+/** 按角色主键移除授权角色，供已选标签关闭复用。 */
+function removeRoleById(roleId: HynVirtualTableKey): void {
+  if (!canRemoveRoleTag(roleId)) {
+    return;
+  }
+  roleIds.value = roleIds.value.filter(item => String(item) !== String(roleId));
+}
+
+/** 清空当前用户已选角色。 */
+function clearSelectedRoles(): void {
+  roleIds.value = roleIds.value.filter(roleId => !canRemoveRoleTag(roleId));
+}
+
+/** 展开或收起已选角色标签池。 */
+function toggleSelectedRolesExpanded(): void {
+  selectedRolesExpanded.value = !selectedRolesExpanded.value;
+  scheduleSelectedRoleOverflowUpdate();
+}
+
 /** 返回角色列表稳定主键，供 HynVirtualTable 维护跨页选择。 */
 const getRoleRowKey = (row: RoleVO): HynVirtualTableKey => {
   return row.roleId;
@@ -127,20 +230,139 @@ const checkSelectable = (row: RoleVO): boolean => {
 const isAuthRoleDisabled = (row: RoleVO): boolean => {
   return !checkSelectable(row);
 };
-/** 关闭按钮 */
-const close = () => {
-  const obj: RouteLocationNormalized = {
-    fullPath: '',
-    hash: '',
-    matched: [],
-    meta: undefined,
-    name: undefined,
-    params: undefined,
-    query: undefined,
-    redirectedFrom: undefined,
-    path: '/system/user'
-  };
-  tab.closeOpenPage(obj as any);
+
+/** 返回角色标签文案，缺少详情时退回角色主键，避免已选集合没有可见回显。 */
+function resolveRoleLabel(roleId: HynVirtualTableKey): string {
+  const role = roleMap.value.get(String(roleId));
+  return role ? role.roleName : String(roleId);
+}
+
+/** 保持标签关闭能力与表格行级禁用规则一致，停用角色不允许在前端直接变更授权。 */
+function canRemoveRoleTag(roleId: HynVirtualTableKey): boolean {
+  const role = roleMap.value.get(String(roleId));
+  return role === undefined || checkSelectable(role);
+}
+
+/** 归一化角色主键集合，避免接口重复返回导致勾选和提交出现重复 ID。 */
+function normalizeRoleIds(ids: Array<string | number> | null | undefined): HynVirtualTableKey[] {
+  const knownKeys = new Set<string>();
+  return (ids ?? []).filter(id => {
+    const key = String(id);
+    if (knownKeys.has(key)) {
+      return false;
+    }
+    knownKeys.add(key);
+    return true;
+  });
+}
+
+/** 从授权角色接口业务数据里解析当前用户已授权角色主键集合。 */
+function resolveAuthRoleIds(data: UserAuthRolePayload): HynVirtualTableKey[] {
+  const explicitRoleIds = data.roleIds ?? data.user.roleIds;
+  if (Array.isArray(explicitRoleIds)) {
+    return normalizeRoleIds(explicitRoleIds);
+  }
+  if (Array.isArray(data.user.roles)) {
+    return normalizeRoleIds(data.user.roles.map(role => role.roleId));
+  }
+  return normalizeRoleIds((data.roles ?? []).filter(row => row?.flag).map(row => row.roleId));
+}
+
+/** 判断展开态标签是否需要超过一行展示。 */
+function hasWrappedSelectedRoleTags(element: HTMLElement): boolean {
+  const tagElements = Array.from(element.querySelectorAll<HTMLElement>('.el-tag'));
+  const firstTag = tagElements[0];
+  if (!firstTag) {
+    return false;
+  }
+  const firstTop = firstTag.getBoundingClientRect().top;
+  return tagElements.some(tagElement => Math.abs(tagElement.getBoundingClientRect().top - firstTop) > 2);
+}
+
+/** 根据真实 DOM 溢出状态控制“展示更多”入口。 */
+function updateSelectedRoleOverflow(): void {
+  const element = selectedTagsRef.value;
+  if (!element || selectedRoleTags.value.length === 0) {
+    hasSelectedRoleOverflow.value = false;
+    selectedRolesExpanded.value = false;
+    return;
+  }
+  hasSelectedRoleOverflow.value = hasWrappedSelectedRoleTags(element);
+  if (!hasSelectedRoleOverflow.value && selectedRolesExpanded.value) {
+    selectedRolesExpanded.value = false;
+  }
+}
+
+/** 在 DOM、字体和按钮显隐都稳定后重算标签可见数量，避免首屏出现半截标签。 */
+function scheduleSelectedRoleOverflowUpdate(): void {
+  if (selectedTagsMeasureFrame !== null) {
+    window.cancelAnimationFrame(selectedTagsMeasureFrame);
+    selectedTagsMeasureFrame = null;
+  }
+  if (selectedTagsMeasureTimer !== null) {
+    window.clearTimeout(selectedTagsMeasureTimer);
+    selectedTagsMeasureTimer = null;
+  }
+  void nextTick(() => {
+    selectedTagsMeasureFrame = window.requestAnimationFrame(() => {
+      selectedTagsMeasureFrame = window.requestAnimationFrame(() => {
+        selectedTagsMeasureFrame = null;
+        updateSelectedRoleOverflow();
+      });
+    });
+    selectedTagsMeasureTimer = window.setTimeout(() => {
+      selectedTagsMeasureTimer = null;
+      updateSelectedRoleOverflow();
+    }, 180);
+    void document.fonts?.ready.then(() => {
+      updateSelectedRoleOverflow();
+    });
+  });
+}
+
+/** 监听标签区域尺寸变化，避免窗口宽度变化后“展示更多”状态滞后。 */
+function bindSelectedTagsResizeObserver(element: HTMLElement | null): void {
+  selectedTagsResizeObserver?.disconnect();
+  selectedTagsResizeObserver = null;
+  if (!element || typeof ResizeObserver === 'undefined') {
+    void nextTick(updateSelectedRoleOverflow);
+    return;
+  }
+  selectedTagsResizeObserver = new ResizeObserver(() => {
+    scheduleSelectedRoleOverflowUpdate();
+  });
+  selectedTagsResizeObserver.observe(element);
+  scheduleSelectedRoleOverflowUpdate();
+}
+
+/** 读取单值路由参数，数组参数只使用第一个有效值。 */
+function readRouteQueryValue(value: LocationQueryValue | LocationQueryValue[] | undefined): string | undefined {
+  const firstValue = Array.isArray(value) ? value[0] : value;
+  if (firstValue === undefined || firstValue === null || firstValue === '') {
+    return undefined;
+  }
+  return firstValue;
+}
+
+/** 只把用户列表可识别的查询态带回，避免授权页内部参数污染列表接口。 */
+function buildUserListReturnQuery(): LocationQueryRaw {
+  return userListReturnQueryKeys.reduce<LocationQueryRaw>((query, key) => {
+    const value = readRouteQueryValue(route.query[key]);
+    if (value === undefined) {
+      return query;
+    }
+    return {
+      ...query,
+      [key]: value
+    };
+  }, {});
+}
+
+/** 关闭当前授权页签并返回用户管理列表，列表页不存在时会重新打开。 */
+const close = async (): Promise<void> => {
+  const currentRoute = router.currentRoute.value;
+  await tab.closePage(currentRoute);
+  await router.push({ path: '/system/user', query: buildUserListReturnQuery() });
 };
 /** 提交按钮 */
 const submitForm = async () => {
@@ -148,7 +370,7 @@ const submitForm = async () => {
   const rIds = roleIds.value.join(',');
   await updateAuthRole({ userId: userId as string, roleIds: rIds });
   modal.msgSuccess(t('app.systemUser.authRole.grantSuccess'));
-  close();
+  await close();
 };
 
 const getList = async () => {
@@ -159,13 +381,38 @@ const getList = async () => {
     const data = res.data;
     Object.assign(form.value, data.user);
     roles.value = data.roles ?? [];
+    selectedRoles.value = data.user.roles ?? [];
     total.value = roles.value.length;
-    roleIds.value = roles.value.filter(row => row?.flag).map(row => row.roleId);
+    roleIds.value = resolveAuthRoleIds(data);
+    scheduleSelectedRoleOverflowUpdate();
     loading.value = false;
   }
 };
 onMounted(() => {
   getList();
+  window.addEventListener('resize', scheduleSelectedRoleOverflowUpdate);
+});
+
+watch(selectedRoleTagSignature, () => {
+  scheduleSelectedRoleOverflowUpdate();
+});
+
+watch(selectedTagsRef, element => {
+  bindSelectedTagsResizeObserver(element);
+});
+
+onBeforeUnmount(() => {
+  selectedTagsResizeObserver?.disconnect();
+  selectedTagsResizeObserver = null;
+  if (selectedTagsMeasureFrame !== null) {
+    window.cancelAnimationFrame(selectedTagsMeasureFrame);
+    selectedTagsMeasureFrame = null;
+  }
+  if (selectedTagsMeasureTimer !== null) {
+    window.clearTimeout(selectedTagsMeasureTimer);
+    selectedTagsMeasureTimer = null;
+  }
+  window.removeEventListener('resize', scheduleSelectedRoleOverflowUpdate);
 });
 </script>
 
@@ -180,5 +427,83 @@ onMounted(() => {
 
 .auth-role-info :deep(.el-card__body) {
   padding-top: 14px !important;
+}
+
+.auth-role-selected {
+  padding-bottom: 12px;
+}
+
+.auth-role-selected__title {
+  display: flex;
+  min-height: 28px;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.auth-role-selected__title strong {
+  flex: 0 0 auto;
+  color: var(--el-text-color-primary);
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.auth-role-selected__actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.auth-role-selected__toggle :deep(.el-icon) {
+  transition: transform 0.16s ease;
+}
+
+.auth-role-selected__tag-shell {
+  --auth-role-tag-height: 24px;
+  --auth-role-tag-gap: 8px;
+
+  position: relative;
+  min-width: 0;
+  margin-top: 8px;
+}
+
+.auth-role-selected__tags {
+  display: flex;
+  min-height: 24px;
+  max-height: 24px;
+  flex-wrap: wrap;
+  gap: 8px;
+  overflow: hidden;
+}
+
+.auth-role-selected__tag-shell.is-expanded .auth-role-selected__tags {
+  max-height: calc(var(--auth-role-tag-height) * 3 + var(--auth-role-tag-gap) * 3);
+  flex-wrap: wrap;
+  overflow: auto;
+  scrollbar-gutter: stable;
+}
+
+.auth-role-selected__tags :deep(.el-tag) {
+  height: var(--auth-role-tag-height);
+  max-width: min(180px, 100%);
+  flex: 0 1 auto;
+}
+
+.auth-role-selected__tags :deep(.el-tag__content) {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.auth-role-selected__empty {
+  display: block;
+  margin-top: 4px;
+  color: var(--el-text-color-secondary);
+  font-size: 13px;
 }
 </style>

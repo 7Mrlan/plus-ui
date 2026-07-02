@@ -184,10 +184,9 @@ import type {
   HynTableKey,
   HynTableSelectionChange
 } from '@/components/Hyn/types';
-import { listMenu, roleAppMenuTreeselect } from '@/api/system/menu';
+import { roleAppMenuTreeselect } from '@/api/system/menu';
 import {
   MenuTreeOption,
-  MenuVO,
   RoleAppMenuGroup,
   RoleAppMenuTree,
   RoleMenuButtonOption
@@ -429,10 +428,7 @@ const buildRoleMenuPermissionOptions = (
   }, []);
 };
 
-const buildMenuPermissionMeta = (
-  apps: RoleAppMenuGroup[],
-  metadataMap: Map<string, MenuVO>
-): RoleMenuPermissionMeta => {
+const buildMenuPermissionMeta = (apps: RoleAppMenuGroup[]): RoleMenuPermissionMeta => {
   const appIds = apps.map(app => app.appId);
   const buttonIds = new Set<string>();
   const disabledButtonIds = new Set<string>();
@@ -441,7 +437,7 @@ const buildMenuPermissionMeta = (
   const treeOptions = apps.map((app, index): RoleMenuPermissionOption => {
     const appNodeId = createAppPermissionNodeId(app.appId);
     const children = buildRoleMenuPermissionOptions(
-      app.menus.map(menu => normalizeRoleAppMenuNode(menu, metadataMap, 0)),
+      app.menus,
       disabledButtonIds,
       buttonIds,
       buttonParentMap,
@@ -453,7 +449,7 @@ const buildMenuPermissionMeta = (
       id: appNodeId,
       label: app.appName,
       parentId: 0,
-      weight: index,
+      orderNum: index,
       nodeType: 'app',
       appId: app.appId,
       disabled: children.length === 0,
@@ -600,78 +596,8 @@ const updateMenuCheckAllState = () => {
     );
 };
 
-const updateMenuPermissionOptions = (apps: RoleAppMenuGroup[], metadataMap: Map<string, MenuVO>) => {
-  menuPermissionMeta.value = buildMenuPermissionMeta(apps, metadataMap);
-};
-
-/**
- * 收集菜单元数据，供角色轻量树补全菜单类型、显隐和停用状态。
- */
-const buildMenuMetadataMap = (menus: MenuVO[]): Map<string, MenuVO> => {
-  const metadataMap = new Map<string, MenuVO>();
-
-  const collectMetadata = (items: MenuVO[]): void => {
-    items.forEach(item => {
-      metadataMap.set(String(item.menuId), item);
-      if (item.children?.length) {
-        collectMetadata(item.children);
-      }
-    });
-  };
-
-  collectMetadata(menus);
-  return metadataMap;
-};
-
-/**
- * 收集角色应用菜单树中的真实菜单主键，用于校验元数据是否完整。
- */
-const collectRoleAppMenuIds = (nodes: MenuTreeOption[]): Array<string | number> => {
-  return nodes.reduce<Array<string | number>>((nodeIds, node) => {
-    nodeIds.push(node.id);
-    if (node.children?.length) {
-      nodeIds.push(...collectRoleAppMenuIds(node.children));
-    }
-    return nodeIds;
-  }, []);
-};
-
-/**
- * 校验角色菜单树中的节点都能在菜单元数据中找到，避免按钮权限被误渲染为菜单层级。
- */
-const assertRoleAppMenuMetadata = (apps: RoleAppMenuGroup[], metadataMap: Map<string, MenuVO>): void => {
-  const missingIds = apps
-    .flatMap(app => collectRoleAppMenuIds(app.menus))
-    .filter(menuId => !metadataMap.has(String(menuId)));
-
-  if (missingIds.length > 0) {
-    throw new Error(`Role menu metadata is missing. Unable to build the permission tree: ${missingIds.slice(0, 20).join(', ')}`);
-  }
-};
-
-/**
- * 将角色应用菜单轻量树补全为权限面板可识别的菜单节点。
- */
-const normalizeRoleAppMenuNode = (
-  node: MenuTreeOption,
-  metadataMap: Map<string, MenuVO>,
-  parentId: string | number
-): MenuTreeOption => {
-  const metadata = metadataMap.get(String(node.id));
-  const metadataDisabled = metadata?.status === '1';
-  const children = node.children?.map(child => normalizeRoleAppMenuNode(child, metadataMap, node.id));
-
-  return {
-    ...node,
-    parentId: node.parentId ?? metadata?.parentId ?? parentId,
-    weight: node.weight ?? metadata?.orderNum ?? 0,
-    menuType: node.menuType ?? metadata?.menuType,
-    perms: node.perms ?? metadata?.perms,
-    visible: node.visible ?? metadata?.visible,
-    status: node.status ?? metadata?.status,
-    disabled: node.disabled ?? metadataDisabled,
-    children: children?.length ? children : undefined
-  };
+const updateMenuPermissionOptions = (apps: RoleAppMenuGroup[]) => {
+  menuPermissionMeta.value = buildMenuPermissionMeta(apps);
 };
 
 /** 收集应用菜单树里每个权限主键所属的应用，供角色保存时构建 menuAppMap。 */
@@ -1149,24 +1075,16 @@ const handleUpdate = async (row?: Partial<RoleVO>) => {
 };
 /** 根据角色ID查询菜单树结构 */
 const getRoleAppMenuTreeselect = (roleId: string | number): Promise<RoleAppMenuTree> => {
-  return Promise.all([roleAppMenuTreeselect(roleId), listMenu()]).then(
-    ([roleAppMenuResponse, menuListResponse]): RoleAppMenuTree => {
-      const data = roleAppMenuResponse.data;
-      const menuList = menuListResponse.data;
-      if (!menuList) {
-        throw new Error('Menu metadata response is missing data. Unable to build the role permission tree.');
-      }
-      const metadataMap = buildMenuMetadataMap(menuList);
-      assertRoleAppMenuMetadata(data.apps, metadataMap);
-      updateMenuPermissionOptions(data.apps, metadataMap);
-      form.value.menuAppMap = buildRoleMenuAppMap(
-        data.checkedKeys,
-        menuPermissionMeta.value.appIds,
-        menuPermissionMeta.value.permissionAppIdMap
-      );
-      return data;
-    }
-  );
+  return roleAppMenuTreeselect(roleId).then((roleAppMenuResponse): RoleAppMenuTree => {
+    const data = roleAppMenuResponse.data;
+    updateMenuPermissionOptions(data.apps);
+    form.value.menuAppMap = buildRoleMenuAppMap(
+      data.checkedKeys,
+      menuPermissionMeta.value.appIds,
+      menuPermissionMeta.value.permissionAppIdMap
+    );
+    return data;
+  });
 };
 /** 根据角色ID查询部门树结构 */
 const getRoleDeptTreeSelect = async (roleId: string | number) => {

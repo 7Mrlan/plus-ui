@@ -1,4 +1,3 @@
-import type { RoleVO } from '@/api/system/role/types';
 import type { PageResult } from '@/api/types';
 import type { AxiosPromise } from '@/utils/api-types';
 import { parseStrEmpty } from '@/utils/platform';
@@ -7,6 +6,7 @@ import type { DeptTreeVO } from './../dept/types';
 import type {
   AvatarUploadPayload,
   SyncUserFromAdRequest,
+  UserAuthRolePayload,
   UserDetailPayload,
   UserForm,
   UserProfileForm,
@@ -168,7 +168,7 @@ export const uploadAvatar = (data: FormData): AxiosPromise<AvatarUploadPayload> 
  * 查询授权角色
  * @param userId 用户ID
  */
-export const getAuthRole = (userId: string | number): AxiosPromise<{ user: UserVO; roles: RoleVO[] }> => {
+export const getAuthRole = (userId: string | number): AxiosPromise<UserAuthRolePayload> => {
   return request({
     url: '/system/user/authRole/' + userId,
     method: 'get'

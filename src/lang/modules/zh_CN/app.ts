@@ -695,6 +695,10 @@ export default {
     authRole: {
       basicInfo: '基本信息',
       roleInfo: '角色信息',
+      selectedSummary: '已选角色（{total}）',
+      noSelectedRoles: '暂未选择角色',
+      showMoreSelected: '展示更多',
+      collapseSelected: '收起',
       emptyRoles: '暂无角色数据',
       grantSuccess: '授权成功',
       index: '序号',

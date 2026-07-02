@@ -335,6 +335,21 @@ export interface UserDetailOptions {
 /** 用户详情接口业务数据，必须整体放在标准 ApiResult.data 内返回。 */
 export interface UserDetailPayload extends UserDetailOptions {}
 
+/**
+ * 用户授权角色接口业务数据。
+ *
+ * @remarks
+ * `roles` 表示可授权角色全集，`roleIds` 和用户对象上的 `roleIds` / `roles` 表达当前用户已授权角色。
+ */
+export interface UserAuthRolePayload {
+  /** 当前被授权的用户对象。 */
+  user: UserVO;
+  /** 可授权角色全集，页面按角色状态控制是否允许勾选。 */
+  roles: RoleVO[];
+  /** 当前用户已授权角色主键集合，空数组表示未授权任何角色。 */
+  roleIds?: Array<string | number>;
+}
+
 /** 个人资料接口业务数据，必须整体放在标准 ApiResult.data 内返回。 */
 export interface UserProfilePayload {
   /** 当前用户资料对象。 */

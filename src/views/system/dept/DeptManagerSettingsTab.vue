@@ -36,7 +36,7 @@
 
     <div class="dept-manager-settings__table-title">{{ t('app.systemDept.userSettings.availableUsers') }}</div>
     <hyn-table
-      v-model:selected-row-keys="managerUserIds"
+      :selected-row-keys="managerUserIds"
       :rows="users"
       :columns="userColumns"
       :row-key="getUserRowKey"
@@ -236,6 +236,11 @@ function resetQuery(): void {
 /** 同步表格勾选结果，并缓存已选用户详情用于标签展示。 */
 function handleManagerSelectionChange(payload: HynTableSelectionChange<UserVO>): void {
   cacheUsers(payload.selectedRows);
+  const nextUserIds = mergeCurrentPageManagerSelection(payload.selectedRowKeys);
+  if (isSameManagerUserIdSet(nextUserIds, managerUserIds.value)) {
+    return;
+  }
+  setManagerUserIds(nextUserIds);
 }
 
 /** 按用户主键移除管理员，供标签关闭复用。 */
@@ -246,6 +251,30 @@ function removeManagerById(userId: HynTableKey): void {
 /** 清空当前部门管理员选择。 */
 function clearManagers(): void {
   setManagerUserIds([]);
+}
+
+/** 合并当前页勾选结果，避免表格只返回当前页数据时覆盖跨页或初始回显选择。 */
+function mergeCurrentPageManagerSelection(selectedPageUserIds: HynTableKey[]): HynTableKey[] {
+  const currentPageUserKeySet = new Set(getCurrentPageUserKeys().map(userId => String(userId)));
+  return [
+    ...managerUserIds.value.filter(userId => !currentPageUserKeySet.has(String(userId))),
+    ...selectedPageUserIds
+  ];
+}
+
+/** 返回当前用户分页里的主键集合，用于判断本次表格事件影响的选择范围。 */
+function getCurrentPageUserKeys(): HynTableKey[] {
+  return users.value.map(user => getUserRowKey(user));
+}
+
+/** 按集合语义比较管理员主键，避免表格回显事件重复写回并触发人数限制。 */
+function isSameManagerUserIdSet(leftUserIds: HynTableKey[], rightUserIds: HynTableKey[]): boolean {
+  const leftKeys = new Set(uniqueUserIds(leftUserIds).map(userId => String(userId)));
+  const rightKeys = new Set(uniqueUserIds(rightUserIds).map(userId => String(userId)));
+  if (leftKeys.size !== rightKeys.size) {
+    return false;
+  }
+  return Array.from(leftKeys).every(userId => rightKeys.has(userId));
 }
 
 /** 写入目标部门的管理员主键集合，搜索筛选部门变化不会影响保存目标。 */

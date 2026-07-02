@@ -17,9 +17,21 @@ export interface MenuTreeOption {
    */
   parentId: string | number;
   /**
-   * 接口契约字段 weight；前端按后端返回或提交形态透传，具体业务语义以 Swagger/OpenAPI 为准。
+   * 显示顺序，来源于当前角色应用菜单树接口的 orderNum 字段。
    */
-  weight: number;
+  orderNum: number;
+  /**
+   * 菜单所属应用主键，用于角色权限按应用分组展示和提交。
+   */
+  appId?: string | number;
+  /**
+   * 路由地址，在角色权限树中仅作后端菜单契约字段保留。
+   */
+  path?: string;
+  /**
+   * 前端组件路径，按后端角色权限树原样保留。
+   */
+  component?: string | null;
   /**
    * 菜单类型字典值。
    */

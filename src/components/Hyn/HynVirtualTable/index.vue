@@ -739,6 +739,18 @@ defineExpose({
   background-color: var(--hyn-table-current-row-bg) !important;
 }
 
+.hyn-table__row.is-selected {
+  background-color: var(--hyn-table-current-row-bg);
+}
+
+.hyn-table__row.is-selected .hyn-table__cell {
+  background-color: var(--hyn-table-current-row-bg) !important;
+}
+
+.hyn-table__row.is-selected .hyn-table__cell.is-sticky-right {
+  background-color: var(--hyn-table-current-row-bg) !important;
+}
+
 .hyn-table__row:hover,
 .hyn-table__row.is-hovered {
   background-color: var(--hyn-table-row-hover-bg);

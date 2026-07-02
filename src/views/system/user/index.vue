@@ -253,9 +253,10 @@
 </template>
 
 <script setup name="User" lang="ts">
+import type { LocationQueryRaw, LocationQueryValue } from 'vue-router';
 import { CircleCheck, Delete, Edit, Key as KeyIcon } from '@element-plus/icons-vue';
 import { to } from 'await-to-js';
-import { useRouter } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import type {
   HynDialogExpose,
   HynDialogField,
@@ -289,6 +290,7 @@ import { download as requestDownload } from '@/utils/request';
 import UserViewDrawer from './view.vue';
 
 const router = useRouter();
+const route = useRoute();
 const { sys_normal_disable, sys_user_sex } = toRefs(useDict('sys_normal_disable', 'sys_user_sex'));
 const { t } = useAppI18n();
 const userList = ref<UserVO[]>([]);
@@ -301,6 +303,10 @@ const deptOptions = ref<DeptTreeVO[]>([]);
 const enabledDeptOptions = ref<DeptTreeVO[]>([]);
 const initPassword = ref<string>('');
 const currentUserStore = useUserStore();
+const userListRouteQueryKeys = ['userName', 'nickName', 'phonenumber', 'status', 'deptId', 'roleId'] as const;
+const userListPageRouteQueryKeys = ['pageNum', 'pageSize'] as const;
+type UserListRouteQueryKey = (typeof userListRouteQueryKeys)[number];
+type UserListPageRouteQueryKey = (typeof userListPageRouteQueryKeys)[number];
 /*** 用户导入参数 */
 const upload = reactive<ImportOption>({
   // 是否显示弹出层（用户导入）
@@ -442,6 +448,7 @@ const initData: PageData<UserForm, UserQuery> = {
     pageNum: 1,
     pageSize: 10,
     userName: '',
+    nickName: '',
     phonenumber: '',
     status: '',
     deptId: '',
@@ -452,6 +459,7 @@ const initData: PageData<UserForm, UserQuery> = {
 const data = reactive<PageData<UserForm, UserQuery>>(initData);
 
 const { queryParams, form } = toRefs<PageData<UserForm, UserQuery>>(data);
+const lastAppliedRouteQuerySignature = ref('');
 const rules = computed<ElFormRules>(() => ({
   userName: [
     { required: true, message: t('app.systemUser.rule.userNameRequired'), trigger: 'blur' },
@@ -507,6 +515,95 @@ const userDialogTitleKey = ref<'app.systemUser.dialog.create' | 'app.systemUser.
 );
 const userDialogTitle = computed(() => t(userDialogTitleKey.value));
 const selectedProtectedAdminUser = computed(() => includesProtectedAdminUser(ids.value));
+
+/** 读取单值路由参数，数组参数只使用第一个有效值。 */
+function readRouteQueryValue(value: LocationQueryValue | LocationQueryValue[] | undefined): string | undefined {
+  const firstValue = Array.isArray(value) ? value[0] : value;
+  if (firstValue === undefined || firstValue === null || firstValue === '') {
+    return undefined;
+  }
+  return firstValue;
+}
+
+/** 读取正整数分页参数，非法值保持页面默认值。 */
+function readPositiveRouteQueryNumber(
+  value: LocationQueryValue | LocationQueryValue[] | undefined
+): number | undefined {
+  const rawValue = readRouteQueryValue(value);
+  if (rawValue === undefined) {
+    return undefined;
+  }
+  const parsedValue = Number(rawValue);
+  return Number.isInteger(parsedValue) && parsedValue > 0 ? parsedValue : undefined;
+}
+
+/** 将非空查询值写入路由参数对象。 */
+function appendRouteQueryValue(
+  query: LocationQueryRaw,
+  key: string,
+  value: string | number | undefined | null
+): LocationQueryRaw {
+  if (value === undefined || value === null || String(value) === '') {
+    return query;
+  }
+  return {
+    ...query,
+    [key]: String(value)
+  };
+}
+
+/** 读取日期范围，供返回分配角色后恢复用户列表查询条件。 */
+function resolveDateRangeRouteValues(): [string | undefined, string | undefined] {
+  const value = dateRange.value;
+  if (!Array.isArray(value)) {
+    return [undefined, undefined];
+  }
+  return [value[0] ? String(value[0]) : undefined, value[1] ? String(value[1]) : undefined];
+}
+
+/** 构造跳转到分配角色页时需要随路由携带的用户列表查询态。 */
+function buildAuthRoleReturnQuery(): LocationQueryRaw {
+  const filterQuery = userListRouteQueryKeys.reduce<LocationQueryRaw>((query, key: UserListRouteQueryKey) => {
+    return appendRouteQueryValue(query, key, queryParams.value[key]);
+  }, {});
+  const pageQuery = userListPageRouteQueryKeys.reduce<LocationQueryRaw>((query, key: UserListPageRouteQueryKey) => {
+    return appendRouteQueryValue(query, key, queryParams.value[key]);
+  }, filterQuery);
+  const [beginTime, endTime] = resolveDateRangeRouteValues();
+  return appendRouteQueryValue(appendRouteQueryValue(pageQuery, 'beginTime', beginTime), 'endTime', endTime);
+}
+
+/** 生成稳定签名，避免 keep-alive 激活时重复按同一份 query 刷新列表。 */
+function buildRouteQuerySignature(): string {
+  const params = new URLSearchParams();
+  [...userListRouteQueryKeys, ...userListPageRouteQueryKeys, 'beginTime', 'endTime'].forEach(key => {
+    const value = readRouteQueryValue(route.query[key]);
+    if (value !== undefined) {
+      params.set(key, value);
+    }
+  });
+  return params.toString();
+}
+
+/** 从分配角色页返回时，按路由 query 恢复用户列表查询态。 */
+function restoreRouteQueryState(): boolean {
+  const signature = buildRouteQuerySignature();
+  if (!signature || signature === lastAppliedRouteQuerySignature.value) {
+    return false;
+  }
+  userListRouteQueryKeys.forEach((key: UserListRouteQueryKey) => {
+    const value = readRouteQueryValue(route.query[key]);
+    queryParams.value[key] = value ?? '';
+  });
+  queryParams.value.pageNum = readPositiveRouteQueryNumber(route.query.pageNum) ?? 1;
+  queryParams.value.pageSize = readPositiveRouteQueryNumber(route.query.pageSize) ?? 10;
+  treePanelRef.value?.setCurrentKey(queryParams.value.deptId || undefined);
+  const beginTime = readRouteQueryValue(route.query.beginTime);
+  const endTime = readRouteQueryValue(route.query.endTime);
+  dateRange.value = [beginTime ?? '', endTime ?? ''];
+  lastAppliedRouteQuerySignature.value = signature;
+  return true;
+}
 
 /** 从后端返回的部门对象中读取部门名称，用户列表不再依赖顶层 deptName 字段。 */
 const formatUserDeptName = ({ row }: HynTableFormatterContext<UserVO>): string => {
@@ -809,7 +906,10 @@ const handleAuthRole = (row: Partial<UserVO>) => {
     modal.msgWarning(t('app.systemUser.selectAssignRoleUser'));
     return;
   }
-  router.push('/system/user-auth/role/' + userId);
+  router.push({
+    path: '/system/user-auth/role/' + userId,
+    query: buildAuthRoleReturnQuery()
+  });
 };
 
 /** 重置密码按钮操作 */
@@ -968,11 +1068,18 @@ const closeDialog = () => {
   reset();
 };
 onMounted(() => {
+  restoreRouteQueryState();
   getDeptTree(); // 初始化部门数据
   getList(); // 初始化列表数据
   getConfigKey('sys.user.initPassword').then(response => {
     initPassword.value = resolveConfigValue(response);
   });
+});
+
+onActivated(() => {
+  if (restoreRouteQueryState()) {
+    getList();
+  }
 });
 </script>
 
