@@ -193,6 +193,7 @@ import {
 } from '@/api/system/menu/types';
 import {
   addRole,
+  authMenu,
   changeRoleStatus,
   delRole,
   getRole,
@@ -1234,7 +1235,7 @@ const submitDataScope = async () => {
   if (form.value.roleId) {
     // 后端将菜单权限和数据范围拆成两个接口，提交时保持两个契约都更新。
     syncFormMenuAppMap();
-    await updateRole(createRoleSubmitForm(form.value));
+    await authMenu(createRoleSubmitForm(form.value));
     if (shouldSubmitDataPermission()) {
       if (form.value.dataScope === '2') {
         await ensureRoleDeptPermissionLoaded(true);

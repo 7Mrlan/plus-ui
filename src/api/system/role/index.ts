@@ -67,6 +67,20 @@ export const updateRole = (data: RoleSubmitForm) => {
 };
 
 /**
+ * 授权角色菜单权限。
+ *
+ * @remarks
+ * 分配权限弹窗保存时调用 PUT /system/role/authMenu，请求体沿用角色菜单权限提交对象。
+ */
+export const authMenu = (data: RoleSubmitForm) => {
+  return request({
+    url: '/system/role/authMenu',
+    method: 'put',
+    data: data
+  });
+};
+
+/**
  * 角色数据权限
  */
 export const dataScope = (data: RoleForm) => {
