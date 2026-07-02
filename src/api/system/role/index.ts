@@ -56,12 +56,12 @@ export const addRole = (data: RoleSubmitForm) => {
  * 修改角色基础信息。
  *
  * @remarks
- * 后端当前角色保存接口统一使用 POST /system/role；请求体必须包含角色主键，数据权限变更应走 `dataScope` 接口。
+ * 后端当前角色更新接口使用 PUT /system/role；请求体必须包含角色主键，数据权限变更应走 `dataScope` 接口。
  */
 export const updateRole = (data: RoleSubmitForm) => {
   return request({
     url: '/system/role',
-    method: 'post',
+    method: 'put',
     data: data
   });
 };
