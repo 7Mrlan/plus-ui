@@ -65,12 +65,8 @@ const realHeight = computed(() => (typeof props.height == 'string' ? props.heigh
   box-shadow: var(--app-shadow-sm);
 
   :deep(.el-image__inner) {
-    transition: all 0.3s;
+    transition: transform 0.18s cubic-bezier(0.23, 1, 0.32, 1);
     cursor: pointer;
-
-    &:hover {
-      transform: scale(1.2);
-    }
   }
 
   :deep(.image-slot) {
@@ -81,6 +77,18 @@ const realHeight = computed(() => (typeof props.height == 'string' ? props.heigh
     height: 100%;
     color: #909399;
     font-size: 30px;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .el-image :deep(.el-image__inner:hover) {
+    transform: scale(1.08);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .el-image :deep(.el-image__inner) {
+    transition-duration: 0.001ms;
   }
 }
 </style>

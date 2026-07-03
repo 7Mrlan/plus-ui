@@ -132,6 +132,6 @@ export function formatVisitTime(value: string | null | undefined, emptyText: str
  */
 export function getCardDelayStyle(index: number): CardDelayStyle {
   return {
-    '--card-delay': `${Math.min(index, 10) * 48}ms`
+    '--card-delay': `${Math.min(index, 6) * 28}ms`
   };
 }

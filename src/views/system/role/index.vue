@@ -1219,6 +1219,7 @@ const handleDataScope = async (row: Partial<RoleVO>) => {
   try {
     const response = await getRole(row.roleId);
     Object.assign(form.value, response.data);
+    form.value.menuCheckStrictly = true;
     const menuRes = await getRoleAppMenuTreeselect(row.roleId);
     await nextTick(() => {
       initPermissionState(menuRes.checkedKeys ?? []);

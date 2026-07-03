@@ -410,7 +410,7 @@ onMounted(() => {
   --workspace-line: rgb(17 24 39 / 8%);
   --workspace-glass: rgb(255 255 255 / 72%);
   --workspace-accent: #007aff;
-  --workspace-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --workspace-ease: cubic-bezier(0.23, 1, 0.32, 1);
 
   position: relative;
   flex: 1 1 auto;
@@ -472,18 +472,12 @@ onMounted(() => {
   cursor: pointer;
   font-size: 13px;
   line-height: 1;
-  transition:
-    color 0.18s var(--workspace-ease),
-    background 0.18s var(--workspace-ease),
-    box-shadow 0.18s var(--workspace-ease),
-    transform 0.18s var(--workspace-ease);
+  transition: transform 0.18s var(--workspace-ease);
 
-  &:hover,
   &:focus-visible {
     background: #e5effd;
     color: #1e4cb3;
     outline: none;
-    transform: translateY(-1px);
   }
 
   &.is-active {
@@ -519,21 +513,32 @@ onMounted(() => {
   cursor: pointer;
   opacity: 0;
   text-align: center;
-  transform: translateY(8px);
-  animation: app-center-card-rise 0.36s var(--workspace-ease) forwards;
+  transform: translateY(6px);
+  animation: app-center-card-rise 0.24s var(--workspace-ease) forwards;
   animation-delay: var(--card-delay);
-  transition:
-    border-color 0.18s var(--workspace-ease),
-    box-shadow 0.18s var(--workspace-ease),
-    transform 0.18s var(--workspace-ease);
+  transition: transform 0.18s var(--workspace-ease);
 
-  &:hover,
   &:focus-visible {
     border-color: var(--app-logo-ring);
     box-shadow:
       0 16px 34px rgb(15 23 42 / 10%),
       0 0 0 3px var(--app-logo-soft);
     outline: none;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .application-center-category:hover {
+    background: #e5effd;
+    color: #1e4cb3;
+    transform: translateY(-1px);
+  }
+
+  .application-center-card:hover {
+    border-color: var(--app-logo-ring);
+    box-shadow:
+      0 16px 34px rgb(15 23 42 / 10%),
+      0 0 0 3px var(--app-logo-soft);
     transform: translateY(-3px);
   }
 }

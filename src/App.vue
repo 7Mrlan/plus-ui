@@ -1,6 +1,8 @@
 <template>
   <el-config-provider :locale="appStore.locale" :size="appStore.size">
-    <router-view />
+    <router-view v-slot="{ Component }">
+      <component :is="Component" v-if="Component" @vue:mounted="finishInitialLoaderAfterPaint" />
+    </router-view>
   </el-config-provider>
 </template>
 
@@ -8,6 +10,7 @@
 import { hynGlobalConfig, provideHynGlobalConfig } from '@/components/Hyn/config';
 import { useAppStore } from '@/store/modules/app';
 import { useSettingsStore } from '@/store/modules/settings';
+import { finishInitialLoaderAfterPaint } from '@/utils/initialLoader';
 import { handleThemeStyle } from '@/utils/theme';
 
 const appStore = useAppStore();

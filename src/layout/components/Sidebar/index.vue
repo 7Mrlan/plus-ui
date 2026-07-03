@@ -2,7 +2,7 @@
   <div class="sidebar-shell" :class="{ 'has-logo': showLogo }" :style="menuStyle">
     <logo v-if="showLogo" :collapse="isCollapse" />
     <el-scrollbar :class="sideTheme" wrap-class="scrollbar-wrapper">
-      <transition :enter-active-class="animateConfig.menuSearchAnimate.enter" mode="out-in">
+      <transition name="sidebar-menu-fade" mode="out-in">
         <el-menu
           :default-active="activeMenu"
           :collapse="isCollapse"
@@ -20,7 +20,6 @@
 
 <script setup lang="ts">
 import { RouteRecordRaw } from 'vue-router';
-import animateConfig from '@/animate';
 import { useAppStore } from '@/store/modules/app';
 import { usePermissionStore } from '@/store/modules/permission';
 import { useSettingsStore } from '@/store/modules/settings';
@@ -87,5 +86,15 @@ const menuStyle = computed(() => ({
 :deep(.el-scrollbar__wrap) {
   height: 100%;
   overflow-x: hidden;
+}
+
+.sidebar-menu-fade-enter-active,
+.sidebar-menu-fade-leave-active {
+  transition: opacity 0.16s cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.sidebar-menu-fade-enter-from,
+.sidebar-menu-fade-leave-to {
+  opacity: 0;
 }
 </style>

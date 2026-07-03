@@ -4,11 +4,11 @@
 /* fade */
 .fade-enter-active,
 .fade-leave-active {
-  transition: opacity 0.28s;
+  transition: opacity 0.18s cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 .fade-enter-from,
-.fade-leave-active {
+.fade-leave-to {
   opacity: 0;
 }
 
@@ -17,34 +17,38 @@
 .fade-transform--move,
 .fade-transform-leave-active,
 .fade-transform-enter-active {
-  transition: all 0.5s;
+  transition:
+    opacity 0.22s cubic-bezier(0.23, 1, 0.32, 1),
+    transform 0.22s cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 .fade-transform-enter-from {
   opacity: 0;
-  transform: translateX(-30px);
+  transform: translate3d(-16px, 0, 0);
 }
 
 .fade-transform-leave-to {
   opacity: 0;
-  transform: translateX(30px);
+  transform: translate3d(16px, 0, 0);
 }
 
 // --- 面包屑列表项进出场 ---
 /* breadcrumb transition */
 .breadcrumb-enter-active,
 .breadcrumb-leave-active {
-  transition: all 0.5s;
+  transition:
+    opacity 0.18s cubic-bezier(0.23, 1, 0.32, 1),
+    transform 0.18s cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 .breadcrumb-enter-from,
-.breadcrumb-leave-active {
+.breadcrumb-leave-to {
   opacity: 0;
-  transform: translateX(20px);
+  transform: translate3d(10px, 0, 0);
 }
 
 .breadcrumb-move {
-  transition: all 0.5s;
+  transition: transform 0.18s cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 .breadcrumb-leave-active {

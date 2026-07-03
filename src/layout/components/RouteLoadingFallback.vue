@@ -79,17 +79,23 @@ const { t } = useAppI18n();
 .route-loading-fallback__line,
 .route-loading-fallback__button,
 .route-loading-fallback__row {
+  position: relative;
   display: block;
+  overflow: hidden;
   min-height: 16px;
   border-radius: 6px;
-  background: linear-gradient(
-    90deg,
-    var(--el-fill-color-light) 0%,
-    var(--el-fill-color-lighter) 45%,
-    var(--el-fill-color-light) 90%
-  );
-  background-size: 240% 100%;
-  animation: route-loading-shimmer 1.1s ease-in-out infinite;
+  background: var(--el-fill-color-light);
+}
+
+.route-loading-fallback__line::after,
+.route-loading-fallback__button::after,
+.route-loading-fallback__row::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+  background: linear-gradient(90deg, transparent 0%, var(--el-fill-color-lighter) 46%, transparent 92%);
+  transform: translate3d(-100%, 0, 0);
+  animation: route-loading-shimmer 1.1s linear infinite;
 }
 
 .route-loading-fallback__line.is-title {
@@ -124,12 +130,8 @@ const { t } = useAppI18n();
 }
 
 @keyframes route-loading-shimmer {
-  0% {
-    background-position: 100% 0;
-  }
-
-  100% {
-    background-position: -100% 0;
+  to {
+    transform: translate3d(100%, 0, 0);
   }
 }
 
@@ -145,10 +147,11 @@ const { t } = useAppI18n();
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .route-loading-fallback__line,
-  .route-loading-fallback__button,
-  .route-loading-fallback__row {
+  .route-loading-fallback__line::after,
+  .route-loading-fallback__button::after,
+  .route-loading-fallback__row::after {
     animation: none;
+    display: none;
   }
 }
 </style>

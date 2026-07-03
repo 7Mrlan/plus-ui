@@ -91,15 +91,10 @@ const favoriteAriaLabel = computed(() => {
     0 10px 24px rgb(28 39 64 / 7%),
     inset 0 1px 0 rgb(255 255 255 / 92%);
   opacity: 0;
-  transform: translateY(10px);
-  animation: app-card-rise 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+  transform: translateY(6px);
+  animation: app-card-rise 0.24s cubic-bezier(0.23, 1, 0.32, 1) forwards;
   animation-delay: var(--card-delay);
-  transition:
-    transform 0.22s cubic-bezier(0.2, 0.8, 0.2, 1),
-    border-color 0.22s cubic-bezier(0.2, 0.8, 0.2, 1),
-    box-shadow 0.22s cubic-bezier(0.2, 0.8, 0.2, 1),
-    background 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
-  will-change: transform;
+  transition: transform 0.18s cubic-bezier(0.23, 1, 0.32, 1);
 
   &::before {
     position: absolute;
@@ -109,8 +104,8 @@ const favoriteAriaLabel = computed(() => {
     opacity: 0;
     transform: translateX(-28%);
     transition:
-      opacity 0.22s cubic-bezier(0.2, 0.8, 0.2, 1),
-      transform 0.32s cubic-bezier(0.2, 0.8, 0.2, 1);
+      opacity 0.18s cubic-bezier(0.23, 1, 0.32, 1),
+      transform 0.22s cubic-bezier(0.23, 1, 0.32, 1);
     pointer-events: none;
   }
 
@@ -123,7 +118,6 @@ const favoriteAriaLabel = computed(() => {
     box-shadow: inset 0 0 0 1px rgb(255 255 255 / 58%);
   }
 
-  &:hover,
   &:focus-within {
     border-color: var(--app-logo-ring);
     background:
@@ -133,15 +127,10 @@ const favoriteAriaLabel = computed(() => {
       0 22px 46px rgb(28 39 64 / 14%),
       0 0 0 4px var(--app-logo-soft),
       inset 0 1px 0 rgb(255 255 255 / 96%);
-    transform: translateY(-5px) scale(1.012);
 
     &::before {
       opacity: 1;
       transform: translateX(0);
-    }
-
-    .workspace-app-card__arrow {
-      transform: translateX(2px);
     }
   }
 }
@@ -232,7 +221,7 @@ const favoriteAriaLabel = computed(() => {
   margin-left: auto;
   color: #98a2b3;
   font-size: 16px;
-  transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition: transform 0.18s cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 .workspace-app-card__favorite {
@@ -253,17 +242,13 @@ const favoriteAriaLabel = computed(() => {
   opacity: 0;
   pointer-events: none;
   transition:
-    color 0.18s cubic-bezier(0.2, 0.8, 0.2, 1),
-    background 0.18s cubic-bezier(0.2, 0.8, 0.2, 1),
-    opacity 0.18s cubic-bezier(0.2, 0.8, 0.2, 1),
-    box-shadow 0.18s cubic-bezier(0.2, 0.8, 0.2, 1),
-    transform 0.18s cubic-bezier(0.2, 0.8, 0.2, 1);
+    opacity 0.16s cubic-bezier(0.23, 1, 0.32, 1),
+    transform 0.16s cubic-bezier(0.23, 1, 0.32, 1);
 
   .el-icon {
     font-size: 18px;
   }
 
-  &:hover,
   &:focus-visible {
     background: rgb(10 132 255 / 10%);
     color: #0a84ff;
@@ -277,7 +262,6 @@ const favoriteAriaLabel = computed(() => {
     color: #0a84ff;
   }
 
-  &:hover,
   &:focus-visible {
     transform: scale(1.05);
   }
@@ -293,10 +277,46 @@ const favoriteAriaLabel = computed(() => {
   }
 }
 
-.workspace-app-card:hover .workspace-app-card__favorite,
 .workspace-app-card:focus-within .workspace-app-card__favorite {
   opacity: 1;
   pointer-events: auto;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .workspace-app-card:hover .workspace-app-card__favorite {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .workspace-app-card:hover {
+    border-color: var(--app-logo-ring);
+    background:
+      linear-gradient(180deg, rgb(255 255 255 / 98%), rgb(255 255 255 / 84%)),
+      linear-gradient(135deg, var(--app-logo-soft), transparent 52%);
+    box-shadow:
+      0 22px 46px rgb(28 39 64 / 14%),
+      0 0 0 4px var(--app-logo-soft),
+      inset 0 1px 0 rgb(255 255 255 / 96%);
+    transform: translateY(-3px);
+
+    &::before {
+      opacity: 1;
+      transform: translateX(0);
+    }
+
+    .workspace-app-card__arrow {
+      transform: translateX(2px);
+    }
+  }
+
+  .workspace-app-card__favorite:hover {
+    background: rgb(10 132 255 / 10%);
+    color: #0a84ff;
+    box-shadow: 0 8px 18px rgb(10 132 255 / 12%);
+    opacity: 1;
+    pointer-events: auto;
+    transform: scale(1.04);
+  }
 }
 
 @keyframes app-card-rise {
@@ -316,9 +336,14 @@ const favoriteAriaLabel = computed(() => {
     inset 0 1px 0 rgb(255 255 255 / 8%);
 }
 
-:global(html.dark) .workspace-app-card:hover,
 :global(html.dark) .workspace-app-card:focus-within {
   background: rgb(30 41 59 / 88%);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  :global(html.dark) .workspace-app-card:hover {
+    background: rgb(30 41 59 / 88%);
+  }
 }
 
 :global(html.dark) .workspace-app-card__name {
