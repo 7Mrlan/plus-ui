@@ -2,17 +2,17 @@ import { to as tos } from 'await-to-js';
 import { ElMessage } from 'element-plus/es';
 import * as NProgressModule from 'nprogress';
 import 'nprogress/nprogress.css';
-import type { LocationQuery, LocationQueryValue } from 'vue-router';
+import type { LocationQuery, LocationQueryValue, RouteLocationRaw } from 'vue-router';
 import { useAppStore } from '@/store/modules/app';
 import { usePermissionStore } from '@/store/modules/permission';
 import { useSettingsStore } from '@/store/modules/settings';
 import { useUserStore } from '@/store/modules/user';
 import { getToken } from '@/utils/auth';
+import { finishInitialLoaderAfterPaint } from '@/utils/initialLoader';
 import { readLoginRedirectQuery, resolveLoginRedirectTarget } from '@/utils/loginRedirect';
 import { markNavigationIntent } from '@/utils/navigationIntent';
 import {
   closeReloginDialog,
-  hasReloginDialogShown,
   isHandledRequestError,
   isUnauthorizedSessionError,
   resetReloginState
@@ -128,13 +128,33 @@ const ensureLoginRouteUserInfo = async (userStore: UserStore): Promise<unknown |
  */
 const ensureSystemRouteSession = async (userStore: UserStore, permissionStore: PermissionStore): Promise<unknown | undefined> => {
   if (!hasLoadedUserInfo(userStore)) {
-    const [err] = await tos(userStore.getInfo());
+    const [err] = await tos(userStore.getInfoForRouteGuard());
     if (err) {
       return err;
     }
   }
   const [routeErr] = await tos(ensurePermissionRoutes(permissionStore));
   return routeErr;
+};
+
+/**
+ * 处理业务路由首屏初始化阶段的会话失效；清理所有加载反馈并直接进入登录页，避免刷新后停留在静态 loading。
+ */
+const redirectToLoginAfterSessionFailure = (userStore: UserStore, redirectFullPath: string): RouteLocationRaw => {
+  closeReloginDialog();
+  userStore.clearSession();
+  const appStore = useAppStore();
+  appStore.clearNavigationIntent('session-expired');
+  appStore.finishRouteLoading();
+  NProgress.done();
+  finishInitialLoaderAfterPaint();
+  return {
+    path: '/login',
+    replace: true,
+    query: {
+      redirect: redirectFullPath || '/'
+    }
+  };
 };
 
 router.beforeEach(async to => {
@@ -185,8 +205,8 @@ router.beforeEach(async to => {
         // 判断当前用户是否已拉取完 user_info 信息
         const err = await ensureSystemRouteSession(userStore, permissionStore);
         if (err) {
-          if (isUnauthorizedSessionError(err) && hasReloginDialogShown(err)) {
-            return false;
+          if (isUnauthorizedSessionError(err)) {
+            return redirectToLoginAfterSessionFailure(userStore, to.fullPath || '/');
           }
           const handledError = isHandledRequestError(err);
           if (!handledError) {

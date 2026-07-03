@@ -117,7 +117,7 @@
                 <el-dropdown class="mt-[1px]">
                   <el-button plain type="info">
                     {{ t('app.common.more') }}
-                    <el-icon class="el-icon--right"><arrow-down /></el-icon>
+                    <el-icon class="el-icon--right"><ArrowDown /></el-icon>
                   </el-button>
                   <template #dropdown>
                     <el-dropdown-menu>
@@ -254,7 +254,7 @@
 
 <script setup name="User" lang="ts">
 import type { LocationQueryRaw, LocationQueryValue } from 'vue-router';
-import { CircleCheck, Delete, Edit, Key as KeyIcon } from '@element-plus/icons-vue';
+import { ArrowDown, CircleCheck, Delete, Edit, Key as KeyIcon, UploadFilled } from '@element-plus/icons-vue';
 import { to } from 'await-to-js';
 import { useRoute, useRouter } from 'vue-router';
 import type {

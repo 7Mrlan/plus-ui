@@ -46,6 +46,7 @@
 </template>
 
 <script setup lang="ts">
+import { CircleCloseFilled } from '@element-plus/icons-vue';
 import { useAppI18n } from '@/utils/i18n';
 
 type TreePanelNodeKey = string | number;

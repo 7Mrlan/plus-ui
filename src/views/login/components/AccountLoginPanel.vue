@@ -2,7 +2,7 @@
   <div class="login-page account-login-page">
     <div class="account-shell">
       <section class="account-hero" :aria-label="$t('app.auth.accountHeroAria')">
-        <img class="hero-background" :src="loginHeroArtwork" alt="" />
+        <img class="hero-background" :src="loginHeroArtwork" width="3180" height="4080" fetchpriority="high" decoding="async" alt="" />
         <div class="hero-tint" aria-hidden="true"></div>
         <div class="hero-copy">
           <p class="hero-kicker">{{ $t('app.auth.heroKicker') }}</p>
@@ -140,7 +140,7 @@
 <script setup lang="ts">
 import type { LoginData } from '@/api/types';
 import dingtalkIcon from '@/assets/login/dingtalk.svg';
-import loginHeroArtwork from '@/assets/login/image.png@3x.png';
+import loginHeroArtwork from '@/assets/login/login-hero.webp';
 import { useAppI18n } from '@/utils/i18n';
 import LoginLanguageSelect from './LoginLanguageSelect.vue';
 

@@ -137,8 +137,8 @@ export default defineConfig(({ mode, command }) => {
                 priority: 60
               },
               {
-                name: 'vendor-element',
-                test: /node_modules[\\/](?:\.pnpm[\\/])?(?:element-plus@|element-plus[\\/])/,
+                name: 'vendor-element-disabled',
+                test: /$a/,
                 // Element Plus 内部存在运行时初始化依赖，禁止 maxSize 二次拆分，避免生产环境构造函数/闭包绑定异常。
                 priority: 55
               },

@@ -5,6 +5,7 @@ import { useSettingsStore } from './settings';
 import { t as translate } from '@/utils/i18n';
 
 const PERSIST_KEY = 'tags-view-visited';
+const reportedCacheSkipKeys = new Set<string>();
 
 type PersistedTagView = {
   /** 页签基础路径。 */
@@ -99,6 +100,11 @@ const warnCacheSkip = (view: RouteLocationNormalized, reason: string): void => {
   if (!import.meta.env.DEV) {
     return;
   }
+  const warningKey = `${view.fullPath || view.path}|${reason}`;
+  if (reportedCacheSkipKeys.has(warningKey)) {
+    return;
+  }
+  reportedCacheSkipKeys.add(warningKey);
   console.warn('[tags-view cache]', reason, {
     path: view.path,
     name: view.name,

@@ -8,13 +8,17 @@
       </span>
     </div>
     <div class="hyn-doc-code__body">
-      <highlightjs v-if="isVisible" :language="resolvedLanguage" :code="code" />
+      <HighlightCode v-if="isVisible" :language="resolvedLanguage" :code="code" />
       <pre v-else aria-hidden="true"><code>{{ code }}</code></pre>
     </div>
   </div>
 </template>
 
 <script setup name="HynDocCodeBlock" lang="ts">
+import HighlightJs from '@highlightjs/vue-plugin';
+import 'highlight.js/lib/common';
+import 'highlight.js/styles/atom-one-dark.css';
+
 /** HYN 文档页代码块组件参数。 */
 interface Props {
   /** 代码块标题，通常说明示例场景或文件类型。 */
@@ -29,6 +33,7 @@ interface Props {
 
 const props = defineProps<Props>();
 const copyText = ref('Copy');
+const HighlightCode = HighlightJs.component;
 const codeBlockRef = ref<HTMLElement | null>(null);
 const isVisible = ref(false);
 let observer: IntersectionObserver | undefined;

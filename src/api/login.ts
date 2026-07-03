@@ -58,6 +58,17 @@ export function getInfo(): AxiosPromise<UserInfo> {
 }
 
 /**
+ * 路由守卫初始化阶段加载当前用户资料；401 时静默拒绝，由守卫统一清理会话并跳转登录页。
+ */
+export function getInfoForRouteGuard(): AxiosPromise<UserInfo> {
+  return request({
+    url: '/getInfo',
+    method: 'get',
+    silentUnauthorized: true
+  });
+}
+
+/**
  * 静默加载当前用户资料；用于登录入口校验本地残留 token，401 时不弹重新登录确认框。
  */
 export function getInfoSilently(): AxiosPromise<UserInfo> {

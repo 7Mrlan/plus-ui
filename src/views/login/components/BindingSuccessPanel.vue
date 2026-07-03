@@ -2,7 +2,7 @@
   <div class="success-page">
     <div class="success-shell">
       <section class="success-art" :aria-label="$t('app.auth.success.artAria')">
-        <img :src="successArtwork" alt="" />
+        <img :src="successArtwork" width="3180" height="4080" decoding="async" alt="" />
         <div class="success-art-copy">
           <span>{{ $t('app.auth.success.artKicker') }}</span>
           <h1>{{ $t('app.auth.success.artTitle') }}</h1>
@@ -27,7 +27,7 @@
 </template>
 
 <script setup lang="ts">
-import successArtwork from '@/assets/login/image.png@3x.png';
+import successArtwork from '@/assets/login/login-hero.webp';
 
 defineProps<{
   hasSystemToken: boolean;
