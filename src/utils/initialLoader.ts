@@ -31,6 +31,11 @@ export const finishInitialLoader = (): void => {
  * 等待浏览器完成下一帧绘制后隐藏首屏加载层，避免 Vue 接管和业务壳渲染之间出现空白。
  */
 export const finishInitialLoaderAfterPaint = (): void => {
+  if (typeof document !== 'undefined' && document.visibilityState !== 'visible') {
+    window.setTimeout(finishInitialLoader, 0);
+    return;
+  }
+
   if (typeof window.requestAnimationFrame !== 'function') {
     window.setTimeout(finishInitialLoader, 0);
     return;

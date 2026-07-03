@@ -2,7 +2,7 @@
   <div class="binding-page">
     <div class="binding-shell">
       <section class="binding-art" :aria-label="$t('app.auth.binding.artAria')">
-        <img :src="bindingArtwork" alt="" />
+        <img :src="bindingArtwork" width="3180" height="4080" decoding="async" alt="" />
         <div class="binding-art-copy">
           <span>{{ $t('app.auth.binding.artKicker') }}</span>
           <h1>{{ $t('app.auth.binding.artTitle') }}</h1>
@@ -97,7 +97,7 @@
 <script setup lang="ts">
 import type { DingTalkIdentity } from '@/api/oauth/types';
 import dingtalkIcon from '@/assets/login/dingtalk.svg';
-import bindingArtwork from '@/assets/login/image.png@3x.png';
+import bindingArtwork from '@/assets/login/login-hero.webp';
 import { useAppI18n } from '@/utils/i18n';
 import type { DomainBindingForm } from '../types';
 import LoginLanguageSelect from './LoginLanguageSelect.vue';

@@ -4,7 +4,13 @@ import { ref } from 'vue';
 import type { UserInfo, UserVO } from '@/api/system/user/types';
 import type { LoginData, LoginResult } from '@/api/types';
 import type { ApiResult } from '@/utils/api-types';
-import { getInfo as getUserInfo, getInfoSilently as getUserInfoSilently, login as loginApi, logout as logoutApi } from '@/api/login';
+import {
+  getInfo as getUserInfo,
+  getInfoForRouteGuard as getUserInfoForRouteGuard,
+  getInfoSilently as getUserInfoSilently,
+  login as loginApi,
+  logout as logoutApi
+} from '@/api/login';
 import defAva from '@/assets/login/defaultProfile.svg';
 import { resetDynamicRoutes } from '@/router';
 import { usePermissionStore } from '@/store/modules/permission';
@@ -148,6 +154,18 @@ export const useUserStore = defineStore('user', () => {
   };
 
   /**
+   * 路由守卫启动业务页前加载当前用户资料；401 只返回错误给守卫处理，避免首屏刷新被会话过期弹窗卡住。
+   */
+  const getInfoForRouteGuard = async (): Promise<void> => {
+    const [err, res] = await to(getUserInfoForRouteGuard());
+    if (res) {
+      applyUserInfo(res);
+      return Promise.resolve();
+    }
+    return Promise.reject(err);
+  };
+
+  /**
    * 静默加载当前用户资料；登录页校验残留 token 失败时由调用方清理会话。
    */
   const getInfoSilently = async (): Promise<void> => {
@@ -195,6 +213,7 @@ export const useUserStore = defineStore('user', () => {
     login,
     applyLoginToken,
     getInfo,
+    getInfoForRouteGuard,
     getInfoSilently,
     logout,
     clearAuthState,

@@ -8,7 +8,7 @@ export default () => {
     resolvers: [
       // 自动导入 Element Plus 组件
       ElementPlusResolver({
-        importStyle: false
+        importStyle: 'css'
       })
     ],
     dts: resolve(import.meta.dirname, '../../src/types/components.d.ts')

@@ -8,6 +8,16 @@ import { isHttp } from '@/utils/validate';
 const routeFallbackDelayMs = 0;
 let scheduledNavigationId = 0;
 let scheduledNavigationTimer: ReturnType<typeof setTimeout> | undefined;
+const reportedVisitedCacheMisses = new Set<string>();
+
+type RouterNavigationTask = {
+  to: RouteLocationRaw;
+  replace: boolean;
+  target: NavigationIntentTarget | undefined;
+};
+
+let activeRouterNavigationFullPath = '';
+let queuedRouterNavigationTask: RouterNavigationTask | undefined;
 
 const trimQueryAndHash = (path: string): string => {
   return path.split(/[?#]/)[0] || '/';
@@ -137,6 +147,11 @@ const warnVisitedCacheMiss = (target: NavigationIntentTarget, cachedViews: strin
     : target.meta?.noCache
       ? 'meta.noCache=true'
       : 'cachedViews does not include route.name';
+  const warningKey = `${target.fullPath}|${reason}`;
+  if (reportedVisitedCacheMisses.has(warningKey)) {
+    return;
+  }
+  reportedVisitedCacheMisses.add(warningKey);
   console.warn('[route cache] visited route missed keep-alive cache; route skeleton will be shown.', {
     path: target.path,
     fullPath: target.fullPath,
@@ -149,6 +164,10 @@ const warnVisitedCacheMiss = (target: NavigationIntentTarget, cachedViews: strin
 
 const waitForNextPaint = (): Promise<void> => {
   return new Promise(resolve => {
+    if (typeof document !== 'undefined' && document.visibilityState !== 'visible') {
+      setTimeout(resolve, 0);
+      return;
+    }
     if (typeof requestAnimationFrame !== 'function') {
       setTimeout(resolve, 0);
       return;
@@ -165,6 +184,37 @@ const cancelScheduledNavigation = (): void => {
     clearTimeout(scheduledNavigationTimer);
     scheduledNavigationTimer = undefined;
   }
+};
+
+const isRouterNavigationActive = (): boolean => activeRouterNavigationFullPath !== '';
+
+/** 合并高频菜单点击，只让当前路由跳转完成后执行最新一次目标跳转。 */
+const runRouterNavigationTask = (task: RouterNavigationTask): void => {
+  if (isRouterNavigationActive()) {
+    queuedRouterNavigationTask = task;
+    return;
+  }
+  activeRouterNavigationFullPath = task.target?.fullPath || router.resolve(task.to).fullPath || '';
+  const navigation = task.replace ? router.replace(task.to) : router.push(task.to);
+  navigation
+    .catch(error => {
+      if (import.meta.env.DEV) {
+        console.warn('[route navigation] deferred navigation failed.', {
+          path: task.target?.path,
+          fullPath: task.target?.fullPath,
+          error
+        });
+      }
+    })
+    .finally(() => {
+      activeRouterNavigationFullPath = '';
+      const nextTask = queuedRouterNavigationTask;
+      queuedRouterNavigationTask = undefined;
+      if (!nextTask || nextTask.target?.fullPath === router.currentRoute.value.fullPath) {
+        return;
+      }
+      runRouterNavigationTask(nextTask);
+    });
 };
 
 /**
@@ -200,7 +250,7 @@ export const markNavigationIntent = (to: RouteLocationRaw): NavigationIntentTarg
  */
 export const navigateAfterVisualFeedback = (to: RouteLocationRaw, replace: boolean): NavigationIntentTarget | undefined => {
   const target = markNavigationIntent(to);
-  if (target?.fullPath === router.currentRoute.value.fullPath) {
+  if (target?.fullPath === router.currentRoute.value.fullPath && !isRouterNavigationActive()) {
     return target;
   }
 
@@ -214,16 +264,7 @@ export const navigateAfterVisualFeedback = (to: RouteLocationRaw, replace: boole
       if (navigationId !== scheduledNavigationId) {
         return;
       }
-      const navigation = replace ? router.replace(to) : router.push(to);
-      navigation.catch(error => {
-        if (import.meta.env.DEV) {
-          console.warn('[route navigation] deferred navigation failed.', {
-            path: target?.path,
-            fullPath: target?.fullPath,
-            error
-          });
-        }
-      });
+      runRouterNavigationTask({ to, replace, target });
     }, 0);
   });
   return target;

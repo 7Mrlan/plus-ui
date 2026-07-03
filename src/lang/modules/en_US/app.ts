@@ -683,7 +683,7 @@ export default {
       passwordRequired: 'Password is required',
       passwordLength: 'Password length must be between 5 and 20 characters',
       passwordLengthShort: 'Length must be between 6 and 20 characters',
-      illegalCharacters: 'Cannot contain illegal characters: < > " \' \\ or vertical bar',
+      illegalCharacters: 'Cannot contain illegal characters: less-than sign, greater-than sign, double quote, single quote, backslash, or vertical bar',
       emailRequired: 'Email is required',
       emailInvalid: 'Enter a valid email address',
       phoneRequired: 'Mobile number is required',

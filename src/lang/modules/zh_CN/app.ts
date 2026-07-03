@@ -681,7 +681,7 @@ export default {
       passwordRequired: '用户密码不能为空',
       passwordLength: '用户密码长度必须介于 5 和 20 之间',
       passwordLengthShort: '长度在 6 到 20 个字符',
-      illegalCharacters: '不能包含非法字符：< > " \' \\ 和竖线',
+      illegalCharacters: '不能包含非法字符：小于号、大于号、双引号、单引号、反斜杠和竖线',
       emailRequired: '邮箱地址不能为空',
       emailInvalid: '请输入正确的邮箱地址',
       phoneRequired: '手机号码不能为空',

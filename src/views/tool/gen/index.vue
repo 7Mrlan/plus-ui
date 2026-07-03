@@ -128,7 +128,7 @@
           >
             &nbsp;{{ t('app.toolGen.copy') }}
           </el-link>
-          <highlightjs :code="value" />
+          <HighlightCode :code="value" />
         </el-tab-pane>
       </el-tabs>
     </hyn-dialog>
@@ -137,8 +137,11 @@
 </template>
 
 <script setup name="Gen" lang="ts">
+import HighlightJs from '@highlightjs/vue-plugin';
 import { Delete, Download, Edit, Refresh, View } from '@element-plus/icons-vue';
 import { useRoute } from 'vue-router';
+import 'highlight.js/lib/common';
+import 'highlight.js/styles/atom-one-dark.css';
 import { delTable, genCode, listTable, previewTable, synchDb } from '@/api/tool/gen';
 import { TableQuery, TableVO } from '@/api/tool/gen/types';
 import type { HynTableColumn, HynTableKey, HynTableSelectionChange } from '@/components/Hyn/types';
@@ -156,6 +159,7 @@ import ImportTable from './importTable.vue';
 
 const route = useRoute();
 const { t } = useAppI18n();
+const HighlightCode = HighlightJs.component;
 
 const tableList = ref<TableVO[]>([]);
 const { loading, withLoading } = useLoading(true);
