@@ -1,6 +1,6 @@
 <template>
   <div class="sidebar-logo-container" :class="{ collapse: collapse }">
-    <transition :enter-active-class="animateConfig.logoAnimate.enter" mode="out-in">
+    <transition name="sidebar-logo-fade" mode="out-in">
       <router-link v-if="collapse" key="collapse" class="sidebar-logo-link" to="/">
         <img :src="logoMark" class="sidebar-logo-mark" :alt="logoAlt" />
       </router-link>
@@ -15,7 +15,6 @@
 </template>
 
 <script setup lang="ts">
-import animateConfig from '@/animate';
 import logoMark from '@/assets/logo/hynn-logo-mark.png';
 import { useAppI18n } from '@/utils/i18n';
 
@@ -32,12 +31,13 @@ const title = computed(() => t('app.brand.title'));
 </script>
 
 <style lang="scss" scoped>
-.sidebarLogoFade-enter-active {
-  transition: opacity 1.5s;
+.sidebar-logo-fade-enter-active,
+.sidebar-logo-fade-leave-active {
+  transition: opacity 0.16s cubic-bezier(0.23, 1, 0.32, 1);
 }
 
-.sidebarLogoFade-enter,
-.sidebarLogoFade-leave-to {
+.sidebar-logo-fade-enter-from,
+.sidebar-logo-fade-leave-to {
   opacity: 0;
 }
 

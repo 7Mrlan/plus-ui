@@ -35,7 +35,7 @@
     <template v-if="showFooter" #footer>
       <slot name="footer">
         <div class="dialog-footer">
-          <el-button type="primary" :loading="confirmLoading" @click="handleConfirm">{{ resolvedConfirmText }}</el-button>
+          <el-button type="primary" :loading="confirmButtonLoading" @click="handleConfirm">{{ resolvedConfirmText }}</el-button>
           <el-button @click="handleCancel">{{ resolvedCancelText }}</el-button>
         </div>
       </slot>
@@ -45,6 +45,7 @@
 
 <script setup lang="ts">
 import type { FormItemRule } from 'element-plus';
+import { getCurrentInstance } from 'vue';
 import type {
   HynDialogEmits,
   HynDialogExpose,
@@ -96,9 +97,11 @@ const props = withDefaults(defineProps<HynDialogProps>(), {
 
 const emit = defineEmits<HynDialogEmits>();
 const slots = useSlots();
+const instance = getCurrentInstance();
 const formRef = ref<HynFormExpose>();
 const { t } = useAppI18n();
 const hynConfig = useHynGlobalConfig();
+const internalConfirmLoading = ref(false);
 const viewportWidth = ref(typeof window === 'undefined' ? 0 : window.innerWidth);
 const formMeasureFont = 'normal normal 500 14px Arial, sans-serif';
 const defaultConfigDialogWidth = 640;
@@ -119,9 +122,56 @@ const dialogClass = computed(() => ['hyn-dialog', `is-scroll-${props.scrollMode}
 const bodyClassList = computed(() => [props.bodyClass, `is-scroll-${props.scrollMode}`]);
 const resolvedConfirmText = computed(() => props.confirmText ?? t('common.confirm'));
 const resolvedCancelText = computed(() => props.cancelText ?? t('common.cancel'));
+const confirmButtonLoading = computed(() => props.confirmLoading || internalConfirmLoading.value);
 const forwardedSlotNames = computed(() =>
   Object.keys(slots).filter(slotName => !['default', 'footer'].includes(slotName))
 );
+
+type HynDialogEventKey = 'onConfirm' | 'onSubmit';
+type HynDialogEventHandler = (...args: unknown[]) => unknown;
+
+/** 判断确认处理结果是否为异步任务，只有真实等待接口时才托管按钮 loading。 */
+function isPromiseLike(value: unknown): value is PromiseLike<unknown> {
+  return (
+    (typeof value === 'object' || typeof value === 'function') &&
+    value !== null &&
+    typeof (value as PromiseLike<unknown>).then === 'function'
+  );
+}
+
+/** 读取父组件传入的事件处理函数，便于在 HynDialog 内部等待异步确认完成。 */
+function getDialogEventHandlers(eventKey: HynDialogEventKey): HynDialogEventHandler[] {
+  const handler = instance?.vnode.props?.[eventKey] as HynDialogEventHandler | HynDialogEventHandler[] | undefined;
+  if (Array.isArray(handler)) {
+    return handler.filter(item => typeof item === 'function');
+  }
+  if (typeof handler === 'function') {
+    return [handler];
+  }
+  return [];
+}
+
+/** 执行确认类事件；当调用方返回 Promise 时，确定按钮保持 loading 直到 Promise 结束。 */
+async function runConfirmEvent(eventKey: HynDialogEventKey, fallback: () => void, args: unknown[]): Promise<void> {
+  const handlers = getDialogEventHandlers(eventKey);
+  if (handlers.length === 0) {
+    fallback();
+    return;
+  }
+
+  const results = handlers.map(handler => handler(...args));
+  const pendingResults = results.filter(isPromiseLike);
+  if (pendingResults.length === 0) {
+    return;
+  }
+
+  internalConfirmLoading.value = true;
+  try {
+    await Promise.all(pendingResults);
+  } finally {
+    internalConfirmLoading.value = false;
+  }
+}
 
 /** 记录当前视口宽度，弹窗打开和窗口缩放时重新计算配置化表单的可用空间。 */
 function updateViewportWidth(): void {
@@ -302,12 +352,12 @@ function resolveDialogWidth(): string {
 /** 触发确认动作，配置化表单先校验再提交，普通 slot 弹窗保持原 confirm 行为。 */
 async function handleConfirm(): Promise<void> {
   if (!isConfigForm.value) {
-    emit('confirm');
+    await runConfirmEvent('onConfirm', () => emit('confirm'), []);
     return;
   }
   const valid = await validate();
   if (valid) {
-    emit('submit', formModel.value);
+    await runConfirmEvent('onSubmit', () => emit('submit', formModel.value), [formModel.value]);
   }
 }
 

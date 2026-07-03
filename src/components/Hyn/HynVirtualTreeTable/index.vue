@@ -998,16 +998,21 @@ defineExpose({
 
 .hyn-virtual-tree-table__skeleton-dot,
 .hyn-virtual-tree-table__skeleton-bar {
+  position: relative;
   display: block;
+  overflow: hidden;
   border-radius: 999px;
-  background: linear-gradient(
-    90deg,
-    var(--app-surface-muted) 0%,
-    var(--el-fill-color-light) 46%,
-    var(--app-surface-muted) 100%
-  );
-  background-size: 220% 100%;
-  animation: hyn-virtual-tree-table-skeleton 1.1s ease-in-out infinite;
+  background: var(--app-surface-muted);
+}
+
+.hyn-virtual-tree-table__skeleton-dot::after,
+.hyn-virtual-tree-table__skeleton-bar::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+  background: linear-gradient(90deg, transparent 0%, var(--el-fill-color-light) 46%, transparent 92%);
+  transform: translate3d(-100%, 0, 0);
+  animation: hyn-virtual-tree-table-skeleton 1.1s linear infinite;
 }
 
 .hyn-virtual-tree-table__skeleton-dot {
@@ -1021,18 +1026,26 @@ defineExpose({
 }
 
 @keyframes hyn-virtual-tree-table-skeleton {
-  0% {
-    background-position: 100% 0;
-  }
-
-  100% {
-    background-position: -100% 0;
+  to {
+    transform: translate3d(100%, 0, 0);
   }
 }
 
 @keyframes hyn-virtual-tree-table-spin {
   to {
     transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hyn-virtual-tree-table__toggle.is-loading .hyn-virtual-tree-table__caret {
+    animation: none;
+  }
+
+  .hyn-virtual-tree-table__skeleton-dot::after,
+  .hyn-virtual-tree-table__skeleton-bar::after {
+    animation: none;
+    display: none;
   }
 }
 </style>

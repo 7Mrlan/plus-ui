@@ -29,9 +29,6 @@ importers:
       '@wangeditor-next/editor-for-vue':
         specifier: 5.1.14
         version: 5.1.14(@wangeditor-next/editor@5.7.10)(vue@3.5.35(typescript@6.0.3))
-      animate.css:
-        specifier: 4.1.1
-        version: 4.1.1
       await-to-js:
         specifier: 3.0.0
         version: 3.0.0
@@ -1300,9 +1297,6 @@ packages:
 
   alien-signals@3.2.1:
     resolution: {integrity: sha512-I8FjmltrfnDFoZedi5CG8DghVYNhzb/Ijluz7tCSJH0xpd0484Kowhbb1XDYOxfJpU1p5wnM2X54dA+IfGyD1g==}
-
-  animate.css@4.1.1:
-    resolution: {integrity: sha512-+mRmCTv6SbCmtYJCN4faJMNFVNN5EuCTTprDTAo7YzIGji2KADmakjVA3+8mVDkZ2Bf09vayB35lSQIex2+QaQ==}
 
   ansi-regex@6.2.2:
     resolution: {integrity: sha512-Bq3SmSpyFHaWjPk8If9yc6svM8c56dB5BAtW4Qbw5jHTwwXXcTLoRMkpDJp6VL0XzlWaCHTXrkFURMYmD0sLqg==}
@@ -3673,8 +3667,6 @@ snapshots:
       require-from-string: 2.0.2
 
   alien-signals@3.2.1: {}
-
-  animate.css@4.1.1: {}
 
   ansi-regex@6.2.2: {}
 
