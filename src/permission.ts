@@ -166,16 +166,18 @@ const redirectToLoginAfterSessionFailure = (userStore: UserStore, redirectFullPa
 
 router.beforeEach(async to => {
   NProgress.start();
+  // 认证入口不保留业务页遗留的重新登录弹窗，否则刷新到登录页会先看到过期会话提示。
   if (isAuthenticationEntry(to.path)) {
     closeReloginDialog();
   }
+  // iframe 外链和白名单页没有应用主体内容，不写入导航意图，避免全局 loader 等待不存在的页面确认。
   if (!isWhiteList(to.path) && !to.meta.link) {
     markNavigationIntent({ path: to.path, query: to.query, hash: to.hash });
   }
   if (getToken()) {
     to.meta.title && useSettingsStore().setTitle(to.meta.title as string);
-    /* has token*/
     if (to.path === '/login') {
+      // 授权确认登录页需要让用户确认 consent，即使已有 token 也不能自动跳回首页。
       if (isAuthorizationConsentLogin(to.path, to.query)) {
         return true;
       }
@@ -183,12 +185,14 @@ router.beforeEach(async to => {
       const permissionStore = usePermissionStore();
       const redirect = readLoginRedirectQuery(to.query.redirect);
       const target = resolveLoginRedirectTarget(redirect);
+      // 登录页残留 token 先静默校验；坏 token 只清本地会话并留在登录页，不弹全局重新登录框。
       const err = await ensureLoginRouteUserInfo(userStore);
       if (err) {
         closeReloginDialog();
         userStore.clearSession();
         return true;
       }
+      // 内部 redirect 依赖动态路由已经注册；外部 redirect 不应为了路由注册阻塞跳转。
       if (target.type === 'internal') {
         const [routeErr] = await tos(ensurePermissionRoutes(permissionStore));
         if (routeErr) {
@@ -199,17 +203,19 @@ router.beforeEach(async to => {
       }
       NProgress.done();
       if (target.type === 'external') {
+        // 外部地址交给浏览器原生跳转，返回 false 阻止 Vue Router 继续解析当前登录路由。
         window.location.assign(target.url);
         return false;
       }
       return target.route;
     } else if (isWhiteList(to.path)) {
+      // 已登录用户访问 401、注册等白名单页仍允许进入，避免守卫把异常页强制带回首页。
       return true;
     } else {
       const userStore = useUserStore();
       const permissionStore = usePermissionStore();
       if (!hasLoadedUserInfo(userStore) || !hasLoadedPermissionRoutes(permissionStore)) {
-        // 判断当前用户是否已拉取完 user_info 信息
+        // 刷新业务页时内存态会丢失，必须先恢复用户资料和动态路由再重新进入目标页。
         const err = await ensureSystemRouteSession(userStore, permissionStore);
         if (err) {
           if (isUnauthorizedSessionError(err)) {
@@ -226,9 +232,10 @@ router.beforeEach(async to => {
           if (!handledError) {
             ElMessage.error(err instanceof Error ? err.message : String(err));
           }
+          // 非 401 的初始化失败保留既有首页兜底语义，避免把后端临时错误误判为登录失效。
           return { path: '/' };
         } else {
-          // 确保 addRoute 完成后重新进入目标路由
+          // addRoute 完成后重新进入原目标，replace 避免刷新时在浏览器历史里留下初始化中间态。
           return {
             path: to.path,
             replace: true,
@@ -243,7 +250,7 @@ router.beforeEach(async to => {
       }
     }
   } else {
-    // 没有 token 时，白名单直接进入，其余重定向登录页
+    // 无 token 时白名单直接进入；业务路由带 redirect 回登录页，登录成功后才能恢复原目标。
     if (isWhiteList(to.path)) {
       return true;
     } else {
@@ -258,15 +265,18 @@ router.afterEach((to, _from, failure) => {
   NProgress.done();
   const appStore = useAppStore();
   if (failure) {
+    // 导航失败不会进入目标页面，必须立即清理 loader，避免页面停留在“正在跳转”的视觉状态。
     appStore.clearNavigationIntent('navigation-failure');
     appStore.finishRouteLoading();
     return;
   }
   if (isWhiteList(to.path) || to.meta.link) {
+    // 白名单和 iframe 外链没有正常业务内容绘制确认点，afterEach 就是它们的反馈收口。
     appStore.clearNavigationIntent('route-without-app-content');
     appStore.finishRouteLoading();
     return;
   }
+  // 真实业务页等下一帧内容绘制后再收起反馈，防止刷新时 loader 先消失再短暂白屏。
   finishRouteFeedbackAfterPaint(to.fullPath || to.path);
 });
 

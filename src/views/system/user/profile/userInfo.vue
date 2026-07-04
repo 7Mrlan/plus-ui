@@ -34,13 +34,17 @@ import { useAppI18n } from '@/utils/i18n';
 const { sys_user_sex } = toRefs(useDict('sys_user_sex'));
 const { t } = useAppI18n();
 const props = defineProps<{
+  /** 父组件传入的个人资料快照，组件会复制成编辑副本后再保存。 */
   user: Partial<UserProfileForm>;
 }>();
 const emit = defineEmits<{
+  /** 个人资料保存成功后返回已提交资料，父组件据此同步资料卡。 */
   saved: [profile: UserProfileForm];
 }>();
+/** 个人资料编辑副本，来自父组件资料接口，保存成功前不直接修改父级展示态。 */
 const userForm = ref<Partial<UserProfileForm>>({});
 const userRef = ref<ElFormInstance>();
+// 个人资料校验保护昵称、邮箱和手机号格式，避免保存后影响顶部用户信息展示。
 const rules = computed<ElFormRules>(() => ({
   nickName: [{ required: true, message: t('app.systemUser.rule.nickNameRequired'), trigger: 'blur' }],
   email: [
@@ -73,7 +77,7 @@ watch(
   { immediate: true, deep: true }
 );
 
-/** 提交按钮 */
+/** 保存个人资料；成功后把已保存资料通知父组件同步资料卡。 */
 const submit = () => {
   userRef.value?.validate(async (valid: boolean) => {
     if (valid) {

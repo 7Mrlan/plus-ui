@@ -62,6 +62,7 @@ import DeptManagerSettingsTab from './DeptManagerSettingsTab.vue';
 type DeptUserSettingsTab = 'manager' | 'defaultRole';
 
 const emit = defineEmits<{
+  /** 默认角色或管理员保存成功后通知父页面刷新部门列表。 */
   saved: [];
 }>();
 
@@ -71,6 +72,7 @@ const settingsLoading = ref(false);
 const saveLoading = ref(false);
 const activeTab = ref<DeptUserSettingsTab>('manager');
 const entryDept = ref<DeptVO>();
+// 部门选项在页面边界归一化为 label/value，表单、筛选和展示组件共享同一口径。
 const deptOptions = ref<DeptTreeVO[]>([]);
 const initialManagerUserIds = ref<HynTableKey[]>([]);
 const initialManagerUsers = ref<UserVO[]>([]);
@@ -93,6 +95,7 @@ async function openDialog(dept: DeptVO): Promise<void> {
   visible.value = true;
   settingsLoading.value = true;
   try {
+    // 部门树和当前设置并行加载；requestId 防止快速切换部门时旧响应回写。
     await Promise.all([loadDeptOptions(), loadInitialSettings(dept.deptId, requestId)]);
   } finally {
     if (requestId === settingsRequestId) {
@@ -118,6 +121,7 @@ async function loadInitialSettings(deptId: HynTableKey, requestId: number): Prom
   if (requestId !== settingsRequestId) {
     return;
   }
+  // 这些初始值是保存时的差异比较基线，不能在子 Tab 内自行覆盖。
   entryDept.value = deptResponse.data;
   initialDefaultRoleId.value = normalizeOptionalKey(deptResponse.data.defaultRoleId);
   initialManagerUserIds.value = managerUserIds;
@@ -143,6 +147,7 @@ async function handleSave(): Promise<void> {
   }
   saveLoading.value = true;
   try {
+    // 只提交发生变化的设置，避免无意义请求覆盖后台并发修改。
     if (shouldSaveDefaultRole) {
       await setDeptDefaultRole({
         deptId: toApiIntegerId(deptId, 'deptId'),
@@ -200,6 +205,7 @@ function areKeySetsEqual(left: HynTableKey[], right: HynTableKey[]): boolean {
   if (leftSet.size !== rightSet.size) {
     return false;
   }
+  // 管理员保存只关心最终集合，拖动或分页选择造成的顺序变化不应触发保存。
   return [...leftSet].every(key => rightSet.has(key));
 }
 
@@ -220,6 +226,7 @@ function toApiIntegerId(value: HynEntityKey | HynTableKey, fieldName: string): n
   if (!Number.isSafeInteger(numericValue)) {
     throw new Error(`部门用户设置参数错误：${fieldName}=${String(value)} 不是有效整数`);
   }
+  // Swagger 契约要求整数 ID，这里显式校验后再提交，避免空字符串被 Number 转成 0。
   return numericValue;
 }
 
@@ -253,6 +260,7 @@ function findDeptOptionByKey(options: DeptTreeVO[], deptKey: string): DeptTreeVO
     if (normalizeDeptKey(option.id) === deptKey) {
       return option;
     }
+    // 部门树深度由后端组织结构决定，递归查找比只查根节点更可靠。
     const matchedChild = findDeptOptionByKey(option.children ?? [], deptKey);
     if (matchedChild) {
       return matchedChild;

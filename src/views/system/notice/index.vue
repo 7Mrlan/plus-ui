@@ -187,12 +187,15 @@ const { sys_notice_status, sys_notice_type } = toRefs<any>(useDict('sys_notice_s
 const route = useRoute();
 const router = useRouter();
 
+// 通知公告列表是当前页表格数据快照，查询、分页和批量操作都以它作为展示基准。
 const noticeList = ref<NoticeVO[]>([]);
 const { loading, withLoading } = useLoading(true);
 const { showSearch } = useSearchToggle();
+/** HynTable 的受控选中键，批量删除和工具栏编辑依赖它与 `ids` 同步。 */
 const selectedRowKeys = ref<HynTableKey[]>([]);
 const total = ref(0);
 
+// 查询表单实例只用于重置筛选条件和触发查询，不参与新增/编辑表单提交。
 const queryFormRef = ref<ElFormInstance>();
 const noticeDialogRef = ref<HynDialogExpose>();
 const routeDetailSyncing = ref(false);
@@ -207,8 +210,10 @@ const initFormData: NoticeForm = {
   remark: '',
   createByName: ''
 };
+/** 当前详情弹窗展示的公告，内容会经过 sanitize 后再渲染。 */
 const detailForm = ref<NoticeVO>({} as NoticeVO);
 const safeNoticeContent = computed(() => sanitizeHtml(detailForm.value.noticeContent || emptyNoticeContent.value));
+// PageData 将表单、查询条件和校验规则放在同一响应式对象里，后续通过 toRefs 保持解构后的响应式。
 const data = reactive<PageData<NoticeForm, NoticeQuery>>({
   form: { ...initFormData },
   queryParams: {
@@ -229,10 +234,12 @@ const { dialog, dialogLoading, resetForm, openDialog, showDialog, closeDialog, w
   formRef: noticeDialogRef,
   initialFormData: initFormData
 });
+// 通知公告提交必须校验标题、类型和内容，缺失会导致列表可见但详情不可读。
 const rules = computed<FormRules>(() => ({
   noticeTitle: [{ required: true, message: t('app.systemNotice.rule.noticeTitle'), trigger: 'blur' }],
   noticeType: [{ required: true, message: t('app.systemNotice.rule.noticeType'), trigger: 'change' }]
 }));
+// 通知公告表单字段协议集中维护 label、prop、控件类型和选项来源，HYN 渲染器只消费这份配置。
 const noticeFormFields = computed<HynDialogField<NoticeForm>[]>(() => [
   {
     key: 'noticeTitle',
@@ -264,6 +271,7 @@ const {
   openDialog: openDetailDialog,
   closeDialog: closeDetailDialog
 } = useDialogState();
+// 通知公告表格列协议集中维护列宽、插槽、权限按钮和行级操作，避免模板重复拼列。
 const noticeTableColumns = computed<HynTableColumn<NoticeVO>[]>(() => [
   { key: 'noticeTitle', label: t('app.systemNotice.field.noticeTitle'), prop: 'noticeTitle', minWidth: 180 },
   { key: 'noticeType', label: t('app.systemNotice.field.noticeType'), prop: 'noticeType', width: 110, slot: 'noticeType' },
@@ -308,7 +316,12 @@ const noticeTableColumns = computed<HynTableColumn<NoticeVO>[]>(() => [
   }
 ]);
 
-/** 查询公告列表 */
+/**
+ * 查询公告列表。
+ *
+ * @remarks
+ * 列表只返回摘要字段，查看和编辑都需要再读详情，避免把富文本内容长期挂在表格行上。
+ */
 const getList = async () => {
   await withLoading(async () => {
     const res = await listNotice(queryParams.value);
@@ -316,11 +329,10 @@ const getList = async () => {
     total.value = res.data.total;
   });
 };
-/** 取消按钮 */
 const cancel = () => {
   closeDialog();
 };
-/** 搜索按钮操作 */
+/** 提交公告筛选条件，并回到第一页避免旧页码越过新结果集。 */
 const handleQuery = () => {
   queryParams.value.pageNum = 1;
   getList();
@@ -333,11 +345,16 @@ const { resetQuery } = useSearchReset({
     handleQuery();
   }
 });
-/** 新增按钮操作 */
+/** 打开新增公告弹窗，富文本默认内容由表单初始值和编辑器组件共同维护。 */
 const handleAdd = () => {
   openDialog(t('app.systemNotice.dialog.create'));
 };
-/**修改按钮操作 */
+/**
+ * 打开编辑公告弹窗。
+ *
+ * @remarks
+ * 详情接口返回完整富文本内容，不能依赖列表行，否则编辑器可能只拿到摘要字段。
+ */
 const handleUpdate = async (row?: Partial<NoticeVO>) => {
   resetForm();
   const noticeId = row?.noticeId || ids.value[0];
@@ -347,7 +364,7 @@ const handleUpdate = async (row?: Partial<NoticeVO>) => {
     Object.assign(form.value, data);
   });
 };
-/** 详情按钮操作 */
+/** 打开公告详情，必须重新读取详情接口以获得完整富文本内容。 */
 const handleDetail = async (row: Partial<NoticeVO>) => {
   await openDetail(row.noticeId);
 };
@@ -372,7 +389,7 @@ const handleDetailDialogClosed = async () => {
   });
   routeDetailSyncing.value = false;
 };
-/** 提交按钮 */
+/** 保存公告表单，新增和修改共用模型，成功后刷新当前公告列表。 */
 const submitForm = async () => {
   await withDialogLoading(async () => {
     form.value.noticeId ? await updateNotice(form.value) : await addNotice(form.value);
@@ -381,7 +398,12 @@ const submitForm = async () => {
   closeDialog();
   await getList();
 };
-/** 删除按钮操作 */
+/**
+ * 删除公告。
+ *
+ * @remarks
+ * 单行和批量删除共用该入口，成功后刷新当前筛选结果，避免详情路由继续指向已删除公告。
+ */
 const handleDelete = async (row?: Partial<NoticeVO>) => {
   const noticeIds = row?.noticeId || ids.value;
   await modal.confirm(t('app.systemNotice.deleteConfirm', { ids: String(noticeIds) }));

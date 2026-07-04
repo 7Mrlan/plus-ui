@@ -169,6 +169,7 @@ let viewportResizeBound = false;
 // 记录等待浏览器布局的 RAF，路由快速切走时可以取消，避免隐藏容器上继续 init ECharts。
 let chartRenderFrameId: number | null = null;
 
+/** 同步刷新两个 ECharts 画布尺寸，只在页面激活且已绑定全局 resize 时调用。 */
 const handleResize = (): void => {
   commandstatsInstance?.resize();
   usedmemoryInstance?.resize();
@@ -302,11 +303,13 @@ const scheduleRenderCharts = (): void => {
   });
 };
 
+/** 拉取 Redis 缓存概览并调度图表渲染；接口完成前保持全局 loading，避免图表显示旧数据。 */
 const getList = async (): Promise<void> => {
   modal.loading(t('app.monitorCache.loading'));
   try {
     const res = await getCache();
     cache.value = res.data;
+    // 数据返回后不立刻 init ECharts，先走可见性和尺寸检查，避免隐藏缓存页创建无效实例。
     scheduleRenderCharts();
   } finally {
     modal.closeLoading();

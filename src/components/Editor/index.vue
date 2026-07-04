@@ -64,6 +64,7 @@ const baseUrl = import.meta.env.VITE_APP_BASE_API;
 const displayBaseUrl = getUploadDisplayBaseUrl();
 const uploadFileUrl = buildUploadUrl(baseUrl, UPLOAD_FILE_PATH, {});
 
+// 编辑器主体高度由外部尺寸参数推导，避免第三方编辑器内部反复猜测容器高度。
 const styles = computed(() => {
   const style: Record<string, string> = {};
   if (props.minHeight) {
@@ -75,6 +76,7 @@ const styles = computed(() => {
   return style;
 });
 
+// 工具栏配置要随上传模式变化，禁用远程上传时必须同步移除对应菜单。
 const toolbarConfig = computed<Partial<IToolbarConfig>>(() => {
   const excludeKeys = ['fullScreen'];
 
@@ -223,6 +225,7 @@ const getUploadVideoMenuConfig = () => ({
   }
 });
 
+// wangeditor 菜单在这里绑定项目上传契约，文件校验、上传和插入 URL 保持同一入口。
 const editorConfig = computed<Partial<IEditorConfig>>(() => ({
   placeholder: t('app.upload.editorPlaceholder'),
   autoFocus: false,

@@ -136,14 +136,20 @@ const emit = defineEmits<Emits>();
 const { t } = useAppI18n();
 
 const currentYear = new Date().getFullYear();
+// Cron 弹窗当前页签决定原始表达式和可视化编辑器之间的同步方向。
 const activeTab = ref<QuartzCronTabKey>('second');
 const draftExpression = ref('');
+// 可视化编辑器使用结构化 Cron 模型，避免每次交互都直接拼接原始字符串。
 const cronModel = ref<QuartzCronModel>(createDefaultQuartzCronModel(currentYear));
+// 可视化编辑能力取决于当前表达式是否能解析，非法表达式只能保留原始编辑入口。
 const visualEditable = ref(true);
 const rawModeReason = ref('');
+// 原始表达式同步保护位用于阻断 watch 互相回写造成的循环更新。
 let syncingFromRaw = false;
+// 可视化编辑同步保护位用于区分用户改动和程序性模型回填。
 let syncingFromVisual = false;
 
+// 弹窗可见状态由组件内部托管，关闭后才能安全重置临时编辑状态。
 const dialogVisible = computed({
   get: () => props.modelValue,
   set: (value: boolean) => emit('update:modelValue', value)

@@ -21,24 +21,65 @@ const localHelperFilePrefixes = [
   'src/store/',
   'src/utils/'
 ];
+const localHelperPathPatterns = [/^src\/views\/.+\/(?:composables|utils|hooks|shared)\//];
+const viewComposableFilePattern = /^src\/views\/.+\/composables\//;
+const viewPageScriptFilePattern = /^src\/views\/.+\.vue$/;
+const hynComponentScriptFilePattern = /^src\/components\/Hyn\/.+\.vue$/;
+const vueChildComponentScriptFilePattern = /^(src\/components\/.+|src\/views\/.+\/components\/.+)\.vue$/;
 const localHelperStandaloneFiles = ['src/main.ts', 'src/permission.ts', 'src/settings.ts'];
 const localHelperNamePattern =
-  /^(assert|build|collect|create|disconnect|dispose|extract|format|get|guard|handle|is|load|merge|normalize|observe|parse|resolve|schedule|set|sync|to|validate)/;
+  /^(assert|build|collect|create|disconnect|dispose|extract|format|get|guard|handle|is|load|merge|normalize|observe|parse|resolve|schedule|set|sync|validate|to[A-Z])/;
+const viewPageHelperNamePattern =
+  /^(apply|build|clear|continue|fetch|get|handle|load|prepare|query|read|resolve|restore|run|save|show|submit|sync|validate)/;
 const localHelperRiskPattern =
   /(import\.meta\.glob|Object\.entries|Object\.fromEntries|\.reduce\(|requestAnimationFrame|cancelAnimationFrame|ResizeObserver|addEventListener|removeEventListener|setTimeout|setInterval|clearTimeout|clearInterval|localStorage|sessionStorage|useStorage|createI18n|setLocaleMessage|getLocaleMessage|nextTick|throw new Error|new Error|document\.|window\.|router\.|KeepAlive|activated|deactivated|permission|token|cache|route|locale|i18n)/;
 const localStateNamePattern =
   /(active|cache|cached|config|delay|endpoint|glob|key|listener|map|module|promise|queue|queued|reported|route|scheduled|state|storage|timer|whiteList)/i;
+const viewPageStateNamePattern =
+  /(authorization|binding|callback|captcha|code|columns?|dateRange|dialog|error|fields?|form|identity|keys|list|model|oauth|options?|permission|preload|query|redirect|rules|scan|selected|selection|source|stage|success|table|token|tree)$/i;
+const viewPageStateExactNames = new Set([
+  'data',
+  'form',
+  'rules',
+  'queryParams',
+  'dateRange',
+  'dialog',
+  'dialogLoading',
+  'initFormData',
+  'selectedRowKeys'
+]);
+const lowValueViewPageStateNames = new Set(['loading', 'total', 'showSearch']);
 const localStateInitializerPattern =
   /(new Set|new Map|import\.meta\.glob|useStorage|createI18n|setTimeout|setInterval|requestAnimationFrame|localStorage|sessionStorage)/;
+const viewPageStateInitializerPattern =
+  /\b(ref|computed|reactive|shallowRef|toRefs)\s*(?:<|\()|use(?:Dict|FormDialog|DateRangeQuery|SearchReset|SearchToggle|TableSelection|TreeCollapsed|Loading)\s*\(/;
 const localTypeNamePattern = /(Api|Config|Context|Map|Message|Options|Payload|Record|Result|Snapshot|Source|State|Task|Target|View)$/;
 const implementationCommentRiskPattern =
   /(Object\.entries|Object\.fromEntries|\.reduce\(|\.map\(|\.filter\(|forEach\(|for\s*\(|try\s*{|catch\s*\(|requestAnimationFrame|setTimeout|setInterval|throw new Error|new Promise|return\s*{)/;
+const frameworkCallbackPatterns = [
+  /^router\.(beforeEach|afterEach|onError)$/,
+  /^(watch|watchEffect|onMounted|onBeforeUnmount|onActivated|onDeactivated|onUnmounted)$/,
+  /\.addEventListener$/
+];
+const frameworkCallbackRiskPattern =
+  /(NProgress|ElMessage|token|session|logout|permission|route|router|redirect|window\.location|requestAnimationFrame|setTimeout|nextTick|ResizeObserver|disconnect|dispose|clear|try\s*{|catch\s*\(|return\s+[{/]|path:|replace:)/;
+const vueMacroNames = new Set(['defineProps', 'defineEmits']);
+const instanceRefInitializerPattern = /ref\s*<[^>]*(?:Instance|HTMLElement|Element)[^>]*>\s*\(/;
+const vueDerivedStateNamePattern =
+  /(active|busy|cache|cached|columns?|config|current|data|default|display|dropdown|element|fields?|form|grid|header|height|label|layout|loading|map|measured|model|node|options?|overflow|page|query|request|resolved|normalized|rules|scroll|selection|selected|signature|state|style|table|tags?|timer|token|total|visible|width)/i;
+const vueDerivedStateInitializerPattern =
+  /\b(computed|ref|shallowRef|reactive|useVirtualizer)\s*(?:<|\()|new Map|new Set|ResizeObserver|requestAnimationFrame|setTimeout/;
+const ignorableVueStateNames = new Set(['props', 'emit', 'route', 'router', 't']);
 const weakPatterns = [
   { id: 'generic-list', regex: /^查询.+列表$/ },
   { id: 'generic-detail', regex: /^查询.+详细$/ },
   { id: 'generic-add', regex: /^新增.+$/ },
   { id: 'generic-update', regex: /^修改.+$/ },
   { id: 'generic-delete', regex: /^删除.+$/ },
+  { id: 'generic-search', regex: /^(搜索|查询)按钮操作$/ },
+  { id: 'generic-submit', regex: /^提交按钮(?:（.+）)?$/ },
+  { id: 'generic-cancel', regex: /^(取消|关闭|返回)(按钮|窗口|弹窗|操作)?$/ },
+  { id: 'generic-action', regex: /按钮操作$/ },
   { id: 'generic-param', regex: /@param\s+(data|query|params|value)\s*(?:\r?\n|$)/ },
   { id: 'generic-return', regex: /@returns\s+\{\*\}/ },
   { id: 'todo-placeholder', regex: /(TODO|待补充|后续补充|请求参数)/ }
@@ -173,6 +214,15 @@ function getLeadingTSDoc(sourceText, node) {
 }
 
 /**
+ * 获取声明前最近的块注释或行注释，用于审计实现内部变量说明。
+ */
+function getLeadingComment(sourceText, node) {
+  const ranges = ts.getLeadingCommentRanges(sourceText, node.pos) ?? [];
+  const range = ranges.at(-1);
+  return range ? sourceText.slice(range.pos, range.end) : '';
+}
+
+/**
  * 将 TSDoc 文本清洗为便于弱注释检测的纯文本。
  */
 function normalizeDocText(docText) {
@@ -223,7 +273,80 @@ function isPublicFunctionDeclaration(node, projectPath) {
  * 页面内部一行点击回调不应被强制注释；框架、HYN、i18n、路由、请求和 store helper 一旦隐藏复杂约束，后续维护成本更高。
  */
 function isLocalHelperAuditFile(projectPath) {
-  return localHelperFilePrefixes.some(prefix => projectPath.startsWith(prefix)) || localHelperStandaloneFiles.includes(projectPath);
+  return (
+    localHelperFilePrefixes.some(prefix => projectPath.startsWith(prefix)) ||
+    localHelperPathPatterns.some(pattern => pattern.test(projectPath)) ||
+    localHelperStandaloneFiles.includes(projectPath)
+  );
+}
+
+/**
+ * 判断当前文件是否是页面级组合式函数。
+ *
+ * @remarks
+ * 登录、扫码、工作台这类页面 composable 经常把关键流程拆成内部 helper；只审顶层声明会漏掉真实维护风险。
+ */
+function isViewComposableAuditFile(projectPath) {
+  return viewComposableFilePattern.test(projectPath);
+}
+
+/**
+ * 判断当前文件是否是业务页面的 Vue SFC。
+ *
+ * @remarks
+ * 模板和样式仍不参与注释率判断；这里只审计 `<script>` / `<script setup>` 中承载业务流程的代码。
+ */
+function isViewPageScriptAuditFile(projectPath) {
+  return viewPageScriptFilePattern.test(projectPath) && !projectPath.startsWith('src/views/component/hyn/');
+}
+
+/**
+ * 判断当前文件是否是需要审计响应式状态的 Vue 组件脚本。
+ *
+ * @remarks
+ * HYN 公共组件和页面拆分子组件经常把业务契约压在 props 之外的 `ref/computed/reactive` 链条里；这些变量若无说明，调用方和后续 AI 很难知道状态层级和副作用边界。
+ */
+function isVueComponentStateAuditFile(projectPath) {
+  return (
+    hynComponentScriptFilePattern.test(projectPath) ||
+    vueChildComponentScriptFilePattern.test(projectPath)
+  );
+}
+
+/**
+ * 判断变量声明是否是组合式函数内部的直接 helper。
+ *
+ * @remarks
+ * 只检查 `useXxx` 主体第一层的 helper，避免深入模板回调、Promise 回调和一次性闭包造成审计噪音。
+ */
+function isDirectViewComposableHelper(node) {
+  const block = node.parent;
+  const owner = block?.parent;
+  if (!block || !ts.isBlock(block) || !owner || !ts.isFunctionDeclaration(owner) || !owner.name?.text.startsWith('use')) {
+    return false;
+  }
+  return true;
+}
+
+/**
+ * 判断函数节点是否来自脚本顶层声明。
+ */
+function isTopLevelFunctionLike(node, sourceFile) {
+  if (node.parent === sourceFile) {
+    return true;
+  }
+  const declaration = node.parent;
+  const declarationList = declaration?.parent;
+  const variableStatement = declarationList?.parent;
+  return Boolean(
+    declaration &&
+      ts.isVariableDeclaration(declaration) &&
+      declarationList &&
+      ts.isVariableDeclarationList(declarationList) &&
+      variableStatement &&
+      ts.isVariableStatement(variableStatement) &&
+      variableStatement.parent === sourceFile
+  );
 }
 
 /**
@@ -269,6 +392,27 @@ function shouldAuditLocalHelper(node, projectPath, sourceFile, content, declarat
 }
 
 /**
+ * 判断 Vue 页面脚本中的本地 helper 是否需要注释。
+ *
+ * @remarks
+ * 页面 handler 往往承载登录、授权、提交、缓存清理等业务流程；规则只抓顶层流程函数和复杂 helper，避免模板小回调噪音。
+ */
+function shouldAuditViewPageHelper(node, projectPath, sourceFile, content, declarationName = getNodeName(node)) {
+  if (!isViewPageScriptAuditFile(projectPath) || !isTopLevelFunctionLike(node, sourceFile)) {
+    return false;
+  }
+
+  const bodyText = getFunctionBodyText(content, node);
+  const lineCount = getNodeLineCount(sourceFile, node);
+  return (
+    hasTypePredicateReturn(node) ||
+    localHelperRiskPattern.test(bodyText) ||
+    lineCount >= 6 ||
+    viewPageHelperNamePattern.test(declarationName)
+  );
+}
+
+/**
  * 判断本地类型是否承载复杂实现契约。
  *
  * @remarks
@@ -285,6 +429,19 @@ function shouldAuditLocalTypeDeclaration(node, projectPath, sourceFile) {
     return false;
   }
   return ts.isTypeLiteralNode(node.type) || localTypeNamePattern.test(getNodeName(node));
+}
+
+/**
+ * 判断 Vue 页面脚本中的本地类型是否需要说明业务契约。
+ */
+function shouldAuditViewPageTypeDeclaration(node, projectPath, sourceFile) {
+  if (!isViewPageScriptAuditFile(projectPath) || node.parent !== sourceFile) {
+    return false;
+  }
+  if (ts.isInterfaceDeclaration(node)) {
+    return true;
+  }
+  return ts.isTypeAliasDeclaration(node) && ts.isTypeLiteralNode(node.type);
 }
 
 /**
@@ -310,10 +467,124 @@ function shouldAuditLocalStateVariable(node, projectPath, sourceFile, content) {
 }
 
 /**
+ * 判断 Vue 页面脚本中的顶层业务状态是否需要解释用途。
+ *
+ * @remarks
+ * 只抓会影响授权、登录、表单、回调、加载态和阶段切换的状态；模板展示常量和普通组件引用不强制注释。
+ */
+function shouldAuditViewPageStateVariable(node, projectPath, sourceFile, content) {
+  if (!isViewPageScriptAuditFile(projectPath) || node.parent !== sourceFile || isExported(node)) {
+    return false;
+  }
+  if (getVariableFunctionInitializer(node)) {
+    return false;
+  }
+  const declaration = node.declarationList.declarations.length === 1 ? node.declarationList.declarations[0] : undefined;
+  if (!declaration || !ts.isIdentifier(declaration.name)) {
+    return false;
+  }
+  const initializerText = declaration.initializer ? content.slice(declaration.initializer.pos, declaration.initializer.end) : '';
+  const variableName = declaration.name.text;
+  if (ignorableVueStateNames.has(variableName) || lowValueViewPageStateNames.has(variableName)) {
+    return false;
+  }
+  const hasBusinessStateName = viewPageStateExactNames.has(variableName) || viewPageStateNamePattern.test(variableName);
+  const hasBusinessStateInitializer = viewPageStateInitializerPattern.test(initializerText);
+  const isBusinessInstanceRef =
+    variableName.endsWith('Ref') &&
+    instanceRefInitializerPattern.test(initializerText) &&
+    /(Dialog|Editor|Form|Table|Tree|Upload)/.test(variableName);
+  return (hasBusinessStateName && hasBusinessStateInitializer) || isBusinessInstanceRef;
+}
+
+/**
  * 判断复杂 helper 体内是否已有实现层注释。
  */
 function hasImplementationComment(content, node) {
   return /(^|\n)\s*(\/\/|\/\*)/.test(getFunctionBodyText(content, node));
+}
+
+/**
+ * 统计函数体里的有效实现注释数量。
+ *
+ * @remarks
+ * 复杂路由守卫和生命周期回调不能只靠函数头说明；这里要求关键分支附近有中文实现注释，防止“外面一句话、里面一团流程”的漏判。
+ */
+function getMeaningfulImplementationCommentCount(content, node) {
+  const bodyText = getFunctionBodyText(content, node);
+  const commentMatches = bodyText.match(/^\s*\/\/.*$|\/\*[\s\S]*?\*\//gm) ?? [];
+  return commentMatches.filter(commentText => {
+    const normalized = normalizeDocText(commentText.replace(/^\s*\/\//, ''));
+    const chineseChars = normalized.match(/[\u4e00-\u9fff]/g)?.length ?? 0;
+    return chineseChars >= 6 && !getWeakReason(commentText);
+  }).length;
+}
+
+/**
+ * 估算复杂回调中的控制流节点数量，用于判断内部注释是否足够覆盖关键分支。
+ */
+function countControlFlowNodes(node) {
+  let count = 0;
+  const visit = child => {
+    if (
+      ts.isIfStatement(child) ||
+      ts.isSwitchStatement(child) ||
+      ts.isTryStatement(child) ||
+      ts.isCatchClause(child) ||
+      ts.isForStatement(child) ||
+      ts.isForOfStatement(child) ||
+      ts.isForInStatement(child) ||
+      ts.isWhileStatement(child) ||
+      ts.isDoStatement(child) ||
+      ts.isConditionalExpression(child)
+    ) {
+      count += 1;
+    }
+    ts.forEachChild(child, visit);
+  };
+  ts.forEachChild(node, visit);
+  return count;
+}
+
+/**
+ * 获取调用表达式的稳定文本，用于识别 `router.beforeEach`、`watch`、`addEventListener` 等框架边界。
+ */
+function getCallExpressionName(node, sourceFile) {
+  return node.expression.getText(sourceFile).replace(/\s+/g, '');
+}
+
+/**
+ * 判断调用是否属于需要审计的框架回调边界。
+ */
+function isAuditedFrameworkCallbackCall(node, sourceFile) {
+  const callName = getCallExpressionName(node, sourceFile);
+  return frameworkCallbackPatterns.some(pattern => pattern.test(callName));
+}
+
+/**
+ * 判断框架回调是否复杂到需要函数体内的关键步骤注释。
+ *
+ * @remarks
+ * 规则只覆盖路由守卫、生命周期、监听器这类容易产生权限、缓存、加载态和资源释放副作用的入口；普通模板事件不纳入，避免注释噪音。
+ */
+function shouldAuditFrameworkCallback(node, callback, projectPath, sourceFile, content) {
+  if (!isLocalHelperAuditFile(projectPath) && !isViewPageScriptAuditFile(projectPath)) {
+    return false;
+  }
+  if (!isAuditedFrameworkCallbackCall(node, sourceFile)) {
+    return false;
+  }
+  const bodyText = getFunctionBodyText(content, callback);
+  return getNodeLineCount(sourceFile, callback) >= 10 && frameworkCallbackRiskPattern.test(bodyText) && countControlFlowNodes(callback) >= 2;
+}
+
+/**
+ * 计算复杂框架回调需要的最低实现注释数。
+ */
+function getRequiredFrameworkCallbackCommentCount(sourceFile, callback) {
+  const lineCount = getNodeLineCount(sourceFile, callback);
+  const flowCount = countControlFlowNodes(callback);
+  return Math.min(8, Math.max(2, Math.ceil(lineCount / 15), Math.ceil(flowCount / 3)));
 }
 
 /**
@@ -323,7 +594,10 @@ function hasImplementationComment(content, node) {
  * 函数外 TSDoc 解释契约，函数体注释解释递归合并、异步竞态、DOM 副作用等关键步骤；简单分支不强制。
  */
 function shouldRequireImplementationComment(node, projectPath, sourceFile, content, declarationName = getNodeName(node)) {
-  if (!shouldAuditLocalHelper(node, projectPath, sourceFile, content, declarationName)) {
+  if (
+    !shouldAuditLocalHelper(node, projectPath, sourceFile, content, declarationName) &&
+    !shouldAuditViewPageHelper(node, projectPath, sourceFile, content, declarationName)
+  ) {
     return false;
   }
   const bodyText = getFunctionBodyText(content, node);
@@ -339,6 +613,56 @@ function getVariableFunctionInitializer(node) {
     return undefined;
   }
   return ts.isArrowFunction(declaration.initializer) || ts.isFunctionExpression(declaration.initializer) ? declaration.initializer : undefined;
+}
+
+/**
+ * 判断变量是否是 Vue 组件对外暴露能力依赖的实例引用或布局常量。
+ */
+function shouldAuditVueComponentStateVariable(node, projectPath, sourceFile, content) {
+  if (!isVueComponentStateAuditFile(projectPath) || node.parent !== sourceFile || !content.includes('defineExpose')) {
+    return false;
+  }
+  if (getVariableFunctionInitializer(node)) {
+    return false;
+  }
+  const declaration = node.declarationList.declarations.length === 1 ? node.declarationList.declarations[0] : undefined;
+  if (!declaration || !ts.isIdentifier(declaration.name) || !declaration.initializer) {
+    return false;
+  }
+  const variableName = declaration.name.text;
+  const initializerText = content.slice(declaration.initializer.pos, declaration.initializer.end);
+  const isInstanceRef = variableName.endsWith('Ref') && instanceRefInitializerPattern.test(initializerText);
+  const isLayoutConstant = /^[A-Z][A-Z0-9_]+$/.test(variableName) && /^(?:\s*)(?:\d+|'[^']+'|"[^"]+")/.test(initializerText);
+  return isInstanceRef || isLayoutConstant;
+}
+
+/**
+ * 判断 Vue 顶层变量是否属于需要解释的派生状态或生命周期资源。
+ *
+ * @remarks
+ * 规则不追求“每个变量都有注释”，只抓跨渲染周期存在、参与布局/选择/请求/缓存/权限等推导链条的状态。临时变量和纯模板展示值仍交给命名表达。
+ */
+function shouldAuditVueDerivedStateVariable(node, projectPath, sourceFile, content) {
+  if (!isVueComponentStateAuditFile(projectPath) || node.parent !== sourceFile || isExported(node)) {
+    return false;
+  }
+  if (getVariableFunctionInitializer(node)) {
+    return false;
+  }
+  const declaration = node.declarationList.declarations.length === 1 ? node.declarationList.declarations[0] : undefined;
+  if (!declaration || !ts.isIdentifier(declaration.name) || !declaration.initializer) {
+    return false;
+  }
+  const variableName = declaration.name.text;
+  if (ignorableVueStateNames.has(variableName)) {
+    return false;
+  }
+  const initializerText = content.slice(declaration.initializer.pos, declaration.initializer.end);
+  const isMutable = (ts.getCombinedNodeFlags(node.declarationList) & ts.NodeFlags.Let) !== 0;
+  const isComponentBoundaryState = instanceRefInitializerPattern.test(initializerText) || vueDerivedStateInitializerPattern.test(initializerText);
+  const isHighSignalName = vueDerivedStateNamePattern.test(variableName);
+  const isLayoutConstant = /^[A-Z][A-Z0-9_]+$/.test(variableName) && /^(?:\s*)(?:\d+|'[^']+'|"[^"]+")/.test(initializerText);
+  return (isComponentBoundaryState && isHighSignalName) || isMutable || isLayoutConstant;
 }
 
 /**
@@ -422,6 +746,18 @@ function auditSource(projectPath, content, lineOffset) {
     }
   };
 
+  const addVariableIssue = (node, declarationKind) => {
+    const commentText = getLeadingComment(content, node);
+    if (!commentText) {
+      issues.push(createIssue('missing', projectPath, sourceFile, node, lineOffset, `${declarationKind} 缺少中文说明`));
+      return;
+    }
+    const weakReason = getWeakReason(commentText);
+    if (weakReason) {
+      issues.push(createIssue('weak', projectPath, sourceFile, node, lineOffset, `${declarationKind} 注释过弱：${weakReason}`));
+    }
+  };
+
   const visitPublicMembers = node => {
     if (!ts.isInterfaceDeclaration(node) && !ts.isTypeLiteralNode(node)) {
       return;
@@ -433,14 +769,36 @@ function auditSource(projectPath, content, lineOffset) {
     });
   };
 
+  const visitVueMacroContract = node => {
+    const macroName = getCallExpressionName(node, sourceFile);
+    if (!vueMacroNames.has(macroName)) {
+      return;
+    }
+    const typeArgument = node.typeArguments?.[0];
+    if (!typeArgument || !ts.isTypeLiteralNode(typeArgument)) {
+      return;
+    }
+    const declarationKind = macroName === 'defineProps' ? '组件 prop' : '组件事件';
+    typeArgument.members.forEach(member => {
+      if (ts.isPropertySignature(member) || ts.isMethodSignature(member)) {
+        addDocIssue(member, declarationKind);
+      }
+    });
+  };
+
   const visit = node => {
     if (ts.isFunctionDeclaration(node) && node.name) {
       if (isPublicFunctionDeclaration(node, projectPath)) {
         addDocIssue(node, '函数');
       } else if (node.parent === sourceFile && shouldAuditLocalHelper(node, projectPath, sourceFile, content)) {
         addDocIssue(node, '本地复杂 helper');
+      } else if (shouldAuditViewPageHelper(node, projectPath, sourceFile, content)) {
+        addDocIssue(node, '页面业务 helper');
       }
-      if (node.parent === sourceFile && shouldRequireImplementationComment(node, projectPath, sourceFile, content)) {
+      if (
+        node.parent === sourceFile &&
+        shouldRequireImplementationComment(node, projectPath, sourceFile, content)
+      ) {
         issues.push(createIssue('missing', projectPath, sourceFile, node, lineOffset, '本地复杂 helper 缺少函数体关键步骤注释'));
       }
     }
@@ -449,6 +807,8 @@ function auditSource(projectPath, content, lineOffset) {
       visitPublicMembers(node);
     } else if (ts.isInterfaceDeclaration(node) && shouldAuditLocalTypeDeclaration(node, projectPath, sourceFile)) {
       addDocIssue(node, '本地复杂类型');
+    } else if (ts.isInterfaceDeclaration(node) && shouldAuditViewPageTypeDeclaration(node, projectPath, sourceFile)) {
+      addDocIssue(node, '页面业务类型');
     }
     if (ts.isTypeAliasDeclaration(node) && isPublicTypeDeclaration(node, projectPath)) {
       addDocIssue(node, '类型别名');
@@ -457,6 +817,8 @@ function auditSource(projectPath, content, lineOffset) {
       }
     } else if (ts.isTypeAliasDeclaration(node) && shouldAuditLocalTypeDeclaration(node, projectPath, sourceFile)) {
       addDocIssue(node, '本地复杂类型');
+    } else if (ts.isTypeAliasDeclaration(node) && shouldAuditViewPageTypeDeclaration(node, projectPath, sourceFile)) {
+      addDocIssue(node, '页面业务类型');
     }
     if (ts.isEnumDeclaration(node) && isPublicTypeDeclaration(node, projectPath)) {
       addDocIssue(node, '枚举');
@@ -474,8 +836,53 @@ function auditSource(projectPath, content, lineOffset) {
         if (shouldRequireImplementationComment(functionInitializer, projectPath, sourceFile, content, getNodeName(node))) {
           issues.push(createIssue('missing', projectPath, sourceFile, node, lineOffset, '本地复杂 helper 缺少函数体关键步骤注释'));
         }
+      } else if (
+        functionInitializer &&
+        shouldAuditViewPageHelper(functionInitializer, projectPath, sourceFile, content, getNodeName(node))
+      ) {
+        addDocIssue(node, '页面业务 helper');
+        if (shouldRequireImplementationComment(functionInitializer, projectPath, sourceFile, content, getNodeName(node))) {
+          issues.push(createIssue('missing', projectPath, sourceFile, node, lineOffset, '页面业务 helper 缺少函数体关键步骤注释'));
+        }
+      } else if (
+        isViewComposableAuditFile(projectPath) &&
+        isDirectViewComposableHelper(node) &&
+        functionInitializer &&
+        shouldAuditLocalHelper(functionInitializer, projectPath, sourceFile, content, getNodeName(node))
+      ) {
+        addDocIssue(node, '组合式内部复杂 helper');
+        if (shouldRequireImplementationComment(functionInitializer, projectPath, sourceFile, content, getNodeName(node))) {
+          issues.push(createIssue('missing', projectPath, sourceFile, node, lineOffset, '组合式内部复杂 helper 缺少函数体关键步骤注释'));
+        }
       } else if (shouldAuditLocalStateVariable(node, projectPath, sourceFile, content)) {
         addDocIssue(node, '本地关键变量');
+      } else if (shouldAuditVueComponentStateVariable(node, projectPath, sourceFile, content)) {
+        addVariableIssue(node, '组件关键变量');
+      } else if (shouldAuditVueDerivedStateVariable(node, projectPath, sourceFile, content)) {
+        addVariableIssue(node, '组件派生状态变量');
+      } else if (shouldAuditViewPageStateVariable(node, projectPath, sourceFile, content)) {
+        addVariableIssue(node, '页面业务状态变量');
+      }
+    }
+    if (ts.isCallExpression(node)) {
+      visitVueMacroContract(node);
+      const callback = node.arguments.find(argument => ts.isArrowFunction(argument) || ts.isFunctionExpression(argument));
+      if (callback && shouldAuditFrameworkCallback(node, callback, projectPath, sourceFile, content)) {
+        const requiredCommentCount = getRequiredFrameworkCallbackCommentCount(sourceFile, callback);
+        const actualCommentCount = getMeaningfulImplementationCommentCount(content, callback);
+        if (actualCommentCount < requiredCommentCount) {
+          const callName = getCallExpressionName(node, sourceFile);
+          issues.push(
+            createIssue(
+              'missing',
+              projectPath,
+              sourceFile,
+              node,
+              lineOffset,
+              `复杂框架回调 ${callName} 需要更多关键步骤注释：当前 ${actualCommentCount}，至少 ${requiredCommentCount}`
+            )
+          );
+        }
       }
     }
     ts.forEachChild(node, visit);

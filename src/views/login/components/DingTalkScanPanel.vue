@@ -53,7 +53,9 @@
 import dingtalkIcon from '@/assets/login/dingtalk.svg';
 
 defineProps<{
+  /** 钉钉扫码 SDK 挂载容器 id，父级生成后传入，避免多个登录入口 DOM id 冲突。 */
   containerId: string;
+  /** 扫码流程状态，用于切换二维码、加载、授权中和错误视图。 */
   status: 'idle' | 'loading' | 'rendering' | 'waiting' | 'authorizing' | 'success' | 'error';
 }>();
 

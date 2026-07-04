@@ -98,6 +98,7 @@ import type { ServerMetricValue, ServerVO, SysFileInfo } from '@/api/monitor/ser
 import type { HynTableColumn, HynTableKey } from '@/components/Hyn/types';
 import { useAppI18n } from '@/utils/i18n';
 
+/** 内存表格的展示行，同时承载宿主内存和 CLR 内存两组后端指标。 */
 interface MemoryRow {
   key: string;
   label: string;
@@ -111,6 +112,7 @@ const { t } = useAppI18n();
 const loading = ref(false);
 const server = ref<ServerVO>({});
 
+/** 格式化服务监控指标，兼容数字、带单位字符串和后端暂无数据占位。 */
 const formatMetric = (value: ServerMetricValue | undefined, unit = ''): string => {
   if (value == null || value === '') {
     return '-';
@@ -158,11 +160,13 @@ const memoryRows = computed<MemoryRow[]>(() => [
   }
 ]);
 const diskRows = computed<SysFileInfo[]>(() => server.value.sysFiles ?? []);
+// 内存表格列协议集中维护列宽、插槽、权限按钮和行级操作，避免模板重复拼列。
 const memoryTableColumns = computed<HynTableColumn<MemoryRow>[]>(() => [
   { key: 'label', label: t('app.monitorServer.field.property'), prop: 'label', minWidth: 120 },
   { key: 'mem', label: t('app.monitorServer.memoryTitle'), prop: 'mem', minWidth: 120 },
   { key: 'clr', label: 'CLR', prop: 'clr', minWidth: 120 }
 ]);
+// 磁盘表格列协议集中维护列宽、插槽、权限按钮和行级操作，避免模板重复拼列。
 const diskTableColumns = computed<HynTableColumn<SysFileInfo>[]>(() => [
   { key: 'dirName', label: t('app.monitorServer.field.dirName'), prop: 'dirName', minWidth: 180 },
   { key: 'sysTypeName', label: t('app.monitorServer.field.sysTypeName'), prop: 'sysTypeName', minWidth: 130 },
@@ -179,6 +183,7 @@ const getMemoryRowKey = (row: MemoryRow): HynTableKey => row.key;
 /** 返回磁盘表稳定主键。 */
 const getDiskRowKey = (row: SysFileInfo): HynTableKey => row.dirName;
 
+/** 加载服务监控快照；后端无采样数据时保留空对象让模板展示占位。 */
 const getList = async (): Promise<void> => {
   loading.value = true;
   try {

@@ -31,7 +31,9 @@ import { checkPermi } from '@/utils/permission';
 import type { HynTableAction } from '../types';
 
 const props = defineProps<{
+  /** 当前业务行，所有 action 的 visible、disabled 和 onClick 都以它为上下文。 */
   row: TRow;
+  /** 行操作定义列表，组件统一处理权限、禁用态和图标按钮视觉协议。 */
   actions: HynTableAction<TRow>[];
 }>();
 

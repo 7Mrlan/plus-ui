@@ -103,13 +103,19 @@ import type { DomainBindingForm } from '../types';
 import LoginLanguageSelect from './LoginLanguageSelect.vue';
 
 const props = defineProps<{
+  /** 钉钉扫码返回的身份资料，用于展示待绑定账号和提交绑定关系。 */
   identity: DingTalkIdentity;
+  /** 域账号绑定表单值，由父级持有，组件只回写账号、密码和记住我。 */
   modelValue: DomainBindingForm;
+  /** Element Plus 表单校验规则，父级按当前语言和后端约束生成。 */
   rules: ElFormRules;
+  /** 绑定提交加载态，防止重复提交同一钉钉身份。 */
   loading: boolean;
+  /** 绑定接口或身份校验错误文案，直接展示在表单下方。 */
   errorMessage: string;
 }>();
 
+/** 钉钉身份卡片的附加资料项，只展示后端实际返回的非空字段。 */
 interface IdentityMetaItem {
   label: string;
   value: string;
@@ -120,19 +126,23 @@ const emit = defineEmits<{
   (e: 'submit'): void;
 }>();
 
+// 表单实例只用于校验、重置和滚动到错误项，不承载业务表单数据。
 const formRef = ref<ElFormInstance>();
 const { t } = useAppI18n();
 
+/** 归一化可选身份文本，空白字段不会进入绑定确认卡片。 */
 const resolveOptionalText = (value: string | null | undefined): string | undefined => {
   const trimmedValue = value?.trim();
   return trimmedValue || undefined;
 };
 
+/** 构造单个身份资料项；没有真实值时返回 undefined，交给上层 filter 去掉。 */
 const buildIdentityMetaItem = (label: string, value: string | null | undefined): IdentityMetaItem | undefined => {
   const normalizedValue = resolveOptionalText(value);
   if (!normalizedValue) {
     return undefined;
   }
+  // label 来自 i18n，value 来自后端身份字段，二者在这里收敛成卡片展示协议。
   return {
     label,
     value: normalizedValue
@@ -191,6 +201,7 @@ const rememberMe = computed<boolean>({
   set: value => emit('update:modelValue', { ...props.modelValue, rememberMe: value })
 });
 
+/** 提交绑定表单；只在 Element Plus 表单校验通过后通知父级调用真实绑定接口。 */
 const submit = (): void => {
   void formRef.value?.validate((valid: boolean) => {
     if (valid) {

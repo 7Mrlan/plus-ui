@@ -9,13 +9,16 @@ import type { HynFormExpose, HynFormField } from '@/components/Hyn/types';
 import { useAppI18n } from '@/utils/i18n';
 
 const props = defineProps<{
+  /** 代码生成表配置对象，父编辑页持有引用，本组件直接编辑基础信息字段。 */
   info: Partial<DbTableVO>;
 }>();
 
 const { t } = useAppI18n();
+/** 基本信息表单直接编辑父组件传入的生成表配置对象。 */
 const infoForm = computed(() => props.info);
 const formRef = ref<HynFormExpose>();
 
+// 基础信息校验保护生成入口的表名和业务名，缺失时不能继续生成前端文件。
 const rules = computed<FormRules<Partial<DbTableVO>>>(() => ({
   tableName: [{ required: true, message: t('app.toolGen.rule.tableName'), trigger: 'blur' }],
   tableComment: [{ required: true, message: t('app.toolGen.rule.tableComment'), trigger: 'blur' }],
@@ -23,6 +26,7 @@ const rules = computed<FormRules<Partial<DbTableVO>>>(() => ({
   functionAuthor: [{ required: true, message: t('app.toolGen.rule.functionAuthor'), trigger: 'blur' }]
 }));
 
+// 基础信息表单字段协议集中维护 label、prop、控件类型和选项来源，HYN 渲染器只消费这份配置。
 const basicInfoFields = computed<HynFormField<Partial<DbTableVO>>[]>(() => [
   {
     key: 'tableName',

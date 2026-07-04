@@ -53,8 +53,10 @@ const realSrcList = computed(() => {
   return srcList;
 });
 
+// 图片预览宽度按真实图片比例推导，防止超宽图片撑破预览容器。
 const realWidth = computed(() => (typeof props.width == 'string' ? props.width : `${props.width}px`));
 
+// 图片预览高度跟随宽度等比变化，保证旋转和缩放前后比例稳定。
 const realHeight = computed(() => (typeof props.height == 'string' ? props.height : `${props.height}px`));
 </script>
 

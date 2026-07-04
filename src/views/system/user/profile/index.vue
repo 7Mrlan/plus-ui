@@ -98,6 +98,12 @@ import UserInfo from './userInfo.vue';
 
 const activeTab = ref('userinfo');
 const { t } = useAppI18n();
+/**
+ * 个人中心页面状态。
+ *
+ * @remarks
+ * 用户基础资料、角色组和岗位组来自同一个资料接口，分别驱动左侧资料卡和右侧表单。
+ */
 interface State {
   user: Partial<UserVO>;
   roleGroup: string;
@@ -109,10 +115,17 @@ const state = ref<State>({
   postGroup: ''
 });
 
+/** 传给资料编辑表单的可编辑副本，保存成功后再同步回页面资料卡。 */
 const userForm = ref<Partial<UserProfileForm>>({});
 
 const deptDisplayName = computed(() => state.value.user.deptName ?? state.value.user.dept?.deptName ?? '');
 
+/**
+ * 加载当前登录用户资料。
+ *
+ * @remarks
+ * 接口必须返回 `data.user`；缺失时主动抛错，避免个人中心展示空资料并掩盖后端契约问题。
+ */
 const getUser = async () => {
   const res = await getUserProfile();
   const data = res.data;
@@ -120,12 +133,19 @@ const getUser = async () => {
   if (!user) {
     throw new Error('/system/user/profile 响应 data 缺少 user');
   }
+  // 资料卡和编辑表单使用不同对象，避免表单编辑过程中提前污染展示态。
   state.value.user = user;
   userForm.value = { ...user };
   state.value.roleGroup = data.roleGroup ?? '';
   state.value.postGroup = data.postGroup ?? '';
 };
 
+/**
+ * 子表单保存成功后同步页面展示资料。
+ *
+ * @remarks
+ * 后端已保存的字段合并回本地状态，避免再次请求前资料卡仍显示旧昵称、邮箱或手机号。
+ */
 const handleProfileSaved = (profile: UserProfileForm) => {
   state.value.user = {
     ...state.value.user,

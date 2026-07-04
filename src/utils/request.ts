@@ -344,7 +344,7 @@ service.interceptors.request.use(
         }
       }
     }
-    // FormData数据去请求头Content-Type
+    // FormData 必须交给浏览器自动补 boundary，手动设置 Content-Type 会让上传请求体无法解析。
     if (config.data instanceof FormData) {
       delete config.headers['Content-Type'];
     }

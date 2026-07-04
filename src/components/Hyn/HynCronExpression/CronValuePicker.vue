@@ -87,17 +87,23 @@ const props = defineProps<Props>();
 const emit = defineEmits<Emits>();
 const { t } = useAppI18n();
 
+// Cron 下拉触发器宽度由配置推导，保证按钮和面板使用同一布局基准。
 const triggerStyle = computed<Record<string, string>>(() => ({
   width: props.triggerWidth
 }));
+// Cron 下拉面板尺寸集中在 computed 中输出，避免模板和样式层重复拼接宽高。
 const panelStyle = computed<Record<string, string>>(() => ({
   '--cron-picker-columns': String(props.columns)
 }));
+// Cron 候选网格列数由取值范围推导，保持键盘扫描和视觉分组一致。
 const gridStyle = computed<Record<string, string>>(() => ({
   gridTemplateColumns: `repeat(${props.columns}, minmax(0, 1fr))`
 }));
+// 选中值集合用于常数时间判断候选项状态，避免每个格子重复遍历数组。
 const selectedValueSet = computed<Set<number>>(() => new Set(props.modelValue));
+// 选中项按原候选顺序回显，避免多选结果因为用户点击顺序影响摘要稳定性。
 const selectedOptions = computed<CronValuePickerOption[]>(() => props.options.filter(option => selectedValueSet.value.has(option.value)));
+// 折叠摘要只展示少量选中项，长表达式通过完整文本 tooltip 承载。
 const selectedSummary = computed<string>(() => {
   if (!selectedOptions.value.length) {
     return props.placeholder;
@@ -107,6 +113,7 @@ const selectedSummary = computed<string>(() => {
   }
   return t('quartzCron.picker.selectedCount', { count: selectedOptions.value.length });
 });
+// 完整选中描述只供 tooltip 使用，避免把大段 Cron 文案直接撑开触发器。
 const selectedFullText = computed<string>(() => selectedOptions.value.map(option => option.label).join('、'));
 
 /** 判断当前候选值是否已选择，用于按钮状态和辅助技术语义。 */

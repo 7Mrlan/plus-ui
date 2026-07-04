@@ -23,8 +23,11 @@ const RemoteSelectRenderer = defineAsyncComponent(() => import('./renderers/Remo
 const TreeSelectRenderer = defineAsyncComponent(() => import('./renderers/TreeSelectRenderer.vue'));
 
 const props = defineProps<{
+  /** 单个 HYN 字段配置，决定渲染器类型、校验、显隐和禁用规则。 */
   field: HynFormField;
+  /** 当前表单数据对象，渲染器会按字段 key 读写该对象。 */
   model: HynFormModel;
+  /** 父级表单统一禁用状态，会与字段自身禁用规则合并。 */
   disabled: boolean;
 }>();
 

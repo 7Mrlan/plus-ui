@@ -17,11 +17,14 @@
 import type { WorkspaceCategoryOption } from '../types';
 
 defineProps<{
+  /** 可选应用分类列表，父级已包含“全部”等聚合项。 */
   categories: WorkspaceCategoryOption[];
+  /** 当前选中的分类值，用于高亮对应 tab。 */
   activeCategory: string;
 }>();
 
 defineEmits<{
+  /** 用户切换分类时触发，父级负责过滤应用列表。 */
   select: [category: string];
 }>();
 </script>

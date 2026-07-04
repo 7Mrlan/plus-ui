@@ -6,6 +6,7 @@ import {
 } from './applicationPresentation';
 import type { WorkspaceCategoryOption } from '../types';
 
+/** 分类筛选的固定文案入口，避免工具函数直接依赖 i18n 实例。 */
 interface WorkspaceCategoryLabels {
   all: string;
   uncategorized: string;
@@ -27,6 +28,7 @@ export function createWorkspaceCategories(
   allCategoryValue: string,
   labels: WorkspaceCategoryLabels
 ): WorkspaceCategoryOption[] {
+  // 先按真实应用列表统计数量，再用系统字典补齐没有应用的分类选项。
   const countMap = apps.reduce<Map<string, number>>((result, app) => {
     const category = normalizeCategory(app.appCategory);
     result.set(category, (result.get(category) ?? 0) + 1);
@@ -45,6 +47,7 @@ export function createWorkspaceCategories(
     .filter(([value]) => !dictOptionsMap.has(value))
     .map(([value, count]) => ({
       value,
+      // 后端返回了字典外分类时仍展示该分类，空分类统一落到“未分类”文案。
       label: getCategoryLabel(value, dictOptions, labels.uncategorized),
       count
     }));

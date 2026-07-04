@@ -165,6 +165,7 @@ import OperInfoDialog from './operInfoDialog.vue';
 const { sys_oper_type, sys_common_status } = toRefs<any>(useDict('sys_oper_type', 'sys_common_status'));
 const { t } = useAppI18n();
 
+// 操作日志列表是当前页表格数据快照，查询、分页和批量操作都以它作为展示基准。
 const operlogList = ref<OperLogVO[]>([]);
 const { loading, withLoading } = useLoading(true);
 const { showSearch } = useSearchToggle();
@@ -172,9 +173,12 @@ const total = ref(0);
 const { dateRange, applyDateRange, resetDateRange } = useDateRangeQuery();
 
 const operLogTableRef = ref<HynTableExpose>();
+// 查询表单实例只用于重置筛选条件和触发查询，不参与新增/编辑表单提交。
 const queryFormRef = ref<ElFormInstance>();
+/** HynTable 的受控选中键，批量删除依赖它和业务主键 `operId` 保持一致。 */
 const selectedRowKeys = ref<HynTableKey[]>([]);
 
+// PageData 将表单、查询条件和校验规则放在同一响应式对象里，后续通过 toRefs 保持解构后的响应式。
 const data = reactive<PageData<OperLogForm, OperLogQuery>>({
   form: {
     operId: undefined,
@@ -216,6 +220,7 @@ const {
   multiple,
   handleSelectionChange: handleTableSelectionChange
 } = useTableSelection<OperLogVO>(item => item.operId);
+// 操作日志表格列协议集中维护列宽、插槽、权限按钮和行级操作，避免模板重复拼列。
 const operLogTableColumns = computed<HynTableColumn<OperLogVO>[]>(() => [
   { key: 'operId', label: t('app.monitorOperlog.field.operId'), prop: 'operId', width: 100 },
   { key: 'title', label: t('app.monitorOperlog.field.title'), prop: 'title', minWidth: 140 },
@@ -280,7 +285,7 @@ const { defaultSort, handleSortChange, resetSort } = useTableSortQuery<OperLogQu
   defaultSort: { prop: 'operTime', order: 'descending' },
   onSortChange: getList
 });
-/** 搜索按钮操作 */
+/** 提交操作日志筛选条件，并回到第一页避免旧页码越过新结果集。 */
 const handleQuery = () => {
   queryParams.value.pageNum = 1;
   getList();
@@ -297,7 +302,7 @@ const { resetQuery } = useSearchReset({
   }
 });
 const operInfoDialogRef = ref<InstanceType<typeof OperInfoDialog>>();
-/** 详细按钮操作 */
+/** 打开操作日志详情弹窗，详情组件消费完整 `OperLogForm` 结构。 */
 const handleView = (row: Partial<OperLogVO>) => {
   operInfoDialogRef.value.openDialog(row as OperLogForm);
 };
@@ -310,7 +315,12 @@ const handleSelectionChange = (payload: HynTableSelectionChange<OperLogVO>): voi
   handleTableSelectionChange(payload.selectedRows);
 };
 
-/** 删除按钮操作 */
+/**
+ * 删除操作日志。
+ *
+ * @remarks
+ * 单行和批量删除都先走确认弹窗；成功后刷新当前筛选结果，防止详情弹窗或批量按钮继续引用已删除的 `operId`。
+ */
 const handleDelete = async (row?: Partial<OperLogVO>) => {
   const operIds = row?.operId || ids.value;
   await modal.confirm(t('app.monitorOperlog.deleteConfirm', { ids: String(operIds) }));
@@ -319,7 +329,7 @@ const handleDelete = async (row?: Partial<OperLogVO>) => {
   modal.msgSuccess(t('app.common.deleteSuccess'));
 };
 
-/** 清空按钮操作 */
+/** 清空操作日志；操作不可按筛选回滚，必须先二次确认并在成功后刷新列表。 */
 const handleClean = async () => {
   await modal.confirm(t('app.monitorOperlog.cleanConfirm'));
   await cleanOperlog();
@@ -327,7 +337,7 @@ const handleClean = async () => {
   modal.msgSuccess(t('app.monitorOperlog.cleanSuccess'));
 };
 
-/** 导出按钮操作 */
+/** 按当前筛选条件导出操作日志，文件名使用时间戳避免覆盖本地下载。 */
 const handleExport = () => {
   requestDownload(
     'monitor/operlog/export',

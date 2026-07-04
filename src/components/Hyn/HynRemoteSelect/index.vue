@@ -43,18 +43,31 @@ import { useHynEntitySelection } from '../composables/useHynEntitySelection';
 
 const props = withDefaults(
   defineProps<{
+    /** 已选实体主键值；单选传单值，多选传数组，组件负责回显已选实体行。 */
     modelValue?: HynEntityModelValue;
+    /** 是否允许多选；会影响 modelValue 形态和选择状态合并策略。 */
     multiple?: boolean;
+    /** 远程实体适配器，提供分页查询、主键、显示名和禁用规则。 */
     adapter: HynEntityAdapter<TRow, TQuery>;
+    /** 远程搜索关键字写入的查询字段名，必须是查询类型里的字符串 key。 */
     searchParam: Extract<keyof TQuery, string>;
+    /** 单页加载数量，用于 Select V2 触底分页。 */
     pageSize?: number;
+    /** 下拉虚拟列表高度，需和 optionHeight 一起保证滚动分页计算稳定。 */
     dropdownHeight?: number;
+    /** 单个选项高度，必须匹配样式高度以避免 Select V2 虚拟滚动偏移。 */
     optionHeight?: number;
+    /** 占位文案；未传时使用系统统一选择文案。 */
     placeholder?: string;
+    /** 是否禁用选择器，禁用时不触发远程搜索和选择变更。 */
     disabled?: boolean;
+    /** 是否允许清空，清空会同步触发 clear 事件和 modelValue 更新。 */
     clearable?: boolean;
+    /** 多选时是否折叠标签，避免远程选择器撑高表单行。 */
     collapseTags?: boolean;
+    /** 折叠标签保留数量，传给 Element Plus Select V2。 */
     maxCollapseTags?: number;
+    /** 是否把下拉层传送到 body；默认留在局部作用域以便滚动恢复能定位实例。 */
     teleported?: boolean;
   }>(),
   {
@@ -75,8 +88,11 @@ const props = withDefaults(
 type SelectEndDirection = 'top' | 'bottom' | 'left' | 'right';
 
 const emit = defineEmits<{
+  /** 选择变化时同步主键值，保持外部 v-model 与内部已选行缓存一致。 */
   'update:modelValue': [value: HynEntityModelValue];
+  /** 选择变化时返回主键值和已解析实体行，供父组件联动展示。 */
   change: [value: HynEntityModelValue, rows: TRow[]];
+  /** 用户清空选择时触发，父组件可据此清理关联字段。 */
   clear: [];
 }>();
 
@@ -85,13 +101,20 @@ const selectPopperScopeClass = `hyn-remote-select-popper-${instanceUid}`;
 const selectPopperClass = `hyn-remote-select-popper ${selectPopperScopeClass}`;
 const { t } = useAppI18n();
 const loadedRows = shallowRef<TRow[]>([]);
+// Select V2 消费的是 option 数组；实体行保留在 loadedRows/selectedRows 里用于回写完整数据。
 const selectOptions = shallowRef<HynEntityRemoteOption[]>([]);
+// 首屏或关键词搜索加载态，和触底加载更多分开，避免覆盖列表底部 loading 文案。
 const loading = ref(false);
+// 触底分页追加状态，只影响下拉 loadingText，不清空已加载候选项。
 const loadingMore = ref(false);
+// 下拉是否可见决定是否需要恢复虚拟滚动位置。
 const dropdownVisible = ref(false);
 const keyword = ref('');
+// 当前已加载页码，触底加载时按它推导下一页。
 const pageNum = ref(0);
+// 远程候选总数，用于判断是否还有下一页可追加。
 const total = ref(0);
+// 请求序号用于丢弃过期搜索响应，避免慢请求覆盖新关键词结果。
 let requestToken = 0;
 
 const {
@@ -111,8 +134,11 @@ const {
   }
 );
 
+// 是否还有下一页候选项，避免触底事件在最后一页反复请求。
 const hasMoreOptions = computed(() => loadedRows.value.length < total.value);
+// 下拉加载文案区分首次搜索和分页追加，用户能知道当前是刷新还是加载更多。
 const remoteLoadingText = computed(() => (loadingMore.value ? t('app.common.loadingMore') : t('app.common.loading')));
+// 占位文案由业务传入优先，未传时保持系统统一选择文案。
 const resolvedPlaceholder = computed(() => props.placeholder ?? t('common.select'));
 
 const innerValue = computed({

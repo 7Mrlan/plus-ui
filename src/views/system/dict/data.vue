@@ -149,6 +149,7 @@ import { useAppI18n } from '@/utils/i18n';
 import { parseTime } from '@/utils/platform';
 import { download as requestDownload } from '@/utils/request';
 
+/** 字典标签样式下拉选项，取值必须与后端 `listClass` 枚举保持一致。 */
 type ListClassOption = {
   value: DictDataForm['listClass'];
   label: string;
@@ -159,6 +160,7 @@ const currentViewPath = route.path;
 const { t } = useAppI18n();
 const { sys_normal_disable } = toRefs(useDict('sys_normal_disable'));
 
+// 数据列表是当前页表格数据快照，查询、分页和批量操作都以它作为展示基准。
 const dataList = ref<DictDataVO[]>([]);
 const dictTypeInfo = ref<DictTypeVO | null>(null);
 const loading = ref(true);
@@ -166,17 +168,21 @@ const total = ref(0);
 const ids = ref<Array<string | number>>([]);
 const single = ref(true);
 const multiple = ref(true);
+/** 虚拟表的受控选中键，刷新字典数据后会清空，避免跨字典类型误删。 */
 const selectedRowKeys = ref<HynVirtualTableKey[]>([]);
 const { showSearch } = useSearchToggle();
 
 const dictDataDialogRef = ref<HynDialogExpose>();
+// 查询表单实例只用于重置筛选条件和触发查询，不参与新增/编辑表单提交。
 const queryFormRef = ref<ElFormInstance>();
 
+// 字典数据弹窗只维护当前字典项编辑状态，关闭后不能影响字典类型筛选。
 const dialog = reactive<DialogOption>({
   visible: false,
   title: ''
 });
 
+// 字典样式选项对应 dict-tag 的渲染协议，表单保存值必须和展示组件可识别的样式名一致。
 const listClassOptions = computed<ListClassOption[]>(() => [
   { value: 'default', label: t('app.systemDictData.listClass.default') },
   { value: 'primary', label: t('app.systemDictData.listClass.primary') },
@@ -186,6 +192,7 @@ const listClassOptions = computed<ListClassOption[]>(() => [
   { value: 'danger', label: t('app.systemDictData.listClass.danger') }
 ]);
 
+// 字典数据列协议集中维护标签、键值、排序和样式，避免新增编辑与列表展示口径分裂。
 const tableColumns = computed<HynVirtualTableColumn<DictDataVO>[]>(() => [
   { key: 'dictCode', title: t('app.systemDictData.field.dictCode'), field: 'dictCode', width: 110, align: 'center' },
   {
@@ -238,6 +245,7 @@ const initFormData: DictDataForm = {
   remark: ''
 };
 
+// PageData 将表单、查询条件和校验规则放在同一响应式对象里，后续通过 toRefs 保持解构后的响应式。
 const data = reactive<PageData<DictDataForm, DictDataQuery>>({
   form: { ...initFormData },
   queryParams: {
@@ -252,11 +260,13 @@ const data = reactive<PageData<DictDataForm, DictDataQuery>>({
 });
 
 const { queryParams, form } = toRefs(data);
+// 字典数据提交必须保留标签、键值和排序，缺失会影响全系统字典展示。
 const rules = computed<FormRules>(() => ({
   dictLabel: [{ required: true, message: t('app.systemDictData.rule.dictLabel'), trigger: 'blur' }],
   dictValue: [{ required: true, message: t('app.systemDictData.rule.dictValue'), trigger: 'blur' }],
   dictSort: [{ required: true, message: t('app.systemDictData.rule.dictSort'), trigger: 'blur' }]
 }));
+// 字典数据表单集中维护键值、样式和回显类型，确保保存值能被 dict-tag 正确消费。
 const dictDataFormFields = computed<HynDialogField<DictDataForm>[]>(() => [
   { key: 'dictType', label: t('app.systemDictData.field.dictType'), prop: 'dictType', type: 'input', disabled: true },
   {
@@ -342,6 +352,7 @@ const loadDictContext = async (): Promise<void> => {
       modal.msgError(t('app.systemDictData.missingDictId'));
       return;
     }
+    // 先加载字典类型上下文，再把 dictType 写入查询条件，否则数据列表接口无法限定字典范围。
     const res = await getType(dictId);
     dictTypeInfo.value = res.data;
     queryParams.value.dictName = res.data.dictName;
@@ -369,6 +380,7 @@ const getList = async (): Promise<void> => {
     const res = await listData(queryParams.value);
     dataList.value = res.data.rows;
     total.value = res.data.total;
+    // 字典类型或筛选变化后清空旧选择，避免批量删除误作用到上一组字典数据。
     selectedRowKeys.value = [];
     syncSelection([]);
   } finally {

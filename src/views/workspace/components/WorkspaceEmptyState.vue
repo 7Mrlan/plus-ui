@@ -14,7 +14,9 @@
 import { Box } from '@element-plus/icons-vue';
 
 defineProps<{
+  /** 空状态标题，通常描述当前筛选下没有可展示应用。 */
   title: string;
+  /** 空状态说明文案，父级根据场景提供下一步提示。 */
   description: string;
 }>();
 </script>

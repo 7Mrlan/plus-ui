@@ -42,15 +42,19 @@ const { t } = useAppI18n();
 
 const filePickerRef = ref<ElUploadInstance>();
 const fileList = ref<UploadUserFile[]>([]);
+// 将通用 HYN 字段收敛为当前渲染器的字段契约，避免模板读取不属于该控件的配置。
 const filePickerField = computed(() => props.field as HynFormFilePickerField<HynFormModel>);
 
+// 按钮文案保留字段级覆盖能力，避免文件类控件把业务动作写死在渲染器里。
 const resolvedButtonText = computed(() => filePickerField.value.buttonText || t('app.hynForm.filePicker.chooseFile'));
+// 文件类型白名单在控件边界归一化，浏览器选择器和后续校验才能使用同一口径。
 const resolvedAccept = computed(() => {
   if (filePickerField.value.accept) {
     return filePickerField.value.accept;
   }
   return filePickerField.value.fileType?.map(type => (type.startsWith('.') ? type : `.${type}`)).join(',');
 });
+// 上传提示只在字段配置需要时输出，避免空提示占用表单行高。
 const resolvedTip = computed(() => {
   if (filePickerField.value.tip) {
     return filePickerField.value.tip;
@@ -63,6 +67,7 @@ const resolvedTip = computed(() => {
   return undefined;
 });
 
+// 渲染器和 HYN 表单 model 的 v-model 桥接点，Element Plus 写回必须落到 field.key 对应字段。
 const modelValue = computed<File | undefined>({
   get: () => resolveModelFile(getFormFieldValue(props.model, props.field)),
   set: value => {

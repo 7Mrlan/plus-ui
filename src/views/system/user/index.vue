@@ -293,17 +293,22 @@ const router = useRouter();
 const route = useRoute();
 const { sys_normal_disable, sys_user_sex } = toRefs(useDict('sys_normal_disable', 'sys_user_sex'));
 const { t } = useAppI18n();
+// 用户列表是当前页表格数据快照，查询、分页和批量操作都以它作为展示基准。
 const userList = ref<UserVO[]>([]);
 const { loading, withLoading } = useLoading(true);
 const { showSearch } = useSearchToggle();
 const total = ref(0);
 const { dateRange, applyDateRange, resetDateRange } = useDateRangeQuery();
 const { treeCollapsed } = useTreeCollapsed();
+// 部门选项在页面边界归一化为 label/value，表单、筛选和展示组件共享同一口径。
 const deptOptions = ref<DeptTreeVO[]>([]);
+// 可选部门只保留启用节点，用户新增和编辑不能绑定到停用部门。
 const enabledDeptOptions = ref<DeptTreeVO[]>([]);
 const initPassword = ref<string>('');
 const currentUserStore = useUserStore();
+/** 从分配角色页返回用户列表时允许回填到筛选栏的 query 字段白名单。 */
 const userListRouteQueryKeys = ['userName', 'nickName', 'phonenumber', 'status', 'deptId', 'roleId'] as const;
+/** 从分配角色页返回时允许恢复的分页字段，避免把非列表状态写回查询表单。 */
 const userListPageRouteQueryKeys = ['pageNum', 'pageSize'] as const;
 type UserListRouteQueryKey = (typeof userListRouteQueryKeys)[number];
 type UserListPageRouteQueryKey = (typeof userListPageRouteQueryKeys)[number];
@@ -332,6 +337,7 @@ const columns = ref<FieldOption[]>([
   { key: 5, label: '', visible: true, children: [] },
   { key: 6, label: '', visible: true, children: [] }
 ]);
+/** 列显隐面板的标题 i18n key，与 `columns` 索引一一对应，语言切换时由 watcher 回填真实文案。 */
 const columnLabelKeys = [
   'app.systemUser.field.userId',
   'app.systemUser.field.userName',
@@ -349,11 +355,18 @@ watchEffect(() => {
 });
 
 const treePanelRef = ref<InstanceType<typeof TreePanel>>();
+// 查询表单实例只用于重置筛选条件和触发查询，不参与新增/编辑表单提交。
 const queryFormRef = ref<ElFormInstance>();
 const userDialogRef = ref<HynDialogExpose>();
 const uploadRef = ref<ElUploadInstance>();
 const userViewRef = ref<InstanceType<typeof UserViewDrawer>>();
 
+/**
+ * 用户新增/编辑接口返回的候选资料。
+ *
+ * @remarks
+ * 后端可能把岗位、角色和已选编号放在独立字段，也可能随 `user` 一起返回；页面统一解析后再写入表单，避免编辑时清空已有关系。
+ */
 interface ResolvedUserInfo {
   user?: UserVO;
   posts: PostVO[];
@@ -362,10 +375,17 @@ interface ResolvedUserInfo {
   roleIds: Array<string | number>;
 }
 
+/**
+ * 规范化用户详情接口响应。
+ *
+ * @remarks
+ * `postIds` / `roleIds` 优先使用后端顶层字段；缺失时才读取用户对象上的同名字段，保持当前确认过的两种响应来源都能回填表单。
+ */
 const resolveUserInfoPayload = (data: UserDetailPayload): ResolvedUserInfo => {
   const user = data.user;
   return {
     user,
+    // 详情弹窗需要候选岗位和角色列表，缺失时保持空数组，避免表单组件收到 undefined。
     posts: data.posts ?? [],
     postIds: data.postIds ?? user?.postIds ?? [],
     roles: data.roles ?? [],
@@ -373,11 +393,18 @@ const resolveUserInfoPayload = (data: UserDetailPayload): ResolvedUserInfo => {
   };
 };
 
+/**
+ * 从列表行或详情用户对象中提取可写入表单的字段。
+ *
+ * @remarks
+ * 只复制用户编辑表单支持的字段，避免把列表行上的部门对象、时间字段或后端只读字段带入提交 payload。
+ */
 const pickUserFormFields = (user?: Partial<UserVO | UserForm>): Partial<UserForm> => {
   if (!user) {
     return {};
   }
   return {
+    // 只保留 UserForm 声明的字段，避免 Object.assign 把列表行里的只读嵌套对象写进提交模型。
     userId: user.userId,
     deptId: user.deptId,
     userName: user.userName ?? '',
@@ -392,6 +419,12 @@ const pickUserFormFields = (user?: Partial<UserVO | UserForm>): Partial<UserForm
   };
 };
 
+/**
+ * 解析当前编辑目标。
+ *
+ * @remarks
+ * 表格行按钮直接传 row，工具栏编辑依赖单选状态；这里统一取源，减少后续编辑逻辑对 HynTable 选择结构的了解。
+ */
 const findSelectedUserRow = (row?: Partial<UserVO>): Partial<UserVO> | undefined => {
   if (row?.userId !== undefined && row.userId !== null) {
     return row;
@@ -423,6 +456,12 @@ function canEditUserRelations(model: UserForm): boolean {
   );
 }
 
+/**
+ * 读取系统参数接口返回的配置值。
+ *
+ * @remarks
+ * `getConfigKey` 当前只把密码初始值放在 `data` 字段，单独封装是为了让调用处不依赖完整响应对象。
+ */
 const resolveConfigValue = (response: { data: string }): string => {
   return response.data;
 };
@@ -456,10 +495,12 @@ const initData: PageData<UserForm, UserQuery> = {
   },
   rules: {}
 };
+// PageData 将表单、查询条件和校验规则放在同一响应式对象里，后续通过 toRefs 保持解构后的响应式。
 const data = reactive<PageData<UserForm, UserQuery>>(initData);
 
 const { queryParams, form } = toRefs<PageData<UserForm, UserQuery>>(data);
 const lastAppliedRouteQuerySignature = ref('');
+// 用户表单校验保护账号、部门和角色等核心身份字段，避免提交不完整账号。
 const rules = computed<ElFormRules>(() => ({
   userName: [
     { required: true, message: t('app.systemUser.rule.userNameRequired'), trigger: 'blur' },
@@ -502,6 +543,7 @@ const rules = computed<ElFormRules>(() => ({
   roleIds: [{ required: true, message: t('app.systemUser.rule.roleRequired'), trigger: 'blur' }]
 }));
 const { ids, single, multiple, handleSelectionChange } = useTableSelection<UserVO>(item => item.userId);
+/** HynTable 的受控选中键，批量删除、编辑和超级管理员保护都依赖它与 `ids` 同步。 */
 const selectedRowKeys = ref<HynTableKey[]>([]);
 const {
   dialog,
@@ -546,6 +588,7 @@ function appendRouteQueryValue(
   if (value === undefined || value === null || String(value) === '') {
     return query;
   }
+  // 只把非空值写入返回 query，避免空筛选覆盖用户列表默认条件。
   return {
     ...query,
     [key]: String(value)
@@ -576,6 +619,7 @@ function buildAuthRoleReturnQuery(): LocationQueryRaw {
 /** 生成稳定签名，避免 keep-alive 激活时重复按同一份 query 刷新列表。 */
 function buildRouteQuerySignature(): string {
   const params = new URLSearchParams();
+  // 签名只覆盖本页允许恢复的字段，其他路由参数变化不触发列表重复刷新。
   [...userListRouteQueryKeys, ...userListPageRouteQueryKeys, 'beginTime', 'endTime'].forEach(key => {
     const value = readRouteQueryValue(route.query[key]);
     if (value !== undefined) {
@@ -591,6 +635,7 @@ function restoreRouteQueryState(): boolean {
   if (!signature || signature === lastAppliedRouteQuerySignature.value) {
     return false;
   }
+  // 先恢复筛选字段，再同步分页和部门树，确保随后的列表请求只跑一次且条件完整。
   userListRouteQueryKeys.forEach((key: UserListRouteQueryKey) => {
     const value = readRouteQueryValue(route.query[key]);
     queryParams.value[key] = value ?? '';
@@ -601,6 +646,7 @@ function restoreRouteQueryState(): boolean {
   const beginTime = readRouteQueryValue(route.query.beginTime);
   const endTime = readRouteQueryValue(route.query.endTime);
   dateRange.value = [beginTime ?? '', endTime ?? ''];
+  // 记录已消费的签名，KeepAlive 激活或路由 watcher 重入时不会重复请求。
   lastAppliedRouteQuerySignature.value = signature;
   return true;
 }
@@ -610,6 +656,7 @@ const formatUserDeptName = ({ row }: HynTableFormatterContext<UserVO>): string =
   return row.dept?.deptName ?? '';
 };
 
+// 用户表单字段协议集中维护 label、prop、控件类型和选项来源，HYN 渲染器只消费这份配置。
 const userFormFields = computed<HynDialogField<UserForm>[]>(() => {
   const fields: HynDialogField<UserForm>[] = [
     {
@@ -715,6 +762,7 @@ const userFormFields = computed<HynDialogField<UserForm>[]>(() => {
   ];
   return fields;
 });
+// 用户表格列协议集中维护列宽、插槽、权限按钮和行级操作，避免模板重复拼列。
 const userTableColumns = computed<HynTableColumn<UserVO>[]>(() => {
   const result: HynTableColumn<UserVO>[] = [];
   if (columns.value[0].visible) {
@@ -810,7 +858,12 @@ const handleUserSelectionChange = (payload: HynTableSelectionChange<UserVO>): vo
   handleSelectionChange(payload.selectedRows);
 };
 
-/** 查询用户列表 */
+/**
+ * 查询用户列表。
+ *
+ * @remarks
+ * 列表条件包含日期范围和部门树选择；这里只更新 rows/total，选中状态由 HynTable 的 row-key 和受控 keys 维护。
+ */
 const getList = async () => {
   await withLoading(async () => {
     const res = await api.listUser(applyDateRange(queryParams.value));
@@ -846,7 +899,7 @@ const handleNodeClick = (data: Record<string, unknown>) => {
   handleQuery();
 };
 
-/** 搜索按钮操作 */
+/** 提交用户筛选条件，并回到第一页避免旧页码越过新结果集。 */
 const handleQuery = () => {
   queryParams.value.pageNum = 1;
   getList();
@@ -865,7 +918,12 @@ const { resetQuery } = useSearchReset({
   }
 });
 
-/** 删除按钮操作 */
+/**
+ * 删除用户。
+ *
+ * @remarks
+ * 单行和批量删除共用该入口；超级管理员由前端先拦截，后端保护仍是最终约束，删除成功后刷新当前筛选结果。
+ */
 const handleDelete = async (row?: Partial<UserVO>) => {
   const userIds = row?.userId ?? ids.value;
   if (includesProtectedAdminUser(userIds)) {
@@ -892,6 +950,7 @@ const handleStatusChange = async (row: Partial<UserVO>) => {
     await api.changeUserStatus(row.userId, row.status);
     modal.msgSuccess(t('app.systemUser.statusSuccess', { action: text }));
   } catch (err) {
+    // Switch 组件已经先改了 UI，取消确认或接口失败都要回滚到后端仍然保存的状态。
     row.status = row.status === '0' ? '1' : '0';
   }
 };
@@ -912,7 +971,7 @@ const handleAuthRole = (row: Partial<UserVO>) => {
   });
 };
 
-/** 重置密码按钮操作 */
+/** 重置用户密码；超级管理员受保护，成功后只展示新密码，不写入当前编辑表单。 */
 const handleResetPwd = async (row: Partial<UserVO>) => {
   if (isProtectedAdminUser(row)) {
     modal.msgWarning(t('app.systemUser.protectedResetPasswordWarning'));
@@ -942,16 +1001,16 @@ const handleResetPwd = async (row: Partial<UserVO>) => {
   }
 };
 
-/** 详情按钮操作 */
+/** 打开用户详情抽屉，详情内容由抽屉组件按用户主键重新读取。 */
 const handleViewDetail = (row: Partial<UserVO>) => {
   userViewRef.value?.openDrawer(row.userId);
 };
 
-/** 导入按钮操作 */
+/** 打开用户导入弹窗，导入配置和上传状态由 `upload` 对象单独维护。 */
 const handleImport = () => {
   upload.open = true;
 };
-/** 导出按钮操作 */
+/** 按当前筛选条件导出用户数据，文件名使用时间戳避免覆盖本地下载。 */
 const handleExport = () => {
   requestDownload(
     'system/user/export',
@@ -971,6 +1030,12 @@ const handleFileUploadProgress = () => {
   upload.isUploading = true;
 };
 
+/**
+ * 把用户导入接口返回的 HTML 片段转成弹窗可读文本。
+ *
+ * @remarks
+ * 后端返回内容用于展示批量导入成功/失败明细，不作为富文本渲染，清理标签可以避免接口消息污染弹窗 DOM。
+ */
 const formatImportResultMessage = (message: unknown) => {
   return String(message ?? '')
     .replace(/<br\s*\/?>/gi, '\n')
@@ -999,13 +1064,17 @@ const reset = () => {
   form.value = { ...initFormData };
   userDialogRef.value?.resetFields();
 };
-/** 取消按钮 */
 const cancel = () => {
   closeUserDialog();
   reset();
 };
 
-/** 新增按钮操作 */
+/**
+ * 打开新增用户弹窗。
+ *
+ * @remarks
+ * 初始密码来自系统参数，必须在重置表单后写入，避免上一次编辑的空密码覆盖新增默认值。
+ */
 const handleAdd = () => {
   reset();
   userDialogTitleKey.value = 'app.systemUser.dialog.create';
@@ -1013,7 +1082,12 @@ const handleAdd = () => {
   form.value.password = initPassword.value.toString();
 };
 
-/** 修改按钮操作 */
+/**
+ * 打开编辑用户弹窗并回填岗位、角色关系。
+ *
+ * @remarks
+ * 先用列表行填充基础字段减少空白等待，再用详情接口覆盖完整关系数据；受保护管理员不能从该入口编辑。
+ */
 const handleUpdate = async (row?: Partial<UserVO>) => {
   const selectedRow = findSelectedUserRow(row);
   const userId = selectedRow?.userId ?? ids.value[0];
@@ -1039,7 +1113,7 @@ const handleUpdate = async (row?: Partial<UserVO>) => {
   });
 };
 
-/** 提交按钮 */
+/** 保存用户表单；编辑本人时不提交角色、部门和岗位关系，避免前端误改当前账号授权。 */
 const submitForm = async () => {
   if (form.value.userId) {
     // 自己编辑自己的情况下 不允许编辑角色部门岗位

@@ -99,17 +99,29 @@ import { useHynEntitySelection } from '../composables/useHynEntitySelection';
 
 const props = withDefaults(
   defineProps<{
+    /** 已选实体主键值；单选传单值，多选传数组，空值由选择状态组合式统一归一化。 */
     modelValue?: HynEntityModelValue;
+    /** 弹窗显隐状态，由父组件通过 `v-model:visible` 控制，关闭后组件会清理本次查询结果。 */
     visible: boolean;
+    /** 弹窗标题，同时用于已选标签区域的标题，调用方应传入当前实体的业务名称。 */
     title: string;
+    /** 是否允许多选；切换该值会影响 modelValue 的形态和确认事件返回值。 */
     multiple?: boolean;
+    /** 实体适配器，负责远程分页、主键、显示名和禁用状态，组件不猜测业务字段。 */
     adapter: HynEntityAdapter<TRow, TQuery>;
+    /** 表格列配置，slot 列会透传给调用方自定义实体字段展示。 */
     columns: HynEntityPickerColumn<TRow>[];
+    /** 顶部搜索字段，key 必须存在于查询对象中，组件只写入文本型筛选值。 */
     searchFields: HynEntitySearchField<TQuery>[];
+    /** 弹窗内分页大小，会覆盖 adapter 初始查询里的 pageSize。 */
     pageSize?: number;
+    /** 空数据文案；未传时使用系统统一的无数据文案。 */
     emptyText?: string;
+    /** Element Plus Dialog 宽度，默认限制在视口内避免小屏溢出。 */
     dialogWidth?: string;
+    /** Element Plus Dialog 顶部偏移，用于控制大表格弹窗的首屏可见高度。 */
     dialogTop?: string;
+    /** 是否在表格头部展示已选标签；大量已选项场景可关闭以减少头部高度。 */
     showSelectedTags?: boolean;
   }>(),
   {
@@ -124,18 +136,27 @@ const props = withDefaults(
 );
 
 const emit = defineEmits<{
+  /** 选择状态变化时同步主键值，保持 `v-model` 和内部回显缓存一致。 */
   'update:modelValue': [value: HynEntityModelValue];
+  /** 弹窗打开或关闭时通知父组件，取消和确认都会主动关闭弹窗。 */
   'update:visible': [value: boolean];
+  /** 点击确认时返回完整实体行和主键值，供父组件提交或回填展示字段。 */
   confirm: [rows: TRow[], value: HynEntityModelValue];
+  /** 点击取消时触发，组件不会清空父级已选值。 */
   cancel: [];
+  /** 任意选择变化时触发，返回值和已解析行供外部联动。 */
   change: [value: HynEntityModelValue, rows: TRow[]];
 }>();
 
+// 查询表单实例只用于重置动态搜索字段，不参与父级选择值提交。
 const queryFormRef = ref<ElFormInstance>();
 const { t } = useAppI18n();
 const rows = shallowRef<TRow[]>([]);
+// 弹窗分页加载状态和回显解析状态分离，避免远程回显阻塞普通翻页交互。
 const loading = ref(false);
+// 远程分页总数来自 adapter，分页组件和已选汇总共用这一份结果。
 const total = ref(0);
+// 查询对象由 adapter 初始化，组件只追加 pageNum/pageSize 和动态搜索字段。
 const queryParams = reactive<TQuery>(props.adapter.createInitialQuery());
 
 const {
@@ -158,8 +179,11 @@ const {
   }
 );
 
+// 虚拟表只需要主键数组，完整实体行由 useHynEntitySelection 维护。
 const selectedRowKeys = computed<HynVirtualTableKey[]>(() => normalizedSelectedKeys.value);
+// 只为配置了 slot 的列创建透传插槽，避免模板为普通列注册无意义 slot。
 const columnSlotNames = computed(() => props.columns.map(column => column.slot).filter((slot): slot is string => Boolean(slot)));
+// 空数据文案在选择器内统一兜底，调用方可按业务覆盖。
 const resolvedEmptyText = computed(() => props.emptyText ?? t('app.common.noData'));
 
 /** 合并初始查询条件，保证分页参数和默认 pageSize 一致。 */

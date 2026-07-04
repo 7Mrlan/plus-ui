@@ -62,15 +62,15 @@ interface TreePanelNode {
 
 const props = withDefaults(
   defineProps<{
-    /** 面板标题 */
+    /** 侧边树面板标题，折叠后隐藏但仍决定业务区域的语义。 */
     title: string;
-    /** 搜索输入框占位文字 */
+    /** 搜索输入框占位文字；未传时使用系统统一树筛选文案。 */
     placeholder?: string;
-    /** 树数据 */
+    /** 树节点数据源，节点字段由 treeProps 和 disabledField 共同解释。 */
     data: TreePanelNodeData[];
-    /** el-tree node-key */
+    /** Element Plus `node-key` 字段名，用于当前节点、高亮和默认展开定位。 */
     nodeKey?: string;
-    /** el-tree props 配置 */
+    /** Element Plus 树字段映射，组件会在 disabledField 存在时补齐 disabled 字段。 */
     treeProps?: Record<string, string>;
     /** 节点禁用字段名，未提供或字段不存在则忽略 */
     disabledField?: string;
@@ -95,16 +95,20 @@ const props = withDefaults(
 
 const { t } = useAppI18n();
 const emit = defineEmits<{
+  /** 折叠状态变化时回写给父级布局，父级据此调整右侧内容栅格。 */
   'update:collapsed': [value: boolean];
+  /** 可用节点点击事件；禁用节点会被组件拦截并清理当前高亮。 */
   'node-click': [data: TreePanelNodeData, node: TreePanelNode, component: unknown];
 }>();
 
+// 树面板折叠状态桥接父级 v-model，本地切换必须保持左右栏布局一致。
 const modelCollapsed = computed({
   get: () => props.collapsed,
   set: (val: boolean) => emit('update:collapsed', val)
 });
 
 const filterText = ref('');
+// 树实例暴露给父级过滤和定位操作，组件内部只维护 Element Plus 引用。
 const treeRef = ref<ElTreeInstance>();
 const effectivePlaceholder = computed(() => props.placeholder ?? t('app.treePanel.placeholder'));
 
@@ -123,6 +127,7 @@ const getNodeKey = (data: TreePanelNodeData): TreePanelNodeKey | undefined => {
   return typeof key === 'string' || typeof key === 'number' ? key : undefined;
 };
 
+// 默认展开节点由当前树数据推导，避免异步刷新后展开旧节点。
 const defaultExpandedKeys = computed<TreePanelNodeKey[]>(() => {
   return props.data.reduce<TreePanelNodeKey[]>((keys, item) => {
     const key = getNodeKey(item);

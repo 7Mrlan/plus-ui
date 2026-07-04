@@ -72,11 +72,13 @@ import { useUserStore } from '@/store/modules/user';
 import { useAppI18n } from '@/utils/i18n';
 import { toUploadResourceDisplayUrl } from '@/utils/upload';
 
+/** 裁剪器实时预览数据，字段结构由 `vue-cropper` 回调提供。 */
 interface CropperPreview {
   url?: string;
   img?: Record<string, string>;
 }
 
+/** 页面实际使用的 `vue-cropper` 实例方法集合。 */
 interface CropperInstance {
   rotateLeft: () => void;
   rotateRight: () => void;
@@ -84,6 +86,12 @@ interface CropperInstance {
   getCropBlob: (callback: (data: Blob) => void) => void;
 }
 
+/**
+ * 头像裁剪器配置。
+ *
+ * @remarks
+ * `img` 可以是后端头像地址或本地 FileReader dataURL；上传时只提交裁剪后的 Blob。
+ */
 interface Options {
   img: string; // 裁剪图片的地址
   autoCrop: boolean; // 是否默认生成截图框
@@ -173,6 +181,7 @@ const getCroppedAvatarBlob = (): Promise<Blob> => {
     return Promise.reject(new Error('Avatar cropper is not initialized; cannot upload avatar.'));
   }
   return new Promise(resolve => {
+    // vue-cropper 使用回调返回 Blob，包装成 Promise 便于上传流程顺序 await。
     cropperInstance.getCropBlob((data: Blob) => {
       resolve(data);
     });
@@ -182,6 +191,7 @@ const getCroppedAvatarBlob = (): Promise<Blob> => {
 /** 上传裁剪后的头像并同步全局头像状态。 */
 const uploadCroppedAvatar = async (data: Blob): Promise<void> => {
   const formData = new FormData();
+  // 后端头像上传字段名固定为 avatarfile，不能复用通用上传组件的 file 字段。
   formData.append('avatarfile', data, options.fileName || 'avatar.png');
   const res = await uploadAvatar(formData);
   const imgUrl = res.data.imgUrl;
@@ -189,6 +199,7 @@ const uploadCroppedAvatar = async (data: Blob): Promise<void> => {
     throw new Error('/system/user/profile/avatar 响应 data 缺少 imgUrl');
   }
   const displayUrl = toUploadResourceDisplayUrl(imgUrl);
+  // 同步全局用户头像后，导航栏和个人中心头像会一起刷新。
   options.img = displayUrl;
   userStore.setAvatar(displayUrl);
   open.value = false;

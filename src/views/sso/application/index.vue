@@ -212,6 +212,7 @@ import { useDict } from '@/utils/dict';
 import { useAppI18n } from '@/utils/i18n';
 import { getUploadDisplayBaseUrl, toUploadDisplayUrl } from '@/utils/upload';
 
+/** OAuth 授权模式选项，取值直接提交给后端应用配置。 */
 interface GrantTypeOption {
   label: string;
   value: string;
@@ -219,6 +220,7 @@ interface GrantTypeOption {
 
 type ApplicationStatusTagType = 'success' | 'warning' | 'info' | 'primary';
 
+/** 应用状态展示配置，状态值与后端 `ApplicationStatus` 契约保持一致。 */
 interface ApplicationStatusOption {
   label: string;
   value: ApplicationStatus;
@@ -226,6 +228,7 @@ interface ApplicationStatusOption {
   className: string;
 }
 
+/** `useDict` 返回的 OAuth 应用分类字典引用。 */
 interface DictRefs {
   oauth_app_category: Ref<DictDataOption[]>;
 }
@@ -240,6 +243,7 @@ const applicationIconBaseUrl = getUploadDisplayBaseUrl();
 
 const { oauth_app_category } = toRefs(useDict('oauth_app_category')) as unknown as DictRefs;
 const { t } = useAppI18n();
+// 应用状态选项在页面边界归一化为 label/value，表单、筛选和展示组件共享同一口径。
 const applicationStatusOptions = computed<ApplicationStatusOption[]>(() => [
   { label: t('app.ssoApplication.status.online'), value: '0', tagType: 'success', className: 'is-online' },
   { label: t('app.ssoApplication.status.reviewing'), value: '1', tagType: 'warning', className: 'is-reviewing' },
@@ -247,18 +251,22 @@ const applicationStatusOptions = computed<ApplicationStatusOption[]>(() => [
   { label: t('app.ssoApplication.status.draft'), value: '3', tagType: 'primary', className: 'is-draft' }
 ]);
 
+// SSO 应用列表是当前页表格数据快照，查询、分页和批量操作都以它作为展示基准。
 const applicationList = ref<ApplicationVO[]>([]);
 const total = ref(0);
 const buttonLoading = ref(false);
 const applicationDialogRef = ref<HynDialogExpose>();
+// 查询表单实例只用于重置筛选条件和触发查询，不参与新增/编辑表单提交。
 const queryFormRef = ref<ElFormInstance>();
 const { loading, withLoading } = useLoading(true);
 const { ids, handleSelectionChange } = useTableSelection<ApplicationVO>(item => item.appId);
+/** HynTable 的受控选中键，批量删除依赖它与 `ids` 同步。 */
 const selectedRowKeys = ref<HynTableKey[]>([]);
 
 /** 创建新增表单初始值，避免多选数组在重置时复用旧引用。 */
 function createInitialFormData(): ApplicationForm {
   return {
+    // 数组字段必须每次新建，避免弹窗重置时复用上一次授权来源引用。
     appId: undefined,
     appKey: undefined,
     appSecret: '',
@@ -279,6 +287,7 @@ function createInitialFormData(): ApplicationForm {
 /** 创建查询参数初始值，字段名保持与 Swagger 查询参数一致。 */
 function createInitialQueryParams(): ApplicationQuery {
   return {
+    // 查询字段保留 Swagger 中的 PascalCase 命名，不能改成 camelCase。
     pageNum: 1,
     pageSize: 10,
     AppName: '',
@@ -289,6 +298,7 @@ function createInitialQueryParams(): ApplicationQuery {
   };
 }
 
+// PageData 将表单、查询条件和校验规则放在同一响应式对象里，后续通过 toRefs 保持解构后的响应式。
 const data = reactive<PageData<ApplicationForm, ApplicationQuery>>({
   form: createInitialFormData(),
   queryParams: createInitialQueryParams(),
@@ -296,6 +306,7 @@ const data = reactive<PageData<ApplicationForm, ApplicationQuery>>({
 });
 
 const { queryParams, form } = toRefs<PageData<ApplicationForm, ApplicationQuery>>(data);
+// SSO 应用校验保护回调地址、状态和客户端标识，错误配置会影响授权跳转。
 const rules = computed<ElFormRules>(() => ({
   appName: [{ required: true, message: t('app.ssoApplication.rule.appName'), trigger: 'blur' }],
   grantType: [{ required: true, message: t('app.ssoApplication.rule.grantType'), trigger: 'change' }],
@@ -311,12 +322,14 @@ const grantTypeDialogOptions: HynDialogOption[] = grantTypeOptions.map(item => (
   label: item.label,
   value: item.value
 }));
+// 应用状态选项在页面边界归一化为 label/value，表单、筛选和展示组件共享同一口径。
 const applicationStatusDialogOptions = computed<HynDialogOption[]>(() =>
   applicationStatusOptions.value.map(item => ({
     label: item.label,
     value: item.value
   }))
 );
+// SSO 应用表单字段协议集中维护 label、prop、控件类型和选项来源，HYN 渲染器只消费这份配置。
 const applicationFormFields = computed<HynDialogField<ApplicationForm>[]>(() => [
   {
     key: 'appKey',
@@ -414,6 +427,7 @@ const applicationFormFields = computed<HynDialogField<ApplicationForm>[]>(() => 
     rows: 3
   }
 ]);
+// SSO 应用表格列协议集中维护列宽、插槽、权限按钮和行级操作，避免模板重复拼列。
 const applicationTableColumns = computed<HynTableColumn<ApplicationVO>[]>(() => [
   { key: 'applicationInfo', label: t('app.ssoApplication.field.appInfo'), minWidth: 260, align: 'left', slot: 'applicationInfo' },
   { key: 'appKey', label: t('app.ssoApplication.field.appKey'), prop: 'appKey', minWidth: 160 },
@@ -486,6 +500,7 @@ function splitAuthSources(authSources: string | undefined): string[] {
   }
   return authSources
     .split(',')
+    // 后端历史字段用逗号字符串保存，前端控件只消费去空格后的非空来源。
     .map(item => item.trim())
     .filter(Boolean);
 }
@@ -537,6 +552,7 @@ async function copyApplicationSecret(): Promise<void> {
     return;
   }
   try {
+    // 剪贴板 API 需要浏览器授权，失败时显式提示，避免用户以为已经复制成功。
     await navigator.clipboard.writeText(appSecret);
     modal.msgSuccess(t('app.ssoApplication.copySuccess'));
   } catch (error) {
@@ -592,6 +608,7 @@ function createSubmitPayload(source: ApplicationForm): ApplicationForm {
     authSourceList,
     authSources: authSourceList.join(',')
   };
+  // appKey/appSecret 由后端生成和保管，编辑保存时不能把只读展示字段提交回去。
   delete payload.appKey;
   delete payload.appSecret;
   return payload;
@@ -626,6 +643,7 @@ async function handleUpdate(row?: Partial<ApplicationVO>): Promise<void> {
     return;
   }
   if (isApplicationDetail(row)) {
+    // 先用表格行乐观回填，详情接口返回后再覆盖完整字段，减少弹窗空白等待。
     assignApplicationForm(row);
     showDialog(t('app.ssoApplication.dialog.edit'));
   }
@@ -660,6 +678,7 @@ async function submitForm(): Promise<void> {
   buttonLoading.value = true;
   try {
     const payload = createSubmitPayload(form.value);
+    // 新增和编辑共用表单，是否有 appId 决定调用哪个接口。
     if (payload.appId !== undefined && payload.appId !== '') {
       await updateApplication(payload);
     } else {

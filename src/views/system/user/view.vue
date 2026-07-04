@@ -66,7 +66,9 @@ const { t } = useAppI18n();
 const visible = ref(false);
 const loading = ref(false);
 const info = ref<UserVO | null>(null);
+// 岗位选项在页面边界归一化为 label/value，表单、筛选和展示组件共享同一口径。
 const postOptions = ref<PostVO[]>([]);
+// 角色选项在页面边界归一化为 label/value，表单、筛选和展示组件共享同一口径。
 const roleOptions = ref<RoleVO[]>([]);
 const postIds = ref<string[]>([]);
 const roleIds = ref<string[]>([]);
@@ -87,6 +89,12 @@ const roleNames = computed(() => {
     .join(t('app.profile.listSeparator'));
 });
 
+/**
+ * 打开用户详情抽屉并加载用户关系数据。
+ *
+ * @remarks
+ * 详情接口返回用户、岗位候选和角色候选；页面需要同时回填名称映射，不能只使用列表行字段。
+ */
 async function openDrawer(userId: string | number) {
   visible.value = true;
   loading.value = true;
@@ -97,6 +105,7 @@ async function openDrawer(userId: string | number) {
     if (!user) {
       throw new Error('/system/user/{userId} 响应 data 缺少 user');
     }
+    // 岗位和角色名称依赖候选列表映射，ID 集合统一转成字符串便于和下拉候选比较。
     info.value = user ?? null;
     postOptions.value = data.posts || [];
     roleOptions.value = data.roles || [];

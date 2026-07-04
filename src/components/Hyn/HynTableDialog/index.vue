@@ -74,12 +74,17 @@ defineSlots<{
   footer?: (state: HynTableDialogSlotState) => unknown;
 }>();
 
+// 总数允许调用方不传，统一转成 0 后供默认汇总和 slotState 使用。
 const normalizedTotal = computed(() => props.total ?? 0);
+// 已选数量允许调用方不传，统一转成 0 后供 summary slot 使用。
 const normalizedSelectedCount = computed(() => props.selectedCount ?? 0);
 const hasSummary = computed(() => Boolean(slots.summary) || props.total !== undefined || props.selectedCount !== undefined);
 const hasToolbar = computed(() => hasSummary.value || Boolean(slots.actions));
+// 确认文案在表格弹窗层兜底，业务页只传差异化动作文案。
 const resolvedConfirmText = computed(() => props.confirmText ?? t('common.confirm'));
+// 取消文案在表格弹窗层兜底，保持 HYN 弹窗体验一致。
 const resolvedCancelText = computed(() => props.cancelText ?? t('common.cancel'));
+// slotState 是 toolbar/footer slot 的稳定上下文，避免多个 slot 重复读 props 并各自处理空值。
 const slotState = computed<HynTableDialogSlotState>(() => ({
   total: normalizedTotal.value,
   selectedCount: normalizedSelectedCount.value,

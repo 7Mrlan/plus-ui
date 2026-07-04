@@ -111,13 +111,16 @@ import type { HynTableColumn, HynTableKey } from '@/components/Hyn/types';
 import modal from '@/plugins/modal';
 import { useAppI18n } from '@/utils/i18n';
 
+/** 缓存键表格行结构，后端返回字符串数组，前端包装成 HynTable 可识别的对象行。 */
 interface CacheKeyRow {
   cacheKey: string;
 }
 
 const { t } = useAppI18n();
 const cacheNames = ref<CacheNameVO[]>([]);
+/** 当前选中缓存名称下的键列表，切换缓存名称后必须整体替换。 */
 const cacheKeys = ref<CacheKeyRow[]>([]);
+/** 缓存内容查看表单，展示当前缓存名称、缓存键和后端返回值。 */
 const cacheForm = ref<CacheValueVO>({
   cacheName: '',
   cacheKey: '',
@@ -126,6 +129,7 @@ const cacheForm = ref<CacheValueVO>({
 const loading = ref(false);
 const keyLoading = ref(false);
 const currentCacheName = ref('');
+// 缓存名称列协议只描述缓存分组，点击后才加载该分组下的具体键列表。
 const cacheNameTableColumns = computed<HynTableColumn<CacheNameVO>[]>(() => [
   { key: 'index', label: t('app.common.index'), type: 'index', width: 60 },
   {
@@ -151,6 +155,7 @@ const cacheNameTableColumns = computed<HynTableColumn<CacheNameVO>[]>(() => [
     ]
   }
 ]);
+// 缓存键列协议只描述当前分组下的键，清理操作必须和选中的缓存名称绑定。
 const cacheKeyTableColumns = computed<HynTableColumn<CacheKeyRow>[]>(() => [
   { key: 'index', label: t('app.common.index'), type: 'index', width: 60 },
   {
@@ -190,9 +195,11 @@ const getCacheNameRowKey = (row: CacheNameVO): HynTableKey => row.cacheName;
 /** 返回缓存键稳定主键，供 HynTable 维护当前行高亮。 */
 const getCacheKeyRowKey = (row: CacheKeyRow): HynTableKey => row.cacheKey;
 
+/** 加载 Redis 缓存名称列表；不自动清空右侧键列表，避免刷新名称时丢失当前查看上下文。 */
 const getCacheNames = async () => {
   loading.value = true;
   try {
+    // 缓存名称是左侧主导航，刷新后由当前选中名称决定是否继续加载键列表。
     const res = await listCacheName();
     cacheNames.value = res.data;
   } finally {
@@ -200,6 +207,7 @@ const getCacheNames = async () => {
   }
 };
 
+/** 加载指定缓存名称下的键列表；未选中缓存名称时直接跳过请求。 */
 const getCacheKeys = async (cacheName = currentCacheName.value) => {
   if (!cacheName) {
     return;
@@ -207,6 +215,7 @@ const getCacheKeys = async (cacheName = currentCacheName.value) => {
   keyLoading.value = true;
   try {
     const res = await listCacheKey(cacheName);
+    // 后端返回纯字符串键，包装成对象后才能复用 HynTable 行选择和 row-key 逻辑。
     cacheKeys.value = res.data.map(cacheKey => ({ cacheKey }));
     currentCacheName.value = cacheName;
   } finally {
@@ -224,6 +233,7 @@ const refreshCacheKeys = async () => {
   modal.msgSuccess(t('app.monitorCacheList.message.refreshCacheKeysSuccess'));
 };
 
+/** 点击缓存名称时刷新右侧键列表，并清空上一次查看的缓存值。 */
 const handleCacheNameClick = async (cacheNameRow: CacheNameVO) => {
   cacheForm.value = {
     cacheName: cacheNameRow.cacheName,
@@ -233,6 +243,7 @@ const handleCacheNameClick = async (cacheNameRow: CacheNameVO) => {
   await getCacheKeys(cacheNameRow.cacheName);
 };
 
+/** 点击缓存键时读取具体缓存值；没有当前缓存名称时不允许发起查询。 */
 const handleCacheKeyClick = async (row: CacheKeyRow) => {
   if (!currentCacheName.value) {
     return;
@@ -242,12 +253,14 @@ const handleCacheKeyClick = async (row: CacheKeyRow) => {
   cacheForm.value = res.data;
 };
 
+/** 清空指定缓存名称下全部键，并刷新当前键列表保持右侧表格一致。 */
 const handleClearCacheName = async (cacheNameRow: CacheNameVO) => {
   await clearCacheName(cacheNameRow.cacheName);
   modal.msgSuccess(t('app.monitorCacheList.message.clearCacheNameSuccess', { name: cacheNameRow.cacheName }));
   await getCacheKeys();
 };
 
+/** 清空单个缓存键后刷新键列表，避免已删除键仍可被点击查看。 */
 const handleClearCacheKey = async (row: CacheKeyRow) => {
   const cacheKey = row.cacheKey;
   await clearCacheKey(cacheKey);
@@ -255,6 +268,7 @@ const handleClearCacheKey = async (row: CacheKeyRow) => {
   await getCacheKeys();
 };
 
+/** 清空全部缓存前必须二次确认，成功后同步清空本页所有查看状态。 */
 const handleClearCacheAll = async () => {
   await modal.confirm(t('app.monitorCacheList.message.clearAllConfirm'));
   await clearCacheAll();

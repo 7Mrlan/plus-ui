@@ -63,12 +63,16 @@ const { t } = useAppI18n();
 const total = ref(0);
 const visible = ref(false);
 const tables = ref<Array<string>>([]);
+// 数据库表列表是当前页表格数据快照，查询、分页和批量操作都以它作为展示基准。
 const dbTableList = ref<Array<DbTableVO>>([]);
+/** HynTable 的受控选中键，只服务当前导入弹窗，关闭后不跨会话保留。 */
 const selectedRowKeys = ref<HynTableKey[]>([]);
 
 const tableRef = ref<HynTableExpose>();
+/** 查询表单实例，仅用于重置导入弹窗筛选条件，不参与父级提交。 */
 const queryFormRef = ref<ElFormInstance>();
 
+// 导入表查询条件只作用于数据库表选择弹窗，不能污染已导入表列表的筛选状态。
 const queryParams = reactive<DbTableQuery>({
   pageNum: 1,
   pageSize: 10,
@@ -77,6 +81,7 @@ const queryParams = reactive<DbTableQuery>({
 });
 
 const emit = defineEmits(['ok']);
+// 导入表选择列集中维护表名、注释和创建时间，导入弹窗只消费这份列协议。
 const importTableColumns = computed<HynTableColumn<DbTableVO>[]>(() => [
   { key: 'tableName', label: t('app.toolGen.field.tableName'), prop: 'tableName', minWidth: 180 },
   { key: 'tableComment', label: t('app.toolGen.field.tableComment'), prop: 'tableComment', minWidth: 180 },
@@ -84,7 +89,12 @@ const importTableColumns = computed<HynTableColumn<DbTableVO>[]>(() => [
   { key: 'updateTime', label: t('app.toolGen.field.updateTime'), prop: 'updateTime', type: 'date', width: 180 }
 ]);
 
-/** 查询参数列表 */
+/**
+ * 打开导入表弹窗并加载数据库表列表。
+ *
+ * @remarks
+ * 每次打开都重新查询，确保能看到数据库中最新建表。
+ */
 const show = () => {
   getList();
   visible.value = true;
@@ -112,17 +122,16 @@ const getList = async () => {
   dbTableList.value = res.data.rows;
   total.value = res.data.total;
 };
-/** 搜索按钮操作 */
+/** 提交数据库表筛选条件，并回到第一页读取可导入表。 */
 const handleQuery = () => {
   queryParams.pageNum = 1;
   getList();
 };
-/** 重置按钮操作 */
 const resetQuery = () => {
   queryFormRef.value?.resetFields();
   handleQuery();
 };
-/** 导入按钮操作 */
+/** 导入当前勾选的数据库表，成功后通知父列表刷新生成器元数据。 */
 const handleImportTable = async () => {
   const tableNames = tables.value.join(',');
   if (tableNames == '') {

@@ -65,6 +65,7 @@ const props = defineProps({
 
 const emit = defineEmits(['update:modelValue']);
 const { t } = useAppI18n();
+// 图标选择弹层的本地可见状态，避免点击触发器时直接改写父组件数据。
 const visible = ref(false);
 const { modelValue, width } = toRefs(props);
 const iconNames = ref<string[]>(icons);

@@ -64,14 +64,18 @@ const props = withDefaults(defineProps<Props>(), {
 });
 const emit = defineEmits<Emits>();
 const { t } = useAppI18n();
+// 弹窗可见状态由组件内部托管，关闭后才能安全重置临时编辑状态。
 const dialogVisible = ref(false);
 
+// 外部 Cron 字符串的 v-model 桥接点，组件内部变更统一从这里向外同步。
 const expressionModel = computed<string>({
   get: () => props.modelValue,
   set: value => emit('update:modelValue', value)
 });
 
+// 占位文案优先使用调用方配置，未配置时才回落到组件统一文案。
 const resolvedPlaceholder = computed(() => props.placeholder ?? t('quartzCron.placeholder'));
+// 按钮文案优先使用调用方配置，避免公共 Cron 组件绑定具体业务语气。
 const resolvedButtonText = computed(() => props.buttonText ?? t('quartzCron.actions.generate'));
 
 /** 打开可视化生成器，Cron 解析库随弹窗懒加载。 */

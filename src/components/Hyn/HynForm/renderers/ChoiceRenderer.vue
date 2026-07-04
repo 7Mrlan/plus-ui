@@ -29,11 +29,14 @@ import { getFormFieldValue, resolveFormOptions, setFormFieldValue } from '../uti
 
 const props = defineProps<HynFormRendererProps>();
 
+// 将通用 HYN 字段收敛为当前渲染器的字段契约，避免模板读取不属于该控件的配置。
 const choiceField = computed(
   () => props.field as HynFormRadioField<HynFormModel> | HynFormCheckboxField<HynFormModel>
 );
+// 选项在这里归一化为模板可消费形态，静态配置和动态计算都不直接散落到控件上。
 const options = computed(() => resolveFormOptions(choiceField.value.options, props.model));
 
+// 渲染器和 HYN 表单 model 的 v-model 桥接点，Element Plus 写回必须落到 field.key 对应字段。
 const modelValue = computed<HynFormOptionValue | undefined>({
   get: () => getFormFieldValue(props.model, props.field) as HynFormOptionValue | undefined,
   set: value => {
