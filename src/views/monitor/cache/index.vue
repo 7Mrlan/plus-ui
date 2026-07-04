@@ -149,7 +149,7 @@ import { GaugeChart, PieChart } from 'echarts/charts';
 import { TooltipComponent } from 'echarts/components';
 import { CanvasRenderer } from 'echarts/renderers';
 import { getCache } from '@/api/monitor/cache';
-import { CacheVO } from '@/api/monitor/cache/types';
+import type { CacheVO } from '@/api/monitor/cache/types';
 import modal from '@/plugins/modal';
 import { useAppI18n } from '@/utils/i18n';
 
@@ -159,84 +159,181 @@ const { t } = useAppI18n();
 const cache = ref<Partial<CacheVO>>({});
 const commandstats = ref<HTMLDivElement>();
 const usedmemory = ref<HTMLDivElement>();
+// 命令统计图和内存仪表盘各自持有 canvas、事件和模型，页面失活时必须分别 dispose。
 let commandstatsInstance: EChartsType | undefined;
 let usedmemoryInstance: EChartsType | undefined;
+// KeepAlive 只会让页面失活，不会销毁组件；异步请求、RAF 和 resize 回调都用它判断是否还允许操作 DOM。
+let pageActive = false;
+// resize listener 是全局资源，用显式标记保证 activated 重入时不会重复绑定。
+let viewportResizeBound = false;
+// 记录等待浏览器布局的 RAF，路由快速切走时可以取消，避免隐藏容器上继续 init ECharts。
+let chartRenderFrameId: number | null = null;
 
-const handleResize = () => {
+const handleResize = (): void => {
   commandstatsInstance?.resize();
   usedmemoryInstance?.resize();
 };
 
-const disposeCharts = () => {
+/** 只在页面可见或激活时监听窗口 resize，避免多个缓存页后台同时响应全局尺寸变化。 */
+const bindViewportResize = (): void => {
+  if (viewportResizeBound) {
+    return;
+  }
+  window.addEventListener('resize', handleResize);
+  viewportResizeBound = true;
+};
+
+/** 与 bindViewportResize 成对释放，保证 deactivated 和 unmount 都不会遗留全局 listener。 */
+const unbindViewportResize = (): void => {
+  if (!viewportResizeBound) {
+    return;
+  }
+  window.removeEventListener('resize', handleResize);
+  viewportResizeBound = false;
+};
+
+/** 取消等待中的图表渲染；路由快速切走时不能让 RAF 在隐藏容器上继续 init ECharts。 */
+const cancelScheduledChartRender = (): void => {
+  if (chartRenderFrameId !== null) {
+    window.cancelAnimationFrame(chartRenderFrameId);
+    chartRenderFrameId = null;
+  }
+};
+
+/** 释放 ECharts 实例持有的 canvas、事件和内部模型；缓存页再次激活时按当前 DOM 尺寸重建。 */
+const disposeCharts = (): void => {
+  cancelScheduledChartRender();
   commandstatsInstance?.dispose();
   usedmemoryInstance?.dispose();
   commandstatsInstance = undefined;
   usedmemoryInstance = undefined;
 };
 
-const getList = async () => {
+/** ECharts 官方要求 init 前容器已有宽高，否则会产生告警并把无效实例留在 console/heap 分析链路里。 */
+const hasUsableChartSize = (element: HTMLDivElement): boolean => {
+  return element.clientWidth > 0 && element.clientHeight > 0;
+};
+
+/** 缓存接口数据完整后才允许渲染图表，避免用半成品响应创建不可恢复的图表实例。 */
+const hasChartData = (value: Partial<CacheVO>): value is CacheVO => {
+  return Array.isArray(value.commandStats) && Boolean(value.info);
+};
+
+/** 在确认容器可见且有尺寸后创建图表，防止隐藏缓存页或 0 宽高容器触发 ECharts 初始化告警。 */
+const renderCharts = (cacheData: CacheVO): void => {
+  const commandstatsElement = commandstats.value;
+  const usedmemoryElement = usedmemory.value;
+  if (!commandstatsElement || !usedmemoryElement) {
+    throw new Error(t('app.monitorCache.chartContainerMissing'));
+  }
+  if (!hasUsableChartSize(commandstatsElement) || !hasUsableChartSize(usedmemoryElement)) {
+    return;
+  }
+
+  // 重建前先释放旧实例，避免 ECharts 把旧 canvas、事件和模型继续挂在同一个 DOM 容器上。
+  disposeCharts();
+  commandstatsInstance = echarts.init(commandstatsElement, 'macarons');
+  commandstatsInstance.setOption({
+    tooltip: {
+      trigger: 'item',
+      formatter: '{a} <br/>{b} : {c} ({d}%)'
+    },
+    series: [
+      {
+        name: t('app.monitorCache.chart.command'),
+        type: 'pie',
+        roseType: 'radius',
+        radius: [15, 95],
+        center: ['50%', '38%'],
+        // commandStats 已由后端按 Redis 命令聚合，前端只负责按 ECharts 饼图协议透传。
+        data: cacheData.commandStats,
+        animationEasing: 'cubicInOut',
+        animationDuration: 1000
+      }
+    ]
+  });
+  usedmemoryInstance = echarts.init(usedmemoryElement, 'macarons');
+  usedmemoryInstance.setOption({
+    tooltip: {
+      // tooltip/detail 保留后端带单位字符串，避免把 MB/GB 等展示语义丢给前端猜测。
+      formatter: '{b} <br/>{a} : ' + cacheData.info.used_memory_human
+    },
+    series: [
+      {
+        name: t('app.monitorCache.chart.peak'),
+        type: 'gauge',
+        min: 0,
+        max: 1000,
+        detail: {
+          formatter: cacheData.info.used_memory_human
+        },
+        data: [
+          {
+            // 仪表盘指针只能接收数字；展示文本仍用后端原始单位字符串，避免数值和单位解析分叉。
+            value: parseFloat(cacheData.info.used_memory_human),
+            name: t('app.monitorCache.chart.memoryUsage')
+          }
+        ]
+      }
+    ]
+  });
+};
+
+/** 将图表初始化推迟到 Vue DOM 更新和浏览器布局之后，避免数据刚返回时读到旧尺寸。 */
+const scheduleRenderCharts = (): void => {
+  cancelScheduledChartRender();
+  // 请求可能在页面切走后才返回；第一道门直接阻断隐藏缓存页的后续调度。
+  if (!pageActive || !hasChartData(cache.value)) {
+    return;
+  }
+  nextTick(() => {
+    // nextTick 只保证 Vue ref 更新完成，不保证用户仍停留在本页，因此异步边界后必须重新校验。
+    if (!pageActive || !hasChartData(cache.value)) {
+      return;
+    }
+    chartRenderFrameId = window.requestAnimationFrame(() => {
+      chartRenderFrameId = null;
+      // RAF 等浏览器完成一次布局后再读尺寸；如果这期间发生路由切换，就不能再初始化图表。
+      if (!pageActive || !hasChartData(cache.value)) {
+        return;
+      }
+      renderCharts(cache.value);
+    });
+  });
+};
+
+const getList = async (): Promise<void> => {
   modal.loading(t('app.monitorCache.loading'));
   try {
     const res = await getCache();
     cache.value = res.data;
-    disposeCharts();
-    if (!commandstats.value || !usedmemory.value) {
-      throw new Error(t('app.monitorCache.chartContainerMissing'));
-    }
-    commandstatsInstance = echarts.init(commandstats.value, 'macarons');
-    commandstatsInstance.setOption({
-      tooltip: {
-        trigger: 'item',
-        formatter: '{a} <br/>{b} : {c} ({d}%)'
-      },
-      series: [
-        {
-          name: t('app.monitorCache.chart.command'),
-          type: 'pie',
-          roseType: 'radius',
-          radius: [15, 95],
-          center: ['50%', '38%'],
-          data: res.data.commandStats,
-          animationEasing: 'cubicInOut',
-          animationDuration: 1000
-        }
-      ]
-    });
-    usedmemoryInstance = echarts.init(usedmemory.value, 'macarons');
-    usedmemoryInstance.setOption({
-      tooltip: {
-        formatter: '{b} <br/>{a} : ' + cache.value.info.used_memory_human
-      },
-      series: [
-        {
-          name: t('app.monitorCache.chart.peak'),
-          type: 'gauge',
-          min: 0,
-          max: 1000,
-          detail: {
-            formatter: cache.value.info.used_memory_human
-          },
-          data: [
-            {
-              value: parseFloat(cache.value.info.used_memory_human),
-              name: t('app.monitorCache.chart.memoryUsage')
-            }
-          ]
-        }
-      ]
-    });
+    scheduleRenderCharts();
   } finally {
     modal.closeLoading();
   }
 };
 
 onMounted(() => {
-  window.addEventListener('resize', handleResize);
+  pageActive = true;
+  bindViewportResize();
   getList();
 });
 
+onActivated(() => {
+  pageActive = true;
+  bindViewportResize();
+  scheduleRenderCharts();
+});
+
+onDeactivated(() => {
+  pageActive = false;
+  unbindViewportResize();
+  disposeCharts();
+});
+
 onBeforeUnmount(() => {
-  window.removeEventListener('resize', handleResize);
+  pageActive = false;
+  unbindViewportResize();
   disposeCharts();
 });
 </script>

@@ -1,14 +1,8 @@
 import defaultSettings from '@/settings';
-import { useSettingsStore } from '@/store/modules/settings';
 
 /**
- * 根据当前路由和应用标题配置更新浏览器标题。
+ * 固定浏览器标签页标题，页面路由标题只服务菜单、面包屑和页签。
  */
-export const useDynamicTitle = () => {
-  const settingsStore = useSettingsStore();
-  if (settingsStore.dynamicTitle) {
-    document.title = settingsStore.title + ' - ' + import.meta.env.VITE_APP_TITLE;
-  } else {
-    document.title = defaultSettings.title as string;
-  }
+export const useDynamicTitle = (): void => {
+  document.title = import.meta.env.VITE_APP_TITLE || (defaultSettings.title as string);
 };

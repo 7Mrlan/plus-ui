@@ -5,6 +5,7 @@ export function useSearchToggle(initialValue = true) {
   const showSearch = ref(initialValue);
 
   const toggleSearch = () => {
+    // 保留显式状态而不是从 DOM 读取显示情况，右侧工具栏和页面布局可以共享同一响应式来源。
     showSearch.value = !showSearch.value;
   };
 

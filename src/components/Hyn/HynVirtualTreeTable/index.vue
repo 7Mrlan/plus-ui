@@ -183,7 +183,7 @@
 </template>
 
 <script setup lang="ts" generic="TRow">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch, type CSSProperties } from 'vue';
+import { computed, nextTick, onActivated, onBeforeUnmount, onDeactivated, onMounted, ref, watch, type CSSProperties } from 'vue';
 import { useVirtualizer, type VirtualItem } from '@tanstack/vue-virtual';
 import { useAppI18n } from '@/utils/i18n';
 import HynTableActionCell from '../HynTable/internal/HynTableActionCell.vue';
@@ -279,6 +279,8 @@ const hynConfig = useHynGlobalConfig();
 const hasHorizontalOverflow = ref(false);
 const headerMeasureFont = ref('normal normal 500 14px Arial, sans-serif');
 let scrollResizeObserver: ResizeObserver | null = null;
+// 树表在 KeepAlive 中切走时不会卸载；该标记避免隐藏缓存页继续测量列宽、滚动条和固定列状态。
+let tableActive = false;
 const selectedKeySet = computed(() => new Set(props.selectedRowKeys.map(key => String(key))));
 const resolvedEmptyText = computed(() => props.emptyText ?? t('app.common.noData'));
 const tableOverflowMode = computed<HynTextOverflowMode>(() => resolveHynTextOverflowMode(props.overflowMode, hynConfig.overflowMode));
@@ -382,6 +384,10 @@ function getActionButtonCount(column: HynVirtualTreeTableColumn<TRow>): number |
 
 /** 同步滚动容器溢出状态，只有横向溢出时才启用右侧固定列表现。 */
 const updateScrollState = (): void => {
+  // 树表失活后滚动容器宽度可能为旧值，继续写入会污染重新激活后的固定列判断。
+  if (!tableActive) {
+    return;
+  }
   const element = scrollElement.value;
   if (!element) {
     hasHorizontalOverflow.value = false;
@@ -393,6 +399,10 @@ const updateScrollState = (): void => {
 /** 等 DOM 尺寸稳定后再测量滚动状态，避免展开树节点时读到旧宽度。 */
 const scheduleScrollStateUpdate = (): void => {
   void nextTick(() => {
+    // 树节点展开和路由切换都可能排队到同一轮更新，异步测量前必须确认页面仍激活。
+    if (!tableActive) {
+      return;
+    }
     updateScrollState();
   });
 };
@@ -403,6 +413,9 @@ const handleScroll = (): void => {
 
 /** 刷新虚拟树表表头字体，确保语言切换后表头宽度按真实文本计算。 */
 function refreshMeasureContext(): void {
+  if (!tableActive) {
+    return;
+  }
   const element = scrollElement.value;
   if (!element) {
     return;
@@ -618,22 +631,50 @@ const scrollToIndex = (index: number): void => {
   rowVirtualizer.value.scrollToIndex(index, { align: 'start' });
 };
 
-onMounted(() => {
+/** 断开滚动容器观察器，避免失活树表继续被 ResizeObserver 和回调闭包保留。 */
+function disconnectScrollResizeObserver(): void {
+  scrollResizeObserver?.disconnect();
+  scrollResizeObserver = null;
+}
+
+/** 激活时重建唯一 observer，覆盖侧栏宽度变化、树节点展开后的滚动状态重新测量。 */
+function observeScrollResize(): void {
+  // mounted 和 activated 都会调用这里，先释放旧 observer 可避免同一滚动容器被重复观察。
+  disconnectScrollResizeObserver();
   refreshMeasureContext();
   scheduleScrollStateUpdate();
   if (typeof ResizeObserver === 'undefined' || !scrollElement.value) {
     return;
   }
   scrollResizeObserver = new ResizeObserver(() => {
+    // ResizeObserver 最后一帧回调可能晚于 deactivated，失活树表不能再读取隐藏 DOM。
+    if (!tableActive) {
+      return;
+    }
     refreshMeasureContext();
     updateScrollState();
   });
   scrollResizeObserver.observe(scrollElement.value);
+}
+
+onMounted(() => {
+  tableActive = true;
+  observeScrollResize();
+});
+
+onActivated(() => {
+  tableActive = true;
+  observeScrollResize();
+});
+
+onDeactivated(() => {
+  tableActive = false;
+  disconnectScrollResizeObserver();
 });
 
 onBeforeUnmount(() => {
-  scrollResizeObserver?.disconnect();
-  scrollResizeObserver = null;
+  tableActive = false;
+  disconnectScrollResizeObserver();
 });
 
 defineExpose({

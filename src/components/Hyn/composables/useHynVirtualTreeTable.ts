@@ -93,24 +93,29 @@ interface ExpandableTreeRow<TRow> {
   row: TRow;
 }
 
+/** 默认根节点父级取值，覆盖 RuoYi 树形接口常见的空值和 `0` 两种根标记。 */
 const defaultRootValues = new Set(['', '0']);
 
+/** 将业务主键归一为虚拟树内部 key；空值统一转为空字符串，后续校验会把它视为无效节点。 */
 const toVirtualTreeKey = (value: HynVirtualTreeTableKey | undefined | null): string => {
   return value === undefined || value === null ? '' : String(value);
 };
 
+/** 等待一次浏览器绘制后再继续批量展开，让几千节点的展开过程有机会把进度反馈画出来。 */
 const waitForNextPaint = (): Promise<void> => {
   return new Promise(resolve => {
     if (typeof requestAnimationFrame !== 'function') {
       setTimeout(resolve, 0);
       return;
     }
+    // RAF 后再排一个 macrotask，让 Vue 更新和浏览器绘制都有机会完成，展开进度不会被长循环吞掉。
     requestAnimationFrame(() => {
       setTimeout(resolve, 0);
     });
   });
 };
 
+/** 根据平铺数据构建虚拟树索引；后续展开/过滤都只查 Map，不重复扫描完整行集。 */
 const buildVirtualTreeIndex = <TRow>(
   rows: TRow[],
   options: UseHynVirtualTreeTableOptions<TRow>

@@ -3,6 +3,7 @@ import type { AxiosPromise } from '@/utils/api-types';
 import request from '@/utils/request';
 import type { UserOAuthAppForm, UserOAuthAppQuery, UserOAuthAppVO } from './types';
 
+/** 用户应用关系接口端点集中表，路径来自当前 SSO 后端契约，页面层只调用封装函数。 */
 const userOAuthAppEndpoints = {
   list: '/app/user-oauth-app/list',
   detail: (id: string | number): string => `/app/user-oauth-app/${id}`,
@@ -19,10 +20,12 @@ const userOAuthAppEndpoints = {
   removeByApp: (appId: string | number): string => `/app/user-oauth-app/by-app/${appId}`
 };
 
+/** 判断响应 data 是否为可读取字段的普通对象；列表接口不能把 null 或数组元素外的结构当作应用关系。 */
 const isRecord = (value: unknown): value is Record<string, unknown> => {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 };
 
+/** 校验用户应用关系的最小可识别形态；当前只接受已确认的 appId/appName/id 作为有效关系标识。 */
 const isUserOAuthAppVO = (value: unknown): value is UserOAuthAppVO => {
   if (!isRecord(value)) {
     return false;
@@ -30,6 +33,7 @@ const isUserOAuthAppVO = (value: unknown): value is UserOAuthAppVO => {
   return value.appId !== undefined || value.appName !== undefined || value.id !== undefined;
 };
 
+/** 校验 recent/favorites 这类轻量接口必须直接返回用户应用关系数组，不接受分页包装或裸对象。 */
 const isUserOAuthAppList = (value: unknown): value is UserOAuthAppVO[] => {
   return Array.isArray(value) && value.every(isUserOAuthAppVO);
 };

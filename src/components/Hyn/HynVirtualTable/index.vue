@@ -154,7 +154,7 @@
 </template>
 
 <script setup lang="ts" generic="TRow">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch, type CSSProperties } from 'vue';
+import { computed, nextTick, onActivated, onBeforeUnmount, onDeactivated, onMounted, ref, watch, type CSSProperties } from 'vue';
 import { useVirtualizer } from '@tanstack/vue-virtual';
 import { useAppI18n } from '@/utils/i18n';
 import HynTableActionCell from '../HynTable/internal/HynTableActionCell.vue';
@@ -240,6 +240,8 @@ const hasHorizontalOverflow = ref(false);
 const hoveredRowKey = ref<string | null>(null);
 const headerMeasureFont = ref('normal normal 500 14px Arial, sans-serif');
 let scrollResizeObserver: ResizeObserver | null = null;
+// 虚拟表失活后仍保留组件实例；active guard 用来阻止隐藏缓存页继续测量滚动容器和表头字体。
+let tableActive = false;
 const selectedKeySet = computed(() => new Set(props.selectedRowKeys.map(key => String(key))));
 const resolvedEmptyText = computed(() => props.emptyText ?? t('app.common.noData'));
 const tableOverflowMode = computed<HynTextOverflowMode>(() => resolveHynTextOverflowMode(props.overflowMode, hynConfig.overflowMode));
@@ -341,6 +343,10 @@ function getActionButtonCount(column: HynVirtualTableColumn<TRow>): number | und
 
 /** 同步滚动容器溢出状态，只有横向溢出时才启用右侧固定列表现。 */
 const updateScrollState = (): void => {
+  // 虚拟表隐藏后滚动容器尺寸不再可信，继续同步会把失活页的布局状态写回响应式数据。
+  if (!tableActive) {
+    return;
+  }
   const element = scrollElement.value;
   if (!element) {
     hasHorizontalOverflow.value = false;
@@ -352,6 +358,10 @@ const updateScrollState = (): void => {
 /** 等 DOM 尺寸稳定后再测量滚动状态，避免数据刷新时读到旧宽度。 */
 const scheduleScrollStateUpdate = (): void => {
   void nextTick(() => {
+    // 数据刷新和路由切换可能穿插发生，异步测量前必须重新确认页面仍处于激活状态。
+    if (!tableActive) {
+      return;
+    }
     updateScrollState();
   });
 };
@@ -362,6 +372,9 @@ const handleScroll = (): void => {
 
 /** 刷新虚拟表表头字体，确保不同语言切换后按真实文本宽度计算列宽。 */
 function refreshMeasureContext(): void {
+  if (!tableActive) {
+    return;
+  }
   const element = scrollElement.value;
   if (!element) {
     return;
@@ -572,22 +585,50 @@ const handleRowMouseLeave = (row: TRow | undefined): void => {
   hoveredRowKey.value = null;
 };
 
-onMounted(() => {
+/** 断开滚动容器观察器，避免缓存页隐藏后 ResizeObserver 继续持有虚拟表 DOM。 */
+function disconnectScrollResizeObserver(): void {
+  scrollResizeObserver?.disconnect();
+  scrollResizeObserver = null;
+}
+
+/** 重新激活时只绑定一个 observer；重复进入页面时先释放旧绑定，避免滚动状态回调成倍增长。 */
+function observeScrollResize(): void {
+  // onMounted/onActivated 共用入口，先断开旧 observer 才能保证滚动容器只有一个尺寸监听者。
+  disconnectScrollResizeObserver();
   refreshMeasureContext();
   scheduleScrollStateUpdate();
   if (typeof ResizeObserver === 'undefined' || !scrollElement.value) {
     return;
   }
   scrollResizeObserver = new ResizeObserver(() => {
+    // 浏览器可能延迟交付 ResizeObserver 回调，失活后的回调不能再读取表头字体或滚动宽度。
+    if (!tableActive) {
+      return;
+    }
     refreshMeasureContext();
     updateScrollState();
   });
   scrollResizeObserver.observe(scrollElement.value);
+}
+
+onMounted(() => {
+  tableActive = true;
+  observeScrollResize();
+});
+
+onActivated(() => {
+  tableActive = true;
+  observeScrollResize();
+});
+
+onDeactivated(() => {
+  tableActive = false;
+  disconnectScrollResizeObserver();
 });
 
 onBeforeUnmount(() => {
-  scrollResizeObserver?.disconnect();
-  scrollResizeObserver = null;
+  tableActive = false;
+  disconnectScrollResizeObserver();
 });
 
 defineExpose({

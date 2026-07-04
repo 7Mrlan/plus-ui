@@ -36,7 +36,16 @@
 
         <slot v-if="rightPanelMode === 'custom'" name="right-panel"></slot>
 
-        <el-form v-else ref="formRef" :model="modelValue" :rules="rules" class="account-form" hide-required-asterisk>
+        <el-form
+          v-else
+          ref="formRef"
+          :model="modelValue"
+          :rules="rules"
+          class="account-form"
+          hide-required-asterisk
+          autocomplete="on"
+          @submit.prevent="submit"
+        >
           <div class="panel-heading">
             <span>{{ $t('app.auth.accountPanelKicker') }}</span>
             <h2>{{ $t('app.auth.accountPanelTitle') }}</h2>
@@ -47,13 +56,13 @@
             <label class="field-label" for="domain-login-username">{{ $t('app.auth.accountLabel') }}</label>
             <el-input
               id="domain-login-username"
+              ref="usernameInputRef"
               v-model="username"
               type="text"
               size="large"
-              autocomplete="off"
-              name="domainLoginUsername"
+              autocomplete="username"
+              name="username"
               :placeholder="$t('app.auth.accountPlaceholder')"
-              @keyup.enter="submit"
             >
               <template #prefix><svg-icon icon-class="user" class="input-icon" /></template>
             </el-input>
@@ -63,14 +72,14 @@
             <label class="field-label" for="domain-login-password">{{ $t('app.auth.passwordLabel') }}</label>
             <el-input
               id="domain-login-password"
+              ref="passwordInputRef"
               v-model="password"
               type="password"
               size="large"
-              autocomplete="new-password"
-              name="domainLoginPassword"
+              autocomplete="current-password"
+              name="password"
               :placeholder="$t('app.auth.passwordPlaceholder')"
               show-password
-              @keyup.enter="submit"
             >
               <template #prefix><svg-icon icon-class="password" class="input-icon" /></template>
             </el-input>
@@ -87,7 +96,6 @@
                 autocomplete="off"
                 name="domainLoginCaptcha"
                 :placeholder="$t('login.code')"
-                @keyup.enter="submit"
               >
                 <template #prefix><svg-icon icon-class="validCode" class="input-icon" /></template>
               </el-input>
@@ -108,7 +116,7 @@
             <span class="forgot-link">{{ $t('app.auth.forgotPassword') }}</span>
           </div>
 
-          <el-button :loading="loading" size="large" type="primary" class="submit-button" @click.prevent="submit">
+          <el-button :loading="loading" size="large" type="primary" native-type="submit" class="submit-button">
             <span v-if="!loading">{{ $t('app.auth.login') }}</span>
             <span v-else>{{ $t('login.logging') }}</span>
           </el-button>
@@ -161,6 +169,8 @@ const emit = defineEmits<{
 }>();
 
 const formRef = ref<ElFormInstance>();
+const usernameInputRef = ref<ElInputInstance>();
+const passwordInputRef = ref<ElInputInstance>();
 const { t } = useAppI18n();
 
 const username = computed<string>({
@@ -183,14 +193,39 @@ const rememberMe = computed<boolean>({
   set: value => emit('update:modelValue', { ...props.modelValue, rememberMe: value })
 });
 
-const submit = (): void => {
-  void formRef.value?.validate((valid: boolean) => {
-    if (valid) {
-      emit('submit');
-      return;
-    }
-    ElMessage.warning(t('app.auth.requiredWarning'));
-  });
+const readNativeInputValue = (inputRef: ElInputInstance | undefined): string | undefined => {
+  return inputRef?.input?.value;
+};
+
+/** 提交前同步浏览器密码管理器自动填充但未触发 input 事件的原生输入值。 */
+const synchronizeBrowserCredentialValues = (): void => {
+  const nativeUsername = readNativeInputValue(usernameInputRef.value);
+  const nativePassword = readNativeInputValue(passwordInputRef.value);
+  const nextValue: LoginData = { ...props.modelValue };
+  let changed = false;
+
+  if (nativeUsername !== undefined && nativeUsername !== nextValue.username) {
+    nextValue.username = nativeUsername;
+    changed = true;
+  }
+  if (nativePassword !== undefined && nativePassword !== nextValue.password) {
+    nextValue.password = nativePassword;
+    changed = true;
+  }
+  if (changed) {
+    emit('update:modelValue', nextValue);
+  }
+};
+
+const submit = async (): Promise<void> => {
+  synchronizeBrowserCredentialValues();
+  await nextTick();
+  const valid = await formRef.value?.validate().catch(() => false);
+  if (valid) {
+    emit('submit');
+    return;
+  }
+  ElMessage.warning(t('app.auth.requiredWarning'));
 };
 </script>
 

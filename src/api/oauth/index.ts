@@ -16,6 +16,7 @@ import type {
   OAuthTokenPayload
 } from './types';
 
+/** 钉钉 OAuth 端点映射，路径来自当前后端契约；业务代码不得在页面里拼接这些地址。 */
 const oauthEndpoints = {
   dingTalkQrConfig: '/oauth2/clientId',
   dingTalkQrLogin: '/oauth2/dingtalk/oauth2/login',
@@ -25,9 +26,11 @@ const oauthEndpoints = {
 
 const dingTalkOAuth2AuthSource = 'DINGTALK_OAUTH2';
 
+/** 规范化钉钉二维码配置响应；缺少 clientId 或 redirectUri 时直接报契约错误，避免登录页渲染不可用二维码。 */
 const normalizeDingTalkQrConfig = (payload: DingTalkQrConfigResponse): DingTalkQrConfig => {
   const clientId = payload.clientId?.trim();
   const redirectUri = payload.redirectUri?.trim();
+  // 二维码组件必须同时拥有 clientId 和 redirectUri，缺任一项都不能让登录页继续渲染半成品扫码入口。
   if (!clientId || !redirectUri) {
     throw new Error('钉钉扫码配置接口响应 data 缺少必要配置');
   }
@@ -37,8 +40,10 @@ const normalizeDingTalkQrConfig = (payload: DingTalkQrConfigResponse): DingTalkQ
   };
 };
 
+/** 二维码配置请求缓存，避免登录页重复挂载时并发请求同一份 clientId/redirectUri。 */
 let dingTalkQrConfigPromise: Promise<DingTalkQrConfig> | undefined;
 
+/** 读取钉钉响应中的 token 对象；字符串或空值不是当前确认契约，交给后续字段解析兜底。 */
 const readTokenObject = (user: DingTalkOAuthUser): DingTalkOAuthToken | undefined => {
   if (typeof user.token === 'object' && user.token !== null) {
     return user.token;
@@ -46,20 +51,24 @@ const readTokenObject = (user: DingTalkOAuthUser): DingTalkOAuthToken | undefine
   return undefined;
 };
 
+/** 把后端可能返回的空字符串归一化为 undefined，后续字段优先级判断只处理有效文本。 */
 const resolveText = (value: string | null | undefined): string | undefined => {
   const trimmedValue = value?.trim();
   return trimmedValue || undefined;
 };
 
+/** 判断 JSON 解析结果是否是可读取字段的普通对象，避免把数组或 null 当成用户信息读取。 */
 const isRecord = (value: unknown): value is Record<string, unknown> => {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 };
 
+/** 从 originalUserStr 中读取字符串字段；非字符串值视为后端契约异常而不是静默忽略。 */
 const readStringField = (payload: Record<string, unknown>, field: string): string | undefined => {
   const value = payload[field];
   if (value === undefined || value === null) {
     return undefined;
   }
+  // originalUserStr 来自后端透传 JSON；字段类型不符说明契约变更，不能静默转字符串掩盖问题。
   if (typeof value !== 'string') {
     throw new Error(`钉钉扫码响应 originalUserStr.${field} 应为字符串或 null`);
   }
@@ -87,6 +96,7 @@ const parseOriginalUserStr = (originalUserStr: string | null | undefined): DingT
   if (!isRecord(payload)) {
     throw new Error(`钉钉扫码响应 originalUserStr 结构不正确: ${normalizedOriginalUserStr}`);
   }
+  // 钉钉历史字段存在大小写差异；这里只收敛已见过的 openId/unionId 形态，避免扩大兼容面。
   return {
     nick: readStringField(payload, 'nick'),
     openId: readStringField(payload, 'openId'),
@@ -104,14 +114,17 @@ const readOriginalUserInfo = (user: DingTalkOAuthUser): DingTalkOriginalUserInfo
   return parseOriginalUserStr(user.originalUserStr);
 };
 
+/** 钉钉原始用户信息存在 unionId/unionid 两种历史大小写，前端只在该已知范围内归一化。 */
 const resolveOriginalUnionId = (originalUser: DingTalkOriginalUserInfo | undefined): string | undefined => {
   return resolveText(originalUser?.unionId) || resolveText(originalUser?.unionid);
 };
 
+/** 钉钉原始用户信息存在 openId/openid 两种历史大小写，其他拼写不在当前契约内。 */
 const resolveOriginalOpenId = (originalUser: DingTalkOriginalUserInfo | undefined): string | undefined => {
   return resolveText(originalUser?.openId) || resolveText(originalUser?.openid);
 };
 
+/** 从登录或绑定响应中读取系统登录 token；字段优先级来自当前后端实际响应，不新增未确认别名。 */
 const resolvePayloadSystemToken = (payload: OAuthTokenPayload | null | undefined): string | undefined => {
   if (!payload) {
     return undefined;
@@ -125,6 +138,7 @@ const resolvePayloadSystemToken = (payload: OAuthTokenPayload | null | undefined
   );
 };
 
+/** 在扫码登录用户对象上复用系统 token 解析规则，保持登录和绑定后的会话判断一致。 */
 const resolveSystemToken = (user: DingTalkOAuthUser): string | undefined => {
   return resolvePayloadSystemToken(user);
 };

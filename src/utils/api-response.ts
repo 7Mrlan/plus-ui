@@ -12,11 +12,11 @@ export interface ApiResult<T = unknown> {
 
 /** API 响应校验上下文，用于把契约错误定位到具体请求。 */
 export interface ApiResponseContext {
-  /** HTTP 方法。 */
+  /** 发起请求时使用的 HTTP 方法，用于把契约错误定位到具体调用链而不是业务数据。 */
   method?: string;
   /** 请求地址。 */
   url?: string;
-  /** HTTP 状态码。 */
+  /** HTTP 状态码；契约错误里保留它是为了区分网关/鉴权异常和业务包装结构异常。 */
   status?: number;
   /** 请求 query 参数摘要来源。 */
   params?: unknown;
@@ -24,7 +24,9 @@ export interface ApiResponseContext {
   requestData?: unknown;
 }
 
+/** 成功和失败 JSON 都必须提供的顶层字段，缺失时说明后端没有按内部 API 契约返回。 */
 const apiResultRequiredKeys = ['code', 'msg'];
+/** 标准 ApiResult 允许的完整顶层字段集合；多出的字段会被视为契约漂移而不是静默忽略。 */
 const apiResultAllowedKeys = [...apiResultRequiredKeys, 'data'];
 const summaryMaxLength = 240;
 
@@ -101,6 +103,7 @@ export function assertApiResult<T>(payload: unknown, context: ApiResponseContext
     throw createApiResultContractError(payload, context, [translate('apiResponseContract.notObject')]);
   }
 
+  // 同时检查缺失、冗余和类型错误，错误消息才能一次性告诉后端需要修哪一层契约。
   const keys = Object.keys(payload);
   const hasData = Object.prototype.hasOwnProperty.call(payload, 'data');
   const missingKeys = apiResultRequiredKeys.filter(key => !Object.prototype.hasOwnProperty.call(payload, key));
@@ -139,6 +142,7 @@ export function assertApiResult<T>(payload: unknown, context: ApiResponseContext
  */
 export function tryExtractErrorMessage(payload: unknown): string | undefined {
   if (typeof payload === 'string') {
+    // 网关或代理错误可能直接返回纯文本，错误分支允许展示但不把它当成标准业务响应。
     const message = payload.trim();
     return message || undefined;
   }
@@ -167,6 +171,7 @@ export function resolveApiResultMessage(payload: unknown, context: ApiResponseCo
     const response = assertApiResult<unknown>(payload, context);
     return response.msg;
   } catch (error) {
+    // 诊断场景需要返回契约错误本身，调用方才能看到具体请求和实际响应摘要。
     return error instanceof Error ? error.message : String(error);
   }
 }

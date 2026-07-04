@@ -9,6 +9,7 @@ import { saveBlob } from '@/utils/save';
 
 const axios = axiosModule as any;
 const baseURL = import.meta.env.VITE_APP_BASE_API;
+/** 下载 zip 时的全局 loading 实例，必须在成功、业务错误和网络异常三条路径都关闭。 */
 let downloadLoadingInstance: LoadingInstance | undefined;
 export default {
   /**

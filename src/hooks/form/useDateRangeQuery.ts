@@ -7,6 +7,7 @@ export function useDateRangeQuery(propName?: string) {
   const dateRange = ref<any>(['', '']);
 
   const applyDateRange = <T extends Record<string, any>>(queryParams: T) => {
+    // 复用项目原有 addDateRange 契约，保证后端仍收到 begin/end 系列字段而不是前端自定义结构。
     return addDateRange(queryParams, dateRange.value, propName);
   };
 

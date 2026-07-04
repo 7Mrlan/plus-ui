@@ -22,6 +22,12 @@ export default {
   }
 };
 
+/**
+ * 使用隐藏 textarea 复制文本，并在复制后恢复原 selection/focus。
+ *
+ * @remarks
+ * 这里保留 `execCommand('copy')` 是为了兼容仍依赖同步复制手势的浏览器环境；失败时返回 false，由指令调用方决定是否提示。
+ */
 function copyTextToClipboard(input: string, { target = document.body } = {}) {
   const element = document.createElement('textarea');
   const previouslyFocusedElement = document.activeElement as HTMLInputElement;

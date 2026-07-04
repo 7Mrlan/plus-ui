@@ -7,6 +7,7 @@
  */
 export type HynTextOverflowMode = 'fit' | 'ellipsis' | 'wrap';
 
+/** 复用单个 canvas 2D context 做文本测量，避免表格列宽计算时频繁创建离屏 canvas。 */
 let measureContext: CanvasRenderingContext2D | undefined;
 
 /**
@@ -67,6 +68,7 @@ export function measureHynTextWidth(text: string, font: string): number {
     if (!context) {
       throw new Error('HYN text measurement requires a canvas 2D context.');
     }
+    // 创建失败必须显式报错，静默返回 0 会让表格/弹窗宽度在客户浏览器里错误收缩。
     measureContext = context;
   }
   measureContext.font = font;

@@ -86,7 +86,7 @@
 </template>
 
 <script setup lang="ts" generic="TRow">
-import { computed, nextTick, onActivated, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, nextTick, onActivated, onBeforeUnmount, onDeactivated, onMounted, ref, watch } from 'vue';
 import { parseTime } from '@/utils/platform';
 import { useAppI18n } from '@/utils/i18n';
 import HynTableActionCell from './internal/HynTableActionCell.vue';
@@ -173,6 +173,8 @@ const hynConfig = useHynGlobalConfig();
 let resizeObserver: ResizeObserver | null = null;
 let layoutFrameId: number | null = null;
 let layoutTimeoutId: ReturnType<typeof setTimeout> | null = null;
+// KeepAlive 切页只触发 deactivated，不会卸载组件；该标记用于阻断隐藏缓存页里的 observer 回调和排队 layout。
+let tableActive = false;
 const actionButtonSize = 28;
 const actionButtonGap = 8;
 const actionColumnPadding = 32;
@@ -223,19 +225,34 @@ watch(
 );
 
 onMounted(() => {
+  tableActive = true;
   observeTableResize();
   enableColumnsAfterTableMounted();
 });
 
 onActivated(() => {
+  tableActive = true;
+  observeTableResize();
   scheduleTableLayout();
 });
 
-onBeforeUnmount(() => {
-  resizeObserver?.disconnect();
-  resizeObserver = null;
+onDeactivated(() => {
+  tableActive = false;
+  disconnectTableResize();
   cancelScheduledTableLayout();
 });
+
+onBeforeUnmount(() => {
+  tableActive = false;
+  disconnectTableResize();
+  cancelScheduledTableLayout();
+});
+
+/** 释放表格尺寸观察器，避免缓存页被切走后仍通过 ResizeObserver 持有旧 DOM。 */
+function disconnectTableResize(): void {
+  resizeObserver?.disconnect();
+  resizeObserver = null;
+}
 
 /** 读取 Element Plus 表格根元素，用于监听容器尺寸变化。 */
 function getTableElement(): HTMLElement | null {
@@ -243,14 +260,20 @@ function getTableElement(): HTMLElement | null {
   return element instanceof HTMLElement ? element : null;
 }
 
-/** 监听表格容器尺寸变化，避免缓存页恢复或侧栏收缩后列宽沿用旧布局。 */
+/** 监听表格容器尺寸变化；每次重新绑定前先释放旧 observer，防止 activated 重入时重复观察同一 DOM。 */
 function observeTableResize(): void {
+  // activated 可能被多次触发，先断开旧 observer 才能保证 ResizeObserver 回调不会累积。
+  disconnectTableResize();
   const element = getTableElement();
   if (!element || typeof ResizeObserver === 'undefined') {
     return;
   }
   refreshTableMeasureContext();
   resizeObserver = new ResizeObserver(() => {
+    // ResizeObserver 回调可能在 deactivated 之后才交付；这里兜住隐藏缓存页的迟到回调。
+    if (!tableActive) {
+      return;
+    }
     refreshTableMeasureContext();
     scheduleTableLayout();
   });
@@ -292,13 +315,24 @@ function cancelScheduledTableLayout(): void {
   }
 }
 
-/** 延后一帧触发布局计算，等待父容器宽度、列配置和数据都完成渲染。 */
+/** 延后一帧触发布局计算；缓存页失活后会丢弃队列，避免隐藏页面继续触发 Element Plus doLayout。 */
 function scheduleTableLayout(): void {
   cancelScheduledTableLayout();
+  // 失活页没有可见宽度，继续排 doLayout 只会制造隐藏 DOM 测量和无效 retained path。
+  if (!tableActive) {
+    return;
+  }
   const runLayout = (): void => {
     layoutFrameId = null;
     layoutTimeoutId = null;
+    if (!tableActive) {
+      return;
+    }
     void nextTick(() => {
+      // nextTick 前后都可能发生路由切换，最终执行 doLayout 前必须再确认表格仍处于激活状态。
+      if (!tableActive) {
+        return;
+      }
       tableRef.value?.doLayout();
     });
   };

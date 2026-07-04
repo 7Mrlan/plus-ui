@@ -21,8 +21,8 @@ export function useAccountLogin() {
   const register = ref(false);
   const redirect = ref('/');
   const loginForm = ref<LoginData>({
-    username: 'admin',
-    password: 'admin123',
+    username: '',
+    password: '',
     rememberMe: false,
     code: '',
     uuid: ''
@@ -126,10 +126,10 @@ export function useAccountLogin() {
   /** 仅完成账号密码认证并写入 token，不执行登录后的业务跳转。 */
   const authenticateWithAccount = async (): Promise<boolean> => {
     loading.value = true;
-    persistRememberedAccount();
     const [err] = await to(userStore.login(buildLoginPayload()));
     loading.value = false;
     if (!err) {
+      persistRememberedAccount();
       return true;
     }
     if (captchaEnabled.value) {

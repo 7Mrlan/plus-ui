@@ -5,24 +5,33 @@ import { usePermissionStore } from '@/store/modules/permission';
 import { useTagsViewStore } from '@/store/modules/tagsView';
 import { isHttp } from '@/utils/validate';
 
+/** 菜单点击后展示内容区反馈的延迟；当前为 0，表示先让预反馈立即落屏再执行真实跳转。 */
 const routeFallbackDelayMs = 0;
+/** 延迟导航的代次号，用户连续点击时用递增值让旧 Promise 和 timer 自动失效。 */
 let scheduledNavigationId = 0;
+/** 等待下一帧后才执行的真实 router 跳转定时器，新的点击会取消旧任务。 */
 let scheduledNavigationTimer: ReturnType<typeof setTimeout> | undefined;
+/** 开发态 keep-alive miss 提示去重集合，避免路由 churn 时 console 洪泛影响性能判断。 */
 const reportedVisitedCacheMisses = new Set<string>();
 
+/** 真实 router 跳转队列任务，保留 replace 语义避免页签关闭等场景被改成 push。 */
 type RouterNavigationTask = {
   to: RouteLocationRaw;
   replace: boolean;
   target: NavigationIntentTarget | undefined;
 };
 
+/** 当前正在执行的目标 fullPath，用空字符串表示没有活动跳转。 */
 let activeRouterNavigationFullPath = '';
+/** 路由跳转进行中收到的新目标，只保留最后一次以合并快速连点。 */
 let queuedRouterNavigationTask: RouterNavigationTask | undefined;
 
+/** 去掉 query/hash 后再匹配路由记录，避免同一页面不同筛选条件被误认为不同组件。 */
 const trimQueryAndHash = (path: string): string => {
   return path.split(/[?#]/)[0] || '/';
 };
 
+/** 归一化内部路由路径，菜单和 router.resolve 结果都通过它对齐比较口径。 */
 const normalizeRoutePath = (path: string): string => {
   const normalizedPath = path.replace(/\/+/g, '/');
   if (!normalizedPath) {
@@ -31,6 +40,7 @@ const normalizeRoutePath = (path: string): string => {
   return normalizedPath.startsWith('/') ? normalizedPath : `/${normalizedPath}`;
 };
 
+/** 拼接父子路由路径；外链不参与应用内部导航意图，所以保持原值供上层过滤。 */
 const joinRoutePath = (basePath: string, routePath: string): string => {
   if (isHttp(routePath)) {
     return routePath;
@@ -45,10 +55,12 @@ const escapeRegExp = (value: string): string => {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 };
 
+/** 把 Vue Router 动态路径转换为正则，只支持本项目菜单会产生的 `:id` 和 `(.*)` 通配形态。 */
 const routePathToRegExp = (routePath: string): RegExp => {
   const pattern = routePath
     .split('/')
     .map(segment => {
+      // 本项目只需要菜单动态段和 catch-all，超出这个范围应回到 router.resolve 真实结果处理。
       if (segment.startsWith(':')) {
         return segment.includes('(.*)') ? '.*' : '[^/]+';
       }
@@ -58,13 +70,16 @@ const routePathToRegExp = (routePath: string): RegExp => {
   return new RegExp(`^${pattern}$`);
 };
 
+/** 判断实际路径是否命中路由模板，用于未完全注册 matched 时从动态路由树补 meta。 */
 const matchesRoutePath = (actualPath: string, routePath: string): boolean => {
   return actualPath === routePath || routePathToRegExp(routePath).test(actualPath);
 };
 
+/** 在动态路由树中递归查找目标路径，给视觉预反馈补齐 route name/meta/cache 信息。 */
 const findRouteByPath = (path: string, routes: RouteRecordRaw[], basePath: string): RouteRecordRaw | undefined => {
   const targetPath = normalizeRoutePath(trimQueryAndHash(path));
   for (const route of routes) {
+    // 后端菜单可返回相对 path，递归匹配必须按父路径累计成真实注册路径。
     const routePath = joinRoutePath(basePath, route.path);
     if (matchesRoutePath(targetPath, routePath)) {
       return route;
@@ -79,6 +94,7 @@ const findRouteByPath = (path: string, routes: RouteRecordRaw[], basePath: strin
   return undefined;
 };
 
+/** 外链不进入 AppMain 和 keep-alive，导航意图只负责应用内部页面。 */
 const isExternalRouteTarget = (to: RouteLocationRaw): boolean => {
   if (typeof to === 'string') {
     return isHttp(to);
@@ -89,6 +105,7 @@ const isExternalRouteTarget = (to: RouteLocationRaw): boolean => {
   return false;
 };
 
+/** keep-alive include 只接受字符串 name，symbol/null 路由名不能参与缓存命中判断。 */
 const getRouteName = (name: string | symbol | null | undefined): string => {
   return typeof name === 'string' ? name : '';
 };
@@ -132,6 +149,7 @@ export const isCachedRouteTarget = (target: NavigationIntentTarget, cachedViews:
   return Boolean(routeName && !target.meta?.noCache && cachedViews.includes(routeName));
 };
 
+/** 开发态提示“已访问但未进入 keep-alive”的路由，帮助区分真实刷新和缓存配置缺失。 */
 const warnVisitedCacheMiss = (target: NavigationIntentTarget, cachedViews: string[]): void => {
   if (!import.meta.env.DEV) {
     return;
@@ -162,9 +180,11 @@ const warnVisitedCacheMiss = (target: NavigationIntentTarget, cachedViews: strin
   });
 };
 
+/** 等一帧绘制再执行真实 router 跳转，让菜单点击的视觉反馈先落屏，降低快速连点时的 INP 体感。 */
 const waitForNextPaint = (): Promise<void> => {
   return new Promise(resolve => {
     if (typeof document !== 'undefined' && document.visibilityState !== 'visible') {
+      // 后台标签页不会稳定触发 RAF，退回宏任务保证导航不会被挂起。
       setTimeout(resolve, 0);
       return;
     }
@@ -173,11 +193,13 @@ const waitForNextPaint = (): Promise<void> => {
       return;
     }
     requestAnimationFrame(() => {
+      // RAF 后再排一个宏任务，让当前点击的样式和骨架状态先提交到浏览器。
       setTimeout(resolve, 0);
     });
   });
 };
 
+/** 取消尚未执行的延迟导航；后续点击会递增 id，使旧 Promise/timeout 自动失效。 */
 const cancelScheduledNavigation = (): void => {
   scheduledNavigationId++;
   if (scheduledNavigationTimer) {
@@ -191,6 +213,7 @@ const isRouterNavigationActive = (): boolean => activeRouterNavigationFullPath !
 /** 合并高频菜单点击，只让当前路由跳转完成后执行最新一次目标跳转。 */
 const runRouterNavigationTask = (task: RouterNavigationTask): void => {
   if (isRouterNavigationActive()) {
+    // 同一时间只允许一个 router 跳转；新目标覆盖旧队列，降低快速连点时的主线程压力。
     queuedRouterNavigationTask = task;
     return;
   }
@@ -210,6 +233,7 @@ const runRouterNavigationTask = (task: RouterNavigationTask): void => {
       activeRouterNavigationFullPath = '';
       const nextTask = queuedRouterNavigationTask;
       queuedRouterNavigationTask = undefined;
+      // 如果队列目标已经被当前路由命中，就不再发起一次等价导航。
       if (!nextTask || nextTask.target?.fullPath === router.currentRoute.value.fullPath) {
         return;
       }

@@ -2,6 +2,7 @@ import { getDicts } from '@/api/system/dict/data';
 import type { DictDataVO } from '@/api/system/dict/data/types';
 import { useDictStore } from '@/store/modules/dict';
 
+/** 字典类型到进行中请求的映射，同一页面多个组件同时请求同一字典时复用网络结果。 */
 const pendingRequests = new Map<string, Promise<DictDataOption[]>>();
 
 /**

@@ -1,5 +1,7 @@
+/** 认证 token 的持久化 key，必须和请求拦截器、后端网关约定保持一致。 */
 const TokenKey = 'Admin-Token';
 
+/** VueUse storage 包装后的共享 token 状态，登录页、请求层和退出流程都会读写同一份值。 */
 const tokenStorage = useStorage<null | string>(TokenKey, null);
 
 /**

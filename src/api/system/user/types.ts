@@ -111,11 +111,11 @@ export interface UserDeptInfo extends BaseEntity {
    */
   status?: string | null;
   /**
-   * AD 对象 GUID。
+   * AD 对象全局唯一标识，来自目录同步结果；前端只用于展示和透传，不根据该值推断账号状态。
    */
   objectGuid?: string | null;
   /**
-   * AD distinguishedName。
+   * AD distinguishedName 完整路径，供目录定位或过滤使用；层级含义以 AD/后端同步契约为准。
    */
   distinguishedName?: string | null;
   /**

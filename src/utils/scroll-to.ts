@@ -1,3 +1,4 @@
+/** 二次缓入缓出曲线，保留旧版滚动动画的速度曲线，避免刷新体验突然变硬。 */
 const easeInOutQuad = (t: number, b: number, c: number, d: number) => {
   t /= d / 2;
   if (t < 1) {
@@ -7,7 +8,7 @@ const easeInOutQuad = (t: number, b: number, c: number, d: number) => {
   return (-c / 2) * (t * (t - 2) - 1) + b;
 };
 
-// requestAnimationFrame for Smart Animating http://goo.gl/sx5sts
+/** 滚动动画使用浏览器原生 RAF；旧内核前缀和 60fps timeout 只作为历史兼容出口。 */
 const requestAnimFrame = (() =>
   window.requestAnimationFrame ||
   (window as any).webkitRequestAnimationFrame ||
@@ -16,16 +17,14 @@ const requestAnimFrame = (() =>
     window.setTimeout(callback, 1000 / 60);
   }))();
 
-/**
- * Because it's so fucking difficult to detect the scrolling element, just move them all
- * @param {number} amount
- */
+/** 同步设置多个可能的页面滚动根节点，兼容不同浏览器对 document/body 滚动容器的实现差异。 */
 const move = (amount: number) => {
   document.documentElement.scrollTop = amount;
   (document.body.parentNode as HTMLElement).scrollTop = amount;
   document.body.scrollTop = amount;
 };
 
+/** 读取当前页面纵向滚动位置，按浏览器常见滚动根节点顺序兜底。 */
 const position = () => {
   return (
     document.documentElement.scrollTop || (document.body.parentNode as HTMLElement).scrollTop || document.body.scrollTop

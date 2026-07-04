@@ -7,16 +7,19 @@ import { computed, reactive, ref } from 'vue';
 import { LanguageEnum } from '@/enums/LanguageEnum';
 import { normalizeLanguage, setI18nLanguage } from '@/lang';
 
+/** 侧栏开关的附加视觉选项，避免调用方直接修改 sidebar 内部动画状态。 */
 type SidebarCloseOptions = {
   withoutAnimation: boolean;
 };
 
+/** 路由切换骨架屏状态，`targetFullPath` 用来防止旧定时器误显示新页面 loading。 */
 type RouteLoadingState = {
   active: boolean;
   visible: boolean;
   targetFullPath: string;
 };
 
+/** 菜单点击后的临时高亮状态，真实路由确认后必须回落到 router 当前值。 */
 type VisualActiveRouteState = {
   active: boolean;
   path: string;
@@ -45,6 +48,7 @@ export type NavigationIntentTarget = {
   hash: string;
 };
 
+/** 导航意图的运行态快照，用来把视觉预反馈和真实 Vue Router 生命周期解耦。 */
 type NavigationIntentState = NavigationIntentTarget & {
   active: boolean;
   status: NavigationIntentStatus;

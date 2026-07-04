@@ -2,11 +2,13 @@ import type { RouteLocationMatched, RouteLocationNormalized, RouteLocationRaw } 
 import router from '@/router';
 import { useTagsViewStore } from '@/store/modules/tagsView';
 
+/** 关闭指定页签后的 store 快照，供调用方继续判断剩余页签和 keep-alive 缓存。 */
 interface TagsViewCloseResult {
   visitedViews: RouteLocationNormalized[];
   cachedViews: string[];
 }
 
+/** 无参关闭当前页会触发真实路由跳转，因此返回 Vue Router push 的结果类型。 */
 type RouterPushResult = Awaited<ReturnType<typeof router.push>>;
 
 /** 读取页签可跳转地址，优先保留查询参数和 hash。 */
@@ -37,9 +39,13 @@ const resolveNextViewAfterCurrentClosed = (
 
 /**
  * 关闭指定标签，或关闭当前标签并跳转到相邻可用标签。
+ *
+ * @remarks
+ * 无参调用来自页面内部“关闭当前页”，必须先根据当前页签位置计算下一个可访问标签，再删除当前视图。
  */
 async function closePage(): Promise<RouterPushResult>;
 async function closePage(obj: RouteLocationNormalized): Promise<TagsViewCloseResult>;
+/** 实现无参关闭当前页和有参关闭指定页签两种调用形态，保持历史 `proxy.$tab.closePage` API 不变。 */
 async function closePage(obj?: RouteLocationNormalized): Promise<TagsViewCloseResult | RouterPushResult> {
   const tagsViewStore = useTagsViewStore();
   if (obj === undefined) {

@@ -16,7 +16,7 @@
       :loading="accountLoading"
       :code-url="codeUrl"
       :captcha-enabled="captchaEnabled"
-      :right-panel-mode="stage === 'scan' || stage === 'authorization' ? 'custom' : 'account'"
+      :right-panel-mode="stage === 'scan' || isAuthorizationStageReady ? 'custom' : 'account'"
       @update:model-value="updateLoginForm"
       @submit="handleAccountLogin"
       @refresh-code="getCode"
@@ -30,7 +30,7 @@
           @start-real-scan="handleRealScan"
         />
       </template>
-      <template v-else-if="stage === 'authorization'" #right-panel>
+      <template v-else-if="isAuthorizationStageReady" #right-panel>
         <AuthorizationConsentPanel
           :user="userStore.currentUser"
           :avatar="userStore.avatar"
@@ -76,7 +76,7 @@ import DingTalkBindingPanel from './login/components/DingTalkBindingPanel.vue';
 import DingTalkScanPanel from './login/components/DingTalkScanPanel.vue';
 import { useAccountLogin } from './login/composables/useAccountLogin';
 import { useDingTalkBinding } from './login/composables/useDingTalkBinding';
-import { useDingTalkScan } from './login/composables/useDingTalkScan';
+import { isDingTalkScanCancelledError, useDingTalkScan } from './login/composables/useDingTalkScan';
 import { useLoginImagePreload } from './login/composables/useLoginImagePreload';
 
 const scanContainerId = 'dingtalk-qr-container';
@@ -147,6 +147,7 @@ const bindingRules = computed<ElFormRules>(() => ({
   ]
 }));
 const isAccountShellStage = computed<boolean>(() => stage.value === 'account' || stage.value === 'scan' || stage.value === 'authorization');
+const isAuthorizationStageReady = computed<boolean>(() => stage.value === 'authorization' && Boolean(userStore.currentUser));
 
 const readFirstQueryValue = (value: LocationQueryValue | LocationQueryValue[] | undefined): string | undefined => {
   const firstValue = Array.isArray(value) ? value[0] : value;
@@ -211,12 +212,29 @@ const clearDingTalkCallbackQuery = async (): Promise<void> => {
   });
 };
 
-const runWhenBrowserIdle = (task: () => void): void => {
+type CancelIdleTask = () => void;
+
+let idlePrewarmCancel: CancelIdleTask | undefined;
+
+const runWhenBrowserIdle = (task: () => void): CancelIdleTask => {
+  let cancelled = false;
+  const runTask = (): void => {
+    if (!cancelled) {
+      task();
+    }
+  };
   if (typeof window.requestIdleCallback === 'function') {
-    window.requestIdleCallback(task, { timeout: 1600 });
-    return;
+    const idleId = window.requestIdleCallback(runTask, { timeout: 1600 });
+    return () => {
+      cancelled = true;
+      window.cancelIdleCallback?.(idleId);
+    };
   }
-  window.setTimeout(task, 600);
+  const timeoutId = window.setTimeout(runTask, 600);
+  return () => {
+    cancelled = true;
+    window.clearTimeout(timeoutId);
+  };
 };
 
 const showAccountStage = async (): Promise<void> => {
@@ -243,19 +261,20 @@ const prepareAuthorizationStage = async (): Promise<void> => {
     return;
   }
   if (!userStore.token) {
-    await preload.ensure('account');
-    stage.value = 'account';
+    await showAccountStage();
     return;
   }
   authorizationLoading.value = true;
   try {
     await userStore.getInfoSilently();
+    if (!userStore.currentUser) {
+      throw new Error('Authorization user info is missing after /getInfo');
+    }
     await preload.ensure('authorization');
     stage.value = 'authorization';
   } catch {
     userStore.clearSession();
-    await preload.ensure('account');
-    stage.value = 'account';
+    await showAccountStage();
   } finally {
     authorizationLoading.value = false;
   }
@@ -337,6 +356,9 @@ const handleRealScan = async (): Promise<void> => {
     const outcome = await scan.startRealScan();
     await continueAfterScan(outcome);
   } catch (error) {
+    if (isDingTalkScanCancelledError(error)) {
+      return;
+    }
     scan.markScanError(error);
     ElMessage.error(error instanceof Error ? error.message : String(error));
   }
@@ -386,6 +408,10 @@ watch(
   () => {
     if (authorizationFlowRequested.value) {
       void prepareAuthorizationStage();
+      return;
+    }
+    if (stage.value === 'authorization') {
+      void showAccountStage();
     }
   }
 );
@@ -402,9 +428,14 @@ onMounted(() => {
     void prepareAuthorizationStage();
     return;
   }
-  runWhenBrowserIdle(() => {
+  idlePrewarmCancel = runWhenBrowserIdle(() => {
     void scan.prewarmScan().catch(() => undefined);
   });
+});
+
+onBeforeUnmount(() => {
+  idlePrewarmCancel?.();
+  scan.resetScan();
 });
 </script>
 

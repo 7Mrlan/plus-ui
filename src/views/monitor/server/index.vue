@@ -179,11 +179,12 @@ const getMemoryRowKey = (row: MemoryRow): HynTableKey => row.key;
 /** 返回磁盘表稳定主键。 */
 const getDiskRowKey = (row: SysFileInfo): HynTableKey => row.dirName;
 
-const getList = async () => {
+const getList = async (): Promise<void> => {
   loading.value = true;
   try {
     const res = await getServer();
-    server.value = res.data;
+    // 服务端暂无监控采样时会返回 data:null；保持空对象能让模板走占位展示，同时避免 Vue warning 被 DevTools 持有。
+    server.value = res.data ?? {};
   } finally {
     loading.value = false;
   }

@@ -1,5 +1,6 @@
 const initialLoaderId = 'loader-wrapper';
 const initialLoaderLeavingClass = 'is-leaving';
+/** 首屏 loader 只能离场一次，避免路由守卫和组件挂载同时触发时重复绑定 transition 监听。 */
 let initialLoaderFinished = false;
 
 /**

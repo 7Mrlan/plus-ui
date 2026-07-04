@@ -49,11 +49,6 @@ const setting: DefaultSettings = {
   sidebarLogo: true,
 
   /**
-   * 是否显示动态标题
-   */
-  dynamicTitle: true,
-
-  /**
    * 是否开启动画 开启随机 关闭渐进渐出
    */
   animationEnable: false,

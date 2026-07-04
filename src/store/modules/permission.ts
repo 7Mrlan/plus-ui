@@ -12,8 +12,9 @@ import { createCustomNameComponent, type PreloadableComponentLoader } from '@/ut
 import { t } from '@/utils/i18n';
 import { isHttp } from '@/utils/validate';
 
-// 预先构建视图查找表，避免动态路由解析时重复 O(n) 扫描；本地 HYN 文档不进入生产依赖图。
+/** 后端 component 字符串到页面 chunk 的原始映射；排除本地 HYN 文档，避免生产路由把教学页面打进依赖图。 */
 const modules = import.meta.glob(['./../../views/**/*.vue', '!./../../views/component/hyn/**/*.vue']);
+/** 归一化后的视图查找表，动态路由解析和预加载都走同一套路径口径。 */
 const viewModuleMap = new Map<string, () => Promise<any>>();
 for (const path in modules) {
   const viewsIndex = path.indexOf('/views/');
@@ -246,10 +247,12 @@ export const preloadRouteRecord = async (route: RouteRecordRaw): Promise<void> =
   await component.preload();
 };
 
+/** 去掉查询参数和 hash，让菜单预加载只按路由 path 查找组件记录。 */
 const trimQueryAndHash = (path: string): string => {
   return path.split(/[?#]/)[0] || '/';
 };
 
+/** 归一化动态路由路径，处理后端菜单可能返回的重复斜杠或缺少前导斜杠。 */
 const normalizeRoutePath = (path: string): string => {
   const normalizedPath = path.replace(/\/+/g, '/');
   if (normalizedPath === '') {
@@ -258,6 +261,7 @@ const normalizeRoutePath = (path: string): string => {
   return normalizedPath.startsWith('/') ? normalizedPath : `/${normalizedPath}`;
 };
 
+/** 拼接父子路由路径；外链保持原样，内部相对路径按 Vue Router 注册结果归一化。 */
 const joinRoutePath = (basePath: string, routePath: string): string => {
   if (isHttp(routePath)) {
     return routePath;
@@ -268,6 +272,7 @@ const joinRoutePath = (basePath: string, routePath: string): string => {
   return normalizeRoutePath(`${basePath}/${routePath}`);
 };
 
+/** 匹配真实访问路径和路由模板，支持 `:id` 这类动态段。 */
 const matchesRoutePath = (actualPath: string, routePath: string): boolean => {
   if (actualPath === routePath) {
     return true;
@@ -276,6 +281,7 @@ const matchesRoutePath = (actualPath: string, routePath: string): boolean => {
   return new RegExp(`^${pattern}$`).test(actualPath);
 };
 
+/** 在动态路由树中递归查找目标路径，用于菜单和页签 hover/focus 时预热页面 chunk。 */
 const findRouteByPath = (
   path: string,
   routes: RouteRecordRaw[],
@@ -283,6 +289,7 @@ const findRouteByPath = (
 ): RouteRecordRaw | undefined => {
   const targetPath = normalizeRoutePath(trimQueryAndHash(path));
   for (const route of routes) {
+    // 后端菜单可能返回相对 path，递归时必须用累计父路径还原真实 router 注册路径。
     const routePath = joinRoutePath(basePath, route.path);
     if (matchesRoutePath(targetPath, routePath)) {
       return route;
@@ -315,6 +322,7 @@ export const usePermissionStoreHook = () => {
   return usePermissionStore(store);
 };
 
+/** 重复路由诊断只关心本地动态路由和后端菜单共有的最小字段。 */
 interface Route {
   /** 路由名称；重复名称会导致动态 404 或 keep-alive 匹配异常。 */
   name?: string | symbol;
