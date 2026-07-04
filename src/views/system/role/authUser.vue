@@ -104,15 +104,19 @@ const route = useRoute();
 const { t } = useAppI18n();
 const { sys_normal_disable } = toRefs<any>(useDict('sys_normal_disable'));
 
+// 用户列表是当前页表格数据快照，查询、分页和批量操作都以它作为展示基准。
 const userList = ref<UserVO[]>([]);
 const { loading, withLoading } = useLoading(true);
 const { showSearch } = useSearchToggle();
 const total = ref(0);
 
+// 查询表单实例只用于重置筛选条件和触发查询，不参与新增/编辑表单提交。
 const queryFormRef = ref<ElFormInstance>();
 const selectRef = ref<InstanceType<typeof SelectUser>>();
+/** HynTable 的受控选中键，批量取消授权依赖它与 `userIds` 同步。 */
 const selectedRowKeys = ref<HynTableKey[]>([]);
 
+// 已授权用户查询条件绑定当前角色 id，搜索和分页都不能脱离该角色上下文。
 const queryParams = reactive<UserQuery>({
   pageNum: 1,
   pageSize: 10,
@@ -121,6 +125,7 @@ const queryParams = reactive<UserQuery>({
   phonenumber: undefined
 });
 const { ids: userIds, multiple, handleSelectionChange } = useTableSelection<UserVO>(item => item.userId);
+// 已授权用户表格列协议集中维护列宽、插槽、权限按钮和行级操作，避免模板重复拼列。
 const authUserTableColumns = computed<HynTableColumn<UserVO>[]>(() => [
   { key: 'userName', label: t('app.systemRoleAuthUser.field.userName'), prop: 'userName', minWidth: 140 },
   { key: 'nickName', label: t('app.systemRoleAuthUser.field.nickName'), prop: 'nickName', minWidth: 140 },
@@ -153,7 +158,12 @@ const handleAuthUserSelectionChange = (payload: HynTableSelectionChange<UserVO>)
   handleSelectionChange(payload.selectedRows);
 };
 
-/** 查询授权用户列表 */
+/**
+ * 查询当前角色已授权用户列表。
+ *
+ * @remarks
+ * `roleId` 来自路由参数，列表刷新只更新已授权用户快照，不会改变选择用户弹窗里的候选条件。
+ */
 const getList = async () => {
   await withLoading(async () => {
     const res = await allocatedUserList(queryParams);
@@ -162,6 +172,12 @@ const getList = async () => {
   });
 };
 // 返回按钮
+/**
+ * 关闭授权用户页签并回到角色管理。
+ *
+ * @remarks
+ * 使用 `closeOpenPage` 指定目标页，避免 TagsView 留下角色授权临时页签。
+ */
 const handleClose = () => {
   const obj: RouteLocationNormalized = {
     path: '/system/role',
@@ -176,7 +192,7 @@ const handleClose = () => {
   };
   tab.closeOpenPage(obj as any);
 };
-/** 搜索按钮操作 */
+/** 提交已授权用户筛选条件，并回到第一页避免旧页码越过新结果集。 */
 const handleQuery = () => {
   queryParams.pageNum = 1;
   getList();
@@ -191,14 +207,14 @@ const { resetQuery } = useSearchReset({
 const openSelectUser = () => {
   selectRef.value?.show();
 };
-/** 取消授权按钮操作 */
+/** 取消单个用户的当前角色授权，成功后刷新已授权用户列表。 */
 const cancelAuthUser = async (row: Partial<UserVO>) => {
   await modal.confirm(t('app.systemRoleAuthUser.cancelConfirm', { name: String(row.userName ?? '') }));
   await authUserCancel({ userId: row.userId, roleId: queryParams.roleId });
   await getList();
   modal.msgSuccess(t('app.systemRoleAuthUser.cancelSuccess'));
 };
-/** 批量取消授权按钮操作 */
+/** 批量取消当前选中用户的角色授权，提交的是用户主键集合和当前路由角色主键。 */
 const cancelAuthUserAll = async () => {
   const roleId = queryParams.roleId;
   const uIds = userIds.value.join(',');

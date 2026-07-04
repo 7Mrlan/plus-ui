@@ -49,6 +49,12 @@ const user = ref<ResetPwdForm>({
 
 type ValidateCallback = (error?: Error) => void;
 
+/**
+ * 校验确认密码与新密码一致。
+ *
+ * @remarks
+ * Element Plus 自定义校验器使用 callback 协议，不能改成直接抛错，否则表单项不会按组件约定展示错误状态。
+ */
 const equalToPassword = (_rule: FormItemRule, value: string, callback: ValidateCallback): void => {
   if (user.value.newPassword !== value) {
     callback(new Error(t('app.profile.passwordMismatch')));
@@ -56,6 +62,7 @@ const equalToPassword = (_rule: FormItemRule, value: string, callback: ValidateC
     callback();
   }
 };
+// 修改密码校验必须同时约束旧密码、新密码和确认密码，避免提交半完整凭据。
 const rules = computed<ElFormRules>(() => ({
   oldPassword: [{ required: true, message: t('app.profile.oldPasswordRequired'), trigger: 'blur' }],
   newPassword: [
@@ -82,7 +89,7 @@ const rules = computed<ElFormRules>(() => ({
   ]
 }));
 
-/** 提交按钮 */
+/** 提交密码修改；成功后关闭当前页签，要求用户重新按新密码进入系统。 */
 const submit = () => {
   pwdRef.value?.validate(async (valid: boolean) => {
     if (valid) {

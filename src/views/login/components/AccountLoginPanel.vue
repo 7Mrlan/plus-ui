@@ -153,21 +153,32 @@ import { useAppI18n } from '@/utils/i18n';
 import LoginLanguageSelect from './LoginLanguageSelect.vue';
 
 const props = defineProps<{
+  /** 账号登录表单值，由父级持有，组件只通过 update:modelValue 回写输入变化。 */
   modelValue: LoginData;
+  /** Element Plus 表单校验规则，父级负责按当前登录模式和 i18n 构造。 */
   rules: ElFormRules;
+  /** 登录提交加载态，防止重复点击并切换按钮文案。 */
   loading: boolean;
+  /** 验证码图片地址，父级通过验证码接口刷新，组件只负责展示和触发刷新事件。 */
   codeUrl: string;
+  /** 是否显示验证码输入框，取决于后端 captchaEnabled 配置。 */
   captchaEnabled: boolean;
+  /** 右侧面板模式，custom 用于钉钉扫码或授权确认接管默认账号表单区域。 */
   rightPanelMode?: 'account' | 'custom';
 }>();
 
 const emit = defineEmits<{
+  /** 表单字段变化时回写完整 LoginData，避免拆分字段导致 uuid/rememberMe 丢失。 */
   (e: 'update:modelValue', value: LoginData): void;
+  /** 表单校验通过后触发真实登录请求。 */
   (e: 'submit'): void;
+  /** 用户点击验证码图片时触发，父级负责重新请求验证码。 */
   (e: 'refresh-code'): void;
+  /** 用户选择钉钉登录入口时触发，父级切换到扫码流程。 */
   (e: 'dingtalk-click'): void;
 }>();
 
+// 表单实例只用于校验、重置和滚动到错误项，不承载业务表单数据。
 const formRef = ref<ElFormInstance>();
 const usernameInputRef = ref<ElInputInstance>();
 const passwordInputRef = ref<ElInputInstance>();
@@ -183,6 +194,7 @@ const password = computed<string>({
   set: value => emit('update:modelValue', { ...props.modelValue, password: value })
 });
 
+/** 验证码输入只同步表单 code，uuid 由父级验证码接口维护，避免组件混入请求状态。 */
 const code = computed<string>({
   get: () => props.modelValue.code ?? '',
   set: value => emit('update:modelValue', { ...props.modelValue, code: value })
@@ -193,6 +205,7 @@ const rememberMe = computed<boolean>({
   set: value => emit('update:modelValue', { ...props.modelValue, rememberMe: value })
 });
 
+/** 读取 Element Plus 内部原生 input 值，用于捕获密码管理器未触发 v-model 的自动填充。 */
 const readNativeInputValue = (inputRef: ElInputInstance | undefined): string | undefined => {
   return inputRef?.input?.value;
 };
@@ -217,9 +230,11 @@ const synchronizeBrowserCredentialValues = (): void => {
   }
 };
 
+/** 提交账号表单；校验前先同步浏览器自动填充值，避免用户看到已填但表单仍为空。 */
 const submit = async (): Promise<void> => {
   synchronizeBrowserCredentialValues();
   await nextTick();
+  // v-model 同步发生在 nextTick 后，表单校验必须等待父级 modelValue 更新完成。
   const valid = await formRef.value?.validate().catch(() => false);
   if (valid) {
     emit('submit');

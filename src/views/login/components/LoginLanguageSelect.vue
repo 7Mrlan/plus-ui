@@ -25,13 +25,16 @@ import { useAppI18n } from '@/utils/i18n';
 
 const appStore = useAppStore();
 const { setAppLanguage, t } = useAppI18n();
+// 语言标签集中映射到 i18n key，避免登录页各处重复硬编码语言名称。
 const languageLabels = computed<Record<LanguageEnum, string>>(() => ({
   [LanguageEnum.zh_CN]: t('app.language.simplifiedChinese'),
   [LanguageEnum.en_US]: t('app.language.english')
 }));
 
+// 当前语言展示值只依赖 locale 和标签映射，切换语言后能立即刷新触发器文本。
 const currentLanguageLabel = computed<string>(() => languageLabels.value[appStore.language]);
 
+/** 校验 Element Plus dropdown command，只允许切换到项目声明支持的语言。 */
 const resolveLanguageCommand = (command: string | number | object): LanguageEnum => {
   if (command === LanguageEnum.zh_CN || command === LanguageEnum.en_US) {
     return command;
@@ -39,6 +42,7 @@ const resolveLanguageCommand = (command: string | number | object): LanguageEnum
   throw new Error(t('app.language.unsupportedCommand', { command: String(command) }));
 };
 
+/** 切换登录页语言，同时同步全局 store 和 vue-i18n 当前语言。 */
 const handleLanguageChange = (command: string | number | object): void => {
   const language = resolveLanguageCommand(command);
   if (language === appStore.language) {

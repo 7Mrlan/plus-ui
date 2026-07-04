@@ -42,6 +42,7 @@ interface Emits {
 const props = defineProps<Props>();
 const emit = defineEmits<Emits>();
 
+// 数值输入宽度由上下限位数推导，避免 Cron 小控件在不同表达式长度下跳动。
 const inputStyle = computed<Record<string, string>>(() => ({
   width: props.inputWidth
 }));

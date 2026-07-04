@@ -2,6 +2,7 @@ import { Clock, Grid, Stamp, TrendCharts } from '@element-plus/icons-vue';
 import type { WorkspaceMetric, WorkspaceMetricValues } from '../types';
 import type { I18nKey } from '@/utils/i18n';
 
+/** 工作台指标的原始来源数据，字段只来自当前已确认接口和前端可计算结果。 */
 interface WorkspaceMetricSource {
   applicationTotal: number;
   loadedApplicationCount: number;
@@ -15,6 +16,7 @@ type Translate = (key: I18nKey | string) => string;
  * 创建首页指标动画的初始值，保证每次进入首页都能从 0 开始计数。
  */
 export function createEmptyMetricValues(): WorkspaceMetricValues {
+  // 动画从统一零值开始，避免新增指标时遗漏初始值导致模板出现 undefined。
   return {
     total: 0,
     online: 0,

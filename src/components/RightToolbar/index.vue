@@ -49,10 +49,12 @@ const props = defineProps({
   storageKey: propTypes.string.def('')
 });
 
+// 列设置树实例只用于工具栏弹层内部勾选控制，不参与业务表格数据状态。
 const columnRef = ref<ElTreeInstance>();
 const emits = defineEmits(['update:showSearch', 'queryTable']);
 const { t } = useAppI18n();
 
+// 工具栏偏移样式由搜索栏显示状态推导，保证折叠搜索区时按钮位置稳定。
 const style = computed(() => {
   const ret: any = {};
   if (props.gutter) {

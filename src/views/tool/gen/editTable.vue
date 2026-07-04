@@ -101,7 +101,9 @@ const route = useRoute();
 const { t } = useAppI18n();
 const activeName = ref('columnInfo');
 const tableHeight = ref(document.documentElement.scrollHeight - 245 + 'px');
+// 字段编辑表直接修改代码生成列元数据，列顺序和可编辑项都必须和模板消费契约保持一致。
 const columns = ref<DbColumnVO[]>([]);
+// 字典选项在页面边界归一化为 label/value，表单、筛选和展示组件共享同一口径。
 const dictOptions = ref<DictTypeVO[]>([]);
 const info = ref<Partial<DbTableVO>>({});
 const tables = ref<DbTableVO[]>([]);
@@ -109,6 +111,7 @@ const DICT_HTML_TYPES = ['select', 'radio', 'checkbox'];
 
 const basicInfo = ref<InstanceType<typeof BasicInfoForm>>();
 const genInfo = ref<InstanceType<typeof GenInfoForm>>();
+// .NET 类型选项限定后端生成字段类型，避免前端编辑页出现模板无法识别的类型值。
 const netTypeOptions = computed<HynFormOption<string>[]>(() => [
   { label: t('app.toolGen.netType.long'), value: 'long' },
   { label: t('app.toolGen.netType.string'), value: 'string' },
@@ -118,6 +121,7 @@ const netTypeOptions = computed<HynFormOption<string>[]>(() => [
   { label: t('app.toolGen.netType.dateTime'), value: 'DateTime' },
   { label: t('app.toolGen.netType.bool'), value: 'bool' }
 ]);
+// HTML 控件类型选项限定生成页面的渲染器，必须和模板支持的控件集合保持一致。
 const htmlTypeOptions = computed<HynFormOption<string>[]>(() => [
   { label: t('app.toolGen.htmlType.input'), value: 'input' },
   { label: t('app.toolGen.htmlType.textarea'), value: 'textarea' },
@@ -129,6 +133,7 @@ const htmlTypeOptions = computed<HynFormOption<string>[]>(() => [
   { label: t('app.toolGen.htmlType.fileUpload'), value: 'fileUpload' },
   { label: t('app.toolGen.htmlType.editor'), value: 'editor' }
 ]);
+// 字段列表格列协议集中维护列宽、插槽、权限按钮和行级操作，避免模板重复拼列。
 const columnTableColumns = computed<HynTableColumn<DbColumnVO>[]>(() => [
   { key: 'index', label: t('app.common.index'), type: 'index', minWidth: '5%' },
   { key: 'columnName', label: t('app.toolGen.field.columnName'), prop: 'columnName', minWidth: '10%' },
@@ -154,6 +159,12 @@ const normalizeColumnDictType = (column: Partial<DbColumnVO>) => {
   }
 };
 
+/**
+ * 处理字段展示控件类型变化。
+ *
+ * @remarks
+ * 只有 select/radio/checkbox 支持字典类型，切换到其他控件时必须清空 dictType，避免生成无效字典绑定。
+ */
 const handleHtmlTypeChange = (column: Partial<DbColumnVO>) => {
   normalizeColumnDictType(column);
 };
@@ -161,7 +172,7 @@ const handleHtmlTypeChange = (column: Partial<DbColumnVO>) => {
 /** 返回代码生成字段稳定主键，供 HynTable 维护行复用。 */
 const getColumnRowKey = (row: DbColumnVO): HynTableKey => row.columnId;
 
-/** 提交按钮 */
+/** 保存代码生成配置；基础信息和生成信息都校验通过后才提交完整字段配置。 */
 const submitForm = async () => {
   const basicOk = (await basicInfo.value?.validate()) ?? false;
   const genOk = (await genInfo.value?.validate()) ?? false;
@@ -169,6 +180,7 @@ const submitForm = async () => {
     modal.msgError(t('app.toolGen.validationFailed'));
     return;
   }
+  // 保存前统一清理不支持字典的列配置，防止历史配置继续生成错误模板。
   columns.value.forEach(normalizeColumnDictType);
   const genTable = {
     ...info.value,
@@ -187,6 +199,12 @@ const submitForm = async () => {
   }
 };
 
+/**
+ * 关闭编辑页并回到代码生成列表。
+ *
+ * @remarks
+ * 时间戳 query 用于触发列表页重新加载，pageNum 用于回到编辑前分页。
+ */
 const close = () => {
   tab.closeOpenPage({
     path: '/tool/gen',
@@ -197,20 +215,24 @@ const close = () => {
 onMounted(async () => {
   const tableId = route.params?.tableId as string | undefined;
   if (!tableId) return;
+  // 编辑页以 tableId 为唯一入口；详情加载完成前不初始化字典，避免半初始化表单可提交。
   const res = await getGenTable(tableId);
   const detail = res.data;
   if (!detail) return;
+  // 后端字段配置可能带有历史 dictType，先按当前 htmlType 清理，再交给表格双向编辑。
   columns.value = (detail.rows ?? []).map(column => {
     const item = { ...column };
     normalizeColumnDictType(item);
     return item;
   });
+  // genType/genPath 旧数据可能为空，编辑态要补成生成器默认值，保证提交契约稳定。
   info.value = {
     ...detail.info,
     genType: detail.info.genType ?? '0',
     genPath: detail.info.genPath ?? '/'
   };
   tables.value = detail.tables ?? [];
+  // 字典列表依赖字段配置里的 htmlType，最后加载可以避免无表信息时出现无意义请求。
   const response = await getDictOptionselect();
   dictOptions.value = response.data;
 });

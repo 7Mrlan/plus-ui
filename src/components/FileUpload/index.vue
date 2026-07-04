@@ -100,6 +100,7 @@ const uploadList = ref<FileListItem[]>([]);
 
 const baseUrl = import.meta.env.VITE_APP_BASE_API;
 const displayBaseUrl = getUploadDisplayBaseUrl();
+// 上传请求头来自全局请求上下文，确保文件上传和普通接口共享 token、租户等认证信息。
 const headers = computed(() => globalHeaders());
 
 const fileList = ref<FileListItem[]>([]);

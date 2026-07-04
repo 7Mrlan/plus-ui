@@ -113,19 +113,33 @@ import type {
 
 const props = withDefaults(
   defineProps<{
+    /** 表格当前页数据行，组件只负责展示和选择态同步，不持有分页状态。 */
     rows: TRow[];
+    /** HYN 列配置，决定列宽、slot、formatter、排序和操作列渲染。 */
     columns: HynTableColumn<TRow>[];
+    /** 行主键解析函数，Element Plus reserve-selection 和高亮都依赖该 key 稳定。 */
     rowKey: (row: TRow) => HynTableKey;
+    /** 追加到最右侧的统一操作列；未传时不生成额外列。 */
     actions?: HynTableColumn<TRow>['actions'];
+    /** 受控选中主键列表，用于跨分页或刷新后恢复选择态。 */
     selectedRowKeys?: HynTableKey[];
+    /** 当前高亮行主键；传 null 表示关闭 current-row 高亮。 */
     currentRowKey?: HynTableKey | null;
+    /** 表格加载态，透传给 Element Plus loading 指令。 */
     loading?: boolean;
+    /** 空数据文案；未传时使用系统统一无数据文案。 */
     emptyText?: string;
+    /** 固定表格高度，传给 Element Plus Table。 */
     height?: string | number;
+    /** 最大表格高度，传给 Element Plus Table。 */
     maxHeight?: string | number;
+    /** 默认排序状态，和后端排序查询 hook 保持同一事件协议。 */
     defaultSort?: HynTableSortState;
+    /** 旧版选择开关，保留给既有页面；新代码优先使用 selection。 */
     showSelection?: boolean;
+    /** 是否展示选择列，选择结果通过 selectedRowKeys 受控回写。 */
     selection?: boolean;
+    /** 文本溢出显示策略；未传时继承 HYN 全局配置。 */
     overflowMode?: HynTextOverflowMode;
   }>(),
   {
@@ -143,9 +157,13 @@ const props = withDefaults(
 );
 
 const emit = defineEmits<{
+  /** 选择变化时回写主键列表，父组件负责保存受控状态。 */
   'update:selectedRowKeys': [selectedRowKeys: HynTableKey[]];
+  /** 选择变化时同时返回完整行和主键，供批量按钮联动。 */
   'selection-change': [payload: HynTableSelectionChange<TRow>];
+  /** 排序变化事件，业务页可直接转成后端排序查询参数。 */
   'sort-change': [payload: HynTableSortChange<TRow>];
+  /** 行点击事件，用于详情、高亮或主从表联动。 */
   'row-click': [row: TRow];
 }>();
 
@@ -163,15 +181,22 @@ interface HynElementTableSortChange<TRow> {
   row?: TRow;
 }
 
+// 底层 Element Plus 表格实例，负责选择同步、排序和 doLayout 校准。
 const tableRef = ref<ElTableInstance>();
+// Element Plus 动态列需要等内部 hiddenColumns 容器挂载后再渲染，否则列注册会丢失。
 const columnsReady = ref(false);
+// 表格容器真实宽度用于百分比列宽换算和文本测量。
 const tableWidth = ref(0);
 const bodyMeasureFont = ref('normal normal 400 14px Arial, sans-serif');
+// 表头字体和正文不同，表头宽度测量必须单独缓存。
 const headerMeasureFont = ref('normal normal 500 14px Arial, sans-serif');
 const { t } = useAppI18n();
 const hynConfig = useHynGlobalConfig();
+// 观察表格容器尺寸变化，KeepAlive 失活和卸载时必须释放。
 let resizeObserver: ResizeObserver | null = null;
+// requestAnimationFrame 队列 id，用于取消隐藏缓存页中的 doLayout。
 let layoutFrameId: number | null = null;
+// 无 RAF 环境的兜底队列 id，生命周期上和 layoutFrameId 同步清理。
 let layoutTimeoutId: ReturnType<typeof setTimeout> | null = null;
 // KeepAlive 切页只触发 deactivated，不会卸载组件；该标记用于阻断隐藏缓存页里的 observer 回调和排队 layout。
 let tableActive = false;
@@ -186,10 +211,15 @@ const textColumnMinWidth = 120;
 const tableCellHorizontalPadding = 24;
 const tableCellSafetyWidth = 12;
 const sortableHeaderExtraWidth = 28;
+// 选中主键按字符串比较，兼容后端数字和字符串主键混用。
 const selectedKeySet = computed(() => new Set(props.selectedRowKeys.map(key => String(key))));
+// 兼容旧 showSelection 和新 selection 两个开关，模板只消费统一结果。
 const selectionEnabled = computed(() => props.showSelection || props.selection);
+// 空数据文案在表格层兜底，避免每个业务页重复读取 i18n。
 const resolvedEmptyText = computed(() => props.emptyText ?? t('app.common.noData'));
+// 文本溢出策略优先用表格入参，未传时继承 HYN 全局配置。
 const tableOverflowMode = computed<HynTextOverflowMode>(() => resolveHynTextOverflowMode(props.overflowMode, hynConfig.overflowMode));
+// 业务 actions 会被追加成固定操作列，调用方无需在 columns 里重复声明。
 const displayColumns = computed(() => {
   if (!props.actions || props.actions.length === 0) {
     return props.columns;
@@ -206,6 +236,7 @@ const displayColumns = computed(() => {
     } satisfies HynTableColumn<TRow>
   ];
 });
+// 列容器准备好之前不渲染业务列，避免 Element Plus 初始化阶段产生异常列状态。
 const visibleColumns = computed(() => (columnsReady.value ? displayColumns.value : []));
 
 watch(

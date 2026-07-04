@@ -61,6 +61,7 @@ import { ArrowRight, User } from '@element-plus/icons-vue';
 import type { UserVO } from '@/api/system/user/types';
 import { useAppI18n } from '@/utils/i18n';
 
+/** 授权确认面板展示的当前用户资料项，来源于 `/getInfo` 返回的真实用户字段。 */
 interface AuthorizationUserMeta {
   /** 授权确认页用户资料字段标签。 */
   readonly label: string;
@@ -69,9 +70,13 @@ interface AuthorizationUserMeta {
 }
 
 const props = defineProps<{
+  /** 当前 token 解析出的系统用户；缺失时不允许继续授权。 */
   user?: UserVO;
+  /** 用户头像地址，空值时使用姓名首字母兜底。 */
   avatar: string;
+  /** 授权提交加载态，防止用户重复确认 consent。 */
   loading: boolean;
+  /** 授权入口错误文案，存在时禁用继续授权按钮。 */
   errorMessage: string;
 }>();
 
@@ -87,6 +92,7 @@ const readProfileText = (value: string | null | undefined): string => {
   return value?.trim() || '';
 };
 
+// 授权确认展示名从应用信息推导，缺失时回落到应用标识避免空标题。
 const displayName = computed<string>(() => {
   return readProfileText(props.user?.nickName) || readProfileText(props.user?.userName) || t('app.auth.authorization.unknownUser');
 });

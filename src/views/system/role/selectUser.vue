@@ -34,10 +34,12 @@ import { useAppI18n } from '@/utils/i18n';
 import { parseTime } from '@/utils/platform';
 
 const props = defineProps<{
+  /** 当前要分配用户的角色主键，列表查询和授权提交都必须带该值。 */
   roleId: string | number;
 }>();
 
 const emit = defineEmits<{
+  /** 授权成功后通知父页刷新已授权用户列表。 */
   ok: [];
 }>();
 
@@ -46,6 +48,7 @@ const { t } = useAppI18n();
 const visible = ref(false);
 const selectedUserIds = ref<HynEntityKey[]>([]);
 
+// 用户表格列协议集中维护列宽、插槽、权限按钮和行级操作，避免模板重复拼列。
 const userColumns = computed<HynEntityPickerColumn<UserVO>[]>(() => [
   { key: 'userName', title: t('app.systemRoleAuthUser.field.userName'), field: 'userName', minWidth: 96 },
   { key: 'nickName', title: t('app.systemRoleAuthUser.field.nickName'), field: 'nickName', minWidth: 92 },
@@ -62,6 +65,7 @@ const userColumns = computed<HynEntityPickerColumn<UserVO>[]>(() => [
   }
 ]);
 
+// 分配用户弹窗的搜索字段只筛选未授权用户，不复用角色列表的查询条件。
 const searchFields = computed<HynEntitySearchField<UserQuery>[]>(() => [
   {
     key: 'userName',

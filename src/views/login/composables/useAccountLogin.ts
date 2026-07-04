@@ -62,6 +62,7 @@ export function useAccountLogin() {
     { immediate: true }
   );
 
+  /** 拉取验证码配置；后端关闭验证码时必须同步清空 code/uuid，避免提交旧验证码污染登录请求。 */
   const getCode = async (): Promise<void> => {
     const [err, response] = await to(getCodeImg());
     if (err || !response) {
@@ -80,6 +81,7 @@ export function useAccountLogin() {
     loginForm.value.uuid = '';
   };
 
+  /** 恢复“记住账号”偏好；历史密码缓存会被主动删除，登录页不再承担本地记住密码能力。 */
   const restoreLoginData = (): void => {
     const username = localStorage.getItem('username');
     const rememberMe = localStorage.getItem('rememberMe');
@@ -94,6 +96,7 @@ export function useAccountLogin() {
     };
   };
 
+  /** 生成提交给登录接口的 payload，验证码字段只在后端声明启用时附带。 */
   const buildLoginPayload = (): LoginData => {
     const payload: LoginData = {
       username: loginForm.value.username?.trim(),
@@ -107,6 +110,7 @@ export function useAccountLogin() {
     return payload;
   };
 
+  /** 登录成功后按 redirect 语义跳转；外部地址和内部路由统一交给 redirect 工具校验。 */
   const redirectToTarget = async (): Promise<void> => {
     await redirectAfterLogin(router, redirect.value);
   };
@@ -138,6 +142,7 @@ export function useAccountLogin() {
     return false;
   };
 
+  /** 表单登录入口；认证成功才跳转，失败时保留当前输入并按需刷新验证码。 */
   const handleLogin = async (): Promise<void> => {
     const authenticated = await authenticateWithAccount();
     if (authenticated) {

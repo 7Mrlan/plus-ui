@@ -43,32 +43,46 @@ import type { WorkspaceAppCardVariant } from '../types';
 import { useAppI18n } from '@/utils/i18n';
 
 const props = defineProps<{
+  /** 工作台应用数据，来自当前用户可访问应用列表。 */
   app: UserOAuthAppVO;
+  /** 卡片展示场景，recent 会隐藏收藏按钮并展示最近访问时间。 */
   variant: WorkspaceAppCardVariant;
+  /** 当前卡片序号，用于生成轻量入场延迟。 */
   index: number;
+  /** 应用图标资源基础地址，组件只负责拼接展示 URL，不发起业务请求。 */
   iconBaseUrl: string;
+  /** 应用分类字典选项，用于把后端分类值转成当前语言标签。 */
   dictOptions: DictDataOption[];
+  /** 当前应用是否已收藏，父级持有最终状态。 */
   favorite: boolean;
+  /** 收藏请求进行中标记，防止同一应用被重复点击提交。 */
   favoriteChanging: boolean;
+  /** 是否展示收藏按钮；键盘聚焦仍会保留可访问入口。 */
   showFavoriteAction: boolean;
 }>();
 const { t } = useAppI18n();
 
 defineEmits<{
+  /** 点击卡片主体时触发应用启动，父级负责跳转或打开新窗口。 */
   launch: [app: UserOAuthAppVO];
+  /** 点击收藏按钮时触发，父级负责调用收藏接口并更新状态。 */
   'toggle-favorite': [app: UserOAuthAppVO];
 }>();
 
+// 工作台卡片延迟只用于入场动效错峰，不能影响应用真实排序。
 const cardDelayStyle = computed(() => getCardDelayStyle(props.index));
+// 应用 Logo 背景色由应用配置推导，缺失时提供稳定占位色避免视觉跳变。
 const logoStyle = computed(() => getApplicationLogoStyle(props.app));
 const iconUrl = computed(() => toApplicationIconDisplayUrl(props.iconBaseUrl, props.app.appIcon));
 const logoText = computed(() => getApplicationLogoText(props.app));
+// 分类文案在卡片边界归一化，避免父级列表同时处理空分类和默认分类。
 const categoryLabel = computed(() =>
   getCategoryLabel(props.app.appCategory, props.dictOptions, t('app.workspace.uncategorized'))
 );
 const metaText = computed(() =>
   props.variant === 'recent' ? formatVisitTime(props.app.lastVisitTime, t('app.workspace.noVisitRecord')) : categoryLabel.value
 );
+// 收藏按钮的可访问名称随状态变化，屏幕阅读器才能区分添加和取消收藏。
 const favoriteAriaLabel = computed(() => {
   const appName = props.app.appName || t('app.workspace.unnamedApp');
   return t(props.favorite ? 'app.applicationCenter.unfavorite' : 'app.applicationCenter.favorite', {

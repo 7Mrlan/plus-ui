@@ -56,6 +56,12 @@ import type { HynFormExpose, HynFormField, HynFormOption } from '@/components/Hy
 import { useAppI18n } from '@/utils/i18n';
 import { handleTree } from '@/utils/platform';
 
+/**
+ * 生成器父菜单选择树节点。
+ *
+ * @remarks
+ * 字段名沿用 Hyn treeSelect 绑定，保存时只提交 `parentMenuId`。
+ */
 interface MenuOptionsType {
   menuId: number | string;
   menuName: string;
@@ -63,21 +69,28 @@ interface MenuOptionsType {
 }
 
 const props = defineProps<{
+  /** 代码生成表配置对象，父编辑页持有引用，本组件编辑生成策略字段。 */
   info: Partial<DbTableVO>;
+  /** 当前表的字段列表，用于树模板字段映射下拉。 */
   columns: DbColumnVO[];
+  /** 可选子表列表，用于主子表模板选择关联表和外键字段。 */
   tables: DbTableVO[];
 }>();
 
 const { t } = useAppI18n();
+// 菜单选项在页面边界归一化为 label/value，表单、筛选和展示组件共享同一口径。
 const menuOptions = ref<MenuOptionsType[]>([]);
 const baseFormRef = ref<HynFormExpose>();
 const treeFormRef = ref<HynFormExpose>();
 const subTableFormRef = ref<HynFormExpose>();
 const menuTreeProps = { value: 'menuId', label: 'menuName', children: 'children' };
 
+/** 生成信息表单直接编辑父组件传入的生成表配置对象。 */
 const infoForm = computed(() => props.info);
+// 可选字段列表来自主表列配置，子表下拉只能使用这份过滤后的候选集。
 const availableColumns = computed(() => props.columns ?? []);
 
+// 子表表格列协议集中维护列宽、插槽、权限按钮和行级操作，避免模板重复拼列。
 const subTableColumns = computed(() => {
   const subTable = props.tables.find(table => table.tableName === infoForm.value.subTableName);
   return subTable?.columns ?? [];
@@ -85,21 +98,25 @@ const subTableColumns = computed(() => {
 
 const formatBackendNameComment = (name: string, comment: string): string => t('app.toolGen.valuePair', { name, comment });
 
+// 模板类型选项在页面边界归一化为 label/value，表单、筛选和展示组件共享同一口径。
 const templateCategoryOptions = computed<HynFormOption<GenTemplateCategory>[]>(() => [
   { label: t('app.toolGen.templateCategory.crud'), value: 'crud' },
   { label: t('app.toolGen.templateCategory.tree'), value: 'tree' },
   { label: t('app.toolGen.templateCategory.sub'), value: 'sub' }
 ]);
+// 生成方式选项在页面边界归一化为 label/value，表单、筛选和展示组件共享同一口径。
 const genTypeOptions = computed<HynFormOption[]>(() => [
   { label: t('app.toolGen.genType.zip'), value: '0' },
   { label: t('app.toolGen.genType.customPath'), value: '1' }
 ]);
+// 字段列选项在页面边界归一化为 label/value，表单、筛选和展示组件共享同一口径。
 const columnOptions = computed<HynFormOption<string>[]>(() =>
   availableColumns.value.map(column => ({
     label: formatBackendNameComment(column.columnName, column.columnComment),
     value: column.columnName
   }))
 );
+// 子表选项在页面边界归一化为 label/value，表单、筛选和展示组件共享同一口径。
 const subTableColumnOptions = computed<HynFormOption<string>[]>(() =>
   subTableColumns.value.map(column => ({
     label: formatBackendNameComment(column.columnName, column.columnComment),
@@ -107,6 +124,7 @@ const subTableColumnOptions = computed<HynFormOption<string>[]>(() =>
   }))
 );
 
+// 代码生成基础配置决定输出路径和菜单归属，提交前必须由这组规则兜住必填契约。
 const rules = computed<FormRules<Partial<DbTableVO>>>(() => ({
   tplCategory: [{ required: true, message: t('app.toolGen.rule.tplCategory'), trigger: 'blur' }],
   packageName: [{ required: true, message: t('app.toolGen.rule.packageName'), trigger: 'blur' }],
@@ -115,6 +133,7 @@ const rules = computed<FormRules<Partial<DbTableVO>>>(() => ({
   functionName: [{ required: true, message: t('app.toolGen.rule.functionName'), trigger: 'blur' }]
 }));
 
+// 基础信息字段承载生成模板、包路径和模块名，集中配置可避免模板页散落生成契约。
 const baseInfoFields = computed<HynFormField<Partial<DbTableVO>>[]>(() => [
   {
     key: 'tplCategory',
@@ -180,6 +199,7 @@ const baseInfoFields = computed<HynFormField<Partial<DbTableVO>>[]>(() => [
   }
 ]);
 
+// 树表字段只在树结构生成模式下使用，单独配置能保护普通 CRUD 生成流程不受影响。
 const treeInfoFields = computed<HynFormField<Partial<DbTableVO>>[]>(() => [
   {
     key: 'treeCode',
@@ -210,6 +230,7 @@ const treeInfoFields = computed<HynFormField<Partial<DbTableVO>>[]>(() => [
   }
 ]);
 
+// 子表表单字段协议集中维护 label、prop、控件类型和选项来源，HYN 渲染器只消费这份配置。
 const subTableFields = computed<HynFormField<Partial<DbTableVO>>[]>(() => [
   {
     key: 'subTableName',
@@ -270,6 +291,7 @@ async function validate(): Promise<boolean> {
 defineExpose({ validate });
 
 onMounted(() => {
+  // 父菜单树是生成配置的基础选项，组件挂载后加载一次即可供 slot 表单使用。
   getMenuTreeselect();
 });
 </script>

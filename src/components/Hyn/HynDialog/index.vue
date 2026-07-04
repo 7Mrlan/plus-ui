@@ -98,10 +98,13 @@ const props = withDefaults(defineProps<HynDialogProps>(), {
 const emit = defineEmits<HynDialogEmits>();
 const slots = useSlots();
 const instance = getCurrentInstance();
+// 配置式表单弹窗通过 HynForm expose 执行校验和重置，slot 弹窗不会依赖该实例。
 const formRef = ref<HynFormExpose>();
 const { t } = useAppI18n();
 const hynConfig = useHynGlobalConfig();
+// 未显式传 confirmLoading 时由弹窗托管异步确认过程，避免按钮提前恢复可点击。
 const internalConfirmLoading = ref(false);
+// 当前视口宽度参与自动弹窗宽度计算，窗口 resize 时只更新这一处基准状态。
 const viewportWidth = ref(typeof window === 'undefined' ? 0 : window.innerWidth);
 const formMeasureFont = 'normal normal 500 14px Arial, sans-serif';
 const defaultConfigDialogWidth = 640;
@@ -111,17 +114,25 @@ const dialogMobileViewportGutter = 16;
 const dialogBodyHorizontalPadding = 40;
 const formControlMeasureFont = 'normal normal 400 14px Arial, sans-serif';
 
+// 只有同时提供 model 和 fields 时才走配置式 HynForm，普通内容弹窗继续渲染默认 slot。
 const isConfigForm = computed(() => Boolean(props.model && props.fields?.length));
+// fields 对外可选，内部统一成 HYN 字段数组，供宽度测量和 HynForm 渲染共享。
 const fields = computed<HynDialogField[]>(() => (props.fields ?? []) as HynDialogField[]);
+// model 未传时使用空对象，保证配置式判断之外的宽度计算不会访问 undefined。
 const formModel = computed(() => (props.model ?? {}) as HynDialogModel);
+// label 溢出策略继承 HYN 全局配置，弹窗宽度计算和 HynForm 渲染必须使用同一策略。
 const labelOverflowMode = computed<HynTextOverflowMode>(() =>
   resolveHynTextOverflowMode(props.labelOverflowMode, hynConfig.overflowMode)
 );
+// 弹窗最终宽度由显式 width、配置式表单测量和视口安全边距共同决定。
 const dialogWidth = computed(() => resolveDialogWidth());
 const dialogClass = computed(() => ['hyn-dialog', `is-scroll-${props.scrollMode}`]);
 const bodyClassList = computed(() => [props.bodyClass, `is-scroll-${props.scrollMode}`]);
+// 确认按钮文案在弹窗层统一兜底，业务页只在需要差异文案时传入。
 const resolvedConfirmText = computed(() => props.confirmText ?? t('common.confirm'));
+// 取消按钮文案在弹窗层统一兜底，避免每个业务弹窗重复读 i18n。
 const resolvedCancelText = computed(() => props.cancelText ?? t('common.cancel'));
+// 外部 loading 和内部异步托管合并成单一按钮状态，防止两套状态互相覆盖。
 const confirmButtonLoading = computed(() => props.confirmLoading || internalConfirmLoading.value);
 const forwardedSlotNames = computed(() =>
   Object.keys(slots).filter(slotName => !['default', 'footer'].includes(slotName))

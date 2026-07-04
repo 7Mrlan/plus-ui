@@ -146,13 +146,16 @@ import { download as requestDownload } from '@/utils/request';
 const { t } = useAppI18n();
 const { sys_normal_disable } = toRefs<any>(useDict('sys_normal_disable'));
 
+// 岗位列表是当前页表格数据快照，查询、分页和批量操作都以它作为展示基准。
 const postList = ref<PostVO[]>([]);
 const { loading, withLoading } = useLoading(true);
 const { showSearch } = useSearchToggle();
 const { ids, single, multiple, handleSelectionChange } = useTableSelection<PostVO>(item => item.postId);
+/** HynTable 的受控选中键，批量删除和工具栏编辑依赖它与 `ids` 同步。 */
 const selectedRowKeys = ref<HynTableKey[]>([]);
 const total = ref(0);
 const postDialogRef = ref<HynDialogExpose>();
+// 查询表单实例只用于重置筛选条件和触发查询，不参与新增/编辑表单提交。
 const queryFormRef = ref<ElFormInstance>();
 
 const initFormData: PostForm = {
@@ -164,6 +167,7 @@ const initFormData: PostForm = {
   remark: ''
 };
 
+// PageData 将表单、查询条件和校验规则放在同一响应式对象里，后续通过 toRefs 保持解构后的响应式。
 const data = reactive<PageData<PostForm, PostQuery>>({
   form: { ...initFormData },
   queryParams: {
@@ -186,6 +190,7 @@ const { dialog, dialogLoading, resetForm, openDialog, showDialog, closeDialog, w
   formRef: postDialogRef,
   initialFormData: initFormData
 });
+// 岗位表单字段协议集中维护 label、prop、控件类型和选项来源，HYN 渲染器只消费这份配置。
 const postFormFields = computed<HynDialogField<PostForm>[]>(() => [
   {
     key: 'postName',
@@ -217,6 +222,7 @@ const postFormFields = computed<HynDialogField<PostForm>[]>(() => [
     placeholder: t('app.systemPost.placeholder.remark')
   }
 ]);
+// 岗位表格列协议集中维护列宽、插槽、权限按钮和行级操作，避免模板重复拼列。
 const postTableColumns = computed<HynTableColumn<PostVO>[]>(() => [
   { key: 'postId', label: t('app.systemPost.field.postId'), prop: 'postId', width: 110 },
   { key: 'postCode', label: t('app.systemPost.field.postCode'), prop: 'postCode', minWidth: 150 },
@@ -257,6 +263,12 @@ const { resetQuery } = useSearchReset({
   }
 });
 
+/**
+ * 查询岗位列表。
+ *
+ * @remarks
+ * 岗位是用户表单的基础字典数据，本页刷新只更新 rows/total，避免弹窗编辑状态被列表请求覆盖。
+ */
 const getList = async () => {
   await withLoading(async () => {
     const res = await listPost(queryParams.value);
@@ -277,15 +289,23 @@ const cancel = () => {
   closeDialog();
 };
 
+/** 按当前筛选条件重新查询岗位，并从第一页开始展示结果。 */
 const handleQuery = () => {
   queryParams.value.pageNum = 1;
   getList();
 };
 
+/** 打开新增岗位弹窗，表单初始值由 `useFormDialog` 统一重置。 */
 const handleAdd = () => {
   openDialog(t('app.systemPost.dialog.create'));
 };
 
+/**
+ * 打开编辑岗位弹窗。
+ *
+ * @remarks
+ * 行内编辑直接使用当前行主键，工具栏编辑使用单选主键；详情接口回填完整表单，避免列表字段不全。
+ */
 const handleUpdate = async (row?: Partial<PostVO>) => {
   resetForm();
   const postId = row?.postId || ids.value[0];
@@ -296,6 +316,7 @@ const handleUpdate = async (row?: Partial<PostVO>) => {
   });
 };
 
+/** 提交岗位表单，新增和修改共用同一个后端表单契约。 */
 const submitForm = async () => {
   await withDialogLoading(async () => {
     form.value.postId ? await updatePost(form.value) : await addPost(form.value);
@@ -305,6 +326,12 @@ const submitForm = async () => {
   await getList();
 };
 
+/**
+ * 删除岗位。
+ *
+ * @remarks
+ * 单行和批量删除共用该入口，成功后刷新当前筛选结果，避免已删除岗位继续处于选中态。
+ */
 const handleDelete = async (row?: Partial<PostVO>) => {
   const postIds = row?.postId || ids.value;
   await modal.confirm(t('app.systemPost.deleteConfirm', { ids: postIds }));
@@ -313,6 +340,7 @@ const handleDelete = async (row?: Partial<PostVO>) => {
   modal.msgSuccess(t('app.systemPost.deleteSuccess'));
 };
 
+/** 按当前筛选条件导出岗位数据，文件名使用时间戳避免覆盖本地下载。 */
 const handleExport = () => {
   requestDownload(
     'system/post/export',

@@ -33,6 +33,7 @@ const props = defineProps({
 });
 
 const emit = defineEmits(['update:page', 'update:limit', 'pagination']);
+// 分页页码通过 computed 桥接 v-model，内部修正值必须同步回父级查询条件。
 const currentPage = computed({
   get() {
     return props.page;
@@ -41,6 +42,7 @@ const currentPage = computed({
     emit('update:page', val);
   }
 });
+// 每页条数通过 computed 桥接 v-model，改变后由父级重新触发表格查询。
 const pageSize = computed({
   get() {
     return props.limit;

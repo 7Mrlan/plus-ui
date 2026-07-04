@@ -263,13 +263,16 @@ export const registerDynamicRoutes = (routes: RouteRecordRaw[]): number => {
 };
 
 router.beforeEach(async to => {
+  // 本地文档路由只在 DEV 且显式开启时才存在；生产和普通开发入口直接放行，不创建额外 chunk 引用。
   if (loadHynComponentDocsRoute === undefined || localRoutesLoaded) {
     return true;
   }
 
+  // 第一次访问本地文档时可能先命中 404 兜底，加载完成后需要重新 resolve 目标地址。
   const matchedCatchAll = to.matched.some(route => route.path === '/:pathMatch(.*)*');
   await loadLocalDevelopmentRoutes();
   const resolvedRoute = router.resolve(to.fullPath);
+  // 如果原本是 404、加载本地路由后变成真实页面，返回同一 fullPath 让 Vue Router 重新匹配一次。
   if (matchedCatchAll && resolvedRoute.matched.some(route => route.path !== '/:pathMatch(.*)*')) {
     return to.fullPath;
   }

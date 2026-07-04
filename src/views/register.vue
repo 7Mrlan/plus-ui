@@ -114,6 +114,7 @@ const highlights = computed(() => [
   t('app.register.highlightTheme')
 ]);
 
+/** 注册接口提交的账号资料，`userType` 固定沿用后端系统用户注册契约。 */
 const registerForm = ref<RegisterForm>({
   username: '',
   password: '',
@@ -121,6 +122,12 @@ const registerForm = ref<RegisterForm>({
   userType: 'sys_user'
 });
 
+/**
+ * 校验二次输入密码。
+ *
+ * @remarks
+ * Element Plus 表单校验器使用 callback 协议，这里不能改成抛错，否则表单项不会按组件约定展示错误状态。
+ */
 const equalToPassword = (rule: any, value: string, callback: any) => {
   if (registerForm.value.password !== value) {
     callback(new Error(t('register.rule.confirmPassword.equalToPassword')));
@@ -175,6 +182,12 @@ const registerRules: ElFormRules = {
 const loading = ref(false);
 const registerRef = ref<ElFormInstance>();
 
+/**
+ * 提交注册表单并在成功后回到登录页。
+ *
+ * @remarks
+ * 只有表单校验通过才调用注册接口；接口失败时恢复按钮加载态，成功提示确认后再跳转，避免用户错过注册账号信息。
+ */
 const handleRegister = () => {
   registerRef.value?.validate(async (valid: boolean) => {
     if (valid) {

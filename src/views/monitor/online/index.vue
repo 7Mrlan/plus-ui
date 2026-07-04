@@ -72,23 +72,28 @@ import modal from '@/plugins/modal';
 import { useAppI18n } from '@/utils/i18n';
 
 const { t } = useAppI18n();
+// 在线用户列表是当前页表格数据快照，查询、分页和批量操作都以它作为展示基准。
 const onlineList = ref<OnlineVO[]>([]);
 const loading = ref(true);
 const total = ref(0);
 
+// 查询表单实例只用于重置筛选条件和触发查询，不参与新增/编辑表单提交。
 const queryFormRef = ref<ElFormInstance>();
 
+// 在线用户查询条件只用于前端分页和后端会话筛选，重置时必须同步回第一页。
 const queryParams = ref<OnlineQuery>({
   pageNum: 1,
   pageSize: 10,
   ipaddr: '',
   userName: ''
 });
+// 在线用户列表是当前页表格数据快照，查询、分页和批量操作都以它作为展示基准。
 const pagedOnlineList = computed(() => {
   const start = (queryParams.value.pageNum - 1) * queryParams.value.pageSize;
   const end = queryParams.value.pageNum * queryParams.value.pageSize;
   return onlineList.value.slice(start, end);
 });
+// 在线用户表格列协议集中维护列宽、插槽、权限按钮和行级操作，避免模板重复拼列。
 const onlineTableColumns = computed<HynTableColumn<OnlineVO>[]>(() => [
   {
     key: 'index',
@@ -124,7 +129,12 @@ const onlineTableColumns = computed<HynTableColumn<OnlineVO>[]>(() => [
 /** 返回在线用户稳定主键，供 HynTable 维护行复用。 */
 const getOnlineRowKey = (row: OnlineVO): HynTableKey => row.tokenId;
 
-/** 查询登录日志列表 */
+/**
+ * 查询当前在线会话列表。
+ *
+ * @remarks
+ * 该页展示的是可被强退的 token 会话，不是历史登录日志；刷新只替换后端返回的当前快照，避免前端缓存过期在线状态。
+ */
 const getList = async () => {
   loading.value = true;
   const res = await initData(queryParams.value);
@@ -132,17 +142,16 @@ const getList = async () => {
   total.value = res.data.total;
   loading.value = false;
 };
-/** 搜索按钮操作 */
+/** 提交在线用户筛选条件，并回到第一页读取当前会话快照。 */
 const handleQuery = () => {
   queryParams.value.pageNum = 1;
   getList();
 };
-/** 重置按钮操作 */
 const resetQuery = () => {
   queryFormRef.value?.resetFields();
   handleQuery();
 };
-/** 强退按钮操作 */
+/** 强退指定在线会话；取消确认时不刷新列表，避免误导用户会话已变更。 */
 const handleForceLogout = async (row: Partial<OnlineVO>) => {
   const [err] = await to(modal.confirm(t('app.monitorOnline.forceLogoutConfirm', { name: String(row.userName ?? '') })) as any);
   if (!err) {

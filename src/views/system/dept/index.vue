@@ -143,6 +143,12 @@ import { useAppI18n } from '@/utils/i18n';
 import { handleTree, parseTime } from '@/utils/platform';
 import DeptUserSettingsDialog from './DeptUserSettingsDialog.vue';
 
+/**
+ * 部门父级选择树节点。
+ *
+ * @remarks
+ * 该结构只服务弹窗中的父部门选择，字段名沿用 Hyn treeSelect 绑定，不等同于完整 `DeptVO`。
+ */
 interface DeptOptionsType {
   deptId: number | string;
   deptName: string;
@@ -152,10 +158,13 @@ interface DeptOptionsType {
 const { t } = useAppI18n();
 const { sys_normal_disable } = toRefs(useDict('sys_normal_disable'));
 
+// 部门列表是当前页表格数据快照，查询、分页和批量操作都以它作为展示基准。
 const deptList = ref<DeptVO[]>([]);
 const { loading, setLoading } = useLoading(true);
 const { showSearch } = useSearchToggle();
+// 部门选项在页面边界归一化为 label/value，表单、筛选和展示组件共享同一口径。
 const deptOptions = ref<DeptOptionsType[]>([]);
+/** 虚拟树表当前选中的部门主键，同步域账号用户时以第一项作为目标部门。 */
 const selectedDeptKeys = ref<HynVirtualTreeTableKey[]>([]);
 const syncingDeptAd = ref(false);
 const syncingDomainUser = ref(false);
@@ -163,9 +172,11 @@ const isInitialTableLoading = computed(() => loading.value && deptList.value.len
 let listRequestId = 0;
 let hasCleanedCurrentLeave = false;
 
+// 查询表单实例只用于重置筛选条件和触发查询，不参与新增/编辑表单提交。
 const queryFormRef = ref<ElFormInstance>();
 const deptDialogRef = ref<HynDialogExpose>();
 const deptUserSettingsDialogRef = ref<InstanceType<typeof DeptUserSettingsDialog>>();
+// 部门表格列协议集中维护列宽、插槽、权限按钮和行级操作，避免模板重复拼列。
 const deptTableColumns = computed<HynVirtualTreeTableColumn<DeptVO>[]>(() => [
   {
     key: 'deptName',
@@ -256,10 +267,12 @@ const initData: PageData<DeptForm, DeptQuery> = {
   },
   rules: {}
 };
+// PageData 将表单、查询条件和校验规则放在同一响应式对象里，后续通过 toRefs 保持解构后的响应式。
 const data = reactive<PageData<DeptForm, DeptQuery>>(initData);
 
 const { queryParams, form } = toRefs<PageData<DeptForm, DeptQuery>>(data);
 const { dialog, dialogLoading, openDialog, closeDialog, setTitle, withDialogLoading } = useDialogState();
+// 部门树节点会影响用户和角色数据范围，提交前必须校验父级、名称和排序。
 const rules = computed<FormRules>(() => ({
   parentId: [{ required: true, message: t('app.systemDept.rule.parentId'), trigger: 'blur' }],
   deptName: [{ required: true, message: t('app.systemDept.rule.deptName'), trigger: 'blur' }],
@@ -279,6 +292,7 @@ const rules = computed<FormRules>(() => ({
     }
   ]
 }));
+// 部门表单字段协议集中维护 label、prop、控件类型和选项来源，HYN 渲染器只消费这份配置。
 const deptFormFields = computed<HynDialogField<DeptForm>[]>(() => [
   {
     key: 'parentId',
@@ -354,9 +368,16 @@ const syncingAnyAdTask = computed(() => syncingDeptAd.value || syncingDomainUser
 const syncDeptAdDisabled = computed(() => loading.value || expanding.value || syncingAnyAdTask.value);
 const syncDomainUserDisabled = computed(() => loading.value || expanding.value || syncingAnyAdTask.value || selectedDept.value === undefined);
 
+/**
+ * 等待浏览器完成一帧渲染。
+ *
+ * @remarks
+ * 离开部门页时延后一帧停止 loading，可以避开缓存页切换中的表格布局抖动。
+ */
 const waitForNextPaint = (): Promise<void> => {
   return new Promise(resolve => {
     if (typeof requestAnimationFrame !== 'function') {
+      // 非浏览器环境没有 RAF，使用宏任务保持异步边界即可。
       setTimeout(resolve, 0);
       return;
     }
@@ -407,6 +428,7 @@ const getList = async () => {
     if (requestId !== listRequestId) {
       return;
     }
+    // 只允许最后一次请求回写树表，避免快速切换或离开页面后旧响应覆盖新数据。
     setDeptRows(res.data);
     if (selectedDept.value === undefined) {
       selectedDeptKeys.value = [];
@@ -421,6 +443,7 @@ const getList = async () => {
 /** 构造 AD 用户同步请求体，字段严格按已确认接口示例传递。 */
 const buildSyncUserFromAdRequest = (dept: DeptVO): SyncUserFromAdRequest => {
   return {
+    // 后端按部门主键决定 AD 组织过滤范围，其他开关沿用当前“同步该部门及子级”的产品语义。
     deptId: dept.deptId,
     orgFilterDn: '',
     includeChildren: true,
@@ -433,6 +456,7 @@ const handleSyncDeptAd = async (): Promise<void> => {
   await modal.confirm(t('app.systemDept.syncDeptConfirm'));
   syncingDeptAd.value = true;
   try {
+    // 部门同步会改变整棵树结构，成功后必须重新拉取部门列表。
     await syncDeptFromAd();
     modal.msgSuccess(t('app.systemDept.syncDeptSuccess'));
     await getList();
@@ -451,6 +475,7 @@ const handleSyncDomainUser = async (): Promise<void> => {
   await modal.confirm(t('app.systemDept.syncDomainUsersConfirm', { name: dept.deptName ?? '' }));
   syncingDomainUser.value = true;
   try {
+    // 域账号同步以当前选中部门为边界，避免误把全域用户写入根部门。
     await syncUserFromAd(buildSyncUserFromAdRequest(dept));
     modal.msgSuccess(t('app.systemDept.syncDomainUsersSuccess'));
     await getList();
@@ -469,7 +494,6 @@ const handleDeptUserSettingsSaved = (): void => {
   void getList();
 };
 
-/** 取消按钮 */
 const cancel = () => {
   reset();
   closeDialog();
@@ -480,7 +504,7 @@ const reset = () => {
   deptDialogRef.value?.resetFields();
 };
 
-/** 搜索按钮操作 */
+/** 提交部门筛选条件，虚拟树会按新结果重建可见行。 */
 const handleQuery = () => {
   getList();
 };
@@ -492,7 +516,12 @@ const { resetQuery } = useSearchReset({
   }
 });
 
-/** 新增按钮操作 */
+/**
+ * 打开新增部门弹窗。
+ *
+ * @remarks
+ * 从行内新增时默认以当前部门作为父部门；父部门树使用全量部门列表，保证可以选择任意合法父级。
+ */
 const handleAdd = async (row?: Partial<DeptVO>) => {
   reset();
   if (row?.deptId) {
@@ -506,7 +535,12 @@ const handleAdd = async (row?: Partial<DeptVO>) => {
   });
 };
 
-/** 修改按钮操作 */
+/**
+ * 打开编辑部门弹窗。
+ *
+ * @remarks
+ * 父部门选项排除当前部门及子级，防止保存后形成循环树；若父级不在返回列表中，补一个只读回显节点。
+ */
 const handleUpdate = async (row: Partial<DeptVO>) => {
   reset();
   setTitle(t('app.systemDept.dialog.edit'));
@@ -526,7 +560,7 @@ const handleUpdate = async (row: Partial<DeptVO>) => {
     }
   });
 };
-/** 提交按钮 */
+/** 保存部门表单，新增和修改共用模型，成功后刷新整棵部门树。 */
 const submitForm = async () => {
   await withDialogLoading(async () => {
     form.value.deptId ? await updateDept(form.value) : await addDept(form.value);
@@ -535,7 +569,12 @@ const submitForm = async () => {
   closeDialog();
   await getList();
 };
-/** 删除按钮操作 */
+/**
+ * 删除部门。
+ *
+ * @remarks
+ * 后端负责校验子部门和用户引用；前端删除成功后刷新虚拟树，避免可见行缓存保留已删除节点。
+ */
 const handleDelete = async (row: Partial<DeptVO>) => {
   await modal.confirm(t('app.systemDept.deleteConfirm', { name: row.deptName ?? '' }));
   await delDept(row.deptId);

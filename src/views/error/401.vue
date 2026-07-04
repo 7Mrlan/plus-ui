@@ -30,6 +30,12 @@ const { t } = useAppI18n();
 
 const errGif = ref(errImage + '?' + +new Date());
 
+/**
+ * 从无权限页面返回可用位置。
+ *
+ * @remarks
+ * `noGoBack` 用于直接访问或嵌入跳转场景，避免浏览器历史不存在时继续停留在 401 页。
+ */
 function back() {
   if (route.query.noGoBack) {
     router.push({ path: '/' });

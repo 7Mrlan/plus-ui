@@ -177,24 +177,41 @@ const defaultVisibleRowCount = 10;
 
 const props = withDefaults(
   defineProps<{
+    /** 虚拟表格数据行；组件只渲染可视窗口，不持有分页或查询状态。 */
     rows: TRow[];
+    /** 虚拟表列配置，列宽会同时影响横向滚动和 slot scope。 */
     columns: HynVirtualTableColumn<TRow>[];
+    /** 行主键解析函数，选择态、当前行和虚拟行 key 都依赖该值稳定。 */
     rowKey: (row: TRow) => HynVirtualTableKey;
+    /** 受控选中主键列表，虚拟滚动只根据 key 判断当前可视行是否选中。 */
     selectedRowKeys?: HynVirtualTableKey[];
+    /** 当前高亮行主键，传 null 表示不显示当前行样式。 */
     currentRowKey?: HynVirtualTableKey | null;
+    /** 加载态；空数据时会显示骨架屏，已有数据时保持列表结构稳定。 */
     loading?: boolean;
+    /** 空数据文案；未传时使用系统统一无数据文案。 */
     emptyText?: string;
+    /** 表格高度；未传时按 headerHeight 和 visibleRowCount 推导默认高度。 */
     height?: HynVirtualTableHeight;
+    /** 默认可见行数，仅在未显式设置 height 时参与高度计算。 */
     visibleRowCount?: number;
+    /** 单行固定高度，必须和样式行高一致以保证虚拟滚动定位准确。 */
     rowHeight?: number;
+    /** 表头固定高度，参与默认高度和 sticky header 计算。 */
     headerHeight?: number;
+    /** 可视窗口外预渲染行数，过大增加 DOM，过小会影响快速滚动稳定性。 */
     overscan?: number;
+    /** 是否展示选择列，选择结果由 selectedRowKeys 受控。 */
     selection?: boolean;
+    /** 是否允许多选；单选模式下选中新行会替换已有主键。 */
     multiple?: boolean;
+    /** 选择列宽度，需与 checkbox 视觉宽度保持一致。 */
     selectionWidth?: number;
+    /** 是否让普通列填充容器宽度；关闭后按最小总宽度产生横向滚动。 */
     fit?: boolean;
-      /** 文本溢出显示策略；未传时继承 HYN 全局配置。 */
-      overflowMode?: HynTextOverflowMode;
+    /** 文本溢出显示策略；未传时继承 HYN 全局配置。 */
+    overflowMode?: HynTextOverflowMode;
+    /** 行级禁用规则，禁用行不参与选择和行点击。 */
     rowDisabled?: HynVirtualTableRowDisabled<TRow>;
   }>(),
   {
@@ -216,9 +233,13 @@ const props = withDefaults(
 );
 
 const emit = defineEmits<{
+  /** 选择变化时回写主键列表，父组件持有最终受控状态。 */
   'update:selectedRowKeys': [selectedRowKeys: HynVirtualTableKey[]];
+  /** 单行选择变化事件，返回本次行、选中态和完整主键列表。 */
   'selection-change': [payload: HynVirtualTableSelectionChange<TRow>];
+  /** 当前可视页批量选择事件，只影响未禁用的可见行。 */
   'select-all-change': [payload: HynVirtualTableSelectAllChange<TRow>];
+  /** 行点击事件，禁用行不会触发。 */
   'row-click': [row: TRow];
 }>();
 
@@ -233,17 +254,24 @@ const tableCellHorizontalPadding = 24;
 const tableCellSafetyWidth = 12;
 const minimumVisibleRowCount = 1;
 const skeletonRows = [0, 1, 2, 3, 4, 5, 6, 7];
+// 虚拟滚动容器实例，TanStack Virtualizer 和横向溢出检测都依赖它。
 const scrollElement = ref<HTMLDivElement | null>(null);
 const { t } = useAppI18n();
 const hynConfig = useHynGlobalConfig();
+// 是否出现横向滚动，只有溢出时右侧 sticky 列才启用固定表现。
 const hasHorizontalOverflow = ref(false);
 const hoveredRowKey = ref<string | null>(null);
+// 表头字体单独缓存，用于语言切换或容器变化后的列宽测量。
 const headerMeasureFont = ref('normal normal 500 14px Arial, sans-serif');
+// 滚动容器尺寸观察器，KeepAlive 失活和卸载时必须断开。
 let scrollResizeObserver: ResizeObserver | null = null;
 // 虚拟表失活后仍保留组件实例；active guard 用来阻止隐藏缓存页继续测量滚动容器和表头字体。
 let tableActive = false;
+// 选中主键按字符串比较，兼容接口返回数字和字符串两种形态。
 const selectedKeySet = computed(() => new Set(props.selectedRowKeys.map(key => String(key))));
+// 空数据文案在虚拟表层兜底，业务页只在需要差异文案时覆盖。
 const resolvedEmptyText = computed(() => props.emptyText ?? t('app.common.noData'));
+// 文本溢出策略优先使用组件入参，未传时继承 HYN 全局配置。
 const tableOverflowMode = computed<HynTextOverflowMode>(() => resolveHynTextOverflowMode(props.overflowMode, hynConfig.overflowMode));
 const rowVirtualizer = useVirtualizer<HTMLDivElement, HTMLDivElement>(
   computed(() => ({
@@ -255,35 +283,45 @@ const rowVirtualizer = useVirtualizer<HTMLDivElement, HTMLDivElement>(
 );
 
 const virtualRows = computed(() => rowVirtualizer.value.getVirtualItems());
+// 虚拟列表总高度决定 body spacer 高度，不能用可见行高度替代。
 const totalSize = computed(() => `${rowVirtualizer.value.getTotalSize()}px`);
+// 未显式设置 height 时，按表头和默认可见行数推导稳定高度。
 const defaultTableHeight = computed(() => `${props.headerHeight + normalizeVisibleRowCount(props.visibleRowCount) * props.rowHeight}px`);
+// 固定表格总宽度用于横向滚动和最小宽度计算。
 const fixedTableWidth = computed(() => {
   const columnWidth = props.columns.reduce((total, column) => total + getColumnBaseWidth(column), 0);
   return columnWidth + (props.selection ? props.selectionWidth : 0);
 });
+// 表格最小宽度是横向溢出判断和骨架屏宽度的共同基准。
 const tableMinWidth = computed(() => `${fixedTableWidth.value}px`);
+// 选择列使用固定 flex 宽度，避免虚拟行和表头宽度漂移。
 const selectionColumnStyle = computed<CSSProperties>(() => ({
   width: `${props.selectionWidth}px`,
   minWidth: `${props.selectionWidth}px`,
   flex: `0 0 ${props.selectionWidth}px`
 }));
+// loading/empty 区域复用表格宽度协议，防止空态宽度与真实表格不一致。
 const loadingTableStyle = computed<CSSProperties>(() => ({
   minWidth: tableMinWidth.value,
   width: props.fit ? '100%' : tableMinWidth.value
 }));
+// body spacer 承载虚拟总高度和横向宽度，真实行通过绝对定位落在其中。
 const bodySpacerStyle = computed<CSSProperties>(() => ({
   height: totalSize.value,
   minWidth: tableMinWidth.value,
   width: props.fit ? '100%' : tableMinWidth.value
 }));
+// 只有一个可填充列时让它吸收剩余空间，多列时按最小宽度均衡伸缩。
 const flexFillColumnCount = computed(() => {
   return props.columns.filter(column => column.width === undefined && getActionButtonCount(column) === undefined && column.sticky !== 'right').length;
 });
+// 表头和 body 使用同一最小宽度协议，保证列边界在横向滚动下对齐。
 const headerStyle = computed<CSSProperties>(() => ({
   minWidth: tableMinWidth.value,
   width: props.fit ? '100%' : tableMinWidth.value,
   height: `${props.headerHeight}px`
 }));
+// 根节点样式只暴露表头高度和默认高度两个 CSS 变量，样式层不重复计算尺寸。
 const tableStyle = computed<CSSProperties>(() => {
   const style = {
     '--hyn-table-header-height': `${props.headerHeight}px`,
@@ -296,11 +334,15 @@ const tableStyle = computed<CSSProperties>(() => {
 
   return style;
 });
+// 可选择行排除禁用行，表头全选不会改变被业务规则禁用的记录。
 const selectableRows = computed(() => props.rows.filter(row => !isRowDisabled(row)));
+// 可选择行主键集合用于表头全选/半选判断。
 const selectableRowKeys = computed(() => selectableRows.value.map(row => String(props.rowKey(row))));
+// 当前可见且可选行全部选中时，表头复选框才进入选中态。
 const allVisibleRowsSelected = computed(
   () => selectableRowKeys.value.length > 0 && selectableRowKeys.value.every(key => selectedKeySet.value.has(key))
 );
+// 当前可见行存在部分选择时展示半选态，不影响外部 selectedRowKeys。
 const someVisibleRowsSelected = computed(
   () => selectableRowKeys.value.some(key => selectedKeySet.value.has(key)) && !allVisibleRowsSelected.value
 );

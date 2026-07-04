@@ -149,14 +149,17 @@ import { download as requestDownload } from '@/utils/request';
 const { sys_common_status } = toRefs<any>(useDict('sys_common_status'));
 const { t } = useAppI18n();
 
+// 登录日志列表是当前页表格数据快照，查询、分页和批量操作都以它作为展示基准。
 const loginInfoList = ref<LoginInfoVO[]>([]);
 const { loading, withLoading } = useLoading(true);
 const { showSearch } = useSearchToggle();
 const total = ref(0);
 const { dateRange, applyDateRange, resetDateRange } = useDateRangeQuery();
 
+// 查询表单实例只用于重置筛选条件和触发查询，不参与新增/编辑表单提交。
 const queryFormRef = ref<ElFormInstance>();
 const loginInfoTableRef = ref<HynTableExpose>();
+/** HynTable 的受控选中键，避免分页、排序后批量删除仍沿用旧选择。 */
 const selectedRowKeys = ref<HynTableKey[]>([]);
 // 查询参数
 const queryParams = ref<LoginInfoQuery>({
@@ -176,6 +179,7 @@ const {
   handleSelectionChange: handleTableSelectionChange
 } = useTableSelection<LoginInfoVO>(item => item.infoId);
 const selectName = computed(() => selectedRows.value.map(item => item.userName));
+// 登录日志表格列协议集中维护列宽、插槽、权限按钮和行级操作，避免模板重复拼列。
 const loginInfoTableColumns = computed<HynTableColumn<LoginInfoVO>[]>(() => [
   { key: 'infoId', label: t('app.monitorLoginInfo.field.infoId'), prop: 'infoId', width: 100 },
   {
@@ -203,7 +207,12 @@ const loginInfoTableColumns = computed<HynTableColumn<LoginInfoVO>[]>(() => [
   }
 ]);
 
-/** 查询登录日志列表 */
+/**
+ * 按当前筛选、日期范围和排序条件读取登录日志。
+ *
+ * @remarks
+ * 后端分页字段由 `applyDateRange` 合并，列表刷新后只更新 rows/total，不主动清空选择，交给 HynTable 的 row-key 维护跨页选择一致性。
+ */
 const getList = async () => {
   await withLoading(async () => {
     const res = await list(applyDateRange(queryParams.value));
@@ -217,7 +226,7 @@ const { defaultSort, handleSortChange, resetSort } = useTableSortQuery<LoginInfo
   defaultSort: { prop: 'loginTime', order: 'descending' },
   onSortChange: getList
 });
-/** 搜索按钮操作 */
+/** 提交登录日志筛选条件，并回到第一页避免旧页码越过新结果集。 */
 const handleQuery = () => {
   queryParams.value.pageNum = 1;
   getList();
@@ -241,7 +250,12 @@ const getLoginInfoRowKey = (row: LoginInfoVO): HynTableKey => row.infoId;
 const handleSelectionChange = (payload: HynTableSelectionChange<LoginInfoVO>): void => {
   handleTableSelectionChange(payload.selectedRows);
 };
-/** 删除按钮操作 */
+/**
+ * 删除登录日志。
+ *
+ * @remarks
+ * 单行删除和批量删除共用同一确认链路；删除成功后立即刷新当前查询，避免已删除日志仍参与解锁或导出操作。
+ */
 const handleDelete = async (row?: LoginInfoVO) => {
   const infoIds = row?.infoId || ids.value;
   await modal.confirm(t('app.monitorLoginInfo.deleteConfirm', { ids: String(infoIds) }));
@@ -249,21 +263,21 @@ const handleDelete = async (row?: LoginInfoVO) => {
   await getList();
   modal.msgSuccess(t('app.common.deleteSuccess'));
 };
-/** 清空按钮操作 */
+/** 清空登录日志；操作不可按筛选回滚，必须先二次确认并在成功后刷新列表。 */
 const handleClean = async () => {
   await modal.confirm(t('app.monitorLoginInfo.cleanConfirm'));
   await cleanLoginInfo();
   await getList();
   modal.msgSuccess(t('app.monitorLoginInfo.cleanSuccess'));
 };
-/** 解锁按钮操作 */
+/** 解锁当前选中用户的登录限制，提交的是已选行用户名而不是日志主键。 */
 const handleUnlock = async () => {
   const username = selectName.value;
   await modal.confirm(t('app.monitorLoginInfo.unlockConfirm', { name: username.join(', ') }));
   await unlockLoginInfo(username);
   modal.msgSuccess(t('app.monitorLoginInfo.unlockSuccess', { name: username.join(', ') }));
 };
-/** 导出按钮操作 */
+/** 按当前筛选条件导出登录日志，文件名使用时间戳避免覆盖本地下载。 */
 const handleExport = () => {
   requestDownload(
     'monitor/logininfor/export',

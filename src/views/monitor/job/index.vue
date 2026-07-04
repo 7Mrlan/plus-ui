@@ -284,10 +284,12 @@ const { sys_job_group, sys_job_status, sys_common_status } = toRefs(
 );
 const { t } = useAppI18n();
 
+// 定时任务列表是当前页表格数据快照，查询、分页和批量操作都以它作为展示基准。
 const jobList = ref<JobVO[]>([]);
 const { loading, withLoading } = useLoading(true);
 const { showSearch } = useSearchToggle();
 const total = ref(0);
+// 查询表单实例只用于重置筛选条件和触发查询，不参与新增/编辑表单提交。
 const queryFormRef = ref<ElFormInstance>();
 const jobDialogRef = ref<HynDialogExpose>();
 const {
@@ -296,6 +298,7 @@ const {
   multiple,
   handleSelectionChange: handleJobSelectionChange
 } = useTableSelection<JobVO>(item => item.jobId);
+/** 任务列表受控选中主键，和 HynTable row-key 对齐后用于批量删除和工具栏禁用态。 */
 const selectedJobRowKeys = ref<HynTableKey[]>([]);
 const enabledJobStatus = '0';
 const jobDialogTitleKey = ref('app.monitorJob.form.addTitle');
@@ -311,6 +314,7 @@ const initFormData: JobForm = {
   status: '0'
 };
 
+// PageData 将表单、查询条件和校验规则放在同一响应式对象里，后续通过 toRefs 保持解构后的响应式。
 const data = reactive<PageData<JobForm, JobQuery>>({
   form: { ...initFormData },
   queryParams: {
@@ -328,21 +332,25 @@ const { dialog, dialogLoading, resetForm, openDialog, showDialog, closeDialog, w
   formRef: jobDialogRef,
   initialFormData: initFormData
 });
+// 定时任务规则保护调用目标、Cron 表达式和执行策略，错误配置会直接影响调度行为。
 const rules = computed<FormRules>(() => ({
   jobName: [{ required: true, message: t('app.monitorJob.rule.jobName'), trigger: 'blur' }],
   jobGroup: [{ required: true, message: t('app.monitorJob.rule.jobGroup'), trigger: 'change' }],
   invokeTarget: [{ required: true, message: t('app.monitorJob.rule.invokeTarget'), trigger: 'blur' }],
   cronExpression: [{ required: true, message: t('app.monitorJob.rule.cronExpression'), trigger: 'blur' }]
 }));
+// 错过执行策略选项在页面边界归一化为 label/value，表单、筛选和展示组件共享同一口径。
 const misfirePolicyOptions = computed<HynDialogOption[]>(() => [
   { label: t('app.monitorJob.misfirePolicy.immediate'), value: '1' },
   { label: t('app.monitorJob.misfirePolicy.once'), value: '2' },
   { label: t('app.monitorJob.misfirePolicy.abandon'), value: '3' }
 ]);
+// 并发执行选项在页面边界归一化为 label/value，表单、筛选和展示组件共享同一口径。
 const concurrentOptions = computed<HynDialogOption[]>(() => [
   { label: t('app.monitorJob.concurrent.allow'), value: '0' },
   { label: t('app.monitorJob.concurrent.forbid'), value: '1' }
 ]);
+// 定时任务表单字段协议集中维护 label、prop、控件类型和选项来源，HYN 渲染器只消费这份配置。
 const jobFormFields = computed<HynDialogField<JobForm>[]>(() => [
   {
     key: 'jobName',
@@ -404,20 +412,26 @@ const jobFormFields = computed<HynDialogField<JobForm>[]>(() => [
   }
 ]);
 const { dialog: viewDialog, openDialog: openViewDialog } = useDialogState();
+/** 任务详情弹窗只展示后端返回快照，不复用编辑表单，避免详情态误写入保存 payload。 */
 const viewForm = ref<Partial<JobVO>>({});
 
+// 日志弹窗状态独立于主列表查询，避免打开详情或日志时污染当前筛选条件。
 const logDialog = reactive<DialogOption>({
   title: '',
   visible: false
 });
+// 日志详情弹窗只展示单条执行结果，和日志列表弹窗分开避免覆盖分页状态。
 const logViewDialog = reactive<DialogOption>({
   title: '',
   visible: false
 });
+// 日志查询表单实例只服务任务日志弹窗，不能和主任务列表查询表单混用。
 const logQueryFormRef = ref<ElFormInstance>();
+// 任务日志列表是日志弹窗的数据快照，独立分页避免主任务列表刷新时丢失日志上下文。
 const jobLogList = ref<JobLogVO[]>([]);
 const logTotal = ref(0);
 const logLoading = ref(false);
+/** 日志详情弹窗数据快照，独立于日志列表查询条件。 */
 const logForm = ref<Partial<JobLogVO>>({});
 const logQueryParams = ref<JobLogQuery>({
   pageNum: 1,
@@ -426,9 +440,11 @@ const logQueryParams = ref<JobLogQuery>({
   jobGroup: '',
   status: ''
 });
+/** 调度日志受控选中主键，只在日志弹窗内用于批量删除。 */
 const selectedLogRowKeys = ref<HynTableKey[]>([]);
 const logIds = computed<HynTableKey[]>(() => selectedLogRowKeys.value);
 const logMultiple = computed<boolean>(() => selectedLogRowKeys.value.length === 0);
+// 定时任务表格列协议集中维护列宽、插槽、权限按钮和行级操作，避免模板重复拼列。
 const jobTableColumns = computed<HynTableColumn<JobVO>[]>(() => [
   { key: 'jobId', label: t('app.monitorJob.field.jobId'), prop: 'jobId', width: 100 },
   { key: 'jobName', label: t('app.monitorJob.field.jobName'), prop: 'jobName', minWidth: 150 },
@@ -481,6 +497,7 @@ const jobTableColumns = computed<HynTableColumn<JobVO>[]>(() => [
     ]
   }
 ]);
+// 任务日志列协议独立于任务列表，便于展示执行结果和异常信息而不影响任务配置列。
 const jobLogTableColumns = computed<HynTableColumn<JobLogVO>[]>(() => [
   { key: 'jobLogId', label: t('app.monitorJob.field.jobLogId'), prop: 'jobLogId', width: 90 },
   { key: 'jobName', label: t('app.monitorJob.field.jobName'), prop: 'jobName', minWidth: 150 },
@@ -544,6 +561,7 @@ const validateCronExpressionBeforeSubmit = async (): Promise<boolean> => {
   return true;
 };
 
+/** 按当前查询条件加载定时任务列表，并同步分页总数和表格 loading。 */
 const getList = async () => {
   await withLoading(async () => {
     const res = await listJob(queryParams.value);
@@ -552,6 +570,7 @@ const getList = async () => {
   });
 };
 
+/** 搜索任务时回到第一页，避免沿用旧页码导致新条件下列表为空。 */
 const handleQuery = () => {
   queryParams.value.pageNum = 1;
   getList();
@@ -571,11 +590,13 @@ const cancel = () => {
   resetForm();
 };
 
+/** 打开新增任务弹窗，使用初始表单数据而不是当前详情快照。 */
 const handleAdd = () => {
   jobDialogTitleKey.value = 'app.monitorJob.form.addTitle';
   openDialog();
 };
 
+/** 打开编辑任务弹窗；启用中的任务必须先停用，防止修改正在调度的任务。 */
 const handleUpdate = async (row?: Partial<JobVO>) => {
   const targetRow = row ?? getSelectedJobRow();
   if (isEnabledJob(targetRow)) {
@@ -594,6 +615,7 @@ const handleUpdate = async (row?: Partial<JobVO>) => {
   showDialog();
 };
 
+/** 保存任务前先校验 Cron 表达式，成功后按 jobId 决定新增或更新。 */
 const submitForm = async () => {
   if (!(await validateCronExpressionBeforeSubmit())) {
     return;
@@ -606,6 +628,7 @@ const submitForm = async () => {
   await getList();
 };
 
+/** 删除单个或批量任务；必须确认后再调用后端删除接口。 */
 const handleDelete = async (row?: Partial<JobVO>) => {
   const jobIds = row?.jobId || ids.value;
   await modal.confirm(t('app.monitorJob.deleteConfirm', { ids: String(jobIds) }));
@@ -614,6 +637,7 @@ const handleDelete = async (row?: Partial<JobVO>) => {
   modal.msgSuccess(t('app.common.deleteSuccess'));
 };
 
+/** 切换任务启停状态；后端或用户取消时回滚 switch 当前值。 */
 const handleStatusChange = async (row: Partial<JobVO>) => {
   const action = row.status === '0' ? t('app.monitorJob.action.enable') : t('app.monitorJob.action.disable');
   try {
@@ -621,22 +645,26 @@ const handleStatusChange = async (row: Partial<JobVO>) => {
     await changeJobStatus(row.jobId, row.status);
     modal.msgSuccess(t('app.monitorJob.statusSuccess', { action }));
   } catch {
+    // switch 已经先改了 v-model，取消确认或接口失败时必须恢复到原状态。
     row.status = row.status === '0' ? '1' : '0';
   }
 };
 
+/** 手动执行一次任务，和启停状态分离，执行前要求用户确认目标任务。 */
 const handleRun = async (row: Partial<JobVO>) => {
   await modal.confirm(t('app.monitorJob.runConfirm', { name: String(row.jobName ?? '') }));
   await runJob(row.jobId, row.jobGroup);
   modal.msgSuccess(t('app.monitorJob.runSuccess'));
 };
 
+/** 拉取任务详情并打开只读弹窗，不污染编辑表单。 */
 const handleView = async (row: Partial<JobVO>) => {
   const res = await getJob(row.jobId);
   viewForm.value = res.data;
   openViewDialog();
 };
 
+/** 按当前任务筛选条件导出 Excel。 */
 const handleExport = () => {
   requestDownload(
     'monitor/job/export',
@@ -647,9 +675,11 @@ const handleExport = () => {
   );
 };
 
+/** 按日志弹窗内的独立查询条件加载调度日志列表。 */
 const getJobLogList = async () => {
   logLoading.value = true;
   try {
+    // 日志列表和任务列表分页互不影响，避免关闭日志弹窗后改变主表页码。
     const res = await listJobLog(logQueryParams.value);
     jobLogList.value = res.data.rows;
     logTotal.value = res.data.total;
@@ -658,6 +688,7 @@ const getJobLogList = async () => {
   }
 };
 
+/** 打开指定任务的日志弹窗，并用任务名称/分组初始化日志查询条件。 */
 const openJobLog = async (row?: Partial<JobVO>) => {
   logQueryParams.value.pageNum = 1;
   logQueryParams.value.jobName = row?.jobName ?? '';
@@ -668,6 +699,7 @@ const openJobLog = async (row?: Partial<JobVO>) => {
   await getJobLogList();
 };
 
+/** 查询调度日志时回到第一页并清空旧选中项。 */
 const handleLogQuery = () => {
   logQueryParams.value.pageNum = 1;
   clearLogSelection();
@@ -679,6 +711,7 @@ const resetLogQuery = () => {
   handleLogQuery();
 };
 
+/** 打开单条调度日志详情，后端返回空数据时给出明确提示。 */
 const handleLogView = async (row: JobLogVO) => {
   const res = await getJobLog(row.jobLogId);
   if (!res.data) {
@@ -689,6 +722,7 @@ const handleLogView = async (row: JobLogVO) => {
   logViewDialog.visible = true;
 };
 
+/** 删除选中的调度日志，成功后清空选择并刷新日志列表。 */
 const handleLogDelete = async () => {
   await modal.confirm(t('app.monitorJob.logDeleteConfirm', { ids: String(logIds.value) }));
   await delJobLog(logIds.value);
@@ -697,6 +731,7 @@ const handleLogDelete = async () => {
   modal.msgSuccess(t('app.common.deleteSuccess'));
 };
 
+/** 清空全部调度日志是高风险操作，执行前必须确认并重置当前选择。 */
 const handleLogClean = async () => {
   await modal.confirm(t('app.monitorJob.logCleanConfirm'));
   await cleanJobLog();
@@ -705,6 +740,7 @@ const handleLogClean = async () => {
   modal.msgSuccess(t('app.monitorJob.logCleanSuccess'));
 };
 
+/** 按日志弹窗当前筛选条件导出调度日志。 */
 const handleLogExport = () => {
   requestDownload(
     'monitor/jobLog/export',

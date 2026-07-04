@@ -159,6 +159,7 @@ import {
   filterWorkspaceApplications
 } from '@/views/workspace/utils/workspaceFilters';
 
+/** `useDict` 返回的 OAuth 应用分类字典引用。 */
 interface DictRefs {
   oauth_app_category: Ref<DictDataOption[]>;
 }
@@ -226,6 +227,7 @@ const selectedFavoriteAriaLabel = computed(() => {
   });
 });
 
+/** 应用卡片样式由入场延迟和品牌色 CSS 变量组合而成。 */
 interface ApplicationCardStyle extends LogoStyle, CardDelayStyle {}
 
 /** 创建应用中心列表查询参数，固定加载当前用户可访问应用。 */
@@ -297,6 +299,7 @@ async function loadApplications(): Promise<void> {
     await refreshApplications();
   } catch (error: unknown) {
     const message = normalizeErrorMessage(error);
+    // 页面级错误保存在状态里，空状态和 toast 使用同一份可读文案。
     errorMessage.value = t('app.applicationCenter.loadFailed', { message });
     ElMessage.error(errorMessage.value);
   } finally {
@@ -351,6 +354,7 @@ async function toggleFavorite(app: UserOAuthAppVO): Promise<void> {
   }
   setFavoriteChanging(app, true);
   try {
+    // 收藏状态以服务端结果为准，提交成功后重载应用和收藏集合，避免本地乐观状态漂移。
     await setUserOAuthAppFavorite(app.appId, !isFavoriteApp(app));
     await refreshApplications();
     syncSelectedApplication(app);
@@ -388,6 +392,7 @@ async function confirmLaunch(): Promise<void> {
       app,
       t('app.workspace.authorizeUrlMissing', { name: app.appName || app.appId })
     );
+    // 先记录访问再跳转授权地址，跳转离开当前页后就没有机会补写访问记录。
     await recordUserOAuthAppVisit(app.appId);
     redirectToAuthorizeUrl(authorizeUrl);
   } catch (error: unknown) {

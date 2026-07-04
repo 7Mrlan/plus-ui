@@ -211,18 +211,31 @@ const defaultVisibleRowCount = 10;
 
 const props = withDefaults(
   defineProps<{
+    /** 扁平化后的可见树行，展开、深度、加载状态由上层组合式函数维护。 */
     rows: HynVirtualTreeTableRow<TRow>[];
+    /** 树表列配置，其中 tree 列承载缩进、展开按钮和可选复选框。 */
     columns: HynVirtualTreeTableColumn<TRow>[];
+    /** 首次或刷新加载态；空数据时显示骨架屏。 */
     loading?: boolean;
+    /** 后台展开/批量加载态，用于显示顶部细进度条，不清空现有行。 */
     busy?: boolean;
+    /** busy 状态下的辅助文案，通常用于说明正在加载子节点。 */
     busyText?: string;
+    /** busy 进度，取值 0 到 1，组件会夹紧异常值后渲染。 */
     progress?: number;
+    /** 空数据文案；未传时使用系统统一无数据文案。 */
     emptyText?: string;
+    /** 表格高度；未传时按 headerHeight 和 visibleRowCount 推导默认高度。 */
     height?: HynVirtualTreeTableHeight;
+    /** 默认可见行数，仅在未显式设置 height 时参与高度计算。 */
     visibleRowCount?: number;
+    /** 单行固定高度，必须和样式行高一致以保证虚拟滚动定位准确。 */
     rowHeight?: number;
+    /** 表头固定高度，参与默认高度和 sticky header 计算。 */
     headerHeight?: number;
+    /** 可视窗口外预渲染行数，过大增加 DOM，过小会影响快速滚动稳定性。 */
     overscan?: number;
+    /** 每层树深度的缩进像素，必须给展开按钮和选择框预留稳定空间。 */
     treeIndent?: number;
     /** 受控选择主键；选择框渲染在树主列展开按钮右侧，不新增独立选择列。 */
     selectedRowKeys?: HynVirtualTreeTableKey[];
@@ -230,8 +243,8 @@ const props = withDefaults(
     selection?: boolean;
     /** 是否允许多选；单选会在选中下一行时自动替换已有主键。 */
     multiple?: boolean;
-      /** 文本溢出显示策略；未传时继承 HYN 全局配置。 */
-      overflowMode?: HynTextOverflowMode;
+    /** 文本溢出显示策略；未传时继承 HYN 全局配置。 */
+    overflowMode?: HynTextOverflowMode;
     /** 按业务行禁用选择，禁用行不参与表头批量选择。 */
     rowDisabled?: HynVirtualTreeTableRowDisabled<TRow>;
   }>(),
@@ -255,9 +268,13 @@ const props = withDefaults(
 );
 
 const emit = defineEmits<{
+  /** 选择变化时回写主键列表，父组件持有最终受控状态。 */
   'update:selectedRowKeys': [selectedRowKeys: HynVirtualTreeTableKey[]];
+  /** 单行选择变化事件，返回业务行和完整主键列表。 */
   'selection-change': [payload: HynVirtualTreeTableSelectionChange<TRow>];
+  /** 批量选择当前可见未禁用节点，不会影响未加载或隐藏节点。 */
   'select-all-change': [payload: HynVirtualTreeTableSelectAllChange<TRow>];
+  /** 点击展开按钮时触发，加载与展开状态由父级组合式函数维护。 */
   'toggle-row': [treeRow: HynVirtualTreeTableRow<TRow>];
 }>();
 
@@ -273,16 +290,23 @@ const tableCellSafetyWidth = 12;
 const treeColumnAccessoryWidth = 28;
 const minimumVisibleRowCount = 1;
 const skeletonRows = [0, 1, 2, 3, 4, 5, 6, 7];
+// 虚拟树表滚动容器，虚拟行计算、横向溢出判断和 ResizeObserver 都依赖它。
 const scrollElement = ref<HTMLDivElement | null>(null);
 const { t } = useAppI18n();
 const hynConfig = useHynGlobalConfig();
+// 是否出现横向滚动，只有溢出时右侧 sticky 列才启用固定表现。
 const hasHorizontalOverflow = ref(false);
+// 表头字体单独缓存，用于语言切换或容器变化后的列宽测量。
 const headerMeasureFont = ref('normal normal 500 14px Arial, sans-serif');
+// 滚动容器尺寸观察器，KeepAlive 失活和卸载时必须断开。
 let scrollResizeObserver: ResizeObserver | null = null;
 // 树表在 KeepAlive 中切走时不会卸载；该标记避免隐藏缓存页继续测量列宽、滚动条和固定列状态。
 let tableActive = false;
+// 选中主键按字符串比较，兼容接口返回数字和字符串两种形态。
 const selectedKeySet = computed(() => new Set(props.selectedRowKeys.map(key => String(key))));
+// 空数据文案在树表层兜底，业务页只在需要差异文案时覆盖。
 const resolvedEmptyText = computed(() => props.emptyText ?? t('app.common.noData'));
+// 文本溢出策略优先使用组件入参，未传时继承 HYN 全局配置。
 const tableOverflowMode = computed<HynTextOverflowMode>(() => resolveHynTextOverflowMode(props.overflowMode, hynConfig.overflowMode));
 const indeterminateKeySet = computed(() => {
   const keys = new Set<string>();
@@ -314,14 +338,19 @@ const rowVirtualizer = useVirtualizer<HTMLDivElement, HTMLDivElement>(
 );
 
 const virtualRows = computed(() => rowVirtualizer.value.getVirtualItems());
+// 虚拟列表总高度决定 body spacer 高度，不能用可见行高度替代。
 const totalSize = computed(() => `${rowVirtualizer.value.getTotalSize()}px`);
+// 未显式设置 height 时，按表头和默认可见行数推导稳定高度。
 const defaultTableHeight = computed(() => `${props.headerHeight + normalizeVisibleRowCount(props.visibleRowCount) * props.rowHeight}px`);
+// 树表最小宽度来自全部列宽汇总，是横向滚动和骨架屏宽度的共同基准。
 const tableMinWidth = computed(() => `${props.columns.reduce((total, column) => total + getColumnBaseWidth(column), 0)}px`);
+// 表头和 body 使用同一最小宽度协议，保证列边界在横向滚动下对齐。
 const headerStyle = computed<CSSProperties>(() => ({
   minWidth: tableMinWidth.value,
   width: '100%',
   height: `${props.headerHeight}px`
 }));
+// 根节点样式只暴露表头高度和默认高度两个 CSS 变量，样式层不重复计算尺寸。
 const tableStyle = computed<CSSProperties>(() => {
   const style = {
     '--hyn-virtual-tree-table-header-height': `${props.headerHeight}px`,
@@ -334,14 +363,19 @@ const tableStyle = computed<CSSProperties>(() => {
 
   return style;
 });
+// busy 进度条只接受 0 到 1 的比例，异常值在这里夹紧后再写入 transform。
 const progressStyle = computed<CSSProperties>(() => ({
   transform: `scaleX(${Math.min(Math.max(props.progress, 0), 1)})`
 }));
+// 可选择树行排除禁用行，表头全选不会改变被业务规则禁用的记录。
 const selectableTreeRows = computed(() => props.rows.filter(treeRow => !isTreeRowDisabled(treeRow)));
+// 可选择树行主键集合用于表头全选/半选判断。
 const selectableRowKeys = computed(() => selectableTreeRows.value.map(treeRow => String(treeRow.key)));
+// 当前可见且可选树行全部选中时，表头复选框才进入选中态。
 const allVisibleRowsSelected = computed(
   () => selectableRowKeys.value.length > 0 && selectableRowKeys.value.every(key => selectedKeySet.value.has(key))
 );
+// 当前可见树行存在部分选择时展示半选态，不影响外部 selectedRowKeys。
 const someVisibleRowsSelected = computed(
   () => selectableRowKeys.value.some(key => selectedKeySet.value.has(key)) && !allVisibleRowsSelected.value
 );

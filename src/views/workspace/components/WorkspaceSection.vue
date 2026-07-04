@@ -10,7 +10,9 @@
 
 <script setup lang="ts">
 defineProps<{
+  /** 标题元素 id，用于 section 的 aria-labelledby 可访问性关联。 */
   titleId: string;
+  /** 分区标题，由父级按当前语言传入。 */
   title: string;
 }>();
 </script>

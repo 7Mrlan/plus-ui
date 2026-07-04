@@ -70,16 +70,22 @@ import modal from '@/plugins/modal';
 import { useDict } from '@/utils/dict';
 import { useAppI18n } from '@/utils/i18n';
 
+/** 已选部门管理员标签，保存主键和可读名称用于跨分页展示。 */
 interface ManagerTag {
   id: HynTableKey;
   label: string;
 }
 
 const props = defineProps<{
+  /** 弹窗入口部门主键，管理员保存始终写回该部门，不跟随筛选条件漂移。 */
   entryDeptId?: HynTableKey;
+  /** 打开弹窗时后端回显的管理员主键集合，作为保存差异比较基线。 */
   initialManagerUserIds: HynTableKey[];
+  /** 初始管理员详情，用于跨分页标签回显昵称。 */
   initialManagerUsers: UserVO[];
+  /** 部门筛选树选项，复用用户管理部门树接口。 */
   deptOptions: DeptTreeVO[];
+  /** 弹窗可见状态；切换为 true 时刷新候选用户分页。 */
   visible: boolean;
 }>();
 
@@ -92,6 +98,7 @@ const managerUserIdsByDeptKey = ref<Map<string, HynTableKey[]>>(new Map());
 const managerUserMap = ref<Map<string, UserVO>>(new Map());
 const managerLimit = 10;
 
+/** 管理员候选用户查询条件，deptId 默认跟随当前打开的部门。 */
 const userQuery = reactive<UserQuery>({
   pageNum: 1,
   pageSize: 10,
@@ -115,6 +122,7 @@ const managerTags = computed<ManagerTag[]>(() =>
     label: resolveManagerLabel(id)
   }))
 );
+// 部门负责人搜索字段只服务用户选择弹窗，避免把主页面筛选条件带入负责人绑定流程。
 const userSearchFields = computed<HynFormField<UserQuery>[]>(() => [
   {
     key: 'deptId',
@@ -144,6 +152,7 @@ const userSearchFields = computed<HynFormField<UserQuery>[]>(() => [
     clearable: true
   }
 ]);
+// 用户表格列协议集中维护列宽、插槽、权限按钮和行级操作，避免模板重复拼列。
 const userColumns = computed<HynTableColumn<UserVO>[]>(() => [
   { key: 'userName', label: t('app.systemUser.field.userName'), prop: 'userName', minWidth: 150, overflowMode: 'ellipsis' },
   { key: 'nickName', label: t('app.systemUser.field.nickName'), prop: 'nickName', minWidth: 150, overflowMode: 'ellipsis' },
@@ -209,6 +218,7 @@ async function loadUsers(): Promise<void> {
   usersLoading.value = true;
   try {
     const response = await listUser({ ...userQuery });
+    // 候选列表刷新后缓存用户详情，跨分页已选标签仍能显示昵称。
     users.value = response.data.rows;
     usersTotal.value = response.data.total;
     cacheUsers(response.data.rows);
@@ -274,6 +284,7 @@ function isSameManagerUserIdSet(leftUserIds: HynTableKey[], rightUserIds: HynTab
   if (leftKeys.size !== rightKeys.size) {
     return false;
   }
+  // 管理员顺序没有业务含义，只要集合相同就不触发保存状态变化。
   return Array.from(leftKeys).every(userId => rightKeys.has(userId));
 }
 
@@ -314,6 +325,7 @@ function uniqueUserIds(userIds: HynTableKey[]): HynTableKey[] {
     if (knownKeys.has(key)) {
       return false;
     }
+    // 按字符串去重，兼容表格和接口返回的数字/字符串主键混用。
     knownKeys.add(key);
     return true;
   });

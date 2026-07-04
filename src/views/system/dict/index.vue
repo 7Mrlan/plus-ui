@@ -165,23 +165,28 @@ const router = useRouter();
 const { t } = useAppI18n();
 const { sys_normal_disable } = toRefs(useDict('sys_normal_disable'));
 
+// 类型列表是当前页表格数据快照，查询、分页和批量操作都以它作为展示基准。
 const typeList = ref<DictTypeVO[]>([]);
 const loading = ref(true);
 const total = ref(0);
 const ids = ref<Array<string | number>>([]);
 const single = ref(true);
 const multiple = ref(true);
+/** 虚拟表的受控选中键，列表刷新后清空，避免跨筛选条件批量操作旧字典类型。 */
 const selectedRowKeys = ref<HynVirtualTableKey[]>([]);
 const { showSearch } = useSearchToggle();
 
 const dictDialogRef = ref<HynDialogExpose>();
+// 查询表单实例只用于重置筛选条件和触发查询，不参与新增/编辑表单提交。
 const queryFormRef = ref<ElFormInstance>();
 
+// 字典类型弹窗只维护类型编辑状态，查看字典数据时不能复用这份表单状态。
 const dialog = reactive<DialogOption>({
   visible: false,
   title: ''
 });
 
+// 字典类型列协议集中维护类型标识、状态和操作权限，详情跳转依赖这里的行级动作。
 const tableColumns = computed<HynVirtualTableColumn<DictTypeVO>[]>(() => [
   { key: 'dictId', title: t('app.systemDict.field.dictId'), field: 'dictId', width: 100, align: 'center' },
   { key: 'dictName', title: t('app.systemDict.field.dictName'), field: 'dictName', minWidth: 150, align: 'center' },
@@ -229,6 +234,7 @@ const initFormData: DictTypeForm = {
   remark: ''
 };
 
+// PageData 将表单、查询条件和校验规则放在同一响应式对象里，后续通过 toRefs 保持解构后的响应式。
 const data = reactive<PageData<DictTypeForm, DictTypeQuery>>({
   form: { ...initFormData },
   queryParams: {
@@ -242,10 +248,12 @@ const data = reactive<PageData<DictTypeForm, DictTypeQuery>>({
 });
 
 const { queryParams, form } = toRefs(data);
+// 字典类型编码会被字典数据页和缓存共同引用，提交前必须保证名称和类型完整。
 const rules = computed<FormRules>(() => ({
   dictName: [{ required: true, message: t('app.systemDict.rule.dictName'), trigger: 'blur' }],
   dictType: [{ required: true, message: t('app.systemDict.rule.dictType'), trigger: 'blur' }]
 }));
+// 字典表单字段协议集中维护 label、prop、控件类型和选项来源，HYN 渲染器只消费这份配置。
 const dictFormFields = computed<HynDialogField<DictTypeForm>[]>(() => [
   {
     key: 'dictName',
@@ -294,6 +302,7 @@ const getList = async (): Promise<void> => {
     const res = await listType(queryParams.value);
     typeList.value = res.data.rows;
     total.value = res.data.total;
+    // 刷新字典类型后旧主键可能已经不在当前页，必须同步清空批量按钮状态。
     selectedRowKeys.value = [];
     syncSelection([]);
   } finally {

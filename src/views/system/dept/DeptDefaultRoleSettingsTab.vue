@@ -53,14 +53,23 @@ import type { HynEntityKey, HynFormField, HynTableKey } from '@/components/Hyn/t
 import { roleEntityAdapter } from '@/components/Hyn/adapters/system';
 import { useAppI18n } from '@/utils/i18n';
 
+/**
+ * 部门默认角色设置表单。
+ *
+ * @remarks
+ * `currentDept` 只用于只读展示，真正保存给父弹窗的是可清空的 `defaultRoleId`。
+ */
 interface DefaultRoleForm {
   currentDept: string;
   defaultRoleId: HynEntityKey | null;
 }
 
 const props = defineProps<{
+  /** 当前设置目标部门主键；空字符串表示弹窗尚未完成入口部门初始化。 */
   deptId: HynTableKey | '';
+  /** 当前设置目标部门名称，用于只读展示和提示文案。 */
   deptName: string;
+  /** 打开弹窗时后端回显的默认角色主键，作为保存差异比较基线。 */
   initialDefaultRoleId: HynEntityKey | null;
 }>();
 
@@ -68,11 +77,13 @@ const { t } = useAppI18n();
 const selectedRoleName = ref('-');
 let selectedRoleRequestId = 0;
 
+/** 当前活动部门的默认角色表单状态，随父弹窗切换部门时整体回填。 */
 const roleForm = reactive<DefaultRoleForm>({
   currentDept: '',
   defaultRoleId: null
 });
 const hasDefaultRole = computed(() => roleForm.defaultRoleId !== null && roleForm.defaultRoleId !== '');
+// 角色表单字段协议集中维护 label、prop、控件类型和选项来源，HYN 渲染器只消费这份配置。
 const roleFormFields = computed<HynFormField<DefaultRoleForm>[]>(() => [
   {
     key: 'currentDept',

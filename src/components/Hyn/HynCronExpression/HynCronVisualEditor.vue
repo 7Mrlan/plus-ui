@@ -375,6 +375,7 @@ const props = defineProps<Props>();
 const emit = defineEmits<Emits>();
 const { t } = useAppI18n();
 
+// Cron 可视化页签通过 computed 桥接 v-model，保证父组件只接收合法页签值。
 const activeTabModel = computed<QuartzCronTabKey>({
   get: () => props.activeTab,
   set: value => emit('update:activeTab', value)
@@ -389,7 +390,9 @@ const cronTabs = computed<CronTabConfig[]>(() => [
   createSimpleTabConfig('year', 1970, 2099, '108px', '208px', 420, 5, createNumberOptions(1970, 2099, formatYearValue))
 ]);
 
+// 日期候选项按 Cron 允许范围生成，避免模板里硬编码 1-31 的边界。
 const dayOptions = computed<PickerOption[]>(() => createNumberOptions(1, 31, formatDayValue));
+// 星期候选项按 Cron 协议生成，保证显示顺序和表达式值保持一致。
 const weekOptions = computed<WeekOption[]>(() => [
   { label: t('quartzCron.week.sunday'), value: 1 },
   { label: t('quartzCron.week.monday'), value: 2 },
@@ -399,6 +402,7 @@ const weekOptions = computed<WeekOption[]>(() => [
   { label: t('quartzCron.week.friday'), value: 6 },
   { label: t('quartzCron.week.saturday'), value: 7 }
 ]);
+// 星期选择器使用独立 options，保留周字段和日期字段不同的取值语义。
 const weekPickerOptions = computed<PickerOption[]>(() => weekOptions.value.map(item => ({ label: item.label, value: item.value })));
 
 /** 返回页签悬停说明，帮助用户识别组合表达式中还有其他字段参与生效。 */

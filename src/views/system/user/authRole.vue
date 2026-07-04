@@ -109,11 +109,13 @@ import modal from '@/plugins/modal';
 import tab from '@/plugins/tab';
 import { useAppI18n } from '@/utils/i18n';
 
+/** 已选角色标签，保存主键和展示名用于跨分页回显。 */
 interface RoleTag {
   id: HynVirtualTableKey;
   label: string;
 }
 
+/** 返回用户列表时允许带回的查询字段白名单，避免授权页内部状态污染列表筛选。 */
 const userListReturnQueryKeys = [
   'userName',
   'nickName',
@@ -141,6 +143,7 @@ const selectedRoles = ref<RoleVO[]>([]);
 const selectedRolesExpanded = ref(false);
 const hasSelectedRoleOverflow = ref(false);
 const selectedTagsRef = ref<HTMLElement | null>(null);
+/** 当前授权目标用户资料，只承载页面标题和提交所需的用户主键。 */
 const form = ref<Partial<UserForm>>({
   nickName: undefined,
   userName: '',
@@ -169,6 +172,7 @@ const selectedRoleTagSignature = computed(() =>
   selectedRoleTags.value.map(tag => `${String(tag.id)}:${tag.label}`).join('|')
 );
 const hasRemovableSelectedRoles = computed(() => roleIds.value.some(roleId => canRemoveRoleTag(roleId)));
+// 授权角色列协议只展示当前用户可分配角色，勾选结果会作为用户角色绑定提交。
 const authRoleTableColumns = computed<HynVirtualTableColumn<RoleVO>[]>(() => [
   { key: 'index', title: t('app.systemUser.authRole.index'), width: 70, align: 'center', slot: 'index' },
   { key: 'roleId', title: t('app.systemUser.authRole.roleId'), field: 'roleId', minWidth: 120, align: 'center' },
@@ -182,6 +186,7 @@ const clickRow = (row: RoleVO) => {
   if (checkSelectable(row)) {
     const roleId = getRoleRowKey(row);
     const selected = roleIds.value.some(item => String(item) === String(roleId));
+    // 行点击与复选框共享同一选择集合，确保虚拟分页切换后已选角色仍能保留。
     roleIds.value = selected
       ? roleIds.value.filter(item => String(item) !== String(roleId))
       : [...roleIds.value, roleId];
@@ -251,6 +256,7 @@ function normalizeRoleIds(ids: Array<string | number> | null | undefined): HynVi
     if (knownKeys.has(key)) {
       return false;
     }
+    // 后端和表格可能混用数字/字符串主键，按字符串语义去重。
     knownKeys.add(key);
     return true;
   });
@@ -262,6 +268,7 @@ function resolveAuthRoleIds(data: UserAuthRolePayload): HynVirtualTableKey[] {
   if (Array.isArray(explicitRoleIds)) {
     return normalizeRoleIds(explicitRoleIds);
   }
+  // 旧响应可能只在 user.roles 或 roles.flag 中携带已授权状态，按优先级解析为统一主键集合。
   if (Array.isArray(data.user.roles)) {
     return normalizeRoleIds(data.user.roles.map(role => role.roleId));
   }
@@ -304,6 +311,7 @@ function scheduleSelectedRoleOverflowUpdate(): void {
     selectedTagsMeasureTimer = null;
   }
   void nextTick(() => {
+    // 双 RAF 等待 DOM 和布局都稳定，再读取 tag 的真实换行位置，避免 keep-alive 激活首帧误判。
     selectedTagsMeasureFrame = window.requestAnimationFrame(() => {
       selectedTagsMeasureFrame = window.requestAnimationFrame(() => {
         selectedTagsMeasureFrame = null;
@@ -315,6 +323,7 @@ function scheduleSelectedRoleOverflowUpdate(): void {
       updateSelectedRoleOverflow();
     }, 180);
     void document.fonts?.ready.then(() => {
+      // 字体加载可能改变标签宽度，字体完成后再补一次测量。
       updateSelectedRoleOverflow();
     });
   });
@@ -351,6 +360,7 @@ function buildUserListReturnQuery(): LocationQueryRaw {
     if (value === undefined) {
       return query;
     }
+    // 只回传用户列表能识别的字段，避免把授权页参数写入列表路由。
     return {
       ...query,
       [key]: value
@@ -364,7 +374,7 @@ const close = async (): Promise<void> => {
   await tab.closePage(currentRoute);
   await router.push({ path: '/system/user', query: buildUserListReturnQuery() });
 };
-/** 提交按钮 */
+/** 保存用户角色授权，提交当前已选角色主键集合后关闭授权页并回到用户列表。 */
 const submitForm = async () => {
   const userId = form.value.userId;
   const rIds = roleIds.value.join(',');
@@ -373,6 +383,12 @@ const submitForm = async () => {
   await close();
 };
 
+/**
+ * 加载用户授权角色数据。
+ *
+ * @remarks
+ * 接口返回角色候选和当前用户已授权集合，页面会合并成虚拟表选择状态并重新测量已选标签区。
+ */
 const getList = async () => {
   const userId = route.params && route.params.userId;
   if (userId) {
@@ -402,16 +418,20 @@ watch(selectedTagsRef, element => {
 });
 
 onBeforeUnmount(() => {
+  // 授权页关闭时必须释放 ResizeObserver，否则已选标签容器会被 observer 闭包继续持有。
   selectedTagsResizeObserver?.disconnect();
   selectedTagsResizeObserver = null;
+  // 双 RAF 测量可能排在卸载之后，卸载阶段取消它避免回调再读取不存在的标签 DOM。
   if (selectedTagsMeasureFrame !== null) {
     window.cancelAnimationFrame(selectedTagsMeasureFrame);
     selectedTagsMeasureFrame = null;
   }
+  // 字体或布局兜底 timer 与 RAF 互为补偿，卸载时同样需要取消，避免关闭页签后继续测量。
   if (selectedTagsMeasureTimer !== null) {
     window.clearTimeout(selectedTagsMeasureTimer);
     selectedTagsMeasureTimer = null;
   }
+  // 全局 resize 监听必须和页面生命周期成对释放，避免路由切走后继续触发标签溢出计算。
   window.removeEventListener('resize', scheduleSelectedRoleOverflowUpdate);
 });
 </script>

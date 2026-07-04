@@ -161,6 +161,7 @@ const route = useRoute();
 const { t } = useAppI18n();
 const HighlightCode = HighlightJs.component;
 
+// 代码生成表列表是当前导入/编辑入口的数据源，批量生成和同步都依赖这份快照。
 const tableList = ref<TableVO[]>([]);
 const { loading, withLoading } = useLoading(true);
 const { showSearch } = useSearchToggle();
@@ -168,11 +169,14 @@ const total = ref(0);
 const { dateRange, applyDateRange, resetDateRange } = useDateRangeQuery();
 const uniqueId = ref('');
 
+// 查询表单实例只用于重置筛选条件和触发查询，不参与新增/编辑表单提交。
 const queryFormRef = ref<ElFormInstance>();
 const importRef = ref<InstanceType<typeof ImportTable>>();
 const selectedRows = ref<TableVO[]>([]);
+/** HynTable 的受控选中键，批量生成、编辑和删除依赖它与 `ids` 同步。 */
 const selectedRowKeys = ref<HynTableKey[]>([]);
 
+// 代码生成查询条件决定表名过滤和分页位置，重置后必须回到第一页避免漏看新结果。
 const queryParams = ref<TableQuery>({
   pageNum: 1,
   pageSize: 10,
@@ -194,6 +198,7 @@ const {
   handleSelectionChange: updateSelection
 } = useTableSelection<TableVO>(item => item.tableId);
 const { dialog, openDialog: openPreviewDialog } = useDialogState();
+// 代码生成表表格列协议集中维护列宽、插槽、权限按钮和行级操作，避免模板重复拼列。
 const genTableColumns = computed<HynTableColumn<TableVO>[]>(() => [
   {
     key: 'index',
@@ -269,7 +274,7 @@ const getList = async () => {
     total.value = res.data.total;
   });
 };
-/** 搜索按钮操作 */
+/** 提交代码生成表筛选条件，并回到第一页避免旧页码越过新结果集。 */
 const handleQuery = () => {
   queryParams.value.pageNum = 1;
   getList();
@@ -288,6 +293,7 @@ const handleGenTable = async (row?: Partial<TableVO>) => {
     return;
   }
   if (row?.genType === '1' && row.tableName) {
+    // 自定义路径生成由后端直接落盘，不走 zip 下载流程。
     await genCode(row.tableName);
     modal.msgSuccess(t('app.toolGen.customPathSuccess', { path: row.genPath || '' }));
     return;
@@ -330,7 +336,12 @@ const handlePreview = async (row: Partial<TableVO>) => {
 const copyTextSuccess = () => {
   modal.msgSuccess(t('app.toolGen.copySuccess'));
 };
-/** 修改按钮操作 */
+/**
+ * 打开代码生成编辑页。
+ *
+ * @remarks
+ * 携带当前页码，编辑页关闭后列表可以回到原分页位置。
+ */
 const handleEditTable = (row?: Partial<TableVO>) => {
   const tableId = row?.tableId || ids.value[0];
   router.push({
@@ -338,7 +349,12 @@ const handleEditTable = (row?: Partial<TableVO>) => {
     query: { pageNum: queryParams.value.pageNum }
   });
 };
-/** 删除按钮操作 */
+/**
+ * 删除代码生成配置。
+ *
+ * @remarks
+ * 删除的是生成器元数据，不直接删除数据库表；成功后刷新当前列表。
+ */
 const handleDelete = async (row?: Partial<TableVO>) => {
   const tableIds = row?.tableId || ids.value;
   await modal.confirm(t('app.toolGen.deleteConfirm', { ids: String(tableIds) }));

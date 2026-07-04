@@ -231,6 +231,12 @@ const { sys_normal_disable } = toRefs<any>(useDict('sys_normal_disable'));
 
 type RoleMenuPermissionNodeType = 'app' | 'menu';
 
+/**
+ * 角色菜单权限树节点。
+ *
+ * @remarks
+ * 页面会把后端应用维度菜单包装成虚拟应用分组节点，真实菜单节点再附带按钮权限，用于同时展示菜单勾选和按钮勾选。
+ */
 interface RoleMenuPermissionOption extends MenuTreeOption {
   nodeType: RoleMenuPermissionNodeType;
   appId?: string | number;
@@ -239,6 +245,12 @@ interface RoleMenuPermissionOption extends MenuTreeOption {
   children?: RoleMenuPermissionOption[];
 }
 
+/**
+ * 角色权限树的运行期索引。
+ *
+ * @remarks
+ * 这些 Map/Set 用来在菜单树、按钮权限和后端 `menuAppMap` 之间快速互相映射，不能只依赖树组件的 checkedKeys。
+ */
 interface RoleMenuPermissionMeta {
   treeOptions: RoleMenuPermissionOption[];
   appIds: Array<string | number>;
@@ -252,6 +264,7 @@ interface RoleMenuPermissionMeta {
 
 const APP_PERMISSION_NODE_PREFIX = 'app:';
 
+// 角色列表是当前页表格数据快照，查询、分页和批量操作都以它作为展示基准。
 const roleList = ref<RoleVO[]>([]);
 const { loading, withLoading } = useLoading(true);
 const { showSearch } = useSearchToggle();
@@ -271,6 +284,7 @@ const menuExpand = ref(false);
 const menuNodeAll = ref(false);
 const deptExpand = ref(true);
 const deptNodeAll = ref(false);
+// 部门选项在页面边界归一化为 label/value，表单、筛选和展示组件共享同一口径。
 const deptOptions = ref<DeptTreeOption[]>([]);
 const openDataScope = ref(false);
 const permissionLoading = ref(false);
@@ -292,15 +306,19 @@ const dataScopeOptions = computed(() => [
   { value: '5', label: t('app.systemRole.dataScope.self') }
 ]);
 
+// 查询表单实例只用于重置筛选条件和触发查询，不参与新增/编辑表单提交。
 const queryFormRef = ref<ElFormInstance>();
 const roleDialogRef = ref<HynDialogExpose>();
 const permissionPanelRef = ref<InstanceType<typeof RolePermissionPanel>>();
 const selectedMenuPermissionIds = ref<Array<string | number>>([]);
 const selectedButtonPermissionIds = ref<Array<string | number>>([]);
+/** 记录上一次树组件实际勾选的菜单键，用于识别本次新增勾选并同步默认按钮权限。 */
 const lastCheckedMenuKeys = ref<string[]>([]);
+// 菜单树同步标记用于屏蔽程序性回填触发的 watch，避免编辑角色时把旧授权写回表单。
 const syncingMenuTree = ref(false);
 let deptPermissionLoadPromise: Promise<void> | undefined;
 
+// 菜单选项在页面边界归一化为 label/value，表单、筛选和展示组件共享同一口径。
 const menuOptions = computed(() => menuPermissionMeta.value.treeOptions);
 
 /** 生成权限树中的应用分组节点主键，避免与真实菜单主键冲突。 */
@@ -329,23 +347,38 @@ const includesProtectedAdminRoleId = (roleIds: Array<string | number>): boolean 
   return roleIds.some(roleId => String(roleId) === '1');
 };
 
+/**
+ * 判断权限主键是否属于按钮权限。
+ *
+ * @remarks
+ * 按钮权限不会直接出现在菜单树 checkedKeys 里，必须通过运行期索引单独维护。
+ */
 const isButtonPermission = (permissionId: string | number) => {
   return menuPermissionMeta.value.buttonIds.has(String(permissionId));
 };
 
+/** 判断按钮权限是否因自身或祖先菜单禁用而不可选。 */
 const isButtonPermissionDisabled = (permissionId: string | number) => {
   return menuPermissionMeta.value.disabledButtonIds.has(String(permissionId));
 };
 
+/** 判断按钮权限是否已经进入当前角色的待提交选择集。 */
 const isPermissionChecked = (permissionId: string | number) => {
   return selectedButtonPermissionIds.value.some(menuId => String(menuId) === String(permissionId));
 };
 
 const isMenuPermissionHidden = (menu: MenuTreeOption) => menu.visible === '1';
 
+/**
+ * 读取树组件中真实菜单节点的全选与半选状态。
+ *
+ * @remarks
+ * 应用分组节点是前端生成的虚拟节点，不能提交给后端，所以读取时必须过滤。
+ */
 const getCheckedMenuKeys = () => {
   const checkedKeys = permissionPanelRef.value?.getMenuCheckedKeys(false) ?? [];
   const halfCheckedKeys = permissionPanelRef.value?.getMenuHalfCheckedKeys() ?? [];
+  // 过滤虚拟应用分组，保留后端能识别的真实菜单权限主键。
   const realCheckedKeys = checkedKeys.filter(key => !isAppPermissionKey(key));
   const realHalfCheckedKeys = halfCheckedKeys.filter(key => !isAppPermissionKey(key));
   return {
@@ -355,6 +388,7 @@ const getCheckedMenuKeys = () => {
   };
 };
 
+/** 创建空权限索引，供重置表单和权限接口未返回前使用。 */
 const createEmptyMenuPermissionMeta = (): RoleMenuPermissionMeta => ({
   treeOptions: [],
   appIds: [],
@@ -368,6 +402,12 @@ const createEmptyMenuPermissionMeta = (): RoleMenuPermissionMeta => ({
 
 const isMenuPermissionDisabledByStatus = (menu: MenuTreeOption) => menu.status === '1';
 
+/**
+ * 把单个应用下的菜单树转换成角色权限树节点。
+ *
+ * @remarks
+ * 目录禁用会向下影响子菜单和按钮；按钮节点从菜单 children 中抽出单独渲染，避免树组件把按钮当普通菜单提交。
+ */
 const buildRoleMenuPermissionOptions = (
   menuTree: MenuTreeOption[],
   disabledButtonIds: Set<string>,
@@ -382,6 +422,7 @@ const buildRoleMenuPermissionOptions = (
       return options;
     }
 
+    // 禁用态需要沿目录链路继承，否则禁用目录下的按钮仍可能被误选。
     const selfDisabled = isMenuPermissionDisabledByStatus(menu);
     const nextDirectoryDisabled = ancestorDirectoryDisabled || (menu.menuType === MenuTypeEnum.M && selfDisabled);
     const nodeDisabled = ancestorDirectoryDisabled || selfDisabled;
@@ -429,6 +470,12 @@ const buildRoleMenuPermissionOptions = (
   }, []);
 };
 
+/**
+ * 构建角色权限树和所有反查索引。
+ *
+ * @remarks
+ * 后端按应用返回菜单，页面按树展示；保存时又要按应用提交，所以这里一次性生成菜单、按钮、祖先和应用映射。
+ */
 const buildMenuPermissionMeta = (apps: RoleAppMenuGroup[]): RoleMenuPermissionMeta => {
   const appIds = apps.map(app => app.appId);
   const buttonIds = new Set<string>();
@@ -464,6 +511,7 @@ const buildMenuPermissionMeta = (apps: RoleAppMenuGroup[]): RoleMenuPermissionMe
   const collectMenuMeta = (nodes: RoleMenuPermissionOption[], ancestors: Array<string | number> = []) => {
     return nodes.reduce<Array<string | number>>((permissionIds, node) => {
       menuAncestorMap.set(String(node.id), ancestors);
+      // 应用分组不是后端菜单，不能作为按钮祖先参与自动推导。
       const childAncestors = isAppPermissionNode(node) ? ancestors : [...ancestors, node.id];
       const childButtonIds = node.children?.length ? collectMenuMeta(node.children, childAncestors) : [];
       const ownButtonIds = isAppPermissionNode(node) ? [] : node.buttonPermissions.map(button => button.menuId);
@@ -487,6 +535,12 @@ const buildMenuPermissionMeta = (apps: RoleAppMenuGroup[]): RoleMenuPermissionMe
   };
 };
 
+/**
+ * 收集真实菜单节点主键。
+ *
+ * @remarks
+ * 全选菜单时不能包含应用虚拟节点；`includeDisabled` 用于区分展示状态和真正可提交状态。
+ */
 const collectMenuNodeIds = (
   nodes: RoleMenuPermissionOption[] = menuOptions.value,
   includeDisabled = true
@@ -502,8 +556,15 @@ const collectMenuNodeIds = (
   }, []);
 };
 
+/**
+ * 收集当前权限树中的按钮权限主键。
+ *
+ * @remarks
+ * 按钮权限不直接挂到树 checkedKeys，批量全选和提交前合并必须从 `menuButtonIdsMap` 读取。
+ */
 const collectButtonPermissionIds = (includeDisabled = true) => {
   const buttonIds = new Set<string | number>();
+  // Map 中同一个按钮可能被多个祖先菜单引用，Set 用来保证提交集合去重。
   menuPermissionMeta.value.menuButtonIdsMap.forEach(ids => {
     ids.forEach(id => {
       if (includeDisabled || !isButtonPermissionDisabled(id)) {
@@ -514,14 +575,22 @@ const collectButtonPermissionIds = (includeDisabled = true) => {
   return [...buttonIds];
 };
 
+/** 读取当前手动维护的按钮权限选择集。 */
 const getSelectedButtonPermissionIds = () => {
   return selectedButtonPermissionIds.value;
 };
 
+/** 读取当前手动维护的菜单权限选择集。 */
 const getSelectedMenuPermissionIds = () => {
   return selectedMenuPermissionIds.value;
 };
 
+/**
+ * 按字符串等价关系去重权限主键。
+ *
+ * @remarks
+ * 后端和树组件可能混用数字与字符串主键，提交前必须按字符串语义去重，同时保留第一次出现的原始值类型。
+ */
 const normalizePermissionIds = (permissionIds: Iterable<string | number>) => {
   const normalizedIds = new Map<string, string | number>();
   for (const permissionId of permissionIds) {
@@ -530,10 +599,17 @@ const normalizePermissionIds = (permissionIds: Iterable<string | number>) => {
   return [...normalizedIds.values()];
 };
 
+/** 合并菜单和按钮两类权限，供树回显与保存前构建 `menuAppMap` 使用。 */
 const getPermissionStateIds = () => {
   return normalizePermissionIds([...getSelectedMenuPermissionIds(), ...getSelectedButtonPermissionIds()]);
 };
 
+/**
+ * 根据已选按钮推导必须展示为选中的菜单祖先。
+ *
+ * @remarks
+ * 父子不联动时按钮可以独立选择，但树上仍要让所属菜单显示为选中/半选，否则用户看不到按钮选择来源。
+ */
 const getDerivedMenuIdsFromButtons = (buttonIds: Iterable<string | number> = getSelectedButtonPermissionIds()) => {
   if (!form.value.menuCheckStrictly) {
     return [];
@@ -545,6 +621,7 @@ const getDerivedMenuIdsFromButtons = (buttonIds: Iterable<string | number> = get
     if (!parentMenuId) {
       continue;
     }
+    // 同时补父菜单和祖先菜单，保证折叠状态下也能看到权限链路。
     derivedMenuIds.set(String(parentMenuId), parentMenuId);
     menuPermissionMeta.value.menuAncestorMap.get(parentMenuId)?.forEach(ancestorId => {
       derivedMenuIds.set(String(ancestorId), ancestorId);
@@ -553,14 +630,22 @@ const getDerivedMenuIdsFromButtons = (buttonIds: Iterable<string | number> = get
   return [...derivedMenuIds.values()];
 };
 
+/** 写入按钮权限选择集并按后端主键语义去重。 */
 const setSelectedButtonPermissionIds = (permissionIds: Iterable<string | number>) => {
   selectedButtonPermissionIds.value = normalizePermissionIds(permissionIds);
 };
 
+/** 写入菜单权限选择集并按后端主键语义去重。 */
 const setSelectedMenuPermissionIds = (permissionIds: Iterable<string | number>) => {
   selectedMenuPermissionIds.value = normalizePermissionIds(permissionIds);
 };
 
+/**
+ * 把当前选择同步到表单的 `menuAppMap`。
+ *
+ * @remarks
+ * 菜单和按钮状态分开维护，但后端保存接口只接收按应用分组的 `menuAppMap`。
+ */
 const syncFormMenuAppMap = () => {
   const permissionIds = getMenuAllCheckedKeys();
   form.value.menuAppMap = buildRoleMenuAppMap(
@@ -580,15 +665,28 @@ const shouldSubmitDataPermission = (): boolean => {
   return dataPermissionTouched.value || deptPermissionLoaded.value;
 };
 
+/**
+ * 使用后端已授权权限初始化页面内部选择状态。
+ *
+ * @remarks
+ * 后端返回的是菜单与按钮混合集合，页面必须拆成两份状态，否则按钮权限会被树组件过滤掉。
+ */
 const initPermissionState = (permissionIds: Array<string | number>) => {
   setSelectedMenuPermissionIds(permissionIds.filter(permissionId => !isButtonPermission(permissionId)));
   setSelectedButtonPermissionIds(permissionIds.filter(permissionId => isButtonPermission(permissionId)));
 };
 
+/**
+ * 刷新菜单权限“全选”开关状态。
+ *
+ * @remarks
+ * 全选成立要求所有可选菜单和所有可选按钮都已选中，不能只看树组件 checkedKeys。
+ */
 const updateMenuCheckAllState = () => {
   const checkedMenuIds = new Set(getCheckedMenuKeys().checkedKeys.map(menuId => String(menuId)));
   const allMenuIds = collectMenuNodeIds(menuOptions.value, false);
   const allButtonIds = collectButtonPermissionIds(false);
+  // 禁用权限不参与全选判断，避免受保护节点导致开关永远无法勾满。
   menuNodeAll.value =
     allMenuIds.length > 0 &&
     allMenuIds.every(menuId => checkedMenuIds.has(String(menuId))) &&
@@ -609,6 +707,7 @@ const buildPermissionAppIdMapFromApps = (apps: RoleAppMenuGroup[]): Map<string, 
     nodes.forEach(node => {
       permissionAppIdMap.set(String(node.id), appId);
       if (node.children?.length) {
+        // 应用归属沿菜单树向下传递，按钮和子菜单保存时都要落回同一个应用。
         collectPermissionAppIds(node.children, appId);
       }
     });
@@ -641,6 +740,7 @@ const buildRoleMenuAppMap = (
   const menuAppMap = createEmptyRoleMenuAppMap(appIds);
   const missingPermissionIds: Array<string | number> = [];
 
+  // 先创建所有应用键，确保某个应用权限全取消时后端也能收到空数组。
   normalizePermissionIds(permissionIds)
     .filter(permissionId => !isAppPermissionKey(permissionId))
     .forEach(permissionId => {
@@ -668,6 +768,12 @@ const buildRoleMenuAppMapFromTree = (roleAppMenuTree: RoleAppMenuTree): RoleMenu
   );
 };
 
+/**
+ * 计算树组件需要展示为勾选的菜单键。
+ *
+ * @remarks
+ * 父子不联动时按钮权限独立保存，但展示层仍要勾住父菜单，避免按钮被选中却看不出所属菜单。
+ */
 const getDisplayCheckedMenuKeys = (checkedKeys: Array<string | number>) => {
   const displayMenuKeys = new Set<string | number>();
 
@@ -675,6 +781,7 @@ const getDisplayCheckedMenuKeys = (checkedKeys: Array<string | number>) => {
     if (form.value.menuCheckStrictly && isButtonPermission(key)) {
       const parentMenuId = menuPermissionMeta.value.buttonParentMap.get(String(key));
       if (parentMenuId) {
+        // 按钮权限不直接展示在树上，回显时用父菜单承载可见勾选状态。
         displayMenuKeys.add(parentMenuId);
       }
       return;
@@ -685,6 +792,12 @@ const getDisplayCheckedMenuKeys = (checkedKeys: Array<string | number>) => {
   return [...displayMenuKeys];
 };
 
+/**
+ * 将内部权限状态回写到树组件。
+ *
+ * @remarks
+ * 先清空再逐个设置可以避免 Element Plus 树保留旧半选状态；`syncingMenuTree` 用来屏蔽由程序回写触发的 check 事件。
+ */
 const applyMenuTreeCheckedState = (checkedKeys: Array<string | number>) => {
   const panel = permissionPanelRef.value;
   if (!panel) {
@@ -693,12 +806,19 @@ const applyMenuTreeCheckedState = (checkedKeys: Array<string | number>) => {
 
   syncingMenuTree.value = true;
   panel.setMenuCheckedKeys([]);
+  // 按展示键回写，按钮权限会先转换为其父菜单显示态。
   getDisplayCheckedMenuKeys(checkedKeys).forEach(key => {
     panel.setMenuChecked(key, true, false);
   });
   syncingMenuTree.value = false;
 };
 
+/**
+ * 计算菜单变化后的按钮权限集合。
+ *
+ * @remarks
+ * 父子联动关闭时按钮可独立存在；父子联动开启时只保留仍属于已选菜单的按钮，并为新选菜单补默认按钮。
+ */
 const buildCheckedButtonPermissionIds = (
   selectedButtonIds: Iterable<string | number>,
   newlyCheckedMenuIds: Array<string | number> = []
@@ -718,6 +838,7 @@ const buildCheckedButtonPermissionIds = (
     }
   }
   if (form.value.menuCheckStrictly) {
+    // 新勾选菜单时默认带上该菜单下可选按钮，保留旧版“菜单授权即含按钮”的操作体验。
     newlyCheckedMenuIds.forEach(menuId => {
       menuPermissionMeta.value.menuButtonIdsMap.get(String(menuId))?.forEach(buttonId => nextButtonIds.add(buttonId));
     });
@@ -726,9 +847,16 @@ const buildCheckedButtonPermissionIds = (
   return [...nextButtonIds];
 };
 
+/**
+ * 根据菜单树勾选变化同步按钮权限。
+ *
+ * @remarks
+ * 只对本次新增的菜单补默认按钮，已手动取消的按钮不会因为普通刷新被重新选上。
+ */
 const syncButtonPermissionStateFromTree = () => {
   const previousCheckedMenuIds = new Set(lastCheckedMenuKeys.value);
   const checkedMenuIds = getCheckedMenuKeys().checkedKeys;
+  // 只识别本次新增菜单，避免刷新树状态时把用户手动取消的按钮重新带回。
   const newlyCheckedMenuIds = checkedMenuIds.filter(menuId => !previousCheckedMenuIds.has(String(menuId)));
   const selectedButtonIds = getSelectedButtonPermissionIds();
 
@@ -743,6 +871,12 @@ const refreshMenuTreeCheckedState = (checkedKeys: Array<string | number>) => {
   lastCheckedMenuKeys.value = getCheckedMenuKeys().checkedKeys.map(key => String(key));
 };
 
+/**
+ * 处理菜单树勾选变化。
+ *
+ * @remarks
+ * 页面要区分“用户手动选中的菜单”和“由按钮推导出的菜单”，否则取消按钮后可能错误清掉用户手动选择的菜单权限。
+ */
 const handleMenuTreeCheck = () => {
   if (syncingMenuTree.value) {
     return;
@@ -756,6 +890,7 @@ const handleMenuTreeCheck = () => {
   const currentMenuIdSet = new Set(currentMenuIds.map(menuId => String(menuId)));
   const nextManualMenuIds = new Set(getSelectedMenuPermissionIds().map(menuId => String(menuId)));
 
+  // 本轮新增的树勾选进入手动菜单集合。
   currentMenuIds.forEach(menuId => {
     const normalizedMenuId = String(menuId);
     if (!previousEffectiveMenuIds.has(normalizedMenuId)) {
@@ -763,6 +898,7 @@ const handleMenuTreeCheck = () => {
     }
   });
 
+  // 本轮从树上取消的菜单从手动集合移除，按钮推导出的展示态不反向污染手动选择。
   previousEffectiveMenuIds.forEach(menuId => {
     if (!currentMenuIdSet.has(menuId)) {
       nextManualMenuIds.delete(menuId);
@@ -773,6 +909,12 @@ const handleMenuTreeCheck = () => {
   syncButtonPermissionStateFromTree();
 };
 
+/**
+ * 处理单个按钮权限勾选变化。
+ *
+ * @remarks
+ * 按钮权限使用独立状态保存，变更后再刷新菜单树展示态，让父菜单能体现按钮选择来源。
+ */
 const handleButtonPermissionChange = (
   _parentMenuId: string | number,
   buttonMenuId: string | number,
@@ -794,6 +936,7 @@ const handleButtonPermissionChange = (
   refreshMenuTreeCheckedState(getPermissionStateIds());
 };
 
+/** 角色表单初始值，菜单权限和数据权限共用该模型但提交时会按接口拆分。 */
 const initForm: RoleForm = {
   roleId: undefined,
   roleSort: 1,
@@ -808,6 +951,7 @@ const initForm: RoleForm = {
   deptIds: []
 };
 
+// PageData 将表单、查询条件和校验规则放在同一响应式对象里，后续通过 toRefs 保持解构后的响应式。
 const data = reactive<PageData<RoleForm, RoleQuery>>({
   form: { ...initForm },
   queryParams: {
@@ -820,6 +964,7 @@ const data = reactive<PageData<RoleForm, RoleQuery>>({
   rules: {}
 });
 const { form, queryParams } = toRefs(data);
+// 角色表单校验保护角色编码、排序和权限范围，错误配置会影响后续菜单和数据权限。
 const rules = computed<FormRules>(() => ({
   roleName: [{ required: true, message: t('app.systemRole.rule.roleName'), trigger: 'blur' }],
   roleKey: [{ required: true, message: t('app.systemRole.rule.roleKey'), trigger: 'blur' }],
@@ -827,7 +972,9 @@ const rules = computed<FormRules>(() => ({
 }));
 const { ids, selectedRows, single, handleSelectionChange } = useTableSelection<RoleVO>(item => item.roleId);
 const { dialog, dialogLoading, openDialog, closeDialog, setTitle, withDialogLoading } = useDialogState();
+/** HynTable 的受控选中键，批量删除和受保护角色判断都依赖它与 `ids` 同步。 */
 const selectedRowKeys = ref<HynTableKey[]>([]);
+// 角色表单字段协议集中维护 label、prop、控件类型和选项来源，HYN 渲染器只消费这份配置。
 const roleFormFields = computed<HynDialogField<RoleForm>[]>(() => [
   {
     key: 'roleName',
@@ -856,6 +1003,7 @@ const roleFormFields = computed<HynDialogField<RoleForm>[]>(() => [
   }
 ]);
 
+// 角色表格列协议集中维护列宽、插槽、权限按钮和行级操作，避免模板重复拼列。
 const roleTableColumns = computed<HynTableColumn<RoleVO>[]>(() => [
   { key: 'roleName', label: t('app.systemRole.field.roleName'), prop: 'roleName', minWidth: 180 },
   { key: 'roleKey', label: t('app.systemRole.field.roleKey'), prop: 'roleKey', minWidth: 220 },
@@ -935,6 +1083,12 @@ const hasSelectedProtectedAdminRole = computed((): boolean => {
 /**
  * 查询角色列表
  */
+/**
+ * 查询角色列表。
+ *
+ * @remarks
+ * 列表查询包含日期范围和排序条件；这里只刷新 rows/total，权限弹窗状态由独立表单维护，避免列表刷新污染弹窗。
+ */
 const getList = () => {
   withLoading(async () => {
     const res = await listRole(applyDateRange(queryParams.value));
@@ -946,6 +1100,7 @@ const getList = () => {
 /**
  * 搜索按钮操作
  */
+/** 提交角色筛选条件，并回到第一页避免旧页码越过新结果集。 */
 const handleQuery = () => {
   queryParams.value.pageNum = 1;
   getList();
@@ -962,7 +1117,12 @@ const { resetQuery } = useSearchReset({
     handleQuery();
   }
 });
-/**删除按钮操作 */
+/**
+ * 删除角色。
+ *
+ * @remarks
+ * 单行和批量删除共用该入口；超级管理员角色禁止从前端发起删除，成功后刷新当前筛选结果。
+ */
 const handleDelete = async (row?: Partial<RoleVO>) => {
   const roleids = row?.roleId ?? ids.value;
   const targetRoleIds = row?.roleId === undefined ? ids.value : [row.roleId];
@@ -977,7 +1137,7 @@ const handleDelete = async (row?: Partial<RoleVO>) => {
   modal.msgSuccess(t('app.systemRole.deleteSuccess'));
 };
 
-/** 导出按钮操作 */
+/** 按当前筛选条件导出角色数据，文件名使用时间戳避免覆盖本地下载。 */
 const handleExport = () => {
   requestDownload(
     'system/role/export',
@@ -999,6 +1159,7 @@ const handleStatusChange = async (row: Partial<RoleVO>) => {
     await changeRoleStatus(row.roleId, row.status);
     modal.msgSuccess(t('app.systemRole.statusChangeSuccess', { action }));
   } catch {
+    // Switch 已先变更界面值，取消确认或接口失败时必须回滚到原状态。
     row.status = row.status === '0' ? '1' : '0';
   }
 };
@@ -1051,7 +1212,12 @@ const handleAdd = () => {
   setTitle(t('app.systemRole.dialog.create'));
   openDialog();
 };
-/** 修改角色 */
+/**
+ * 打开角色基础信息编辑弹窗。
+ *
+ * @remarks
+ * 菜单授权已经迁移到“分配权限”弹窗；这里读取并保存 `menuAppMap` 只是为了基础信息保存时不误清空已有菜单权限。
+ */
 const handleUpdate = async (row?: Partial<RoleVO>) => {
   const targetRoleRow = getTargetRoleRow(row);
   const roleId = targetRoleRow?.roleId || ids.value[0];
@@ -1115,6 +1281,7 @@ const ensureRoleDeptPermissionLoaded = async (force: boolean): Promise<void> => 
       }
       deptOptions.value = data.depts;
       await nextTick();
+      // 等部门树 DOM 和节点实例生成后再回填 checkedKeys，否则 Element Plus 树会丢失初始勾选。
       permissionPanelRef.value?.setDeptCheckedKeys(data.checkedKeys ?? []);
       handleCheckedTreeExpand(deptExpand.value, 'dept');
       deptPermissionLoaded.value = true;
@@ -1133,6 +1300,7 @@ const handleCheckedTreeExpand = (value: unknown, type: string) => {
   if (type == 'menu') {
     const nodeMap = permissionPanelRef.value?.getMenuNodeMap();
     if (nodeMap) {
+      // 菜单树可能包含前端应用分组和真实菜单，直接遍历 nodeMap 可覆盖全部可见节点。
       Object.keys(nodeMap).forEach(nodeId => {
         nodeMap[nodeId].expanded = expanded;
       });
@@ -1178,7 +1346,7 @@ const createRoleSubmitForm = (roleForm: RoleForm): RoleSubmitForm => {
   void _deptIds;
   return submitForm;
 };
-/** 提交按钮 */
+/** 保存角色基础信息；菜单授权和数据权限由分配权限弹窗的独立接口处理。 */
 const submitForm = async () => {
   await withDialogLoading(async () => {
     const submitPayload = createRoleSubmitForm(form.value);
@@ -1188,7 +1356,6 @@ const submitForm = async () => {
   closeDialog();
   getList();
 };
-/** 取消按钮 */
 const cancel = () => {
   reset();
   closeDialog();
@@ -1222,6 +1389,7 @@ const handleDataScope = async (row: Partial<RoleVO>) => {
     form.value.menuCheckStrictly = true;
     const menuRes = await getRoleAppMenuTreeselect(row.roleId);
     await nextTick(() => {
+      // 权限面板渲染完成后再初始化内部状态和树勾选，避免 checkedKeys 在弹窗首帧丢失。
       initPermissionState(menuRes.checkedKeys ?? []);
       syncFormMenuAppMap();
       refreshMenuTreeCheckedState(getPermissionStateIds());
@@ -1231,7 +1399,7 @@ const handleDataScope = async (row: Partial<RoleVO>) => {
     permissionLoading.value = false;
   }
 };
-/** 提交按钮（数据权限） */
+/** 保存角色菜单权限和数据权限；仅在数据权限被加载或修改时提交部门范围。 */
 const submitDataScope = async () => {
   if (form.value.roleId) {
     // 后端将菜单权限和数据范围拆成两个接口，提交时保持两个契约都更新。
@@ -1251,7 +1419,7 @@ const submitDataScope = async () => {
     getList();
   }
 };
-/** 取消按钮（数据权限）*/
+/** 取消角色权限分配，清理权限面板表单状态并关闭分配权限弹窗。 */
 const cancelDataScope = () => {
   permissionPanelRef.value?.resetFields();
   form.value = { ...initForm };

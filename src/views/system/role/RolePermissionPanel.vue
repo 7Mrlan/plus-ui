@@ -126,6 +126,7 @@ import type { MenuTreeOption, RoleMenuButtonOption } from '@/api/system/menu/typ
 import type { DeptTreeOption, RoleForm } from '@/api/system/role/types';
 import { useAppI18n } from '@/utils/i18n';
 
+/** 数据权限范围下拉选项，取值对应后端角色 `dataScope` 枚举。 */
 interface DataScopeOption {
   value: string;
   label: string;
@@ -133,6 +134,12 @@ interface DataScopeOption {
 
 type RoleMenuPermissionNodeType = 'app' | 'menu';
 
+/**
+ * 角色菜单权限树节点。
+ *
+ * @remarks
+ * 父组件会把应用分组包装成虚拟节点，并把按钮权限挂在菜单节点上供面板并排渲染。
+ */
 interface RoleMenuPermissionOption extends MenuTreeOption {
   nodeType: RoleMenuPermissionNodeType;
   appId?: string | number;
@@ -142,44 +149,72 @@ interface RoleMenuPermissionOption extends MenuTreeOption {
 }
 
 const props = defineProps<{
+  /** 角色编辑表单对象，菜单父子联动和数据权限范围会直接写入该对象。 */
   form: RoleForm;
+  /** 权限页签加载态，父组件在加载菜单树、部门树或角色权限回显时传入。 */
   permissionLoading: boolean;
+  /** 当前权限配置页签，菜单权限和数据权限共用同一个面板但由父组件持有状态。 */
   permissionTab: 'data' | 'menu';
+  /** 菜单树是否全部展开，组件只触发变更，具体批量展开逻辑在父组件执行。 */
   menuExpand: boolean;
+  /** 菜单树是否全选，名称沿用旧业务语义：nodeAll 表示当前树节点批量选中状态。 */
   menuNodeAll: boolean;
+  /** 部门树是否全部展开，仅在自定义数据权限范围下可见。 */
   deptExpand: boolean;
+  /** 部门树是否全选，和菜单树保持同一受控命名协议。 */
   deptNodeAll: boolean;
+  /** 菜单权限树数据，包含应用分组、菜单节点和按钮权限子集合。 */
   menuOptions: RoleMenuPermissionOption[];
+  /** 部门数据权限树，取值来自系统部门树接口。 */
   deptOptions: DeptTreeOption[];
+  /** 数据权限范围下拉选项，value 必须匹配后端角色 dataScope 枚举。 */
   dataScopeOptions: DataScopeOption[];
+  /** 判断菜单权限节点是否应标记为隐藏，隐藏节点仍可展示但会给出视觉提示。 */
   isMenuPermissionHidden: (menu: MenuTreeOption) => boolean;
+  /** 判断按钮权限是否已被勾选，按钮权限不走 Element Plus 树内置半选状态。 */
   isPermissionChecked: (permissionId: string | number) => boolean;
+  /** 菜单树勾选事件，父组件负责同步菜单节点和按钮权限的提交集合。 */
   handleMenuTreeCheck: () => void;
+  /** 按钮权限勾选事件，入参同时带父菜单和按钮菜单 id 以维护后端权限关系。 */
   handleButtonPermissionChange: (
     parentMenuId: string | number,
     buttonMenuId: string | number,
     checked: string | number | boolean
   ) => void;
+  /** 批量展开或收起菜单/部门树，type 区分两棵树但逻辑由父组件集中处理。 */
   handleCheckedTreeExpand: (value: unknown, type: string) => void;
+  /** 批量全选或清空菜单/部门树，type 区分菜单权限和数据权限。 */
   handleCheckedTreeNodeAll: (value: unknown, type: string) => void;
+  /** 切换父子联动模式，最终写入 RoleForm 的 checkStrictly 字段。 */
   handleCheckedTreeConnect: (value: unknown, type: string) => void;
+  /** 数据权限范围变化回调，父组件负责在非自定义范围时清理部门勾选。 */
   dataScopeSelectChange: (value: string) => void;
 }>();
 
 const emit = defineEmits<{
+  /** 同步当前权限页签，避免关闭弹窗再打开时丢失用户正在配置的区域。 */
   'update:permissionTab': [value: 'data' | 'menu'];
+  /** 同步菜单树展开开关，真实树节点展开由父组件通过 expose 方法完成。 */
   'update:menuExpand': [value: boolean];
+  /** 同步菜单树全选开关，避免 checkbox 视觉状态和树实例状态分离。 */
   'update:menuNodeAll': [value: boolean];
+  /** 同步部门树展开开关，仅影响自定义数据权限树。 */
   'update:deptExpand': [value: boolean];
+  /** 同步部门树全选开关，父组件据此批量设置部门树勾选节点。 */
   'update:deptNodeAll': [value: boolean];
 }>();
 
+/** 数据权限表单实例，用于父组件保存成功或关闭前清理校验状态。 */
 const dataScopeRef = ref<ElFormInstance>();
+/** 菜单权限树实例，expose 给父组件读取全选、半选和批量设置节点。 */
 const menuRef = ref<ElTreeInstance>();
+/** 部门权限树实例，expose 给父组件维护自定义数据范围的勾选节点。 */
 const deptRef = ref<ElTreeInstance>();
+/** 菜单树每层缩进像素，用于抵消 Element Plus 缩进后仍保持按钮权限列对齐。 */
 const MENU_TREE_INDENT = 18;
 const { t } = useAppI18n();
 
+/** 菜单树标签的 CSS 变量类型，用于按层级抵消 Element Plus 默认缩进。 */
 interface MenuNodeLabelStyle extends CSSProperties {
   '--menu-tree-node-offset': string;
 }
@@ -198,6 +233,7 @@ function getMenuNodeLabelStyle(level: number): MenuNodeLabelStyle {
   };
 }
 
+// 权限面板状态需要和树节点联动，独立保存可避免页签切换时丢失用户选择。
 const permissionTabModel = computed({
   get: () => props.permissionTab,
   set: (value: 'data' | 'menu') => {
@@ -205,6 +241,7 @@ const permissionTabModel = computed({
   }
 });
 
+// 菜单树展开状态独立于勾选状态，切换页签或重载角色时不能误改授权结果。
 const menuExpandModel = computed({
   get: () => props.menuExpand,
   set: (value: boolean) => {
@@ -212,6 +249,7 @@ const menuExpandModel = computed({
   }
 });
 
+// 菜单父子联动开关影响半选节点提交语义，必须和展开状态分开维护。
 const menuNodeAllModel = computed({
   get: () => props.menuNodeAll,
   set: (value: boolean) => {
@@ -219,6 +257,7 @@ const menuNodeAllModel = computed({
   }
 });
 
+// 部门树展开状态只影响数据范围面板展示，不应改变已选择的数据权限节点。
 const deptExpandModel = computed({
   get: () => props.deptExpand,
   set: (value: boolean) => {
@@ -226,6 +265,7 @@ const deptExpandModel = computed({
   }
 });
 
+// 部门父子联动开关决定数据权限节点提交方式，不能和菜单授权联动开关混用。
 const deptNodeAllModel = computed({
   get: () => props.deptNodeAll,
   set: (value: boolean) => {

@@ -30,6 +30,7 @@
 import successArtwork from '@/assets/login/login-hero.webp';
 
 defineProps<{
+  /** 是否已经拿到系统登录凭证；没有 token 时显示返回账号登录的兜底按钮。 */
   hasSystemToken: boolean;
 }>();
 

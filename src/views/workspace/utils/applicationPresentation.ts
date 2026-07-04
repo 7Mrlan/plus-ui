@@ -78,6 +78,7 @@ export function getApplicationLogoText(app: UserOAuthAppVO): string {
  */
 export function getApplicationLogoStyle(app: UserOAuthAppVO): LogoStyle {
   const seed = `${app.appId}-${app.appName}-${app.appCategory}`;
+  // 用稳定业务字段生成颜色种子，避免列表刷新后无图标应用的品牌色跳变。
   const colorIndex =
     seed.split('').reduce((total, char) => total + char.charCodeAt(0), 0) % applicationLogoColors.length;
   const logoColor = applicationLogoColors[colorIndex];

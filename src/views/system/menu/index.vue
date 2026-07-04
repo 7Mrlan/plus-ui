@@ -146,17 +146,25 @@ import { useDict } from '@/utils/dict';
 import { useAppI18n } from '@/utils/i18n';
 import { handleTree } from '@/utils/platform';
 
+/**
+ * 菜单父级选择树节点。
+ *
+ * @remarks
+ * 该结构只服务弹窗中的父菜单选择，字段名沿用 Hyn treeSelect 绑定，不等同于完整 `MenuVO`。
+ */
 interface MenuOptionsType {
   menuId: string | number;
   menuName: string;
   children: MenuOptionsType[] | undefined;
 }
 
+/** 菜单所属应用下拉选项，`value` 会作为菜单查询和导入接口的 `appId`。 */
 interface ApplicationOption {
   label: string;
   value: string | number;
 }
 
+/** 菜单导入表单状态，应用和文件都满足后才允许提交。 */
 interface MenuImportForm {
   appId: string | number | undefined;
   file: File | undefined;
@@ -165,13 +173,18 @@ interface MenuImportForm {
 const { t } = useAppI18n();
 const { sys_show_hide, sys_normal_disable } = toRefs<any>(useDict('sys_show_hide', 'sys_normal_disable'));
 
+// 菜单列表是当前页表格数据快照，查询、分页和批量操作都以它作为展示基准。
 const menuList = ref<MenuVO[]>([]);
 const { loading, withLoading } = useLoading(true);
 const { showSearch } = useSearchToggle();
+// 菜单选项在页面边界归一化为 label/value，表单、筛选和展示组件共享同一口径。
 const menuOptions = ref<MenuOptionsType[]>([]);
+// SSO 应用选项在页面边界归一化为 label/value，表单、筛选和展示组件共享同一口径。
 const applicationOptions = ref<ApplicationOption[]>([]);
+/** 标记新增/编辑弹窗正在初始化，避免 appId watcher 把正在回填的 parentId 重置。 */
 const initializingMenuForm = ref(false);
 
+// 查询表单实例只用于重置筛选条件和触发查询，不参与新增/编辑表单提交。
 const queryFormRef = ref<ElFormInstance>();
 const menuDialogRef = ref<HynDialogExpose>();
 const menuImportDialogRef = ref<HynDialogExpose>();
@@ -179,10 +192,12 @@ const menuImport = reactive({
   open: false,
   isUploading: false
 });
+/** 菜单导入的业务表单，独立于弹窗 UI 状态，确保关闭弹窗时可以单独重置文件和应用选择。 */
 const menuImportForm = reactive<MenuImportForm>({
   appId: undefined,
   file: undefined
 });
+// 菜单导入规则保护应用和导入来源，避免把菜单写入错误的应用命名空间。
 const menuImportRules = computed<FormRules>(() => ({
   appId: [{ required: true, message: t('app.systemMenu.rule.app'), trigger: 'change' }],
   file: [{ required: true, message: t('app.systemMenu.rule.importFile'), trigger: 'change' }]
@@ -204,6 +219,7 @@ const initFormData: MenuForm = {
   activeMenu: '',
   remark: ''
 };
+// PageData 将表单、查询条件和校验规则放在同一响应式对象里，后续通过 toRefs 保持解构后的响应式。
 const data = reactive<PageData<MenuForm, MenuQuery>>({
   form: { ...initFormData },
   queryParams: {
@@ -216,25 +232,30 @@ const data = reactive<PageData<MenuForm, MenuQuery>>({
 
 const { queryParams, form } = toRefs<PageData<MenuForm, MenuQuery>>(data);
 const { dialog, dialogLoading, openDialog, closeDialog, setTitle, withDialogLoading } = useDialogState();
+// 菜单提交校验保护路由名、权限标识和组件路径，错误配置会影响动态路由生成。
 const rules = computed<FormRules>(() => ({
   appId: [{ required: true, message: t('app.systemMenu.rule.app'), trigger: 'change' }],
   menuName: [{ required: true, message: t('app.systemMenu.rule.menuName'), trigger: 'blur' }],
   orderNum: [{ required: true, message: t('app.systemMenu.rule.orderNum'), trigger: 'blur' }],
   path: [{ required: true, message: t('app.systemMenu.rule.path'), trigger: 'blur' }]
 }));
+// 菜单类型选项决定目录、菜单和按钮的不同字段显隐，不能和普通字典值混用。
 const menuTypeOptions = computed<HynDialogOption[]>(() => [
   { label: t('app.systemMenu.type.directory'), value: MenuTypeEnum.M },
   { label: t('app.systemMenu.type.menu'), value: MenuTypeEnum.C },
   { label: t('app.systemMenu.type.button'), value: MenuTypeEnum.F }
 ]);
+// 是否选项在页面边界归一化为 label/value，表单、筛选和展示组件共享同一口径。
 const binaryYesNoOptions = computed<HynDialogOption[]>(() => [
   { label: t('app.common.yes'), value: '0' },
   { label: t('app.common.no'), value: '1' }
 ]);
+// 缓存选项在页面边界归一化为 label/value，表单、筛选和展示组件共享同一口径。
 const cacheOptions = computed<HynDialogOption[]>(() => [
   { label: t('app.systemMenu.cache.cache'), value: '0' },
   { label: t('app.systemMenu.cache.noCache'), value: '1' }
 ]);
+// 菜单表单字段协议集中维护 label、prop、控件类型和选项来源，HYN 渲染器只消费这份配置。
 const menuFormFields = computed<HynDialogField<MenuForm>[]>(() => [
   {
     key: 'appId',
@@ -363,6 +384,7 @@ const menuFormFields = computed<HynDialogField<MenuForm>[]>(() => [
     maxlength: 500
   }
 ]);
+// 菜单导入字段集中维护应用选择和导入范围，避免导入弹窗复用主菜单编辑字段。
 const menuImportFields = computed<HynDialogField<MenuImportForm>[]>(() => [
   {
     key: 'appId',
@@ -403,10 +425,17 @@ const {
 
 type MenuTagType = 'warning' | 'primary' | 'success' | 'danger';
 
+/**
+ * 解析菜单类型标签。
+ *
+ * @remarks
+ * 外链由 `isFrame=0` 表示，优先级高于菜单类型本身；按钮、目录和普通菜单分别使用不同颜色便于树表扫描。
+ */
 const getMenuTypeMeta = (menu: Partial<MenuVO>): { label: string; type: MenuTagType } => {
   if (menu.menuType === MenuTypeEnum.F) {
     return { label: t('app.systemMenu.type.button'), type: 'warning' };
   }
+  // 外链虽然仍是目录或菜单节点，但展示上需要独立标识其跳转语义。
   if (String(menu.isFrame) === '0') {
     return { label: t('app.systemMenu.type.externalLink'), type: 'danger' };
   }
@@ -416,6 +445,7 @@ const getMenuTypeMeta = (menu: Partial<MenuVO>): { label: string; type: MenuTagT
   return { label: t('app.systemMenu.type.menu'), type: 'success' };
 };
 
+// 菜单表格列协议集中维护列宽、插槽、权限按钮和行级操作，避免模板重复拼列。
 const menuTableColumns = computed<HynVirtualTreeTableColumn<MenuVO>[]>(() => [
   { key: 'menuName', title: t('app.systemMenu.field.menuName'), field: 'menuName', minWidth: 260, tree: true, slot: 'menuName' },
   { key: 'menuType', title: t('app.systemMenu.field.type'), field: 'menuType', width: 100, align: 'center', slot: 'menuType' },
@@ -459,6 +489,7 @@ const menuTableColumns = computed<HynVirtualTreeTableColumn<MenuVO>[]>(() => [
 const normalizeMenuForm = (menu: MenuVO): MenuForm => {
   const isFrame = String(menu.isFrame ?? '1');
   const isCache = String(menu.isCache ?? '0');
+  // 详情接口可能带 children，表单提交不能把树形子节点带回后端。
   const { children: _children, ...baseMenu } = menu;
 
   return {
@@ -469,7 +500,12 @@ const normalizeMenuForm = (menu: MenuVO): MenuForm => {
   };
 };
 
-/** 查询菜单列表 */
+/**
+ * 查询菜单树表。
+ *
+ * @remarks
+ * 返回数据交给虚拟树表维护展开状态和可见行，避免页面层自己缓存树节点导致导入或删除后残留旧层级。
+ */
 const getList = async () => {
   await withLoading(async () => {
     const res = await listMenu(queryParams.value);
@@ -499,7 +535,6 @@ const getApplicationOptions = async () => {
     value: application.appId
   }));
 };
-/** 取消按钮 */
 const cancel = () => {
   reset();
   closeDialog();
@@ -510,7 +545,7 @@ const reset = () => {
   menuDialogRef.value?.resetFields();
 };
 
-/** 搜索按钮操作 */
+/** 提交菜单筛选条件，虚拟树表会按新结果重建层级和展开状态。 */
 const handleQuery = () => {
   getList();
 };
@@ -521,7 +556,12 @@ const { resetQuery } = useSearchReset({
     handleQuery();
   }
 });
-/** 新增按钮操作 */
+/**
+ * 打开新增菜单弹窗。
+ *
+ * @remarks
+ * 从行内新增时默认把当前行作为父菜单；从工具栏新增时使用当前应用筛选，初始化期间屏蔽 appId watcher。
+ */
 const handleAdd = async (row?: Partial<MenuVO>) => {
   initializingMenuForm.value = true;
   reset();
@@ -531,13 +571,19 @@ const handleAdd = async (row?: Partial<MenuVO>) => {
   openDialog();
   try {
     await withDialogLoading(async () => {
+      // 父菜单树必须按最终 appId 加载，否则跨应用新增会出现不可选的父节点。
       await getTreeselect(form.value.appId);
     });
   } finally {
     initializingMenuForm.value = false;
   }
 };
-/** 修改按钮操作 */
+/**
+ * 打开编辑菜单弹窗。
+ *
+ * @remarks
+ * 先加载详情再加载同应用父菜单树，最后恢复 parentId，避免树重建时把当前父级选择清空。
+ */
 const handleUpdate = async (row: Partial<MenuVO>) => {
   initializingMenuForm.value = true;
   reset();
@@ -553,6 +599,7 @@ const handleUpdate = async (row: Partial<MenuVO>) => {
         selectedParentId = detailForm.parentId;
         form.value = detailForm;
       }
+      // 父菜单选项依赖详情里的 appId，必须在详情回填后再请求。
       await getTreeselect(form.value.appId);
       if (selectedParentId !== undefined) {
         form.value.parentId = selectedParentId;
@@ -562,7 +609,7 @@ const handleUpdate = async (row: Partial<MenuVO>) => {
     initializingMenuForm.value = false;
   }
 };
-/** 提交按钮 */
+/** 保存菜单表单，新增和修改共用模型，成功后刷新当前菜单树。 */
 const submitForm = async () => {
   await withDialogLoading(async () => {
     form.value.menuId ? await updateMenu(form.value) : await addMenu(form.value);
@@ -571,7 +618,12 @@ const submitForm = async () => {
   closeDialog();
   await getList();
 };
-/** 删除按钮操作 */
+/**
+ * 删除菜单节点。
+ *
+ * @remarks
+ * 后端负责校验是否存在子菜单或权限引用；前端删除成功后刷新整棵虚拟树，确保展开缓存不保留旧节点。
+ */
 const handleDelete = async (row: Partial<MenuVO>) => {
   await modal.confirm(t('app.systemMenu.deleteConfirm', { name: row.menuName ?? '' }));
   await delMenu(row.menuId);
@@ -611,6 +663,7 @@ const submitMenuImport = async () => {
   }
   menuImport.isUploading = true;
   try {
+    // 导入结果会改变当前应用菜单结构，成功后刷新树表并关闭导入弹窗。
     const response = await importMenu(menuImportForm.appId, buildMenuImportFormData(menuImportForm.file));
     menuImport.open = false;
     modal.msgSuccess(response.msg || t('app.systemMenu.importSuccess'));

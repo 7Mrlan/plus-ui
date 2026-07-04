@@ -28,6 +28,7 @@ const appStore = useAppStore();
 const { t } = useAppI18n();
 const size = computed(() => appStore.size);
 
+// 字号选项在组件边界固定，避免各页面重复维护相同的 UI 密度协议。
 const sizeOptions = computed(() => [
   { label: t('app.sizeSelect.large'), value: 'large' },
   { label: t('app.sizeSelect.default'), value: 'default' },

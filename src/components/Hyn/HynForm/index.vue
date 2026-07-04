@@ -78,14 +78,23 @@ import {
 
 const props = withDefaults(
   defineProps<{
+    /** 表单数据对象，字段渲染器会按 `field.key` 直接读写该对象。 */
     model: object;
+    /** HYN 字段配置列表，组件会根据 visible、span、type 决定布局和渲染器。 */
     fields: unknown[];
+    /** 外部 Element Plus 校验规则，会和字段级 required/rules 合并后传给表单。 */
     rules?: FormRules;
+    /** 标签基准宽度，仅支持像素值；fit 模式会在此基础上按真实文字测量扩展。 */
     labelWidth?: string | number;
+    /** 期望列数，实际列数还会受容器宽度和控件最小宽度约束。 */
     columns?: 1 | 2;
+    /** 表单加载态，除显示遮罩外还会统一禁用字段控件。 */
     loading?: boolean;
+    /** 校验失败时是否滚动到第一个错误字段。 */
     scrollToError?: boolean;
+    /** 是否在 rules 引用变化时触发 Element Plus 自动校验，默认关闭以避免配置式表单频繁重校验。 */
     validateOnRuleChange?: boolean;
+    /** 标签溢出策略，fit 会启用文字测量并在 KeepAlive 失活时停止观察。 */
     labelOverflowMode?: HynTextOverflowMode;
   }>(),
   {
@@ -100,11 +109,17 @@ const props = withDefaults(
 
 const { t } = useAppI18n();
 const hynConfig = useHynGlobalConfig();
+// Element Plus 表单实例是 HYN expose 能力的根，校验、重置和滚动都从这里透出。
 const formRef = ref<ElFormInstance>();
+// 当前表单容器的真实宽度，来自 ResizeObserver，用来决定两列还是单列布局。
 const formWidth = ref(0);
+// 每个字段 label 的测量宽度缓存，key 使用字段 key，避免每次布局推导都重新测量文本。
 const measuredLabelWidths = ref<Record<string, number>>({});
+// props.model 的运行时形态由业务页决定，这里只在 HYN 字段渲染边界收敛成表单模型。
 const formModel = computed(() => props.model as HynFormModel);
+// props.fields 对外保持 unknown，组件内部统一按 HYN 字段协议解析。
 const formFields = computed<FormField[]>(() => props.fields as FormField[]);
+// 可见字段是后续校验、label 测量和栅格计算的共同输入，隐藏字段不参与布局推导。
 const visibleFields = computed(() => formFields.value.filter(field => isFormFieldVisible(field, formModel.value)));
 let resizeObserver: ResizeObserver | undefined;
 // 表单可能被 KeepAlive 缓存；失活时不再测量 label，避免隐藏页的 ResizeObserver 继续保留 DOM 引用。
@@ -114,18 +129,25 @@ type FormInstanceWithElement = ElFormInstance & {
   $el?: HTMLElement;
 };
 
+// 调用方传入的 labelWidth 先统一成像素数值，后续测量和布局算法只处理同一单位。
 const normalizedLabelWidth = computed(() => normalizeLabelWidth(props.labelWidth));
+// label 溢出策略优先使用组件入参，未传时回落到 HYN 全局配置。
 const labelOverflowMode = computed(() => resolveHynTextOverflowMode(props.labelOverflowMode, hynConfig.overflowMode));
+// 只有 fit 模式需要真实文本测量；ellipsis/wrap 不应额外触发 label 宽度计算。
 const shouldMeasureLabelWidth = computed(() => labelOverflowMode.value === 'fit');
+// 最终 label 数值宽度是后续布局算法的共同单位，避免字符串 px 和数字混用。
 const resolvedLabelWidthValue = computed(() =>
   shouldMeasureLabelWidth.value ? getSharedLabelWidthValue() : normalizedLabelWidth.value
 );
+// Element Plus form-item 需要 CSS 尺寸字符串，数值计算只在内部状态链中流动。
 const resolvedLabelWidth = computed(() => `${resolvedLabelWidthValue.value}px`);
+// 普通半宽字段的控件最小宽度决定两列布局是否还能保持可读。
 const resolvedControlMinWidth = computed(() =>
   visibleFields.value
     .filter(field => resolveFormFieldSpan(field) === 1)
     .reduce((maxWidth, field) => Math.max(maxWidth, getFieldControlMinWidth(field)), HYN_FORM_REGULAR_CONTROL_MIN_WIDTH)
 );
+// label 位置由容器宽度、label 宽度和控件最小宽度共同决定，窄容器自动切到 top。
 const resolvedLabelPosition = computed<'right' | 'top'>(() => {
   return resolveHynFormLabelPosition({
     formWidth: formWidth.value,
@@ -133,6 +155,7 @@ const resolvedLabelPosition = computed<'right' | 'top'>(() => {
     controlMinWidth: resolvedControlMinWidth.value
   });
 });
+// 实际列数会尊重调用方期望，但窄容器或长 label 会降级到单列避免控件被挤压。
 const resolvedColumns = computed<1 | 2>(() => {
   return resolveHynFormColumnCount({
     requestedColumns: props.columns,
@@ -141,11 +164,13 @@ const resolvedColumns = computed<1 | 2>(() => {
     controlMinWidth: resolvedControlMinWidth.value
   });
 });
+// 栅格 CSS 变量是模板和样式层的唯一布局入口，避免多个 DOM 节点重复计算列数。
 const gridStyle = computed<CSSProperties>(() => ({
   '--hyn-form-columns': String(resolvedColumns.value),
   '--hyn-form-control-min-width': `${HYN_FORM_REGULAR_CONTROL_MIN_WIDTH}px`
 }));
 
+// 校验规则按“外部 rules + 字段 required/rules”合并，字段配置始终拥有最后追加权。
 const resolvedRules = computed<FormRules>(() => {
   const rules: Record<string, FormItemRule | FormItemRule[]> = {
     ...(props.rules as Record<string, FormItemRule | FormItemRule[]> | undefined)

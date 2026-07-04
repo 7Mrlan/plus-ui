@@ -17,7 +17,9 @@
 import type { WorkspaceMetric } from '../types';
 
 defineProps<{
+  /** 指标配置，包含标签、图标、色调和说明文案。 */
   metric: WorkspaceMetric;
+  /** 指标数值，父级负责计算和动画后的最终展示值。 */
   value: number;
 }>();
 </script>
