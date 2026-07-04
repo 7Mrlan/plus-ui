@@ -186,17 +186,24 @@ const router = createRouter({
 
 type RouteRemover = () => void;
 
+/** 当前权限流程注册的动态路由移除函数，登出或换账号时按注册顺序反向清理。 */
 const dynamicRouteRemovers: RouteRemover[] = [];
+/** 动态路由版本号，permission store 用它判断缓存路由是否仍匹配当前 router。 */
 let dynamicRoutesRevision = 0;
 
+/** 本地开发路由模块导出形态，兼容默认导出单路由和具名 routes 数组。 */
 interface LocalRouteModule {
   default?: RouteRecordRaw | RouteRecordRaw[];
   routes?: RouteRecordRaw[];
 }
 
-const hynComponentDocsEnabled = import.meta.env.VITE_ENABLE_HYN_COMPONENT_DOCS === 'true';
+// HYN 文档是本地开发辅助路由，即使环境变量误配也不能进入生产构建的动态路由注册链路。
+const hynComponentDocsEnabled = import.meta.env.DEV && import.meta.env.VITE_ENABLE_HYN_COMPONENT_DOCS === 'true';
+/** HYN 文档路由懒加载入口，仅在显式开发配置开启时创建，避免生产打包文档页面。 */
 const loadHynComponentDocsRoute = hynComponentDocsEnabled ? () => import('./modules/hyn-component-docs.local') : undefined;
+/** 本地开发路由是否已经注册，防止路由守卫多次进入时重复 addRoute。 */
 let localRoutesLoaded = false;
+/** 本地开发路由正在加载的 Promise，用于合并并发守卫中的同一份导入任务。 */
 let localRoutesLoading: Promise<void> | undefined;
 
 /**
@@ -215,6 +222,7 @@ const loadLocalDevelopmentRoutes = async (): Promise<void> => {
     return;
   }
 
+  // 多个路由守卫可能同时触发，复用同一个 import Promise，确保本地文档路由只注册一次。
   localRoutesLoading ??= loadHynComponentDocsRoute().then(routeModule => {
     normalizeLocalRoutes(routeModule as LocalRouteModule).forEach(route => {
       router.addRoute(route);

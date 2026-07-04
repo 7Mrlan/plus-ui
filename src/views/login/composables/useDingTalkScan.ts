@@ -19,11 +19,23 @@ interface DingTalkFrameMessagePayload extends DingTalkFrameLoginResult {
   message?: string;
 }
 
+interface DingTalkScanCancelledError extends Error {
+  readonly isDingTalkScanCancelled: true;
+}
+
 const defaultDingTalkScriptUrl = 'https://g.alicdn.com/dingding/h5-dingtalk-login/0.21.0/ddlogin.js';
 const dingtalkScriptElementId = 'dingtalk-frame-login-sdk';
 const dingTalkPreconnectOrigins = ['https://g.alicdn.com', 'https://login.dingtalk.com'];
 const iframeRevealDelayMs = 220;
 const iframeRevealTimeoutMs = 4500;
+
+const createDingTalkScanCancelledError = (): DingTalkScanCancelledError =>
+  Object.assign(new Error('DingTalk scan cancelled'), { isDingTalkScanCancelled: true as const });
+
+/** 判断扫码流程是否因页面切换或组件卸载被主动取消，调用方不应展示错误提示。 */
+export function isDingTalkScanCancelledError(error: unknown): boolean {
+  return Boolean((error as DingTalkScanCancelledError | undefined)?.isDingTalkScanCancelled);
+}
 
 const resolveScriptUrl = (): string => {
   const scriptUrl = import.meta.env.VITE_APP_DINGTALK_SDK_URL?.trim();
@@ -135,6 +147,15 @@ export function useDingTalkScan(containerId: string, frameSize: DingTalkFrameSiz
   const status = ref<DingTalkScanStatus>('idle');
   const errorMessage = ref('');
   let frameRenderVersion = 0;
+  let cleanupFrameMessageListener: (() => void) | undefined;
+  let cancelActiveFrameLogin: (() => void) | undefined;
+
+  const cleanupActiveFrameLogin = (): void => {
+    cancelActiveFrameLogin?.();
+    cancelActiveFrameLogin = undefined;
+    cleanupFrameMessageListener?.();
+    cleanupFrameMessageListener = undefined;
+  };
 
   const setWaitingAfterFrameReady = (renderVersion: number): void => {
     const startedAt = Date.now();
@@ -184,14 +205,25 @@ export function useDingTalkScan(containerId: string, frameSize: DingTalkFrameSiz
       throw new Error(t('dingTalkScan.sdkUnavailable'));
     }
 
+    cleanupActiveFrameLogin();
     frameRenderVersion += 1;
     const renderVersion = frameRenderVersion;
     clearContainer(containerId);
     return new Promise<DingTalkFrameLoginResult>((resolve, reject) => {
       let settled = false;
+      let cancelCurrentFrameLogin: (() => void) | undefined;
 
       const cleanupMessageListener = (): void => {
         window.removeEventListener('message', handleMessage);
+        if (cleanupFrameMessageListener === cleanupMessageListener) {
+          cleanupFrameMessageListener = undefined;
+        }
+      };
+
+      const clearCurrentFrameLogin = (): void => {
+        if (cancelCurrentFrameLogin && cancelActiveFrameLogin === cancelCurrentFrameLogin) {
+          cancelActiveFrameLogin = undefined;
+        }
       };
 
       const resolveOnce = (loginResult: DingTalkFrameLoginResult): void => {
@@ -200,6 +232,7 @@ export function useDingTalkScan(containerId: string, frameSize: DingTalkFrameSiz
         }
         settled = true;
         cleanupMessageListener();
+        clearCurrentFrameLogin();
         resolve(loginResult);
       };
 
@@ -209,7 +242,12 @@ export function useDingTalkScan(containerId: string, frameSize: DingTalkFrameSiz
         }
         settled = true;
         cleanupMessageListener();
+        clearCurrentFrameLogin();
         reject(error);
+      };
+
+      cancelCurrentFrameLogin = (): void => {
+        rejectOnce(createDingTalkScanCancelledError());
       };
 
       const rejectWithMessage = (message: string | undefined): void => {
@@ -243,6 +281,8 @@ export function useDingTalkScan(containerId: string, frameSize: DingTalkFrameSiz
       };
 
       window.addEventListener('message', handleMessage);
+      cleanupFrameMessageListener = cleanupMessageListener;
+      cancelActiveFrameLogin = cancelCurrentFrameLogin;
       try {
         window.DTFrameLogin(
           {
@@ -308,6 +348,9 @@ export function useDingTalkScan(containerId: string, frameSize: DingTalkFrameSiz
       }
       return await authorizeAuthCode(authCode, extractAppId(loginResult));
     } catch (error) {
+      if (isDingTalkScanCancelledError(error)) {
+        throw error;
+      }
       status.value = 'error';
       errorMessage.value = error instanceof Error ? error.message : String(error);
       throw error;
@@ -315,6 +358,7 @@ export function useDingTalkScan(containerId: string, frameSize: DingTalkFrameSiz
   };
 
   const resetScan = (): void => {
+    cleanupActiveFrameLogin();
     frameRenderVersion += 1;
     status.value = 'idle';
     errorMessage.value = '';

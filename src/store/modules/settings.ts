@@ -32,7 +32,6 @@ export const useSettingsStore = defineStore('setting', () => {
     tagsIcon: defaultSettings.tagsIcon,
     fixedHeader: defaultSettings.fixedHeader,
     sidebarLogo: defaultSettings.sidebarLogo,
-    dynamicTitle: defaultSettings.dynamicTitle,
     sideTheme: defaultSettings.sideTheme,
     theme: defaultSettings.theme,
     navType: defaultSettings.navType,
@@ -48,7 +47,6 @@ export const useSettingsStore = defineStore('setting', () => {
   const tagsIcon = ref<boolean>(storageSetting.value.tagsIcon);
   const fixedHeader = ref<boolean>(storageSetting.value.fixedHeader);
   const sidebarLogo = ref<boolean>(storageSetting.value.sidebarLogo);
-  const dynamicTitle = ref<boolean>(storageSetting.value.dynamicTitle);
   const animationEnable = ref<boolean>(defaultSettings.animationEnable);
   const dark = ref<boolean>(defaultSettings.dark);
   const navType = ref<NavTypeEnum>(storageSetting.value.navType || NavTypeEnum.LEFT);
@@ -71,7 +69,6 @@ export const useSettingsStore = defineStore('setting', () => {
     tagsIcon,
     fixedHeader,
     sidebarLogo,
-    dynamicTitle,
     animationEnable,
     dark,
     navType,

@@ -1,6 +1,7 @@
 import type { LocationQueryValue, Router } from 'vue-router';
 
 const EXPLICIT_HTTP_URL_PATTERN = /^https?:\/\//i;
+/** 只兼容以编码斜杠开头的历史内部路由，避免把任意百分号字符串误解码为跳转地址。 */
 const ENCODED_INTERNAL_ROUTE_PREFIX_PATTERN = /^%2f/i;
 
 /** 登录成功后的回跳目标，区分浏览器外跳和 Vue Router 内部跳转。 */
@@ -37,6 +38,7 @@ function decodeEncodedInternalRedirectRoute(value: string): string {
     return value;
   }
   try {
+    // Vue Router 正常场景已经解码；这里只处理历史 query 二次编码留下的内部路由。
     return decodeURIComponent(value);
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error);
@@ -66,6 +68,7 @@ function resolveExternalRedirectUrl(value: string): string | undefined {
     return undefined;
   }
   try {
+    // 用 URL 构造器校验绝对地址，避免字符串前缀判断放过格式异常的外跳目标。
     const url = new URL(value);
     if (url.protocol === 'http:' || url.protocol === 'https:') {
       return url.href;
@@ -84,6 +87,7 @@ export function resolveLoginRedirectTarget(value: string): LoginRedirectTarget {
   const normalizedValue = decodeEncodedInternalRedirectRoute(value.trim());
   const externalUrl = resolveExternalRedirectUrl(normalizedValue);
   if (externalUrl) {
+    // 外部地址交给浏览器整页跳转，不能用 router.push 处理跨域登录回调。
     return {
       type: 'external',
       url: externalUrl

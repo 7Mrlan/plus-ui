@@ -23,9 +23,12 @@ import router from './router';
 const NProgress = ('default' in NProgressModule ? NProgressModule.default : NProgressModule) as typeof NProgressModule;
 
 NProgress.configure({ showSpinner: false });
+/** 认证前允许访问的基础路由白名单，业务页面不得加入这里绕过权限守卫。 */
 const whiteList = ['/login', '/oauth2/callback', '/register', '/register*', '/register/*'];
 const authenticationEntryPaths = ['/login', '/oauth2/callback'];
-const hynComponentDocsEnabled = import.meta.env.VITE_ENABLE_HYN_COMPONENT_DOCS === 'true';
+// 本地文档可免登录访问，但该白名单必须被 DEV 限制住，避免生产环境出现未授权文档入口。
+const hynComponentDocsEnabled = import.meta.env.DEV && import.meta.env.VITE_ENABLE_HYN_COMPONENT_DOCS === 'true';
+/** HYN 文档免登录路径，仅在显式开发配置开启时合并进白名单。 */
 const hynComponentDocsWhiteList = ['/component/hyn', '/component/hyn/*'];
 
 /**
@@ -56,6 +59,7 @@ const hasAuthorizationRedirectTarget = (query: LocationQuery): boolean => {
   return Boolean(readFirstQueryValue(query.redirectUrl) || readFirstQueryValue(query.redirect));
 };
 
+/** 判断登录页是否处于用户确认授权模式；这种入口即使已有 token 也不能自动跳走。 */
 const isAuthorizationConsentLogin = (path: string, query: LocationQuery): boolean => {
   if (path !== '/login') {
     return false;
@@ -64,6 +68,7 @@ const isAuthorizationConsentLogin = (path: string, query: LocationQuery): boolea
   return silent === 'false' || (!silent && hasAuthorizationRedirectTarget(query));
 };
 
+/** 等真实页面完成一帧绘制后再收起路由 loading，避免刷新或重定向时先隐藏反馈后出现空白。 */
 const finishRouteFeedbackAfterPaint = (fullPath: string): void => {
   const finish = () => {
     const appStore = useAppStore();
@@ -78,6 +83,7 @@ const finishRouteFeedbackAfterPaint = (fullPath: string): void => {
     setTimeout(finish, 0);
     return;
   }
+  // 等一帧后再关闭 loading，让首屏内容先有机会绘制，避免刷新时 loader 消失后短暂空白。
   requestAnimationFrame(() => {
     setTimeout(finish, 0);
   });
@@ -144,6 +150,7 @@ const redirectToLoginAfterSessionFailure = (userStore: UserStore, redirectFullPa
   closeReloginDialog();
   userStore.clearSession();
   const appStore = useAppStore();
+  // 会话失效时必须同时清理视觉导航状态和全局 loader，否则刷新后的登录页会被旧 loading 卡住。
   appStore.clearNavigationIntent('session-expired');
   appStore.finishRouteLoading();
   NProgress.done();

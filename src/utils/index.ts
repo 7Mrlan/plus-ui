@@ -188,6 +188,7 @@ export function debounce(func: (...args: any[]) => any, wait: number, immediate:
     const last = Date.now() - timestamp;
 
     if (last < wait && last > 0) {
+      // 等待窗口内又发生触发时只顺延剩余时间，保证最后一次输入仍能执行。
       timeout = setTimeout(later, wait - last);
     } else {
       timeout = null;
@@ -203,6 +204,7 @@ export function debounce(func: (...args: any[]) => any, wait: number, immediate:
     lastArgs = args;
     timestamp = Date.now();
     const callNow = immediate && !timeout;
+    // immediate 模式也要保留 timeout 作为静默期标记，避免连续触发变成连续立即执行。
     if (!timeout) timeout = setTimeout(later, wait);
     if (callNow) {
       result = func.apply(lastContext, lastArgs);

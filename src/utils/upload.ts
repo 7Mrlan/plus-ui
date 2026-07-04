@@ -127,6 +127,7 @@ export function getUploadBaseUrlCandidates(baseUrls: string[]): string[] {
   const resourceRootBaseUrl = getUploadResourceRootBaseUrl();
   const uploadDisplayBaseUrl = getUploadDisplayBaseUrl();
   const staticPrefix = getUploadStaticPrefix();
+  // 同时纳入 API 根、去 /api 后的资源根和 static 展示根，覆盖历史表单保存过的多种地址形态。
   const normalizedCandidates = Array.from(
     new Set(
       [
@@ -150,6 +151,7 @@ function stripKnownUploadAbsoluteBaseUrl(url: string): string | undefined {
   return getUploadBaseUrlCandidates([baseUrl])
     .filter(candidate => !candidate.startsWith('/'))
     .reduce<string | undefined>((matchedPath, candidate) => {
+      // 候选按长度倒序排列，先命中更具体的 static/API 前缀，避免短域名提前截断路径。
       if (matchedPath !== undefined) {
         return matchedPath;
       }
@@ -174,6 +176,7 @@ export function normalizeUploadExtraData(extraData: UploadExtraData | undefined)
     return {};
   }
   return Object.entries(extraData).reduce<Record<string, UploadExtraPrimitive>>((result, [key, value]) => {
+    // undefined/null 不提交给后端；对象和数组已在 formatUploadExtraValue 中转为 JSON 字符串。
     const formattedValue = formatUploadExtraValue(value);
     if (formattedValue !== undefined) {
       result[key] = formattedValue;
@@ -191,6 +194,7 @@ export function buildUploadUrl(
   const normalizedBaseUrl = baseUrl.endsWith('/') ? baseUrl.slice(0, -1) : baseUrl;
   const normalizedPath = uploadPath.startsWith('/') ? uploadPath : `/${uploadPath}`;
   const searchParams = new URLSearchParams();
+  // URLSearchParams 负责编码，避免手写拼接时把中文或特殊字符提交成非法 query。
   Object.entries(query).forEach(([key, value]) => {
     searchParams.append(key, String(value));
   });

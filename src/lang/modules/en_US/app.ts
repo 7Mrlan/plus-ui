@@ -3,7 +3,6 @@ export default {
     changeLanguage: 'Change language',
     closeSearch: 'Close search',
     currentDocumentToc: 'Current document outline',
-    hynDocsNav: 'HYN component documentation navigation',
     pageLoading: 'Page loading',
     searchAppsMenus: 'Search apps, systems, and menus',
     workspace: 'Unified authentication workspace',
@@ -209,7 +208,6 @@ export default {
     tagsIcon: 'Show Tab Icons',
     fixedHeader: 'Fixed Header',
     sidebarLogo: 'Show Logo',
-    dynamicTitle: 'Dynamic Title',
     saveConfig: 'Save Settings',
     resetConfig: 'Reset Settings',
     saving: 'Saving locally, please wait...',
@@ -273,8 +271,7 @@ export default {
     assignRole: 'Assign Roles',
     assignUser: 'Assign Users',
     dictData: 'Dictionary Data',
-    editGeneratorConfig: 'Edit Generator Config',
-    hynComponentDocs: 'HYN Component Docs'
+    editGeneratorConfig: 'Edit Generator Config'
   },
   register: {
     brandPill: 'YZL SSO Workspace',

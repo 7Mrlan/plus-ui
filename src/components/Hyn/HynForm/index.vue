@@ -107,6 +107,8 @@ const formModel = computed(() => props.model as HynFormModel);
 const formFields = computed<FormField[]>(() => props.fields as FormField[]);
 const visibleFields = computed(() => formFields.value.filter(field => isFormFieldVisible(field, formModel.value)));
 let resizeObserver: ResizeObserver | undefined;
+// 表单可能被 KeepAlive 缓存；失活时不再测量 label，避免隐藏页的 ResizeObserver 继续保留 DOM 引用。
+let formActive = false;
 
 type FormInstanceWithElement = ElFormInstance & {
   $el?: HTMLElement;
@@ -249,6 +251,10 @@ function getFieldLabelExtraWidth(field: FormField): number {
 
 /** 使用真实字体测量当前语言 label 文案宽度，避免英文长标签在固定宽度内折行。 */
 function measureVisibleLabelWidth(): void {
+  // 缓存页失活后读取 label DOM 没有用户可见收益，还会让 ResizeObserver 闭包继续碰隐藏节点。
+  if (!formActive) {
+    return;
+  }
   const formElement = resolveFormElement();
   if (!formElement) {
     return;
@@ -264,8 +270,10 @@ function measureVisibleLabelWidth(): void {
   }, {});
 }
 
-/** 监听表单容器宽度变化，弹窗打开、窗口缩放和侧栏变化时保持排版稳定。 */
+/** 监听表单容器宽度变化；重新激活时先断开旧 observer，保证同一表单只存在一个尺寸观察者。 */
 function observeFormResize(): void {
+  // onMounted 和 onActivated 都会进入这里，先释放旧 observer 可以避免重复观察同一表单根节点。
+  disconnectFormResize();
   const formElement = resolveFormElement();
   if (!formElement) {
     return;
@@ -273,6 +281,10 @@ function observeFormResize(): void {
   formWidth.value = formElement.getBoundingClientRect().width;
   measureVisibleLabelWidth();
   resizeObserver = new ResizeObserver(entries => {
+    // ResizeObserver 可能在 deactivated 后交付最后一次回调，失活页必须直接丢弃这次测量。
+    if (!formActive) {
+      return;
+    }
     const entry = entries[0];
     if (!entry) {
       return;
@@ -362,7 +374,18 @@ defineExpose<HynFormExpose>({
 });
 
 onMounted(() => {
+  formActive = true;
   observeFormResize();
+});
+
+onActivated(() => {
+  formActive = true;
+  observeFormResize();
+});
+
+onDeactivated(() => {
+  formActive = false;
+  disconnectFormResize();
 });
 
 watch(
@@ -375,7 +398,13 @@ watch(
 );
 
 onBeforeUnmount(() => {
+  formActive = false;
+  disconnectFormResize();
+});
+
+/** 释放 ResizeObserver 观察目标；deactivated 与 unmount 都走这里，覆盖缓存切页和真实卸载两种路径。 */
+function disconnectFormResize(): void {
   resizeObserver?.disconnect();
   resizeObserver = undefined;
-});
+}
 </script>

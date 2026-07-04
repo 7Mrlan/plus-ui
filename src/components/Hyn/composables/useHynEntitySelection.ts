@@ -25,6 +25,7 @@ interface HynEntitySelectionChange<TRow> {
 
 /** 将外部 modelValue 归一化为字符串 key，便于跨数字/字符串主键稳定比较。 */
 const normalizeModelKeys = (value: HynEntityModelValue): string[] => {
+  // 对外 v-model 允许单值、多值和空值；内部统一成字符串 key 才能稳定跨页缓存选中行。
   if (value === undefined || value === null || value === '') {
     return [];
   }

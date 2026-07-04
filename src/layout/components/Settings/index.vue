@@ -147,13 +147,6 @@
       </span>
     </div>
 
-    <div class="drawer-item">
-      <span>{{ t('app.settings.dynamicTitle') }}</span>
-      <span class="comp-style">
-        <el-switch v-model="settingsStore.dynamicTitle" class="drawer-switch" @change="dynamicTitleChange" />
-      </span>
-    </div>
-
     <el-divider />
 
     <el-button type="primary" plain icon="DocumentAdd" @click="saveSetting">{{ t('app.settings.saveConfig') }}</el-button>
@@ -169,7 +162,6 @@ import defaultSettings from '@/settings';
 import { useAppStore } from '@/store/modules/app';
 import { usePermissionStore } from '@/store/modules/permission';
 import { useSettingsStore } from '@/store/modules/settings';
-import { useDynamicTitle } from '@/utils/dynamicTitle';
 import { useAppI18n } from '@/utils/i18n';
 import { handleThemeStyle } from '@/utils/theme';
 
@@ -223,11 +215,6 @@ const handleNavType = (val: NavTypeEnum) => {
   navType.value = val;
 };
 
-const dynamicTitleChange = () => {
-  // 动态设置网页标题
-  useDynamicTitle();
-};
-
 const themeChange = (val: string) => {
   settingsStore.theme = val;
   handleThemeStyle(val);
@@ -246,6 +233,7 @@ const handleTheme = (val: string) => {
   }
   settingsStore.sideTheme = val;
 };
+
 const saveSetting = () => {
   modal.loading(t('app.settings.saving'));
   const settings = useStorage<LayoutSetting>('layout-setting', defaultSettings);
@@ -257,7 +245,6 @@ const saveSetting = () => {
   settings.value.tagsIcon = storeSettings.value.tagsIcon;
   settings.value.fixedHeader = storeSettings.value.fixedHeader;
   settings.value.sidebarLogo = storeSettings.value.sidebarLogo;
-  settings.value.dynamicTitle = storeSettings.value.dynamicTitle;
   settings.value.sideTheme = storeSettings.value.sideTheme;
   settings.value.theme = storeSettings.value.theme;
   settings.value.navType = storeSettings.value.navType;

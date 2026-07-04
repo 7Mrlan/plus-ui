@@ -1,5 +1,6 @@
 import type { Ref } from 'vue';
 
+/** 搜索区重置配置，分页字段名由页面传入，适配不同列表查询对象。 */
 interface UseSearchResetOptions<T extends Record<string, any>> {
   queryFormRef: Ref<ElFormInstance | undefined>;
   queryParams?: Ref<T>;
@@ -28,6 +29,7 @@ export function useSearchReset<T extends Record<string, any>>(options: UseSearch
 
   const resetQuery = () => {
     queryFormRef.value?.resetFields();
+    // Element Plus 只重置表单字段，分页和页面自定义状态需要在这里显式恢复。
     if (queryParams?.value) {
       if (pageNumKey) {
         queryParams.value[pageNumKey] = initialPageNum as T[keyof T];

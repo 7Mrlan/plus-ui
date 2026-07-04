@@ -15,8 +15,10 @@ import { saveBlob } from '@/utils/save';
 /** axios 1.13 + TS6：默认导出在类型上会被解析为不可调用的 export= 形态 */
 const axios = axiosModule as any;
 
+/** 当前文件下载 loading 实例，下载成功、失败和解析后端 JSON 错误时都必须关闭。 */
 let downloadLoadingInstance: LoadingInstance | undefined;
 
+/** 会话过期弹窗的共享状态，防止并发 401 同时弹出多个确认框。 */
 interface ReloginState {
   /** 是否已经打开会话过期确认框。 */
   show: boolean;
@@ -24,6 +26,7 @@ interface ReloginState {
   handled: boolean;
 }
 
+/** 请求层附加到 Error 上的处理标记，供路由守卫和页面避免重复提示。 */
 interface RequestErrorFlags {
   /** 当前错误是否来自未授权会话。 */
   isUnauthorizedSession?: boolean;
@@ -31,11 +34,13 @@ interface RequestErrorFlags {
   reloginDialogShown?: boolean;
 }
 
+/** 已由统一请求层处理过用户提示的错误类型。 */
 interface HandledRequestError extends Error, RequestErrorFlags {
   /** 错误是否已经由统一请求层处理过用户提示。 */
   isHandled?: boolean;
 }
 
+/** 单个请求对 401 和契约错误的静默处理选项，主要服务登录入口的残留 token 校验。 */
 interface UnauthorizedSessionConfig {
   /** 401 时是否静默拒绝，主要用于登录入口校验残留 token。 */
   silentUnauthorized?: boolean;
@@ -128,6 +133,7 @@ function showReloginDialog(): boolean {
   }
   isRelogin.show = true;
   isRelogin.handled = true;
+  // 用户确认前不清会话，避免误触取消后丢失当前页面上下文和表单状态。
   void ElMessageBox.confirm(translate('app.request.reloginConfirm'), translate('app.modal.systemTip'), {
     confirmButtonText: translate('app.request.relogin'),
     cancelButtonText: translate('common.cancel'),
@@ -135,6 +141,7 @@ function showReloginDialog(): boolean {
   })
     .then(() => {
       const redirect = router.currentRoute.value.fullPath || '/';
+      // 确认重新登录后再清理本地会话，并把当前页面作为 redirect 交给登录页恢复。
       useUserStore().clearSession();
       resetReloginState();
       void router.replace({
@@ -199,6 +206,7 @@ function normalizeErrorMessage(message?: string) {
 
 /** 构建响应校验上下文，便于格式错误直接定位到请求。 */
 function buildApiResponseContext(response: any): ApiResponseContext {
+  // 只提取诊断字段，避免把完整请求体或响应对象挂到错误上造成控制台和 heap 保留过多内容。
   return {
     method: response?.config?.method,
     url: response?.config?.url,
@@ -229,6 +237,7 @@ async function parseResponseErrorData(data: unknown): Promise<string | undefined
   }
 
   if (data instanceof Blob) {
+    // 文件下载失败时后端可能返回 JSON Blob，需要先转文本再复用同一套解析逻辑。
     return parseResponseErrorData(await data.text());
   }
 
@@ -242,6 +251,7 @@ async function parseResponseErrorData(data: unknown): Promise<string | undefined
       return undefined;
     }
     try {
+      // 文本可能是网关纯文本，也可能是业务 JSON；解析失败时保留原文本给用户定位。
       return parseResponseErrorData(JSON.parse(text));
     } catch {
       return text;

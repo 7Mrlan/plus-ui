@@ -142,10 +142,6 @@ declare global {
      */
     sidebarLogo: boolean;
     /**
-     * 是否显示动态标题
-     */
-    dynamicTitle: boolean;
-    /**
      * 侧边栏主题 theme-dark | theme-light
      */
     sideTheme: string;

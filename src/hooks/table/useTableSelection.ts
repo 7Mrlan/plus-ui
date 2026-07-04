@@ -16,6 +16,7 @@ export function useTableSelection<T, ID extends string | number = string | numbe
 
   const handleSelectionChange = (selection: T[]) => {
     selectedRows.value = selection;
+    // Element Plus 传回完整行；批量操作只需要稳定主键，非字符串/数字主键不进入提交列表。
     ids.value = selection.map(getRowId).filter(isSelectableId) as ID[];
     single.value = selection.length !== 1;
     multiple.value = selection.length === 0;

@@ -5,6 +5,7 @@
  */
 import { Component, defineComponent, h } from 'vue';
 
+/** 动态路由包装参数，目前只暴露组件 name，防止调用方绕过 keep-alive 命名约束。 */
 interface Options {
   name?: string;
 }
@@ -30,6 +31,7 @@ export function createCustomNameComponent(loader: () => Promise<any>, options: O
 
   const createWrappedComponent = (): Component => {
     if (!wrappedComponent) {
+      // Vue keep-alive 依赖组件 name 命中 include，后端 route name 必须在这里写入真实组件定义。
       wrappedComponent = defineComponent({
         name,
         render() {
@@ -53,6 +55,7 @@ export function createCustomNameComponent(loader: () => Promise<any>, options: O
 
   const preload = async (): Promise<Component> => {
     if (!component) {
+      // 多次 hover/focus 预加载同一个页面时复用进行中的 Promise，避免重复拉取 chunk。
       pendingLoad = pendingLoad ?? load().finally(() => {
         pendingLoad = null;
       });

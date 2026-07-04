@@ -9,6 +9,7 @@ export interface FormResetController {
   clearValidate?: () => void;
 }
 
+/** 表单弹窗组合式函数输入，调用方提供表单状态和可选 Element Plus 表单实例。 */
 interface UseFormDialogOptions<T extends object> {
   form: Ref<T>;
   formRef?: Ref<FormResetController | undefined>;
@@ -24,6 +25,7 @@ export function useFormDialog<T extends object>(options: UseFormDialogOptions<T>
   const { dialog, dialogLoading, openDialog, closeDialog, setTitle, withDialogLoading } = useDialogState(initialTitle);
 
   const resetForm = () => {
+    // 先恢复业务表单对象，再调用 Element Plus resetFields，避免校验状态按旧值重置。
     form.value = { ...initialFormData };
     formRef?.value?.resetFields();
     formRef?.value?.clearValidate?.();

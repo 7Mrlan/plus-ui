@@ -4,9 +4,12 @@ import { ref } from 'vue';
 import { useSettingsStore } from './settings';
 import { t as translate } from '@/utils/i18n';
 
+/** 页签持久化的固定 key，改名会导致旧用户刷新后丢失已恢复的非固定页签。 */
 const PERSIST_KEY = 'tags-view-visited';
+/** 开发态缓存跳过提示的去重集合，避免路由 churn 时同一原因刷屏并污染性能测试。 */
 const reportedCacheSkipKeys = new Set<string>();
 
+/** 写入 localStorage 的页签快照，只保留刷新恢复需要的可序列化字段。 */
 type PersistedTagView = {
   /** 页签基础路径。 */
   path: string;
@@ -22,11 +25,13 @@ type PersistedTagView = {
   meta?: RouteMeta;
 };
 
+/** 运行时页签对象，沿用 Vue Router route 结构并补充展示标题。 */
 type TagView = RouteLocationNormalized & {
   /** 页签展示标题，来源于 meta.title 或兜底值。 */
   title?: string;
 };
 
+/** 页签比较使用的最小字段，兼容旧缓存缺少 fullPath 的情况。 */
 type TagViewMatchSource = {
   /** 路由基础路径。 */
   path?: string;
@@ -34,10 +39,12 @@ type TagViewMatchSource = {
   fullPath?: string;
 };
 
+/** 读取当前设置中的页签持久化开关，避免 store 初始化时把 settings store 的状态固化为旧值。 */
 const isPersistEnabled = () => {
   return useSettingsStore().tagsViewPersist;
 };
 
+/** 生成页签内部快照；title 兜底为 no-name，避免持久化数据缺标题后恢复出空标签。 */
 const normalizeVisitedView = (view: RouteLocationNormalized): TagView => {
   return Object.assign({}, view, {
     title: view.meta?.title || 'no-name'
@@ -59,11 +66,13 @@ const isSameTagView = (view: TagViewMatchSource, target: TagViewMatchSource): bo
   );
 };
 
+/** 持久化非固定页签；affix 页签由路由配置恢复，写入本地缓存会导致重复。 */
 const saveVisitedViews = (views: any[]) => {
   if (!isPersistEnabled()) {
     return;
   }
 
+  // 固定页签由路由配置重新注入，持久化只保存用户运行期打开的业务页签。
   const payload: PersistedTagView[] = (views as TagView[])
     .filter(view => !view.meta?.affix)
     .map(view => ({
@@ -78,6 +87,7 @@ const saveVisitedViews = (views: any[]) => {
   localStorage.setItem(PERSIST_KEY, JSON.stringify(payload));
 };
 
+/** 从 localStorage 读取页签快照；坏数据直接清理，避免启动阶段反复抛 JSON 解析错误。 */
 const loadVisitedViews = (): PersistedTagView[] => {
   const cache = localStorage.getItem(PERSIST_KEY);
   if (!cache) {
@@ -87,15 +97,18 @@ const loadVisitedViews = (): PersistedTagView[] => {
   try {
     return JSON.parse(cache) as PersistedTagView[];
   } catch {
+    // 缓存结构损坏时立即清掉，避免每次启动都重复触发 JSON 解析异常。
     localStorage.removeItem(PERSIST_KEY);
     return [];
   }
 };
 
+/** 清理页签持久化缓存，关闭全部页签时必须同步删除本地快照。 */
 const clearVisitedViews = () => {
   localStorage.removeItem(PERSIST_KEY);
 };
 
+/** 开发态去重提示无法进入 keep-alive 的页签，避免路由 churn 时同一问题刷爆 console。 */
 const warnCacheSkip = (view: RouteLocationNormalized, reason: string): void => {
   if (!import.meta.env.DEV) {
     return;

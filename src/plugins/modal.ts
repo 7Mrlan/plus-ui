@@ -1,6 +1,7 @@
 import type { LoadingInstance, MessageBoxData } from 'element-plus';
 import { t } from '@/utils/i18n';
 
+/** 全局 loading 遮罩实例，业务页通过 modal.loading/closeLoading 成对控制。 */
 let loadingInstance: LoadingInstance | undefined;
 export default {
   // 显示信息提示。

@@ -13,6 +13,7 @@ export function useLoading(initialValue = false) {
     try {
       return await task();
     } finally {
+      // 用 finally 兜住成功、失败和上层抛错，避免列表或弹窗 loading 永久停留。
       loading.value = false;
     }
   };

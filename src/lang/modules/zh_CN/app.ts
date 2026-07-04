@@ -3,7 +3,6 @@ export default {
     changeLanguage: '切换语言',
     closeSearch: '关闭搜索',
     currentDocumentToc: '当前文档目录',
-    hynDocsNav: 'HYN 组件文档导航',
     pageLoading: '页面加载中',
     searchAppsMenus: '搜索应用、系统、菜单',
     workspace: '统一认证工作台',
@@ -209,7 +208,6 @@ export default {
     tagsIcon: '显示页签图标',
     fixedHeader: '固定 Header',
     sidebarLogo: '显示 Logo',
-    dynamicTitle: '动态标题',
     saveConfig: '保存配置',
     resetConfig: '重置配置',
     saving: '正在保存到本地，请稍候...',
@@ -273,8 +271,7 @@ export default {
     assignRole: '分配角色',
     assignUser: '分配用户',
     dictData: '字典数据',
-    editGeneratorConfig: '修改生成配置',
-    hynComponentDocs: 'HYN组件文档'
+    editGeneratorConfig: '修改生成配置'
   },
   register: {
     brandPill: 'YZL SSO Workspace',
