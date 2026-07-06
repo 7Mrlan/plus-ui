@@ -35,12 +35,16 @@
             />
           </template>
           <HynOverflowText
+            v-if="isEllipsisColumn(column)"
             :content="column.title"
-            :mode="getColumnOverflowMode(column)"
+            mode="ellipsis"
             class="hyn-virtual-tree-table__header-text"
           >
             {{ column.title }}
           </HynOverflowText>
+          <span v-else class="hyn-virtual-tree-table__header-text" :class="`is-overflow-${getColumnOverflowMode(column)}`">
+            {{ column.title }}
+          </span>
         </div>
       </div>
 
@@ -132,8 +136,9 @@
                   @change="checked => handleRowSelectionChange(rows[virtualRow.index], Boolean(checked))"
                 />
                 <HynOverflowText
+                  v-if="isEllipsisColumn(column)"
                   :content="formatCellValue(resolveColumnValue(rows[virtualRow.index].row, column))"
-                  :mode="getColumnOverflowMode(column)"
+                  mode="ellipsis"
                   tag="div"
                   class="hyn-virtual-tree-table__cell-text"
                 >
@@ -146,6 +151,20 @@
                     {{ formatCellValue(resolveColumnValue(rows[virtualRow.index].row, column)) }}
                   </slot>
                 </HynOverflowText>
+                <div
+                  v-else
+                  class="hyn-virtual-tree-table__cell-text"
+                  :class="`is-overflow-${getColumnOverflowMode(column)}`"
+                >
+                  <slot
+                    :name="getSlotName(column)"
+                    :row="rows[virtualRow.index].row"
+                    :tree-row="rows[virtualRow.index]"
+                    :value="resolveColumnValue(rows[virtualRow.index].row, column)"
+                  >
+                    {{ formatCellValue(resolveColumnValue(rows[virtualRow.index].row, column)) }}
+                  </slot>
+                </div>
                 <span
                   v-if="rows[virtualRow.index].loadError"
                   class="hyn-virtual-tree-table__load-error"
@@ -159,8 +178,9 @@
                 class="hyn-virtual-tree-table__plain-cell"
               >
                 <HynOverflowText
+                  v-if="isEllipsisColumn(column)"
                   :content="formatCellValue(resolveColumnValue(rows[virtualRow.index].row, column))"
-                  :mode="getColumnOverflowMode(column)"
+                  mode="ellipsis"
                   tag="div"
                   class="hyn-virtual-tree-table__cell-text"
                 >
@@ -173,6 +193,20 @@
                     {{ formatCellValue(resolveColumnValue(rows[virtualRow.index].row, column)) }}
                   </slot>
                 </HynOverflowText>
+                <div
+                  v-else
+                  class="hyn-virtual-tree-table__cell-text"
+                  :class="`is-overflow-${getColumnOverflowMode(column)}`"
+                >
+                  <slot
+                    :name="getSlotName(column)"
+                    :row="rows[virtualRow.index].row"
+                    :tree-row="rows[virtualRow.index]"
+                    :value="resolveColumnValue(rows[virtualRow.index].row, column)"
+                  >
+                    {{ formatCellValue(resolveColumnValue(rows[virtualRow.index].row, column)) }}
+                  </slot>
+                </div>
               </div>
             </div>
           </template>
@@ -513,6 +547,10 @@ function getColumnOverflowMode(column: HynVirtualTreeTableColumn<TRow>): HynText
     return 'fit';
   }
   return resolveHynTextOverflowMode(column.overflowMode, tableOverflowMode.value);
+}
+
+function isEllipsisColumn(column: HynVirtualTreeTableColumn<TRow>): boolean {
+  return getColumnOverflowMode(column) === 'ellipsis';
 }
 
 /** 判断当前列是否承载选择框；树表选择必须跟随树主列缩进和展开控件。 */

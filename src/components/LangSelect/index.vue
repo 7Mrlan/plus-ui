@@ -1,5 +1,5 @@
 <template>
-  <el-dropdown trigger="click" @command="handleLanguageChange">
+  <el-dropdown trigger="click" :persistent="false" @command="handleLanguageChange">
     <div class="lang-select--style">
       <svg-icon icon-class="language" />
     </div>

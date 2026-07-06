@@ -9,6 +9,7 @@
       :show-after="200"
       :hide-after="0"
       :teleported="true"
+      :persistent="false"
     >
       <span class="hyn-table-action-cell__trigger">
         <el-button

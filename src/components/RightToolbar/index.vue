@@ -7,15 +7,16 @@
         effect="dark"
         :content="showSearch ? t('app.common.hideSearch') : t('app.common.showSearch')"
         placement="top"
+        :persistent="false"
       >
         <el-button circle icon="Search" @click="toggleSearch()" />
       </el-tooltip>
-      <el-tooltip class="item" effect="dark" :content="t('common.refresh')" placement="top">
+      <el-tooltip class="item" effect="dark" :content="t('common.refresh')" placement="top" :persistent="false">
         <el-button circle icon="Refresh" @click="refresh()" />
       </el-tooltip>
-      <el-tooltip v-if="columns" class="item" effect="dark" :content="t('app.common.showColumns')" placement="top">
+      <el-tooltip v-if="columns" class="item" effect="dark" :content="t('app.common.showColumns')" placement="top" :persistent="false">
         <div class="show-btn">
-          <el-popover placement="bottom" trigger="click">
+          <el-popover placement="bottom" trigger="click" :persistent="false">
             <div class="tree-header">{{ t('app.common.showColumns') }}</div>
             <el-tree
               ref="columnRef"

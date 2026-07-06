@@ -1,4 +1,4 @@
-import { Clock, Grid, Stamp, TrendCharts } from '@element-plus/icons-vue';
+import { Clock, Grid, TrendCharts } from '@element-plus/icons-vue';
 import type { WorkspaceMetric, WorkspaceMetricValues } from '../types';
 import type { I18nKey } from '@/utils/i18n';
 
@@ -7,7 +7,6 @@ interface WorkspaceMetricSource {
   applicationTotal: number;
   loadedApplicationCount: number;
   todayVisitCount: number;
-  pendingCount: number;
 }
 
 type Translate = (key: I18nKey | string) => string;
@@ -20,8 +19,7 @@ export function createEmptyMetricValues(): WorkspaceMetricValues {
   return {
     total: 0,
     online: 0,
-    todayVisits: 0,
-    pending: 0
+    todayVisits: 0
   };
 }
 
@@ -53,14 +51,6 @@ export function buildWorkspaceMetrics(source: WorkspaceMetricSource, translate: 
       caption: translate('app.workspace.countedByVisitRecords'),
       tone: 'orange',
       icon: Clock
-    },
-    {
-      key: 'pending',
-      label: translate('app.workspace.pendingReview'),
-      value: source.pendingCount,
-      caption: translate('app.workspace.pendingApiStatus'),
-      tone: 'violet',
-      icon: Stamp
     }
   ];
 }

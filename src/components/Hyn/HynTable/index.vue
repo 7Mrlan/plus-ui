@@ -60,12 +60,10 @@
             </slot>
             <span v-else>{{ formatCellValue(scope.row, column, scope.$index) }}</span>
           </HynTableOverflowCell>
-          <HynOverflowText
+          <div
             v-else
-            :content="formatCellValue(scope.row, column, scope.$index)"
-            :mode="getColumnOverflowMode(column)"
-            tag="div"
             class="hyn-table__cell-text"
+            :class="`is-overflow-${getColumnOverflowMode(column)}`"
           >
             <slot
               v-if="column.slot"
@@ -78,7 +76,7 @@
               {{ formatCellValue(scope.row, column, scope.$index) }}
             </slot>
             <span v-else>{{ formatCellValue(scope.row, column, scope.$index) }}</span>
-          </HynOverflowText>
+          </div>
         </template>
       </template>
     </el-table-column>
@@ -91,7 +89,6 @@ import { parseTime } from '@/utils/platform';
 import { useAppI18n } from '@/utils/i18n';
 import HynTableActionCell from './internal/HynTableActionCell.vue';
 import HynTableOverflowCell from './internal/HynTableOverflowCell.vue';
-import HynOverflowText from '../internal/HynOverflowText.vue';
 import { useHynGlobalConfig } from '../config';
 import {
   measureHynTextWidth,
@@ -564,6 +561,27 @@ defineExpose({
 
 .hyn-table :deep(.hyn-table-action-cell) {
   min-height: 28px;
+}
+
+.hyn-table__cell-text {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  line-height: inherit;
+}
+
+.hyn-table__cell-text.is-overflow-fit {
+  overflow: visible;
+  text-overflow: clip;
+  white-space: nowrap;
+  word-break: keep-all;
+}
+
+.hyn-table__cell-text.is-overflow-wrap {
+  overflow: visible;
+  text-overflow: clip;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .hyn-table :deep(.el-table__cell.is-overflow-fit > .cell),
