@@ -8,6 +8,7 @@ import type {
   HynFormCronField,
   HynFormDateField,
   HynFormDateValue,
+  HynFormDeptSelectField,
   HynFormDisplayField,
   HynFormEditorField,
   HynFormExpose,
@@ -76,8 +77,10 @@ export type HynDialogCronField<TModel extends object> = HynFormCronField<TModel>
 export type HynDialogSwitchField<TModel extends object> = HynFormSwitchField<TModel>;
 /** HynDialog 日期或日期范围字段配置。 */
 export type HynDialogDateField<TModel extends object> = HynFormDateField<TModel>;
-/** HynDialog 小型树选择字段配置。 */
+/** HynDialog 通用树选择字段配置。 */
 export type HynDialogTreeSelectField<TModel extends object> = HynFormTreeSelectField<TModel>;
+/** HynDialog 系统部门选择字段配置。 */
+export type HynDialogDeptSelectField<TModel extends object> = HynFormDeptSelectField<TModel>;
 /** HynDialog 远程实体选择字段配置。 */
 export type HynDialogRemoteSelectField<
   TModel extends object,

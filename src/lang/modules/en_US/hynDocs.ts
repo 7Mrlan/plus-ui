@@ -16,6 +16,8 @@ export default {
       globalConfig: 'Global Configuration',
       table: 'HynTable',
       form: 'HynForm',
+      treeSelect: 'HynTreeSelect',
+      deptSelect: 'HynDeptSelect',
       dialog: 'HynDialog',
       cronExpression: 'HynCronExpression',
       tableDialog: 'HynTableDialog',
@@ -34,6 +36,8 @@ export default {
       globalConfig: 'Shared HYN defaults, local overrides, and maintenance rules',
       table: 'Default table for paged CRUD pages, with unified columns, tooltips, and action cells',
       form: 'Project form protocol with unified labels, field grids, control widths, and inner alignment',
+      treeSelect: 'Generic tree select field with hierarchy mode, virtual flat mode, local search, and independent selection',
+      deptSelect: 'Department selector for HynForm and HynDialog fields, with single-select, multi-select, and virtual flat modes',
       dialog: 'Default entry for create, edit, and detail dialogs, backed by el-dialog',
       cronExpression: 'Quartz Cron expression field with lightweight inline input and lazy-loaded builder/parser logic',
       tableDialog: 'Dialog pattern combining filters, bulk actions, table data, and pagination for logs, audits, and authorization',
@@ -1830,6 +1834,226 @@ const userTableColumns: HynVirtualTableColumn<UserVO>[] = [
         expandThousands: 'Do not expand thousands of nodes by default.',
         swallowLazyError: 'Do not silently swallow lazy-loading API failures.',
         guessBackendNames: 'Do not guess English from backend names such as departments, organizations, or regions. Real business trees need backend keys or localized fields.'
+      }
+    }
+  },
+  treeSelect: {
+    hero: {
+      kicker: 'Data Entry / Tree Select',
+      title: 'HynTreeSelect',
+      description:
+        'HynTreeSelect is the generic tree selection field. It owns hierarchy display and virtual flat selection, while business-specific data loading stays in wrappers such as HynDeptSelect.',
+      pills: {
+        treeMode: 'tree mode',
+        flatMode: 'virtual flat',
+        localSearch: 'local search',
+        formField: 'HynForm field'
+      }
+    },
+    live: {
+      kicker: 'Live Example',
+      title: 'Tree Select And Flat Multi-select',
+      description: 'The same tree data can render as a hierarchy or as a virtual flat list through flatten.',
+      fields: {
+        parentId: 'Parent Node',
+        nodeIds: 'Nodes'
+      },
+      placeholders: {
+        parentId: 'Select parent node',
+        nodeIds: 'Select nodes'
+      },
+      nodes: {
+        root: 'Platform Node',
+        childA: 'Portal Menu',
+        childB: 'Console Menu',
+        group: 'Business Node',
+        childC: 'Approval Center'
+      }
+    },
+    aiCopy: {
+      kicker: 'AI Copy Block',
+      title: 'Field Configuration',
+      description: 'Use treeSelect for generic tree fields in config forms. Keep department fields on deptSelect and remote paged entities on remoteSelect.',
+      codeTitle: 'HynForm treeSelect field',
+      code: `const fields = computed<HynFormField<FormModel>[]>(() => [
+  {'{'}
+    key: 'parentId',
+    label: t('app.example.field.parent'),
+    prop: 'parentId',
+    type: 'treeSelect',
+    data: treeOptions.value,
+    props: {'{'} value: 'id', label: 'label', children: 'children' {'}'},
+    valueKey: 'id',
+    checkStrictly: true
+  {'}'},
+  {'{'}
+    key: 'nodeIds',
+    label: t('app.example.field.nodes'),
+    prop: 'nodeIds',
+    type: 'treeSelect',
+    data: treeOptions.value,
+    props: {'{'} value: 'id', label: 'label', children: 'children' {'}'},
+    valueKey: 'id',
+    multiple: true,
+    checkStrictly: true,
+    flatten: true
+  {'}'}
+]);`
+    },
+    reference: {
+      kicker: 'Reference',
+      title: 'Field API',
+      description: '`treeSelect` is the generic tree selection protocol. `flatten: true` uses a Select V2 virtual flat list and frontend local search.',
+      aria: 'HynTreeSelect field API',
+      columns: {
+        field: 'Field',
+        type: 'Type',
+        description: 'Description'
+      },
+      rows: {
+        data: 'Tree node data owned by the caller. Business API loading does not belong in HynTreeSelect.',
+        props: 'Field mapping for value, label, children, and disabled.',
+        multiple: 'When true, writes an array of node keys.',
+        checkStrictly: 'Keeps parent and child selections independent by default.',
+        flatten:
+          'When true, switches to a virtual flat list for large-tree multi-select and independent selection. The flat index is built across frames to avoid blocking dialog open.',
+        filterable: 'Allows keyword filtering; flat mode filters already-loaded data on the frontend across frames.',
+        filterDisabled: 'Filters disabled nodes when true.',
+        loading: 'External loading state; async data loading shows loading copy in the dropdown.'
+      }
+    },
+    rules: {
+      kicker: 'Rules',
+      title: 'How To Use It',
+      description: 'HynTreeSelect only owns tree selection display. It does not own business APIs, paged entity echo, or permission-tree editing.',
+      doTag: 'Do',
+      dontTag: "Don't",
+      doItems: {
+        genericTree: 'Use treeSelect for loaded generic trees such as menus, categories, and regions.',
+        flatten: 'Use flatten for large-tree multi-select when parent and child nodes are independent.',
+        deptWrapper: 'Use deptSelect for system departments so department API loading and caching stay in the business wrapper.'
+      },
+      dontItems: {
+        remoteEntity: 'Do not put remote paged entities such as users, roles, or posts into treeSelect.',
+        backendFetch: 'Do not make HynTreeSelect know business endpoint paths.',
+        permissionEditor: 'Do not replace a permission-tree editor with a normal tree dropdown.'
+      }
+    },
+    acceptance: {
+      kicker: 'Acceptance',
+      title: 'Verification Checklist',
+      description: 'Check these points when changing tree selection behavior or adding a generic tree field.',
+      items: {
+        tree: 'Tree mode preserves hierarchy, checkStrictly behavior, and bounded dropdown height.',
+        flat: 'Flatten mode uses a virtual flat list, search does not request the backend, and filtering does not block the main thread for long.',
+        loading: 'Async data loading shows feedback instead of a blank no-response dropdown.',
+        types: 'Business tree VO types can be passed directly without an index signature or page conversion.'
+      }
+    }
+  },
+  deptSelect: {
+    hero: {
+      kicker: 'Data Entry / Department Field',
+      title: 'HynDeptSelect',
+      description:
+        "HynDeptSelect centralizes the system department tree dropdown. HynForm and HynDialog consume it through `type: 'deptSelect'`, so pages only configure the field and do not repeat department tree loading logic.",
+      pills: {
+        formField: 'HynForm field',
+        singleMulti: 'single / multiple',
+        disabledFilter: 'disabled filtering',
+        typedConfig: 'typed config'
+      }
+    },
+    live: {
+      kicker: 'Live Example',
+      title: 'Single And Multiple Department Fields',
+      description:
+        'The same field type supports scalar single-select values and array multi-select values. Department names come from the backend tree and are displayed as-is.',
+      fields: {
+        deptId: 'Department',
+        deptIds: 'Departments'
+      },
+      placeholders: {
+        deptId: 'Select department',
+        deptIds: 'Select departments'
+      }
+    },
+    aiCopy: {
+      kicker: 'AI Copy Block',
+      title: 'Field Configuration',
+      description: 'Use this field in HynDialog or HynForm whenever a form needs the system department dropdown.',
+      codeTitle: 'HynDialog dept field',
+      code: `const fields = computed<HynDialogField<RoleForm>[]>(() => [
+  {'{'}
+    key: 'deptId',
+    label: t('app.systemRole.field.dept'),
+    prop: 'deptId',
+    type: 'deptSelect',
+    placeholder: t('app.systemRole.placeholder.dept')
+  {'}'},
+  {'{'}
+    key: 'deptIds',
+    label: t('app.systemRole.field.dept'),
+    prop: 'deptIds',
+    type: 'deptSelect',
+    multiple: true,
+    flatten: true
+  {'}'}
+]);`
+    },
+    reference: {
+      kicker: 'Reference',
+      title: 'Field API',
+      description:
+        '`deptSelect` is a typed HynForm field. It owns the `/system/user/deptTree` data source and exposes only form-level behavior switches.',
+      aria: 'HynDeptSelect field API',
+      columns: {
+        field: 'Field',
+        type: 'Type',
+        description: 'Description'
+      },
+      rows: {
+        type: 'Enables the department selector renderer inside HynForm and HynDialog.',
+        multiple: 'When true, the field writes an array of department keys and shows checkboxes.',
+        flatten:
+          'When true, renders departments with a Select V2 virtual flat list and filters against cached department data on the frontend. Use it for independent multi-select fields that should avoid hierarchy ambiguity. Flat indexing and search both run across frames.',
+        filterDisabled: 'Filters backend disabled department nodes by default. Set false only when a business form must show disabled nodes.',
+        checkStrictly: 'Keeps parent and child selections independent by default.',
+        filterable: 'Allows local keyword filtering in the loaded department tree.',
+        clearable: 'Shows the clear button and writes an empty value according to single or multiple mode.',
+        collapseTags: 'Collapses tags in multiple mode so the form row height stays stable.',
+        maxCollapseTags: 'Controls how many tags remain visible before collapse.',
+        teleported: 'Controls whether the dropdown layer is teleported to body.'
+      }
+    },
+    rules: {
+      kicker: 'Rules',
+      title: 'How To Use It',
+      description: 'This selector is for system departments in ordinary form fields, not a general tree picker or permission-tree editor.',
+      doTag: 'Do',
+      dontTag: "Don't",
+      doItems: {
+        fieldType: "Use `type: 'deptSelect'` in HynForm or HynDialog field arrays.",
+        multiple: 'Use `multiple: true` only when the backend field is confirmed as a department key array.',
+        disabled: 'Keep disabled-node filtering on unless the business contract explicitly needs disabled departments.'
+      },
+      dontItems: {
+        pageTree: 'Do not load `/system/user/deptTree` in each page just to feed a form department dropdown.',
+        componentProps: 'Do not add generic componentProps escapes for department behavior.',
+        guessLabels: 'Do not translate backend department names on the frontend; display the returned label.'
+      }
+    },
+    acceptance: {
+      kicker: 'Acceptance',
+      title: 'Verification Checklist',
+      description: 'Check these points when changing the department selector or adding a new form usage.',
+      items: {
+        single: 'Single-select writes one department key or undefined when cleared.',
+        multiple: 'Multi-select writes a department key array and keeps tags collapsed.',
+        flatten:
+          '`flatten: true` uses a virtual flat dropdown. Search does not request the backend or trigger tree filtering, and first open/search both show loading feedback.',
+        disabled: 'Disabled departments are filtered by default without mutating the shared tree cache.',
+        i18n: 'Labels and placeholders still come from page or docs i18n keys; backend department names remain raw business data.'
       }
     }
   },

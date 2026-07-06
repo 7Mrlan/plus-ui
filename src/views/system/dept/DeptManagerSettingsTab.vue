@@ -43,7 +43,7 @@
       :loading="usersLoading"
       selection
       :empty-text="t('app.systemUser.emptyText')"
-      max-height="306"
+      height="100%"
       @selection-change="handleManagerSelectionChange"
     >
       <template #status="{ row }">
@@ -380,9 +380,10 @@ defineExpose({
 <style lang="scss" scoped>
 .dept-manager-settings {
   display: flex;
+  height: calc(90vh - 190px);
   max-height: calc(90vh - 190px);
   flex-direction: column;
-  overflow: auto;
+  overflow: hidden;
 }
 
 .dept-manager-settings__notice {
@@ -462,6 +463,11 @@ defineExpose({
   color: var(--el-text-color-primary);
   font-size: 13px;
   font-weight: 600;
+}
+
+.dept-manager-settings :deep(.el-table.data-table) {
+  flex: 1 1 auto;
+  min-height: 0;
 }
 
 .dept-manager-settings :deep(.pagination-container) {

@@ -122,6 +122,17 @@ html.dark {
     line-height: var(--app-line-height-base);
   }
 
+  .el-table-column--selection > .cell {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .el-table-column--selection .el-checkbox {
+    height: 16px;
+    min-height: 0;
+  }
+
   .el-table__cell.table-cell-multiline {
     height: auto;
   }

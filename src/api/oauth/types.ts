@@ -326,9 +326,9 @@ export interface DingTalkBindRequest {
  */
 export interface DingTalkBindingInfo extends OAuthTokenPayload {
   /**
-   * 接口契约字段 adUsername；前端按后端返回或提交形态透传，具体业务语义以 Swagger/OpenAPI 为准。
+   * 已绑定域账号；未绑定查询响应中后端会返回 null。
    */
-  adUsername: string;
+  adUsername?: string | null;
   /**
    * displayName 名称字段，用于查询、展示或回填。
    */
@@ -345,6 +345,26 @@ export interface DingTalkBindingInfo extends OAuthTokenPayload {
    * 业务模块标题。
    */
   title?: string;
+}
+/**
+ * 钉钉绑定查询接口业务数据。
+ *
+ * @remarks
+ * 后端把绑定状态与绑定资料放在同一层，前端适配层必须先读取 bound，再决定是否进入绑定页。
+ */
+export interface DingTalkBindingQueryResponse extends DingTalkBindingInfo {
+  /**
+   * 是否已经绑定域账号；false 是正常业务分支，不应被当作已绑定或接口失败。
+   */
+  bound: boolean;
+  /**
+   * 后端 OAuth 中转字段，当前登录页只展示绑定状态，不把它当系统登录凭证。
+   */
+  code?: string | null;
+  /**
+   * 后端 OAuth 中转跳转地址，绑定查询阶段只透传契约，不由前端主动跳转。
+   */
+  redirectUrl?: string | null;
 }
 /**
  * DingTalkBindOutcome接口类型。

@@ -5,6 +5,7 @@ import type {
   DingTalkBindOutcome,
   DingTalkBindRequest,
   DingTalkBindingInfo,
+  DingTalkBindingQueryResponse,
   DingTalkBindingStatus,
   DingTalkIdentity,
   DingTalkLoginOutcome,
@@ -153,6 +154,65 @@ const assertOAuthData = <T>(payload: T | null | undefined, action: string): T =>
   return payload;
 };
 
+/** 将接口异常值收敛成短文本，绑定状态契约错误需要带上实际类型方便后端排查。 */
+const describeContractValue = (value: unknown): string => {
+  if (value === null) {
+    return 'null';
+  }
+  if (Array.isArray(value)) {
+    return 'array';
+  }
+  return typeof value;
+};
+
+/**
+ * 读取绑定查询的 bound 字段；缺失或类型漂移时直接报告契约错误。
+ */
+const assertDingTalkBindingBound = (payload: DingTalkBindingQueryResponse): boolean => {
+  if (typeof payload.bound !== 'boolean') {
+    throw new Error(
+      `查询钉钉绑定信息失败: GET ${oauthEndpoints.dingTalkBinding} 响应 data.bound 应为 boolean，实际为 ${describeContractValue(payload.bound)}`
+    );
+  }
+  return payload.bound;
+};
+
+/**
+ * 已绑定分支只暴露域账号资料和登录态字段，避免把 bound/code/redirectUrl 当成绑定资料继续传播。
+ */
+const buildDingTalkBindingInfo = (payload: DingTalkBindingQueryResponse): DingTalkBindingInfo => ({
+  token: payload.token,
+  systemToken: payload.systemToken,
+  loginToken: payload.loginToken,
+  adminToken: payload.adminToken,
+  ruoyiToken: payload.ruoyiToken,
+  accessToken: payload.accessToken,
+  adUsername: payload.adUsername,
+  displayName: payload.displayName,
+  department: payload.department,
+  email: payload.email,
+  title: payload.title
+});
+
+/**
+ * 将绑定查询响应转换为页面状态；bound=false 是进入域账号绑定页的正常路径。
+ */
+const normalizeDingTalkBindingStatus = (payload: DingTalkBindingQueryResponse): DingTalkBindingStatus => {
+  if (!assertDingTalkBindingBound(payload)) {
+    // 未绑定是后端明确状态，不能因为 data 存在就继续走已绑定登录分支。
+    return {
+      bound: false
+    };
+  }
+  // 只有 bound=true 才允许提取系统 token；缺失 token 由页面中断自动登录。
+  const binding = buildDingTalkBindingInfo(payload);
+  return {
+    bound: true,
+    binding,
+    systemToken: resolvePayloadSystemToken(binding)
+  };
+};
+
 /**
  * 从扫码响应中提取稳定的钉钉身份，缺少关键字段时立即抛出可诊断错误。
  */
@@ -236,19 +296,14 @@ export async function getDingTalkBinding(dingtalkUserId: string): Promise<DingTa
   if (!normalizedUserId) {
     throw new Error('查询钉钉绑定信息失败: dingtalkUserId 为空');
   }
-  const response = await oauthRequest<DingTalkBindingInfo>({
+  const response = await oauthRequest<DingTalkBindingQueryResponse>({
     url: oauthEndpoints.dingTalkBinding,
     method: 'get',
     params: {
       dingtalkUserId: normalizedUserId
     }
   });
-  const binding = assertOAuthData(response.data, '查询钉钉绑定信息');
-  return {
-    bound: true,
-    binding,
-    systemToken: resolvePayloadSystemToken(binding)
-  };
+  return normalizeDingTalkBindingStatus(assertOAuthData(response.data, '查询钉钉绑定信息'));
 }
 
 /**

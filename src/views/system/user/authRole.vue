@@ -152,6 +152,8 @@ const form = ref<Partial<UserForm>>({
 let selectedTagsResizeObserver: ResizeObserver | null = null;
 let selectedTagsMeasureFrame: number | null = null;
 let selectedTagsMeasureTimer: number | null = null;
+let selectedTagsMeasurementActive = false;
+let selectedTagsWindowResizeBound = false;
 
 const pagedRoles = computed(() =>
   roles.value.slice((pageNum.value - 1) * pageSize.value, pageNum.value * pageSize.value)
@@ -288,6 +290,9 @@ function hasWrappedSelectedRoleTags(element: HTMLElement): boolean {
 
 /** 根据真实 DOM 溢出状态控制“展示更多”入口。 */
 function updateSelectedRoleOverflow(): void {
+  if (!selectedTagsMeasurementActive) {
+    return;
+  }
   const element = selectedTagsRef.value;
   if (!element || selectedRoleTags.value.length === 0) {
     hasSelectedRoleOverflow.value = false;
@@ -302,6 +307,9 @@ function updateSelectedRoleOverflow(): void {
 
 /** 在 DOM、字体和按钮显隐都稳定后重算标签可见数量，避免首屏出现半截标签。 */
 function scheduleSelectedRoleOverflowUpdate(): void {
+  if (!selectedTagsMeasurementActive) {
+    return;
+  }
   if (selectedTagsMeasureFrame !== null) {
     window.cancelAnimationFrame(selectedTagsMeasureFrame);
     selectedTagsMeasureFrame = null;
@@ -311,6 +319,9 @@ function scheduleSelectedRoleOverflowUpdate(): void {
     selectedTagsMeasureTimer = null;
   }
   void nextTick(() => {
+    if (!selectedTagsMeasurementActive) {
+      return;
+    }
     // 双 RAF 等待 DOM 和布局都稳定，再读取 tag 的真实换行位置，避免 keep-alive 激活首帧误判。
     selectedTagsMeasureFrame = window.requestAnimationFrame(() => {
       selectedTagsMeasureFrame = window.requestAnimationFrame(() => {
@@ -333,6 +344,9 @@ function scheduleSelectedRoleOverflowUpdate(): void {
 function bindSelectedTagsResizeObserver(element: HTMLElement | null): void {
   selectedTagsResizeObserver?.disconnect();
   selectedTagsResizeObserver = null;
+  if (!selectedTagsMeasurementActive) {
+    return;
+  }
   if (!element || typeof ResizeObserver === 'undefined') {
     void nextTick(updateSelectedRoleOverflow);
     return;
@@ -342,6 +356,35 @@ function bindSelectedTagsResizeObserver(element: HTMLElement | null): void {
   });
   selectedTagsResizeObserver.observe(element);
   scheduleSelectedRoleOverflowUpdate();
+}
+
+/** 统一释放已选角色标签测量资源，覆盖 KeepAlive 失活和真实卸载两种路径。 */
+function cleanupSelectedRoleMeasurement(): void {
+  selectedTagsMeasurementActive = false;
+  selectedTagsResizeObserver?.disconnect();
+  selectedTagsResizeObserver = null;
+  if (selectedTagsMeasureFrame !== null) {
+    window.cancelAnimationFrame(selectedTagsMeasureFrame);
+    selectedTagsMeasureFrame = null;
+  }
+  if (selectedTagsMeasureTimer !== null) {
+    window.clearTimeout(selectedTagsMeasureTimer);
+    selectedTagsMeasureTimer = null;
+  }
+  if (selectedTagsWindowResizeBound) {
+    window.removeEventListener('resize', scheduleSelectedRoleOverflowUpdate);
+    selectedTagsWindowResizeBound = false;
+  }
+}
+
+/** 激活时重新绑定测量资源；函数保持幂等，避免首次 mounted 与 KeepAlive activated 重复绑定。 */
+function activateSelectedRoleMeasurement(): void {
+  selectedTagsMeasurementActive = true;
+  if (!selectedTagsWindowResizeBound) {
+    window.addEventListener('resize', scheduleSelectedRoleOverflowUpdate);
+    selectedTagsWindowResizeBound = true;
+  }
+  bindSelectedTagsResizeObserver(selectedTagsRef.value);
 }
 
 /** 读取单值路由参数，数组参数只使用第一个有效值。 */
@@ -405,8 +448,16 @@ const getList = async () => {
   }
 };
 onMounted(() => {
-  getList();
-  window.addEventListener('resize', scheduleSelectedRoleOverflowUpdate);
+  activateSelectedRoleMeasurement();
+  void getList();
+});
+
+onActivated(() => {
+  activateSelectedRoleMeasurement();
+});
+
+onDeactivated(() => {
+  cleanupSelectedRoleMeasurement();
 });
 
 watch(selectedRoleTagSignature, () => {
@@ -418,21 +469,7 @@ watch(selectedTagsRef, element => {
 });
 
 onBeforeUnmount(() => {
-  // 授权页关闭时必须释放 ResizeObserver，否则已选标签容器会被 observer 闭包继续持有。
-  selectedTagsResizeObserver?.disconnect();
-  selectedTagsResizeObserver = null;
-  // 双 RAF 测量可能排在卸载之后，卸载阶段取消它避免回调再读取不存在的标签 DOM。
-  if (selectedTagsMeasureFrame !== null) {
-    window.cancelAnimationFrame(selectedTagsMeasureFrame);
-    selectedTagsMeasureFrame = null;
-  }
-  // 字体或布局兜底 timer 与 RAF 互为补偿，卸载时同样需要取消，避免关闭页签后继续测量。
-  if (selectedTagsMeasureTimer !== null) {
-    window.clearTimeout(selectedTagsMeasureTimer);
-    selectedTagsMeasureTimer = null;
-  }
-  // 全局 resize 监听必须和页面生命周期成对释放，避免路由切走后继续触发标签溢出计算。
-  window.removeEventListener('resize', scheduleSelectedRoleOverflowUpdate);
+  cleanupSelectedRoleMeasurement();
 });
 </script>
 

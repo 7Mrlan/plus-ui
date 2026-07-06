@@ -167,6 +167,10 @@ onActivated(() => {
   playMetricAnimation();
 });
 
+onDeactivated(() => {
+  stopMetricAnimation();
+});
+
 onBeforeUnmount(() => {
   stopMetricAnimation();
 });

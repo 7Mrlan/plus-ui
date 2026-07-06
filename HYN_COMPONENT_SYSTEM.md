@@ -7,7 +7,7 @@
 ## HYN 命名空间与导入边界
 
 - HYN 根目录固定为 `src/components/Hyn`，使用 `Hyn` 大小写，不使用全大写 `HYN` 目录，避免 Windows/Git 大小写与跨平台路径问题。
-- 公共组件入口固定为 `src/components/Hyn/HynXxx/index.vue`。业务页面、生成模板和文档示例只在模板中使用 `<hyn-table>`、`<hyn-form>`、`<hyn-dialog>`、`<hyn-cron-expression>`、`<hyn-virtual-table>` 等标签，不写组件默认 import。
+- 公共组件入口固定为 `src/components/Hyn/HynXxx/index.vue`。业务页面、生成模板和文档示例只在模板中使用 `<hyn-table>`、`<hyn-form>`、`<hyn-dialog>`、`<hyn-cron-expression>`、`<hyn-tree-select>`、`<hyn-dept-select>`、`<hyn-virtual-table>` 等标签，不写组件默认 import。
 - Vite 组件自动按需导入只扫描公共入口：`src/components/Hyn/Hyn*/index.vue`。`internal/`、`renderers/`、私有子组件和非入口 `.vue` 文件不是公共 API，不得被页面或生成模板直接 import。
 - 公共 HYN 类型唯一入口是 `@/components/Hyn/types`，用于页面、模板、文档示例和外部业务组件导入 `HynTableColumn`、`HynDialogField`、`HynDialogExpose`、`HynFormField`、`HynVirtualTableColumn`、`HynEntityAdapter` 等公共契约。
 - HYN adapter 显式从 `@/components/Hyn/adapters/*` 导入，HYN composable 显式从 `@/components/Hyn/composables/*` 导入，已文档化的 HYN 运行时工具从 `@/components/Hyn/*` 公共入口导入。类型、adapter、composable、运行时工具、i18n 不做自动导入，因为它们表达业务依赖语义。
@@ -35,6 +35,8 @@ HYN 不是 Element Plus 的替代品。普通按钮、输入框、表单项、�
 - `useHynVirtualTreeTable`：树表可见行、展开状态和懒加载状态管理。
 - `HynRemoteSelect`：表单内远程实体选择，适合用户、角色、岗位、应用、租户等多选和稳定回显。
 - `HynEntityPicker`：弹窗式实体选择，适合授权用户、跨页多选和列表搜索后确认。
+- `HynTreeSelect` / `<hyn-tree-select>`：通用树选择字段，表单和弹窗通过 `type: 'treeSelect'` 配置使用；支持层级树、`checkStrictly` 父子独立选择、`flatten: true` 虚拟平铺、本地搜索和受控 loading。
+- `HynDeptSelect` / `<hyn-dept-select>`：系统部门树选择字段，表单和弹窗通过 `type: 'deptSelect'` 配置使用；只负责 `/system/user/deptTree` 加载、会话缓存和部门默认配置，树/平铺交互委托给 `HynTreeSelect`。
 
 ## 选型规则
 
@@ -46,8 +48,10 @@ HYN 不是 Element Plus 的替代品。普通按钮、输入框、表单项、�
 - 虚拟树表选择框固定渲染在树主列内、展开按钮右侧；业务页通过 `selectedRowKeys` 受控维护真实选中主键，可见祖先只展示半选态，不新增最左独立选择列。
 - 返回数组并包含 `id/parentId`、`treeCode/treeParentCode`、`children` 等树关系字段时，优先使用 `HynVirtualTreeTable`。
 - Swagger/OpenAPI 同时提供子节点标记和按父节点查询接口时，优先配置 `useHynVirtualTreeTable.lazy`。
-- 用户、角色、岗位、部门、应用、租户、接口权限、负责人等实体多选、远程搜索、分页回显或跨页选择，优先使用 `HynRemoteSelect` 或 `HynEntityPicker`。
-- 部门、组织、区域、分类、菜单、权限等可能增长的大树选择，优先沉淀 HYN 树选择能力；只有小型、稳定、非多选、无远程回显需求时才暂用 `el-tree-select`。
+- 用户、角色、岗位、应用、租户、接口权限、负责人等远程实体多选、远程搜索、分页回显或跨页选择，优先使用 `HynRemoteSelect` 或 `HynEntityPicker`；它们依赖 `fetchPage/fetchByKeys` 的分页实体契约，不承载树形数据展示。
+- 普通表单里的通用菜单、分类、区域等已加载树字段使用 `HynTreeSelect` 或 HYN 表单字段 `type: 'treeSelect'`；父子不联动配置 `checkStrictly: true`，大树多选且需要消除层级歧义时配置 `flatten: true`，此时使用 Select V2 虚拟平铺列表和前端本地搜索。
+- 普通表单里的系统部门字段使用 `HynDeptSelect` 或 HYN 表单字段 `type: 'deptSelect'`；单选默认写回单个部门主键，多选通过 `multiple: true` 写回主键数组，部门接口和缓存留在业务包装组件，不在页面重复维护 `/system/user/deptTree`。
+- 需要远程懒加载、权限树编辑、半选提交或复杂节点操作的树场景不要塞进 `treeSelect`；树表使用 `HynVirtualTreeTable`，复杂权限编辑抽专属业务组件。
 
 ## 文档入口
 
@@ -117,6 +121,8 @@ HYN 文档是人类和 AI 的共同开发协议，不是只给页面展示的 de
 - `HynDialog` 只负责弹窗壳和提交流程；有 `model + fields` 时组合 `HynForm`，纯 slot 弹窗继续触发 `@confirm`。内容超过视口时由 body 内部滚动，不为消除滚动条无限放大弹窗。
 - `fileUpload` / `imageUpload` 用于通用上传并写回后端文件路径；`filePicker` 只选择本地文件并写回 `File`，适合简单 Excel 导入在 `@submit` 中自行构造 `FormData`。
 - `slot` 只作为逃生口，用于详情、复杂导入、预览、权限树、代码预览等非标准表单内容；普通表单字段不得回退到页面级 `.dialog-form` 样式。
+- 通用已加载树字段使用 `treeSelect`，配置项包含 `checkStrictly`、`multiple`、`filterDisabled` 和 `flatten`；`flatten: true` 会使用虚拟平铺列表、分帧构建本地索引和前端搜索，避免大树下拉撑高弹窗。
+- 系统部门字段使用 `deptSelect`，不要在每个业务页重复维护 `/system/user/deptTree` 表单下拉数据；禁用部门默认由组件过滤，业务确需展示时显式配置 `filterDisabled: false`，父子独立多选可配置 `flatten: true`，部门选择会复用 `HynTreeSelect` 的虚拟平铺和本地搜索能力。
 - Cron 可视化配置这类复杂选项编辑器应抽成专属业务组件，使用 HYN 表单/行级样式协议组织内容，不硬塞进 `fields`。
 - 角色权限树、含模板下载或错误报告的复杂导入、头像裁剪、图片预览等复杂业务内容应抽到专属子组件或专属组件内部，不覆盖 `.hyn-dialog`、`.hyn-table`、`.data-table` 等全局协议。
 
@@ -139,7 +145,7 @@ HYN 文档是人类和 AI 的共同开发协议，不是只给页面展示的 de
 - Vue Performance：大列表推荐虚拟化以降低大量 DOM 渲染压力。https://vuejs.org/guide/best-practices/performance.html
 - web.dev virtualized lists：虚拟列表只渲染可见窗口附近的项目。https://web.dev/articles/virtualize-long-lists-react-window
 - TanStack Virtual：headless virtualization 适合作为性能内核。https://tanstack.com/virtual/latest/docs/introduction
-- Element Plus Select V2 / Tree V2 / Table V2：官方虚拟化组件作为比较和评估依据，不是本项目默认替换策略。https://element-plus.org/en-US/component/table-v2.html
+- Element Plus Select V2 / Tree V2 / Table V2：官方虚拟化组件作为比较和评估依据，`HynTreeSelect` 的平铺模式使用 Select V2 承载大树下拉。https://element-plus.org/en-US/component/select-v2.html
 - Diátaxis：文档按教程、How-to、Reference、Explanation 分层。https://docs.divio.com/documentation-system/
 - Vite `import.meta.glob` 和 Vue Router lazy loading 支持当前 HYN 文档页按约定收集与懒加载。https://vite.dev/guide/features.html#glob-import
 

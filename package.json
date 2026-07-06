@@ -21,6 +21,7 @@
     "design:mcp": "node tools/design-context-mcp/server.mjs",
     "dev": "vite serve --mode development",
     "fmt": "oxfmt .",
+    "heap:report": "node --max-old-space-size=6144 tools/heap-snapshot-report.mjs",
     "i18n:audit": "node tools/i18n-audit.mjs",
     "i18n:audit:update": "node tools/i18n-audit.mjs --update-allowlist",
     "lint": "oxlint src && pnpm run lint:hyn-form",
