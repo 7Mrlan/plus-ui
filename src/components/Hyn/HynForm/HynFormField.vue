@@ -7,6 +7,7 @@ import type { Component } from 'vue';
 import ChoiceRenderer from './renderers/ChoiceRenderer.vue';
 import CronRenderer from './renderers/CronRenderer.vue';
 import DateRenderer from './renderers/DateRenderer.vue';
+import DeptSelectRenderer from './renderers/DeptSelectRenderer.vue';
 import DisplayRenderer from './renderers/DisplayRenderer.vue';
 import InputRenderer from './renderers/InputRenderer.vue';
 import NumberRenderer from './renderers/NumberRenderer.vue';
@@ -42,6 +43,7 @@ const rendererMap: Record<HynFormField['type'], Component> = {
   date: DateRenderer,
   dateRange: DateRenderer,
   treeSelect: TreeSelectRenderer,
+  deptSelect: DeptSelectRenderer,
   remoteSelect: RemoteSelectRenderer,
   iconSelect: IconSelectRenderer,
   editor: EditorRenderer,

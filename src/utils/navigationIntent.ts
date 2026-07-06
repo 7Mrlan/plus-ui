@@ -5,8 +5,8 @@ import { usePermissionStore } from '@/store/modules/permission';
 import { useTagsViewStore } from '@/store/modules/tagsView';
 import { isHttp } from '@/utils/validate';
 
-/** 菜单点击后展示内容区反馈的延迟；当前为 0，表示先让预反馈立即落屏再执行真实跳转。 */
-const routeFallbackDelayMs = 0;
+/** 快速缓存路由只需要菜单和页签先响应；内容骨架延迟出现，避免高频点击时反复创建大块 DOM。 */
+const routeFallbackDelayMs = 120;
 /** 延迟导航的代次号，用户连续点击时用递增值让旧 Promise 和 timer 自动失效。 */
 let scheduledNavigationId = 0;
 /** 等待下一帧后才执行的真实 router 跳转定时器，新的点击会取消旧任务。 */

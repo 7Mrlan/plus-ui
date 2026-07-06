@@ -57,6 +57,24 @@ export const hynComponentDocEntries: HynComponentDocEntry[] = [
     status: 'stable'
   },
   {
+    slug: 'dept-select',
+    kind: 'component',
+    titleKey: 'hynDocs.catalog.title.deptSelect',
+    captionKey: 'hynDocs.catalog.caption.deptSelect',
+    categoryKey: 'hynDocs.catalog.category.dataEntry',
+    order: 21,
+    status: 'stable'
+  },
+  {
+    slug: 'tree-select',
+    kind: 'component',
+    titleKey: 'hynDocs.catalog.title.treeSelect',
+    captionKey: 'hynDocs.catalog.caption.treeSelect',
+    categoryKey: 'hynDocs.catalog.category.dataEntry',
+    order: 19,
+    status: 'stable'
+  },
+  {
     slug: 'dialog',
     kind: 'component',
     titleKey: 'hynDocs.catalog.title.dialog',

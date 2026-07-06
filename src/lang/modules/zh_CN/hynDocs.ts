@@ -16,6 +16,8 @@ export default {
       globalConfig: '全局配置',
       table: 'HynTable',
       form: 'HynForm',
+      treeSelect: 'HynTreeSelect',
+      deptSelect: 'HynDeptSelect',
       dialog: 'HynDialog',
       cronExpression: 'HynCronExpression',
       tableDialog: 'HynTableDialog',
@@ -34,6 +36,8 @@ export default {
       globalConfig: 'HYN 公共行为默认值、局部覆盖和维护规则',
       table: '普通分页 CRUD 默认表格，统一列配置、tooltip 和操作列',
       form: '项目标准表单协议，统一 label、字段栅格、控件宽度和内部对齐',
+      treeSelect: '通用树选择字段，支持层级树、虚拟平铺、本地搜索和父子独立选择',
+      deptSelect: '用于 HynForm 和 HynDialog 字段的部门选择器，支持单选、多选和虚拟平铺模式',
       dialog: '普通新增、编辑、详情弹窗默认入口，底层复用 el-dialog',
       cronExpression: 'Quartz Cron 表达式字段组件，表单内轻量输入，生成器和解析库按需加载',
       tableDialog: '筛选、批量操作、表格和分页组成的日志、审计或授权弹窗',
@@ -1815,6 +1819,223 @@ const userTableColumns: HynVirtualTableColumn<UserVO>[] = [
         expandThousands: '不要默认展开几千节点。',
         swallowLazyError: '不要静默吞掉懒加载接口失败。',
         guessBackendNames: '不要从部门、组织、区域等后端名称猜英文；真实业务树必须由后端提供 key 或 localized 字段。'
+      }
+    }
+  },
+  treeSelect: {
+    hero: {
+      kicker: '数据录入 / 树选择',
+      title: 'HynTreeSelect',
+      description:
+        'HynTreeSelect 是通用树选择字段，承接层级树选择和虚拟平铺选择。业务专属数据源继续放在业务适配组件里，例如部门字段由 HynDeptSelect 加载部门树。',
+      pills: {
+        treeMode: '层级树',
+        flatMode: '虚拟平铺',
+        localSearch: '本地搜索',
+        formField: 'HynForm field'
+      }
+    },
+    live: {
+      kicker: '实时示例',
+      title: '层级选择和平铺多选',
+      description: '同一份树数据可以按层级展示，也可以通过 flatten 展示为虚拟平铺列表。',
+      fields: {
+        parentId: '上级节点',
+        nodeIds: '节点集合'
+      },
+      placeholders: {
+        parentId: '请选择上级节点',
+        nodeIds: '请选择节点'
+      },
+      nodes: {
+        root: '平台节点',
+        childA: '门户菜单',
+        childB: '控制台菜单',
+        group: '业务节点',
+        childC: '审批中心'
+      }
+    },
+    aiCopy: {
+      kicker: 'AI 复制块',
+      title: '字段配置',
+      description: '普通配置化表单里的通用树字段使用 treeSelect。部门字段仍优先使用 deptSelect，远程分页实体仍使用 remoteSelect。',
+      codeTitle: 'HynForm treeSelect field',
+      code: `const fields = computed<HynFormField<FormModel>[]>(() => [
+  {'{'}
+    key: 'parentId',
+    label: t('app.example.field.parent'),
+    prop: 'parentId',
+    type: 'treeSelect',
+    data: treeOptions.value,
+    props: {'{'} value: 'id', label: 'label', children: 'children' {'}'},
+    valueKey: 'id',
+    checkStrictly: true
+  {'}'},
+  {'{'}
+    key: 'nodeIds',
+    label: t('app.example.field.nodes'),
+    prop: 'nodeIds',
+    type: 'treeSelect',
+    data: treeOptions.value,
+    props: {'{'} value: 'id', label: 'label', children: 'children' {'}'},
+    valueKey: 'id',
+    multiple: true,
+    checkStrictly: true,
+    flatten: true
+  {'}'}
+]);`
+    },
+    reference: {
+      kicker: '参考',
+      title: '字段 API',
+      description: '`treeSelect` 是通用树选择协议；`flatten: true` 使用 Select V2 虚拟平铺列表和前端本地搜索。',
+      aria: 'HynTreeSelect 字段 API',
+      columns: {
+        field: '字段',
+        type: '类型',
+        description: '说明'
+      },
+      rows: {
+        data: '树节点数据，由调用方持有。业务专属接口加载不写进 HynTreeSelect。',
+        props: '字段映射，支持 value、label、children、disabled。',
+        multiple: '为 true 时写回节点主键数组。',
+        checkStrictly: '默认父子节点互不联动，避免父子选择歧义。',
+        flatten: '为 true 时改用虚拟平铺列表，适合大树多选和父子独立选择；平铺索引会分帧构建，避免弹窗首开卡顿。',
+        filterable: '允许关键字过滤；平铺模式基于已加载数据在前端分帧过滤。',
+        filterDisabled: '为 true 时过滤 disabled 节点。',
+        loading: '外部加载态；异步树数据加载期间下拉展示 loading 文案。'
+      }
+    },
+    rules: {
+      kicker: '规则',
+      title: '使用边界',
+      description: 'HynTreeSelect 只负责树数据的选择展示，不负责业务接口、分页实体回显或权限树编辑。',
+      doTag: 'Do',
+      dontTag: 'Don’t',
+      doItems: {
+        genericTree: '通用菜单、分类、区域等已加载树字段使用 treeSelect。',
+        flatten: '大树多选且父子互不联动时使用 flatten。',
+        deptWrapper: '系统部门字段使用 deptSelect，让部门接口和缓存留在业务适配层。'
+      },
+      dontItems: {
+        remoteEntity: '不要把用户、角色、岗位等远程分页实体塞进 treeSelect。',
+        backendFetch: '不要让 HynTreeSelect 直接知道业务接口路径。',
+        permissionEditor: '不要用普通树下拉替代权限树编辑器。'
+      }
+    },
+    acceptance: {
+      kicker: '验收',
+      title: '验证清单',
+      description: '修改树选择能力或新增通用树字段时检查这些点。',
+      items: {
+        tree: '普通树模式仍保留层级结构、checkStrictly 和下拉最大高度。',
+        flat: 'flatten 模式使用虚拟平铺列表，搜索不请求后端，输入过滤不长时间阻塞主线程。',
+        loading: '异步数据加载期间有 loading 反馈，不出现空白无响应。',
+        types: '业务树 VO 可以直接传入，不要求额外索引签名或页面转换。'
+      }
+    }
+  },
+  deptSelect: {
+    hero: {
+      kicker: '数据录入 / 部门字段',
+      title: 'HynDeptSelect',
+      description:
+        "HynDeptSelect 统一系统部门树下拉框。HynForm 和 HynDialog 通过 `type: 'deptSelect'` 消费它，页面只声明字段配置，不再重复维护部门树加载逻辑。",
+      pills: {
+        formField: 'HynForm field',
+        singleMulti: '单选 / 多选',
+        disabledFilter: '禁用过滤',
+        typedConfig: '类型化配置'
+      }
+    },
+    live: {
+      kicker: '实时示例',
+      title: '单选和多选部门字段',
+      description:
+        '同一个字段类型支持单值单选和数组多选。部门名称来自后端部门树，前端按原值展示。',
+      fields: {
+        deptId: '部门',
+        deptIds: '部门集合'
+      },
+      placeholders: {
+        deptId: '请选择部门',
+        deptIds: '请选择部门'
+      }
+    },
+    aiCopy: {
+      kicker: 'AI 复制块',
+      title: '字段配置',
+      description: 'HynDialog 或 HynForm 里需要系统部门下拉框时，使用这个字段。',
+      codeTitle: 'HynDialog 部门字段',
+      code: `const fields = computed<HynDialogField<RoleForm>[]>(() => [
+  {'{'}
+    key: 'deptId',
+    label: t('app.systemRole.field.dept'),
+    prop: 'deptId',
+    type: 'deptSelect',
+    placeholder: t('app.systemRole.placeholder.dept')
+  {'}'},
+  {'{'}
+    key: 'deptIds',
+    label: t('app.systemRole.field.dept'),
+    prop: 'deptIds',
+    type: 'deptSelect',
+    multiple: true,
+    flatten: true
+  {'}'}
+]);`
+    },
+    reference: {
+      kicker: '参考',
+      title: '字段 API',
+      description:
+        '`deptSelect` 是类型化 HynForm 字段。它内部持有 `/system/user/deptTree` 数据源，只暴露表单层需要的行为开关。',
+      aria: 'HynDeptSelect 字段 API',
+      columns: {
+        field: '字段',
+        type: '类型',
+        description: '说明'
+      },
+      rows: {
+        type: '在 HynForm 和 HynDialog 内启用部门选择 renderer。',
+        multiple: '为 true 时字段写回部门主键数组，并展示复选框。',
+        flatten: '为 true 时使用 Select V2 虚拟平铺列表展示部门，并基于已缓存部门数据执行前端本地搜索，适合父子不联动且需要避免层级选择歧义的多选字段；平铺索引和搜索都会分帧处理。',
+        filterDisabled: '默认过滤后端标记为 disabled 的部门节点；只有业务表单必须展示禁用部门时才设为 false。',
+        checkStrictly: '默认保持父子部门互不联动。',
+        filterable: '允许在已加载的部门树里按关键字本地过滤。',
+        clearable: '展示清空按钮，并按单选或多选模式写回空值。',
+        collapseTags: '多选时折叠 tag，保持表单行高稳定。',
+        maxCollapseTags: '控制折叠前保留展示的 tag 数。',
+        teleported: '控制下拉层是否传送到 body。'
+      }
+    },
+    rules: {
+      kicker: '规则',
+      title: '使用边界',
+      description: '这个选择器用于普通表单里的系统部门字段，不是通用树选择器，也不是权限树编辑器。',
+      doTag: 'Do',
+      dontTag: 'Don’t',
+      doItems: {
+        fieldType: "在 HynForm 或 HynDialog 字段数组里使用 `type: 'deptSelect'`。",
+        multiple: '只有后端字段已确认为部门主键数组时，才使用 `multiple: true`。',
+        disabled: '除非业务契约明确需要禁用部门，否则保持禁用节点过滤。'
+      },
+      dontItems: {
+        pageTree: '不要每个页面都为了表单部门下拉重复加载 `/system/user/deptTree`。',
+        componentProps: '不要为部门行为新增泛用 componentProps 逃生口。',
+        guessLabels: '不要在前端翻译后端部门名称；按接口返回的 label 展示。'
+      }
+    },
+    acceptance: {
+      kicker: '验收',
+      title: '验证清单',
+      description: '修改部门选择器或新增表单用法时检查这些点。',
+      items: {
+        single: '单选写回一个部门主键，清空时写回 undefined。',
+        multiple: '多选写回部门主键数组，并保持 tag 折叠。',
+        flatten: '`flatten: true` 使用虚拟平铺下拉，搜索不请求后端且不触发树过滤，首开和搜索都有 loading 反馈。',
+        disabled: '默认过滤禁用部门，且不会污染共享部门树缓存。',
+        i18n: 'label 和 placeholder 仍来自页面或文档 i18n key；后端部门名继续作为业务数据原样展示。'
       }
     }
   },

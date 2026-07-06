@@ -70,6 +70,10 @@ export interface RoleVO extends BaseEntity {
    */
   roleSort: number;
   /**
+   * 角色归属部门主键或主键集合，基础信息弹窗通过部门下拉树回填。
+   */
+  deptId?: string | number | Array<string | number> | null;
+  /**
    * 数据权限范围，具体取值以后端权限契约为准。
    */
   dataScope: string;
@@ -143,6 +147,10 @@ export interface RoleForm {
    * 角色显示排序值。
    */
   roleSort: number;
+  /**
+   * 角色归属部门主键或主键集合，随角色基础信息保存接口提交。
+   */
+  deptId?: string | number | Array<string | number> | null;
   /**
    * 状态值；具体枚举或字典以当前后端契约为准。
    */

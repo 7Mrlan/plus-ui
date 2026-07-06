@@ -1,6 +1,7 @@
 import type { DatePickerType, FormItemRule, FormRules, ModelValueType } from 'element-plus';
 import type { Component } from 'vue';
 import type { HynEntityAdapter, HynEntityPageQuery } from '../HynEntityPicker/types';
+import type { HynTreeSelectNode, HynTreeSelectNodeProps } from '../HynTreeSelect/types';
 import type { HynTextOverflowMode } from '../shared/overflow';
 import type { UploadExtraData } from '@/utils/upload';
 
@@ -29,6 +30,7 @@ export type HynFormFieldType =
   | 'date'
   | 'dateRange'
   | 'treeSelect'
+  | 'deptSelect'
   | 'remoteSelect'
   | 'iconSelect'
   | 'editor'
@@ -248,22 +250,64 @@ export interface HynFormDateField<TModel extends object> extends HynFormModelFie
   clearable?: boolean;
 }
 
-/** 小型树选择字段配置。 */
+/** 通用树选择字段配置。 */
 export interface HynFormTreeSelectField<TModel extends object> extends HynFormModelField<TModel> {
   /** 字段类型固定为树选择。 */
   type: 'treeSelect';
-  /** 树节点数据；大树或远程懒加载场景不要使用普通 treeSelect。 */
-  data: unknown[];
+  /** 树节点数据；远程懒加载、权限半选编辑等复杂树场景不要使用普通 treeSelect。 */
+  data: HynTreeSelectNode[];
   /** Element Plus tree-select 节点字段映射，例如 label、children 和 disabled。 */
-  props?: Record<string, unknown>;
+  props?: HynTreeSelectNodeProps;
+  /** 树节点唯一键字段名；不传时使用 valueKey 或节点 value 字段。 */
+  nodeKey?: string;
   /** 节点值字段名。 */
   valueKey?: string;
   /** 树选择占位提示。 */
   placeholder?: string;
   /** 是否父子节点互不关联。 */
   checkStrictly?: boolean;
+  /** 是否启用多选。 */
+  multiple?: boolean;
   /** 是否显示清空按钮。 */
   clearable?: boolean;
+  /** 是否允许关键字过滤。 */
+  filterable?: boolean;
+  /** 是否过滤被标记为 disabled 的树节点。 */
+  filterDisabled?: boolean;
+  /** 是否将树展示为虚拟平铺列表，适合大树多选和父子独立选择。 */
+  flatten?: boolean;
+  /** 多选时是否折叠 tag。 */
+  collapseTags?: boolean;
+  /** 折叠 tag 时最多显示的 tag 数。 */
+  maxCollapseTags?: number;
+  /** 下拉层是否 teleport 到 body。 */
+  teleported?: boolean;
+}
+
+/** 系统部门选择字段配置。 */
+export interface HynFormDeptSelectField<TModel extends object> extends HynFormModelField<TModel> {
+  /** 字段类型固定为部门选择。 */
+  type: 'deptSelect';
+  /** 部门选择占位提示。 */
+  placeholder?: string;
+  /** 是否允许多选；多选时字段值应使用部门主键数组。 */
+  multiple?: boolean;
+  /** 是否显示清空按钮。 */
+  clearable?: boolean;
+  /** 是否允许输入关键字过滤部门节点。 */
+  filterable?: boolean;
+  /** 是否父子部门互不联动。 */
+  checkStrictly?: boolean;
+  /** 是否过滤后端标记为 disabled 的部门节点。 */
+  filterDisabled?: boolean;
+  /** 是否将部门树拍平成同级节点，适合多选且父子不联动的表单字段。 */
+  flatten?: boolean;
+  /** 多选时是否折叠 tag。 */
+  collapseTags?: boolean;
+  /** 折叠 tag 时最多显示的 tag 数。 */
+  maxCollapseTags?: number;
+  /** 下拉层是否 teleport 到 body，默认传送以避免撑高配置化弹窗。 */
+  teleported?: boolean;
 }
 
 /** 远程实体选择字段配置。 */
@@ -403,6 +447,7 @@ export type HynFormField<TModel extends object = HynFormModel> =
   | HynFormSwitchField<TModel>
   | HynFormDateField<TModel>
   | HynFormTreeSelectField<TModel>
+  | HynFormDeptSelectField<TModel>
   | HynFormRemoteSelectField<TModel>
   | HynFormIconSelectField<TModel>
   | HynFormEditorField<TModel>

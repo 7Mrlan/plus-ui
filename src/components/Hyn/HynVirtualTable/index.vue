@@ -435,7 +435,13 @@ function getColumnBaseWidth(column: HynVirtualTableColumn<TRow>): number {
   if (actionButtonCount !== undefined) {
     return Math.ceil(Math.max(getActionColumnWidth(actionButtonCount), column.minWidth ?? 0, headerWidth));
   }
-  return Math.ceil(Math.max(defaultColumnWidth, column.width ?? 0, column.minWidth ?? 0, headerWidth));
+  if (column.width !== undefined) {
+    return Math.ceil(Math.max(column.width, column.minWidth ?? 0, headerWidth));
+  }
+  if (column.minWidth !== undefined) {
+    return Math.ceil(Math.max(column.minWidth, headerWidth));
+  }
+  return Math.ceil(Math.max(defaultColumnWidth, headerWidth));
 }
 
 const getColumnStyle = (column: HynVirtualTableColumn<TRow>): HynVirtualTableColumnStyle => {

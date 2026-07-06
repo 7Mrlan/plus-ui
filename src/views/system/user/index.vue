@@ -253,7 +253,6 @@
 </template>
 
 <script setup name="User" lang="ts">
-import type { LocationQueryRaw, LocationQueryValue } from 'vue-router';
 import { ArrowDown, CircleCheck, Delete, Edit, Key as KeyIcon, UploadFilled } from '@element-plus/icons-vue';
 import { to } from 'await-to-js';
 import { useRoute, useRouter } from 'vue-router';
@@ -266,11 +265,9 @@ import type {
   HynTableSelectionChange
 } from '@/components/Hyn/types';
 import { getConfigKey } from '@/api/system/config';
-import { DeptTreeVO } from '@/api/system/dept/types';
-import { PostVO } from '@/api/system/post/types';
-import { RoleVO } from '@/api/system/role/types';
+import type { DeptTreeVO } from '@/api/system/dept/types';
 import api from '@/api/system/user';
-import { UserDetailPayload, UserForm, UserQuery, UserVO } from '@/api/system/user/types';
+import type { UserForm, UserQuery, UserVO } from '@/api/system/user/types';
 import { postEntityAdapter, roleEntityAdapter } from '@/components/Hyn/adapters/system';
 import TreePanel from '@/components/TreePanel/index.vue';
 import { useLoading } from '@/hooks/async/useLoading';
@@ -285,8 +282,21 @@ import { useUserStore } from '@/store/modules/user';
 import { useDict } from '@/utils/dict';
 import { useAppI18n } from '@/utils/i18n';
 import { checkPermi } from '@/utils/permission';
-import { globalHeaders } from '@/utils/request';
 import { download as requestDownload } from '@/utils/request';
+import {
+  canEditUserRelations,
+  createInitialUserForm,
+  createInitialUserQuery,
+  filterDisabledDept,
+  includesProtectedAdminUser,
+  isCreateUserForm,
+  isProtectedAdminUser,
+  pickUserFormFields,
+  resolveConfigValue,
+  resolveUserInfoPayload
+} from './userModel';
+import { useUserImportDialog } from './useUserImportDialog';
+import { useUserRouteState } from './useUserRouteState';
 import UserViewDrawer from './view.vue';
 
 const router = useRouter();
@@ -306,27 +316,6 @@ const deptOptions = ref<DeptTreeVO[]>([]);
 const enabledDeptOptions = ref<DeptTreeVO[]>([]);
 const initPassword = ref<string>('');
 const currentUserStore = useUserStore();
-/** 从分配角色页返回用户列表时允许回填到筛选栏的 query 字段白名单。 */
-const userListRouteQueryKeys = ['userName', 'nickName', 'phonenumber', 'status', 'deptId', 'roleId'] as const;
-/** 从分配角色页返回时允许恢复的分页字段，避免把非列表状态写回查询表单。 */
-const userListPageRouteQueryKeys = ['pageNum', 'pageSize'] as const;
-type UserListRouteQueryKey = (typeof userListRouteQueryKeys)[number];
-type UserListPageRouteQueryKey = (typeof userListPageRouteQueryKeys)[number];
-/*** 用户导入参数 */
-const upload = reactive<ImportOption>({
-  // 是否显示弹出层（用户导入）
-  open: false,
-  // 弹出层标题（用户导入）
-  title: '',
-  // 是否禁用上传
-  isUploading: false,
-  // 是否更新已经存在的用户数据
-  updateSupport: 0,
-  // 设置上传的请求头部
-  headers: globalHeaders(),
-  // 上传的地址
-  url: import.meta.env.VITE_APP_BASE_API + '/system/user/importData'
-});
 // 列显隐信息
 const columns = ref<FieldOption[]>([
   { key: 0, label: '', visible: false, children: [] },
@@ -362,64 +351,6 @@ const uploadRef = ref<ElUploadInstance>();
 const userViewRef = ref<InstanceType<typeof UserViewDrawer>>();
 
 /**
- * 用户新增/编辑接口返回的候选资料。
- *
- * @remarks
- * 后端可能把岗位、角色和已选编号放在独立字段，也可能随 `user` 一起返回；页面统一解析后再写入表单，避免编辑时清空已有关系。
- */
-interface ResolvedUserInfo {
-  user?: UserVO;
-  posts: PostVO[];
-  postIds: Array<string | number>;
-  roles: RoleVO[];
-  roleIds: Array<string | number>;
-}
-
-/**
- * 规范化用户详情接口响应。
- *
- * @remarks
- * `postIds` / `roleIds` 优先使用后端顶层字段；缺失时才读取用户对象上的同名字段，保持当前确认过的两种响应来源都能回填表单。
- */
-const resolveUserInfoPayload = (data: UserDetailPayload): ResolvedUserInfo => {
-  const user = data.user;
-  return {
-    user,
-    // 详情弹窗需要候选岗位和角色列表，缺失时保持空数组，避免表单组件收到 undefined。
-    posts: data.posts ?? [],
-    postIds: data.postIds ?? user?.postIds ?? [],
-    roles: data.roles ?? [],
-    roleIds: data.roleIds ?? user?.roleIds ?? []
-  };
-};
-
-/**
- * 从列表行或详情用户对象中提取可写入表单的字段。
- *
- * @remarks
- * 只复制用户编辑表单支持的字段，避免把列表行上的部门对象、时间字段或后端只读字段带入提交 payload。
- */
-const pickUserFormFields = (user?: Partial<UserVO | UserForm>): Partial<UserForm> => {
-  if (!user) {
-    return {};
-  }
-  return {
-    // 只保留 UserForm 声明的字段，避免 Object.assign 把列表行里的只读嵌套对象写进提交模型。
-    userId: user.userId,
-    deptId: user.deptId,
-    userName: user.userName ?? '',
-    nickName: user.nickName,
-    phonenumber: user.phonenumber,
-    email: user.email,
-    sex: user.sex,
-    status: user.status ?? '0',
-    remark: user.remark,
-    postIds: 'postIds' in user && user.postIds ? user.postIds : [],
-    roleIds: 'roleIds' in user && user.roleIds ? user.roleIds : []
-  };
-};
-
-/**
  * 解析当前编辑目标。
  *
  * @remarks
@@ -433,73 +364,23 @@ const findSelectedUserRow = (row?: Partial<UserVO>): Partial<UserVO> | undefined
   return userList.value?.find(user => String(user.userId) === String(selectedUserId));
 };
 
-/** 判断当前用户行是否为后端保护的管理员账号。 */
-const isProtectedAdminUser = (row: Partial<UserVO>): boolean => {
-  return String(row.userId) === '1';
-};
-
-/** 判断批量操作目标里是否包含后端保护的超级管理员账号。 */
-const includesProtectedAdminUser = (userIds: string | number | Array<string | number> | undefined): boolean => {
-  const targetUserIds = Array.isArray(userIds) ? userIds : [userIds];
-  return targetUserIds.some(userId => String(userId) === '1');
-};
-
-/** 判断用户表单是否处于新增模式。 */
-function isCreateUserForm(model: UserForm): boolean {
-  return model.userId === undefined || model.userId === null;
-}
-
-/** 判断当前用户表单是否允许编辑部门、岗位和角色关系。 */
-function canEditUserRelations(model: UserForm): boolean {
-  return (
-    model.userId === undefined || model.userId === null || String(model.userId) !== String(currentUserStore.userId)
-  );
-}
-
-/**
- * 读取系统参数接口返回的配置值。
- *
- * @remarks
- * `getConfigKey` 当前只把密码初始值放在 `data` 字段，单独封装是为了让调用处不依赖完整响应对象。
- */
-const resolveConfigValue = (response: { data: string }): string => {
-  return response.data;
-};
-
-const initFormData: UserForm = {
-  userId: undefined,
-  deptId: undefined,
-  userName: '',
-  nickName: undefined,
-  password: '',
-  phonenumber: undefined,
-  email: undefined,
-  sex: undefined,
-  status: '0',
-  remark: '',
-  postIds: [],
-  roleIds: []
-};
-
 const initData: PageData<UserForm, UserQuery> = {
-  form: { ...initFormData },
-  queryParams: {
-    pageNum: 1,
-    pageSize: 10,
-    userName: '',
-    nickName: '',
-    phonenumber: '',
-    status: '',
-    deptId: '',
-    roleId: ''
-  },
+  form: createInitialUserForm(),
+  queryParams: createInitialUserQuery(),
   rules: {}
 };
 // PageData 将表单、查询条件和校验规则放在同一响应式对象里，后续通过 toRefs 保持解构后的响应式。
 const data = reactive<PageData<UserForm, UserQuery>>(initData);
 
 const { queryParams, form } = toRefs<PageData<UserForm, UserQuery>>(data);
-const lastAppliedRouteQuerySignature = ref('');
+const { buildAuthRoleReturnQuery, restoreRouteQueryState } = useUserRouteState({
+  route,
+  queryParams,
+  dateRange,
+  setDeptTreeCurrentKey: key => {
+    treePanelRef.value?.setCurrentKey(key);
+  }
+});
 // 用户表单校验保护账号、部门和角色等核心身份字段，避免提交不完整账号。
 const rules = computed<ElFormRules>(() => ({
   userName: [
@@ -558,99 +439,6 @@ const userDialogTitleKey = ref<'app.systemUser.dialog.create' | 'app.systemUser.
 const userDialogTitle = computed(() => t(userDialogTitleKey.value));
 const selectedProtectedAdminUser = computed(() => includesProtectedAdminUser(ids.value));
 
-/** 读取单值路由参数，数组参数只使用第一个有效值。 */
-function readRouteQueryValue(value: LocationQueryValue | LocationQueryValue[] | undefined): string | undefined {
-  const firstValue = Array.isArray(value) ? value[0] : value;
-  if (firstValue === undefined || firstValue === null || firstValue === '') {
-    return undefined;
-  }
-  return firstValue;
-}
-
-/** 读取正整数分页参数，非法值保持页面默认值。 */
-function readPositiveRouteQueryNumber(
-  value: LocationQueryValue | LocationQueryValue[] | undefined
-): number | undefined {
-  const rawValue = readRouteQueryValue(value);
-  if (rawValue === undefined) {
-    return undefined;
-  }
-  const parsedValue = Number(rawValue);
-  return Number.isInteger(parsedValue) && parsedValue > 0 ? parsedValue : undefined;
-}
-
-/** 将非空查询值写入路由参数对象。 */
-function appendRouteQueryValue(
-  query: LocationQueryRaw,
-  key: string,
-  value: string | number | undefined | null
-): LocationQueryRaw {
-  if (value === undefined || value === null || String(value) === '') {
-    return query;
-  }
-  // 只把非空值写入返回 query，避免空筛选覆盖用户列表默认条件。
-  return {
-    ...query,
-    [key]: String(value)
-  };
-}
-
-/** 读取日期范围，供返回分配角色后恢复用户列表查询条件。 */
-function resolveDateRangeRouteValues(): [string | undefined, string | undefined] {
-  const value = dateRange.value;
-  if (!Array.isArray(value)) {
-    return [undefined, undefined];
-  }
-  return [value[0] ? String(value[0]) : undefined, value[1] ? String(value[1]) : undefined];
-}
-
-/** 构造跳转到分配角色页时需要随路由携带的用户列表查询态。 */
-function buildAuthRoleReturnQuery(): LocationQueryRaw {
-  const filterQuery = userListRouteQueryKeys.reduce<LocationQueryRaw>((query, key: UserListRouteQueryKey) => {
-    return appendRouteQueryValue(query, key, queryParams.value[key]);
-  }, {});
-  const pageQuery = userListPageRouteQueryKeys.reduce<LocationQueryRaw>((query, key: UserListPageRouteQueryKey) => {
-    return appendRouteQueryValue(query, key, queryParams.value[key]);
-  }, filterQuery);
-  const [beginTime, endTime] = resolveDateRangeRouteValues();
-  return appendRouteQueryValue(appendRouteQueryValue(pageQuery, 'beginTime', beginTime), 'endTime', endTime);
-}
-
-/** 生成稳定签名，避免 keep-alive 激活时重复按同一份 query 刷新列表。 */
-function buildRouteQuerySignature(): string {
-  const params = new URLSearchParams();
-  // 签名只覆盖本页允许恢复的字段，其他路由参数变化不触发列表重复刷新。
-  [...userListRouteQueryKeys, ...userListPageRouteQueryKeys, 'beginTime', 'endTime'].forEach(key => {
-    const value = readRouteQueryValue(route.query[key]);
-    if (value !== undefined) {
-      params.set(key, value);
-    }
-  });
-  return params.toString();
-}
-
-/** 从分配角色页返回时，按路由 query 恢复用户列表查询态。 */
-function restoreRouteQueryState(): boolean {
-  const signature = buildRouteQuerySignature();
-  if (!signature || signature === lastAppliedRouteQuerySignature.value) {
-    return false;
-  }
-  // 先恢复筛选字段，再同步分页和部门树，确保随后的列表请求只跑一次且条件完整。
-  userListRouteQueryKeys.forEach((key: UserListRouteQueryKey) => {
-    const value = readRouteQueryValue(route.query[key]);
-    queryParams.value[key] = value ?? '';
-  });
-  queryParams.value.pageNum = readPositiveRouteQueryNumber(route.query.pageNum) ?? 1;
-  queryParams.value.pageSize = readPositiveRouteQueryNumber(route.query.pageSize) ?? 10;
-  treePanelRef.value?.setCurrentKey(queryParams.value.deptId || undefined);
-  const beginTime = readRouteQueryValue(route.query.beginTime);
-  const endTime = readRouteQueryValue(route.query.endTime);
-  dateRange.value = [beginTime ?? '', endTime ?? ''];
-  // 记录已消费的签名，KeepAlive 激活或路由 watcher 重入时不会重复请求。
-  lastAppliedRouteQuerySignature.value = signature;
-  return true;
-}
-
 /** 从后端返回的部门对象中读取部门名称，用户列表不再依赖顶层 deptName 字段。 */
 const formatUserDeptName = ({ row }: HynTableFormatterContext<UserVO>): string => {
   return row.dept?.deptName ?? '';
@@ -676,7 +464,7 @@ const userFormFields = computed<HynDialogField<UserForm>[]>(() => {
       props: { value: 'id', label: 'label', children: 'children' },
       valueKey: 'id',
       placeholder: t('app.systemUser.placeholder.dept'),
-      visible: model => canEditUserRelations(model)
+      visible: model => canEditUserRelations(model, currentUserStore.userId)
     },
     {
       key: 'phonenumber',
@@ -738,7 +526,7 @@ const userFormFields = computed<HynDialogField<UserForm>[]>(() => {
       pageSize: 50,
       multiple: true,
       placeholder: t('app.systemUser.placeholder.post'),
-      visible: model => canEditUserRelations(model)
+      visible: model => canEditUserRelations(model, currentUserStore.userId)
     },
     {
       key: 'roleIds',
@@ -750,7 +538,7 @@ const userFormFields = computed<HynDialogField<UserForm>[]>(() => {
       pageSize: 50,
       multiple: true,
       placeholder: t('app.systemUser.placeholder.role'),
-      visible: model => canEditUserRelations(model)
+      visible: model => canEditUserRelations(model, currentUserStore.userId)
     },
     {
       key: 'remark',
@@ -872,25 +660,18 @@ const getList = async () => {
   });
 };
 
+const { upload, handleImport, importTemplate, handleFileUploadProgress, handleFileSuccess, submitFileForm } =
+  useUserImportDialog({
+    uploadRef,
+    refreshUserList: () => getList(),
+    t
+  });
+
 /** 查询部门下拉树结构 */
 const getDeptTree = async () => {
   const res = await api.deptTreeSelect();
   deptOptions.value = res.data;
   enabledDeptOptions.value = filterDisabledDept(res.data);
-};
-
-/** 过滤禁用的部门，并返回独立的新树，避免污染左侧完整部门树 */
-const filterDisabledDept = (deptList: DeptTreeVO[]): DeptTreeVO[] => {
-  return deptList.reduce<DeptTreeVO[]>((result, dept) => {
-    if (dept.disabled) {
-      return result;
-    }
-    result.push({
-      ...dept,
-      children: dept.children?.length ? filterDisabledDept(dept.children) : []
-    });
-    return result;
-  }, []);
 };
 
 /** 节点单击事件 */
@@ -1006,10 +787,6 @@ const handleViewDetail = (row: Partial<UserVO>) => {
   userViewRef.value?.openDrawer(row.userId);
 };
 
-/** 打开用户导入弹窗，导入配置和上传状态由 `upload` 对象单独维护。 */
-const handleImport = () => {
-  upload.open = true;
-};
 /** 按当前筛选条件导出用户数据，文件名使用时间戳避免覆盖本地下载。 */
 const handleExport = () => {
   requestDownload(
@@ -1020,48 +797,10 @@ const handleExport = () => {
     `user_${new Date().getTime()}.xlsx`
   );
 };
-/** 下载模板操作 */
-const importTemplate = () => {
-  requestDownload('system/user/importTemplate', {}, `user_template_${new Date().getTime()}.xlsx`);
-};
-
-/**文件上传中处理 */
-const handleFileUploadProgress = () => {
-  upload.isUploading = true;
-};
-
-/**
- * 把用户导入接口返回的 HTML 片段转成弹窗可读文本。
- *
- * @remarks
- * 后端返回内容用于展示批量导入成功/失败明细，不作为富文本渲染，清理标签可以避免接口消息污染弹窗 DOM。
- */
-const formatImportResultMessage = (message: unknown) => {
-  return String(message ?? '')
-    .replace(/<br\s*\/?>/gi, '\n')
-    .replace(/&nbsp;/gi, ' ')
-    .replace(/<[^>]+>/g, '');
-};
-
-/** 文件上传成功处理 */
-const handleFileSuccess = (response: any, file: UploadFile) => {
-  upload.open = false;
-  upload.isUploading = false;
-  uploadRef.value?.handleRemove(file);
-  ElMessageBox.alert(formatImportResultMessage(response.msg), t('app.systemUser.importResultTitle'), {
-    customClass: 'import-result-box'
-  });
-  getList();
-};
-
-/** 提交上传文件 */
-function submitFileForm() {
-  uploadRef.value?.submit();
-}
 
 /** 重置操作表单 */
 const reset = () => {
-  form.value = { ...initFormData };
+  form.value = createInitialUserForm();
   userDialogRef.value?.resetFields();
 };
 const cancel = () => {
