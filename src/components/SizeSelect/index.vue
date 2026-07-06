@@ -1,6 +1,6 @@
 <template>
   <div>
-    <el-dropdown trigger="click" @command="handleSetSize">
+    <el-dropdown trigger="click" :persistent="false" @command="handleSetSize">
       <div class="size-icon--style">
         <svg-icon class-name="size-icon" icon-class="size" />
       </div>

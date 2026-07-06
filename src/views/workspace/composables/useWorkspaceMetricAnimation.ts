@@ -51,8 +51,7 @@ export function useWorkspaceMetricAnimation(metrics: Ref<WorkspaceMetric[]>) {
       animatedMetricValues.value = {
         total: Math.round(targets.total * easedProgress),
         online: Math.round(targets.online * easedProgress),
-        todayVisits: Math.round(targets.todayVisits * easedProgress),
-        pending: Math.round(targets.pending * easedProgress)
+        todayVisits: Math.round(targets.todayVisits * easedProgress)
       };
       if (progress < 1) {
         metricAnimationFrame = window.requestAnimationFrame(tick);

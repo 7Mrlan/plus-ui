@@ -52,8 +52,10 @@
 import type { LocationQueryRaw, RouteLocationRaw, RouteRecordRaw } from 'vue-router';
 import { useAppStore } from '@/store/modules/app';
 import { preloadRouteRecord } from '@/store/modules/permission';
+import { useTagsViewStore } from '@/store/modules/tagsView';
 import { useAppI18n } from '@/utils/i18n';
 import { getNormalPath } from '@/utils/platform';
+import { recordRoutePreloadEvent, shouldPreloadRouteOnIntent } from '@/utils/routePreloadPolicy';
 import { isExternal } from '@/utils/validate';
 import AppLink from './Link.vue';
 
@@ -87,7 +89,9 @@ const props = defineProps({
 const { translateRouteTitle } = useAppI18n();
 const route = useRoute();
 const appStore = useAppStore();
+const tagsViewStore = useTagsViewStore();
 let preloadTimer: ReturnType<typeof setTimeout> | undefined;
+let preloadTimerPath = '';
 
 const iconAliases: Record<string, string> = {
   logininfor: 'logininfo',
@@ -151,6 +155,20 @@ const isMenuActive = (route: SidebarRouteRecord): boolean => {
   return resolveMenuIndex(route) === currentActivePath.value;
 };
 
+const normalizePreloadPath = (path: string | undefined): string => {
+  if (!path) {
+    return '';
+  }
+  return path.split(/[?#]/)[0] || '/';
+};
+
+const isVisitedMenuRoute = (menuRoute: SidebarRouteRecord): boolean => {
+  const targetPath = normalizePreloadPath(resolvePath(menuRoute.path));
+  return tagsViewStore.getVisitedViews().some(view => {
+    return normalizePreloadPath(view.fullPath) === targetPath || normalizePreloadPath(view.path) === targetPath;
+  });
+};
+
 const resolveRouteTarget = (route: SidebarRouteRecord): RouteLocationRaw => {
   const path = resolvePath(route.path);
   if (!route.query) {
@@ -168,27 +186,49 @@ const cancelScheduledMenuPreload = (): void => {
     return;
   }
   clearTimeout(preloadTimer);
+  recordRoutePreloadEvent('sidebar-menu', 'cancelled', preloadTimerPath);
   preloadTimer = undefined;
+  preloadTimerPath = '';
 };
 
-const preloadMenuRoute = (route: SidebarRouteRecord): void => {
-  void preloadRouteRecord(route).catch(error => {
-    if (import.meta.env.DEV) {
-      console.warn('[route preload] 菜单页面预加载失败', {
-        path: resolvePath(route.path),
-        name: route.name,
-        error
-      });
-    }
-  });
+const preloadMenuRoute = (route: SidebarRouteRecord, path: string): void => {
+  void preloadRouteRecord(route)
+    .then(() => {
+      recordRoutePreloadEvent('sidebar-menu', 'loaded', path);
+    })
+    .catch(error => {
+      recordRoutePreloadEvent('sidebar-menu', 'failed', path);
+      if (import.meta.env.DEV) {
+        console.warn('[route preload] 菜单页面预加载失败', {
+          path,
+          name: route.name,
+          error
+        });
+      }
+    });
 };
 
 // 点击路径只取消预加载，不启动 chunk 加载，保证最后一次 pointerdown 能立即反馈。
 const schedulePreloadMenuRoute = (route: SidebarRouteRecord): void => {
   cancelScheduledMenuPreload();
+  const path = resolvePath(route.path);
+  if (
+    !shouldPreloadRouteOnIntent({
+      source: 'sidebar-menu',
+      path,
+      isVisited: isVisitedMenuRoute(route),
+      isActive: isMenuActive(route)
+    })
+  ) {
+    recordRoutePreloadEvent('sidebar-menu', 'skipped', path);
+    return;
+  }
+  recordRoutePreloadEvent('sidebar-menu', 'scheduled', path);
+  preloadTimerPath = path;
   preloadTimer = setTimeout(() => {
     preloadTimer = undefined;
-    preloadMenuRoute(route);
+    preloadTimerPath = '';
+    preloadMenuRoute(route, path);
   }, 160);
 };
 

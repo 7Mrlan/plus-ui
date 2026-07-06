@@ -48,6 +48,7 @@
           :rows="rows"
           :columns="columns"
           :row-key="adapter.getKey"
+          height="100%"
           :selected-row-keys="selectedRowKeys"
           :loading="loading || resolving"
           :multiple="multiple"
@@ -67,6 +68,7 @@
           v-model:page="queryParams.pageNum"
           v-model:limit="queryParams.pageSize"
           :total="total"
+          :auto-scroll="false"
           @pagination="loadRows"
         />
       </el-card>
@@ -287,19 +289,69 @@ watch(
 @include selectorDialog.dialog-body-padding('hyn-entity-picker-dialog');
 @include selectorDialog.selector-table;
 
+:global(.el-overlay .el-overlay-dialog .hyn-entity-picker-dialog) {
+  display: flex;
+  max-height: calc(100vh - 40px);
+  flex-direction: column;
+}
+
+:global(.el-overlay .el-overlay-dialog .hyn-entity-picker-dialog .el-dialog__body) {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden !important;
+}
+
+:global(.el-overlay .el-overlay-dialog .hyn-entity-picker-dialog .el-dialog__footer) {
+  flex: 0 0 auto;
+}
+
 .hyn-entity-picker {
   position: relative;
   z-index: 1;
   display: flex;
   flex-direction: column;
+  height: min(720px, calc(100vh - 154px));
+  min-height: 0;
   background: var(--app-surface-bg);
+  overflow: hidden;
+}
+
+.hyn-entity-picker__search-card {
+  flex: 0 0 auto;
+  height: auto;
 }
 
 .hyn-entity-picker__table-card {
+  display: flex;
+  flex: 1 1 auto;
+  height: auto;
   min-height: 270px;
 }
 
+.hyn-entity-picker__table-card :deep(.el-card__body) {
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.hyn-entity-picker__table-card :deep(.selector-table) {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.hyn-entity-picker__table-card :deep(.pagination-container) {
+  flex: 0 0 auto;
+  margin-bottom: 0;
+  padding-bottom: 0;
+}
+
 @media (max-height: 720px) {
+  .hyn-entity-picker {
+    height: calc(100vh - 132px);
+  }
+
   .hyn-entity-picker__table-card {
     min-height: 250px;
   }

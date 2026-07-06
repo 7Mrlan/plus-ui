@@ -210,8 +210,24 @@ const cancelScheduledNavigation = (): void => {
 
 const isRouterNavigationActive = (): boolean => activeRouterNavigationFullPath !== '';
 
+/**
+ * 判断延迟导航是否仍然对应当前视觉导航意图。
+ *
+ * @param target 延迟导航创建时捕获的目标快照；没有视觉目标时保持原始路由行为。
+ */
+const isPendingNavigationIntentCurrent = (target: NavigationIntentTarget | undefined): boolean => {
+  if (!target) {
+    return true;
+  }
+  const appStore = useAppStore();
+  return appStore.navigationIntent.active && appStore.navigationIntent.fullPath === target.fullPath;
+};
+
 /** 合并高频菜单点击，只让当前路由跳转完成后执行最新一次目标跳转。 */
 const runRouterNavigationTask = (task: RouterNavigationTask): void => {
+  if (!isPendingNavigationIntentCurrent(task.target)) {
+    return;
+  }
   if (isRouterNavigationActive()) {
     // 同一时间只允许一个 router 跳转；新目标覆盖旧队列，降低快速连点时的主线程压力。
     queuedRouterNavigationTask = task;
@@ -235,6 +251,9 @@ const runRouterNavigationTask = (task: RouterNavigationTask): void => {
       queuedRouterNavigationTask = undefined;
       // 如果队列目标已经被当前路由命中，就不再发起一次等价导航。
       if (!nextTask || nextTask.target?.fullPath === router.currentRoute.value.fullPath) {
+        return;
+      }
+      if (!isPendingNavigationIntentCurrent(nextTask.target)) {
         return;
       }
       runRouterNavigationTask(nextTask);
@@ -283,9 +302,15 @@ export const navigateAfterVisualFeedback = (to: RouteLocationRaw, replace: boole
     if (navigationId !== scheduledNavigationId) {
       return;
     }
+    if (!isPendingNavigationIntentCurrent(target)) {
+      return;
+    }
     scheduledNavigationTimer = setTimeout(() => {
       scheduledNavigationTimer = undefined;
       if (navigationId !== scheduledNavigationId) {
+        return;
+      }
+      if (!isPendingNavigationIntentCurrent(target)) {
         return;
       }
       runRouterNavigationTask({ to, replace, target });

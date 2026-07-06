@@ -106,6 +106,8 @@ const hynConfig = useHynGlobalConfig();
 const internalConfirmLoading = ref(false);
 // 当前视口宽度参与自动弹窗宽度计算，窗口 resize 时只更新这一处基准状态。
 const viewportWidth = ref(typeof window === 'undefined' ? 0 : window.innerWidth);
+// 配置式弹窗关闭时不需要监听全局 resize；显式标记用于避免打开/关闭循环重复绑定。
+let viewportResizeBound = false;
 const formMeasureFont = 'normal normal 500 14px Arial, sans-serif';
 const defaultConfigDialogWidth = 640;
 const defaultSlotDialogWidth = 560;
@@ -137,6 +139,7 @@ const confirmButtonLoading = computed(() => props.confirmLoading || internalConf
 const forwardedSlotNames = computed(() =>
   Object.keys(slots).filter(slotName => !['default', 'footer'].includes(slotName))
 );
+const shouldTrackViewportResize = computed(() => props.modelValue && isConfigForm.value && props.autoWidth);
 
 type HynDialogEventKey = 'onConfirm' | 'onSubmit';
 type HynDialogEventHandler = (...args: unknown[]) => unknown;
@@ -187,6 +190,24 @@ async function runConfirmEvent(eventKey: HynDialogEventKey, fallback: () => void
 /** 记录当前视口宽度，弹窗打开和窗口缩放时重新计算配置化表单的可用空间。 */
 function updateViewportWidth(): void {
   viewportWidth.value = typeof window === 'undefined' ? 0 : window.innerWidth;
+}
+
+/** 只在弹窗打开且需要自动宽度时绑定 resize，避免列表页里的隐藏弹窗常驻全局 listener。 */
+function bindViewportResize(): void {
+  if (viewportResizeBound || typeof window === 'undefined') {
+    return;
+  }
+  window.addEventListener('resize', updateViewportWidth);
+  viewportResizeBound = true;
+}
+
+/** 与 bindViewportResize 成对释放；关闭弹窗后宽度会在下次打开时重新读取。 */
+function unbindViewportResize(): void {
+  if (!viewportResizeBound || typeof window === 'undefined') {
+    return;
+  }
+  window.removeEventListener('resize', updateViewportWidth);
+  viewportResizeBound = false;
 }
 
 /** 把 HynDialog 的宽度配置转成像素，autoWidth 下宽度是目标下限而不是硬上限。 */
@@ -355,6 +376,9 @@ function resolveDialogWidth(): string {
   if (!isConfigForm.value || !props.autoWidth) {
     return props.width ?? (isConfigForm.value ? `${defaultConfigDialogWidth}px` : `${defaultSlotDialogWidth}px`);
   }
+  if (!props.modelValue) {
+    return props.width ?? `${defaultConfigDialogWidth}px`;
+  }
   const requestedWidth = parseDialogWidth(props.width) ?? defaultConfigDialogWidth;
   const naturalWidth = getConfigFormDialogWidth();
   return `${Math.min(Math.max(requestedWidth, naturalWidth), getDialogViewportLimit())}px`;
@@ -408,23 +432,24 @@ function getFormRef(): ElFormInstance | undefined {
   return formRef.value?.getFormRef();
 }
 
-onMounted(() => {
-  updateViewportWidth();
-  window.addEventListener('resize', updateViewportWidth);
-});
-
 onBeforeUnmount(() => {
-  window.removeEventListener('resize', updateViewportWidth);
+  unbindViewportResize();
 });
 
 watch(
-  () => props.modelValue,
-  () => {
-    nextTick(() => {
+  shouldTrackViewportResize,
+  isTracking => {
+    if (!isTracking) {
+      unbindViewportResize();
+      return;
+    }
+    updateViewportWidth();
+    bindViewportResize();
+    void nextTick(() => {
       updateViewportWidth();
     });
   },
-  { flush: 'post' }
+  { immediate: true, flush: 'post' }
 );
 
 defineExpose<HynDialogExpose>({

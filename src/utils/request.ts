@@ -4,6 +4,7 @@ import { HttpStatus } from '@/enums/RespEnum';
 import { getHtmlLanguage, getLanguage } from '@/lang';
 import cache from '@/plugins/cache';
 import router from '@/router';
+import { useAppStore } from '@/store/modules/app';
 import { useUserStore } from '@/store/modules/user';
 import { assertApiResult, tryExtractErrorMessage, type ApiResponseContext, type ApiResult } from '@/utils/api-response';
 import { getToken } from '@/utils/auth';
@@ -141,6 +142,9 @@ function showReloginDialog(): boolean {
   })
     .then(() => {
       const redirect = router.currentRoute.value.fullPath || '/';
+      const appStore = useAppStore();
+      appStore.clearNavigationIntent('relogin-confirmed');
+      appStore.finishRouteLoading();
       // 确认重新登录后再清理本地会话，并把当前页面作为 redirect 交给登录页恢复。
       useUserStore().clearSession();
       resetReloginState();

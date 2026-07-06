@@ -32,9 +32,17 @@
           :style="getColumnStyle(column)"
           role="columnheader"
         >
-          <HynOverflowText :content="column.title" :mode="getColumnOverflowMode(column)" class="hyn-table__header-text">
+          <HynOverflowText
+            v-if="isEllipsisColumn(column)"
+            :content="column.title"
+            mode="ellipsis"
+            class="hyn-table__header-text"
+          >
             {{ column.title }}
           </HynOverflowText>
+          <span v-else class="hyn-table__header-text" :class="`is-overflow-${getColumnOverflowMode(column)}`">
+            {{ column.title }}
+          </span>
         </div>
       </div>
 
@@ -128,12 +136,10 @@
                   {{ formatCellValue(resolveColumnValue(rows[virtualRow.index], column)) }}
                 </slot>
               </HynTableOverflowCell>
-              <HynOverflowText
+              <div
                 v-else
-                :content="formatCellValue(resolveColumnValue(rows[virtualRow.index], column))"
-                :mode="getColumnOverflowMode(column)"
-                tag="div"
                 class="hyn-table__cell-text"
+                :class="`is-overflow-${getColumnOverflowMode(column)}`"
               >
                 <slot
                   :name="getSlotName(column)"
@@ -144,7 +150,7 @@
                 >
                   {{ formatCellValue(resolveColumnValue(rows[virtualRow.index], column)) }}
                 </slot>
-              </HynOverflowText>
+              </div>
             </div>
           </template>
         </div>

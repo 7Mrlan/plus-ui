@@ -27,6 +27,8 @@ const htmlLanguageMap: Record<LanguageEnum, string> = {
   [LanguageEnum.zh_CN]: 'zh-CN',
   [LanguageEnum.en_US]: 'en-US'
 };
+/** VueUse 会为每个 useStorage 实例注册 window.storage 监听；语言状态必须是模块级单例，避免请求拦截器和路由流程反复调用 getLanguage 时累积监听器。 */
+const languageStorage = useStorage<LanguageEnum>('language', LanguageEnum.zh_CN);
 /** 启动时 eager 加载的业务语言模块；HYN 文档文案显式排除，进入文档路由后再合并。 */
 const localeModules = import.meta.glob<LocaleModule>(['./modules/*/*.ts', '!./modules/*/hynDocs.ts'], {
   eager: true
@@ -103,8 +105,7 @@ const messages = {
  * @returns zh-cn|en ...
  */
 export const getLanguage = (): LanguageEnum => {
-  const language = useStorage<LanguageEnum>('language', LanguageEnum.zh_CN);
-  return normalizeLanguage(language.value);
+  return normalizeLanguage(languageStorage.value);
 };
 
 /** 应用全局 vue-i18n 实例；生产关闭 missing/fallback warning，避免正常业务访问产生 console retention。 */
@@ -140,7 +141,6 @@ export const mergeAppLocaleMessages = (language: LanguageEnum, namespace: string
 /** 同步 Vue I18n、持久化语言和 HTML lang 属性。 */
 export const setI18nLanguage = (language: LanguageEnum): LanguageEnum => {
   const normalizedLanguage = normalizeLanguage(language);
-  const languageStorage = useStorage<LanguageEnum>('language', LanguageEnum.zh_CN);
   languageStorage.value = normalizedLanguage;
   i18n.global.locale.value = normalizedLanguage;
   if (typeof document !== 'undefined') {

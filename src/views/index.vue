@@ -19,24 +19,19 @@
         :title="errorMessage"
       />
 
-      <workspace-section title-id="recentTitle" :title="$t('app.workspace.recent')">
-        <template #action>
-          <button
-            type="button"
-            class="workspace-section-action"
-            :disabled="recentApps.length <= 5"
-            @click="toggleRecentExpanded"
-          >
-            {{ recentExpanded ? $t('app.workspace.collapse') : $t('app.common.more') }}
-            <el-icon><ArrowRight /></el-icon>
-          </button>
-        </template>
-        <div v-loading="loading" class="workspace-card-grid workspace-card-grid--recent">
+      <workspace-section title-id="allAppsTitle" :title="$t('app.workspace.allApps')">
+        <workspace-category-tabs
+          :categories="categories"
+          :active-category="activeCategory"
+          @select="selectCategory"
+        />
+
+        <div v-loading="loading" class="workspace-card-grid workspace-card-grid--catalog">
           <workspace-app-card
-            v-for="(app, index) in visibleRecentApps"
-            :key="`recent-${app.appId}`"
+            v-for="(app, index) in filteredApplications"
+            :key="`catalog-${app.appId}`"
             :app="app"
-            variant="recent"
+            variant="catalog"
             :index="index"
             :icon-base-url="applicationIconBaseUrl"
             :dict-options="oauthAppCategory"
@@ -47,9 +42,9 @@
             @toggle-favorite="toggleFavorite"
           />
           <workspace-empty-state
-            v-if="!loading && recentApps.length === 0"
-            :title="$t('app.workspace.emptyRecentTitle')"
-            :description="$t('app.workspace.emptyRecentDescription')"
+            v-if="!loading && filteredApplications.length === 0"
+            :title="$t('app.workspace.emptySearchTitle')"
+            :description="$t('app.workspace.emptySearchDescription')"
           />
         </div>
       </workspace-section>
@@ -89,19 +84,24 @@
         </div>
       </workspace-section>
 
-      <workspace-section title-id="allAppsTitle" :title="$t('app.workspace.allApps')">
-        <workspace-category-tabs
-          :categories="categories"
-          :active-category="activeCategory"
-          @select="selectCategory"
-        />
-
-        <div v-loading="loading" class="workspace-card-grid workspace-card-grid--catalog">
+      <workspace-section title-id="recentTitle" :title="$t('app.workspace.recent')">
+        <template #action>
+          <button
+            type="button"
+            class="workspace-section-action"
+            :disabled="recentApps.length <= 5"
+            @click="toggleRecentExpanded"
+          >
+            {{ recentExpanded ? $t('app.workspace.collapse') : $t('app.common.more') }}
+            <el-icon><ArrowRight /></el-icon>
+          </button>
+        </template>
+        <div v-loading="loading" class="workspace-card-grid workspace-card-grid--recent">
           <workspace-app-card
-            v-for="(app, index) in filteredApplications"
-            :key="`catalog-${app.appId}`"
+            v-for="(app, index) in visibleRecentApps"
+            :key="`recent-${app.appId}`"
             :app="app"
-            variant="catalog"
+            variant="recent"
             :index="index"
             :icon-base-url="applicationIconBaseUrl"
             :dict-options="oauthAppCategory"
@@ -112,9 +112,9 @@
             @toggle-favorite="toggleFavorite"
           />
           <workspace-empty-state
-            v-if="!loading && filteredApplications.length === 0"
-            :title="$t('app.workspace.emptySearchTitle')"
-            :description="$t('app.workspace.emptySearchDescription')"
+            v-if="!loading && recentApps.length === 0"
+            :title="$t('app.workspace.emptyRecentTitle')"
+            :description="$t('app.workspace.emptyRecentDescription')"
           />
         </div>
       </workspace-section>
@@ -224,7 +224,7 @@ onBeforeUnmount(() => {
 
 .workspace-metric-grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
   gap: 14px;
 }
 

@@ -105,8 +105,7 @@ export function useWorkspaceDashboard() {
       {
         applicationTotal: applicationTotal.value,
         loadedApplicationCount: allApplications.value.length,
-        todayVisitCount: countTodayVisits(recentApps.value),
-        pendingCount: 0
+        todayVisitCount: countTodayVisits(recentApps.value)
       },
       t
     )

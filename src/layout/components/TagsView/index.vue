@@ -40,7 +40,7 @@
       <el-icon><ArrowRight /></el-icon>
     </span>
 
-    <el-dropdown class="tags-action-dropdown" trigger="click" placement="bottom-end" @command="handleDropdownCommand">
+    <el-dropdown class="tags-action-dropdown" trigger="click" placement="bottom-end" :persistent="false" @command="handleDropdownCommand">
       <span class="tags-action-btn">
         <el-icon><ArrowDown /></el-icon>
       </span>
@@ -123,6 +123,7 @@ import { useTagsViewStore } from '@/store/modules/tagsView';
 import { useAppI18n } from '@/utils/i18n';
 import { markNavigationIntent, navigateAfterVisualFeedback } from '@/utils/navigationIntent';
 import { getNormalPath } from '@/utils/platform';
+import { recordRoutePreloadEvent, shouldPreloadRouteOnIntent } from '@/utils/routePreloadPolicy';
 import ScrollPane from './ScrollPane.vue';
 
 const visible = ref(false);
@@ -136,6 +137,7 @@ const isFullscreen = ref(false);
 const scrollPaneRef = ref<InstanceType<typeof ScrollPane>>();
 const fullscreenModeClass = 'tags-fullscreen-mode';
 let tagPreloadTimer: ReturnType<typeof setTimeout> | undefined;
+let tagPreloadTimerPath = '';
 
 type VisitedRouteTag = RouteLocationNormalized & {
   title?: unknown;
@@ -335,20 +337,39 @@ const addTags = () => {
   }
 };
 
+const normalizePreloadPath = (path: string | undefined): string => {
+  if (!path) {
+    return '';
+  }
+  return path.split(/[?#]/)[0] || '/';
+};
+
+const isVisitedTagRoute = (tag: RouteLocationNormalized): boolean => {
+  const targetPath = normalizePreloadPath(tag.fullPath || tag.path);
+  return storedVisitedViews.value.some(view => {
+    return normalizePreloadPath(view.fullPath) === targetPath || normalizePreloadPath(view.path) === targetPath;
+  });
+};
+
 const preloadTagRoute = (tag: RouteLocationNormalized): void => {
   const path = tag.fullPath || tag.path;
   if (!path) {
     return;
   }
-  void preloadRoutePath(path, routes.value).catch(error => {
-    if (import.meta.env.DEV) {
-      console.warn('[route preload] 页签页面预加载失败', {
-        path,
-        name: tag.name,
-        error
-      });
-    }
-  });
+  void preloadRoutePath(path, routes.value)
+    .then(() => {
+      recordRoutePreloadEvent('tags-view', 'loaded', path);
+    })
+    .catch(error => {
+      recordRoutePreloadEvent('tags-view', 'failed', path);
+      if (import.meta.env.DEV) {
+        console.warn('[route preload] 页签页面预加载失败', {
+          path,
+          name: tag.name,
+          error
+        });
+      }
+    });
 };
 
 const cancelScheduledTagPreload = (): void => {
@@ -356,13 +377,31 @@ const cancelScheduledTagPreload = (): void => {
     return;
   }
   clearTimeout(tagPreloadTimer);
+  recordRoutePreloadEvent('tags-view', 'cancelled', tagPreloadTimerPath);
   tagPreloadTimer = undefined;
+  tagPreloadTimerPath = '';
 };
 
 const schedulePreloadTagRoute = (tag: RouteLocationNormalized): void => {
   cancelScheduledTagPreload();
+  const path = tag.fullPath || tag.path;
+  if (
+    !path ||
+    !shouldPreloadRouteOnIntent({
+      source: 'tags-view',
+      path,
+      isVisited: isVisitedTagRoute(tag),
+      isActive: isActive(tag)
+    })
+  ) {
+    recordRoutePreloadEvent('tags-view', 'skipped', path || '');
+    return;
+  }
+  recordRoutePreloadEvent('tags-view', 'scheduled', path);
+  tagPreloadTimerPath = path;
   tagPreloadTimer = setTimeout(() => {
     tagPreloadTimer = undefined;
+    tagPreloadTimerPath = '';
     preloadTagRoute(tag);
   }, 160);
 };

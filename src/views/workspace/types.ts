@@ -5,7 +5,7 @@ import type { UserOAuthAppVO } from '@/api/sso/userOauthApp/types';
 export type WorkspaceMetricTone = 'blue' | 'green' | 'orange' | 'violet';
 
 /** 工作台首页当前展示的指标键。 */
-export type WorkspaceMetricKey = 'total' | 'online' | 'todayVisits' | 'pending';
+export type WorkspaceMetricKey = 'total' | 'online' | 'todayVisits';
 
 /** 工作台应用卡片来源类型，用于区分最近访问、收藏和全部目录。 */
 export type WorkspaceAppCardVariant = 'recent' | 'favorite' | 'catalog';

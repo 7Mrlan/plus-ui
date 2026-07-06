@@ -143,17 +143,13 @@
 </template>
 
 <script setup name="Cache" lang="ts">
-import * as echarts from 'echarts/core';
 import type { EChartsType } from 'echarts/core';
-import { GaugeChart, PieChart } from 'echarts/charts';
-import { TooltipComponent } from 'echarts/components';
-import { CanvasRenderer } from 'echarts/renderers';
 import { getCache } from '@/api/monitor/cache';
 import type { CacheVO } from '@/api/monitor/cache/types';
 import modal from '@/plugins/modal';
 import { useAppI18n } from '@/utils/i18n';
 
-echarts.use([PieChart, GaugeChart, TooltipComponent, CanvasRenderer]);
+type EChartsRuntime = typeof import('echarts/core');
 
 const { t } = useAppI18n();
 const cache = ref<Partial<CacheVO>>({});
@@ -168,6 +164,25 @@ let pageActive = false;
 let viewportResizeBound = false;
 // 记录等待浏览器布局的 RAF，路由快速切走时可以取消，避免隐藏容器上继续 init ECharts。
 let chartRenderFrameId: number | null = null;
+let echartsRuntimePromise: Promise<EChartsRuntime> | undefined;
+
+/** 动态加载 ECharts 最小运行时；只有用户真正停留在缓存监控页时才解析图表 chunk。 */
+const loadEChartsRuntime = async (): Promise<EChartsRuntime> => {
+  if (!echartsRuntimePromise) {
+    echartsRuntimePromise = Promise.all([
+      import('echarts/core'),
+      import('echarts/lib/chart/pie.js'),
+      import('echarts/lib/chart/gauge.js'),
+      import('echarts/lib/component/tooltip.js'),
+      import('echarts/lib/renderer/installCanvasRenderer.js')
+    ]).then(([echartsRuntime, , , , canvasRenderer]) => {
+      // 图表和 tooltip 精确入口会自注册；Canvas 渲染器只暴露 install，需要交给 core 注册。
+      echartsRuntime.use([canvasRenderer.install]);
+      return echartsRuntime;
+    });
+  }
+  return echartsRuntimePromise;
+};
 
 /** 同步刷新两个 ECharts 画布尺寸，只在页面激活且已绑定全局 resize 时调用。 */
 const handleResize = (): void => {
@@ -221,7 +236,7 @@ const hasChartData = (value: Partial<CacheVO>): value is CacheVO => {
 };
 
 /** 在确认容器可见且有尺寸后创建图表，防止隐藏缓存页或 0 宽高容器触发 ECharts 初始化告警。 */
-const renderCharts = (cacheData: CacheVO): void => {
+const renderCharts = (cacheData: CacheVO, echartsRuntime: EChartsRuntime): void => {
   const commandstatsElement = commandstats.value;
   const usedmemoryElement = usedmemory.value;
   if (!commandstatsElement || !usedmemoryElement) {
@@ -233,7 +248,7 @@ const renderCharts = (cacheData: CacheVO): void => {
 
   // 重建前先释放旧实例，避免 ECharts 把旧 canvas、事件和模型继续挂在同一个 DOM 容器上。
   disposeCharts();
-  commandstatsInstance = echarts.init(commandstatsElement, 'macarons');
+  commandstatsInstance = echartsRuntime.init(commandstatsElement, 'macarons');
   commandstatsInstance.setOption({
     tooltip: {
       trigger: 'item',
@@ -253,7 +268,7 @@ const renderCharts = (cacheData: CacheVO): void => {
       }
     ]
   });
-  usedmemoryInstance = echarts.init(usedmemoryElement, 'macarons');
+  usedmemoryInstance = echartsRuntime.init(usedmemoryElement, 'macarons');
   usedmemoryInstance.setOption({
     tooltip: {
       // tooltip/detail 保留后端带单位字符串，避免把 MB/GB 等展示语义丢给前端猜测。
@@ -287,7 +302,7 @@ const scheduleRenderCharts = (): void => {
   if (!pageActive || !hasChartData(cache.value)) {
     return;
   }
-  nextTick(() => {
+  void nextTick(() => {
     // nextTick 只保证 Vue ref 更新完成，不保证用户仍停留在本页，因此异步边界后必须重新校验。
     if (!pageActive || !hasChartData(cache.value)) {
       return;
@@ -298,7 +313,16 @@ const scheduleRenderCharts = (): void => {
       if (!pageActive || !hasChartData(cache.value)) {
         return;
       }
-      renderCharts(cache.value);
+      void loadEChartsRuntime()
+        .then(echartsRuntime => {
+          if (!pageActive || !hasChartData(cache.value)) {
+            return;
+          }
+          renderCharts(cache.value, echartsRuntime);
+        })
+        .catch(error => {
+          throw new Error(`Failed to load monitor cache chart runtime: ${String(error)}`);
+        });
     });
   });
 };
