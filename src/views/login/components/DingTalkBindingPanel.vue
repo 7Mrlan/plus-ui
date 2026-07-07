@@ -2,7 +2,7 @@
   <div class="binding-page">
     <div class="binding-shell">
       <section class="binding-art" :aria-label="$t('app.auth.binding.artAria')">
-        <img :src="bindingArtwork" width="3180" height="4080" decoding="async" alt="" />
+        <img :src="bindingArtwork" width="1326" height="1187" decoding="async" alt="" />
         <div class="binding-art-copy">
           <span>{{ $t('app.auth.binding.artKicker') }}</span>
           <h1>{{ $t('app.auth.binding.artTitle') }}</h1>
@@ -97,7 +97,7 @@
 <script setup lang="ts">
 import type { DingTalkIdentity } from '@/api/oauth/types';
 import dingtalkIcon from '@/assets/login/dingtalk.svg';
-import bindingArtwork from '@/assets/login/login-hero.webp';
+import bindingArtwork from '@/assets/login/login.png';
 import { useAppI18n } from '@/utils/i18n';
 import type { DomainBindingForm } from '../types';
 import LoginLanguageSelect from './LoginLanguageSelect.vue';
@@ -255,28 +255,11 @@ const submit = (): void => {
   min-height: 0;
   overflow: hidden;
   border-radius: 34px 0 0 34px;
-  background: #dcecff;
-}
-
-.binding-art::after {
-  position: absolute;
-  inset: 0;
-  content: '';
-  background:
-    linear-gradient(90deg, rgba(7, 39, 94, 0.58) 0%, rgba(23, 109, 230, 0.18) 48%, rgba(255, 255, 255, 0.06) 100%),
-    linear-gradient(180deg, rgba(7, 23, 53, 0.22) 0%, rgba(7, 23, 53, 0.02) 48%, rgba(7, 23, 53, 0.24) 100%);
+  @include auth.artwork-background;
 }
 
 .binding-art img {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  max-width: none;
-  height: 100%;
-  display: block;
-  object-fit: cover;
-  object-position: 58% 72%;
-  transform: scale(1.07);
+  @include auth.artwork-image;
 }
 
 .binding-art-copy {
@@ -570,7 +553,7 @@ const submit = (): void => {
 
   .binding-art img {
     width: 100%;
-    object-position: center 68%;
+    object-position: center;
   }
 
   .binding-art-copy {

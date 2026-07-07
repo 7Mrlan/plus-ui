@@ -2,8 +2,7 @@
   <div class="login-page account-login-page">
     <div class="account-shell">
       <section class="account-hero" :aria-label="$t('app.auth.accountHeroAria')">
-        <img class="hero-background" :src="loginHeroArtwork" width="3180" height="4080" fetchpriority="high" decoding="async" alt="" />
-        <div class="hero-tint" aria-hidden="true"></div>
+        <img class="hero-background" :src="loginHeroArtwork" width="1326" height="1187" fetchpriority="high" decoding="async" alt="" />
         <div class="hero-copy">
           <p class="hero-kicker">{{ $t('app.auth.heroKicker') }}</p>
           <h1>{{ $t('app.auth.heroTitle') }}</h1>
@@ -148,7 +147,7 @@
 <script setup lang="ts">
 import type { LoginData } from '@/api/types';
 import dingtalkIcon from '@/assets/login/dingtalk.svg';
-import loginHeroArtwork from '@/assets/login/login-hero.webp';
+import loginHeroArtwork from '@/assets/login/login.png';
 import { useAppI18n } from '@/utils/i18n';
 import LoginLanguageSelect from './LoginLanguageSelect.vue';
 
@@ -293,26 +292,11 @@ const submit = async (): Promise<void> => {
   overflow: hidden;
   color: #fff;
   border-radius: 34px 0 0 34px;
-  background: #075bd0;
+  @include auth.artwork-background;
 }
 
 .hero-background {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: 58% 72%;
-  transform: scale(1.07);
-}
-
-.hero-tint {
-  position: absolute;
-  inset: 0;
-  background:
-    radial-gradient(circle at 66% 50%, rgba(255, 255, 255, 0.18) 0, rgba(255, 255, 255, 0) 30%),
-    linear-gradient(90deg, rgba(2, 35, 96, 0.7) 0%, rgba(2, 83, 192, 0.3) 50%, rgba(4, 113, 228, 0.08) 100%),
-    linear-gradient(180deg, rgba(2, 31, 89, 0.22) 0%, rgba(2, 60, 147, 0.1) 46%, rgba(2, 42, 120, 0.54) 100%);
+  @include auth.artwork-image;
 }
 
 .hero-copy {
@@ -656,7 +640,7 @@ const submit = async (): Promise<void> => {
   }
 
   .hero-background {
-    object-position: center 68%;
+    object-position: center;
   }
 
   .hero-copy {

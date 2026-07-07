@@ -2,7 +2,7 @@
   <div class="success-page">
     <div class="success-shell">
       <section class="success-art" :aria-label="$t('app.auth.success.artAria')">
-        <img :src="successArtwork" width="3180" height="4080" decoding="async" alt="" />
+        <img :src="successArtwork" width="1326" height="1187" decoding="async" alt="" />
         <div class="success-art-copy">
           <span>{{ $t('app.auth.success.artKicker') }}</span>
           <h1>{{ $t('app.auth.success.artTitle') }}</h1>
@@ -27,7 +27,7 @@
 </template>
 
 <script setup lang="ts">
-import successArtwork from '@/assets/login/login-hero.webp';
+import successArtwork from '@/assets/login/login.png';
 
 defineProps<{
   /** 是否已经拿到系统登录凭证；没有 token 时显示返回账号登录的兜底按钮。 */
@@ -81,28 +81,11 @@ defineEmits<{
   min-height: 0;
   overflow: hidden;
   border-radius: 34px 0 0 34px;
-  background: #dcecff;
-}
-
-.success-art::after {
-  position: absolute;
-  inset: 0;
-  content: '';
-  background:
-    linear-gradient(90deg, rgba(7, 39, 94, 0.56) 0%, rgba(23, 109, 230, 0.16) 48%, rgba(255, 255, 255, 0.06) 100%),
-    linear-gradient(180deg, rgba(7, 23, 53, 0.2) 0%, rgba(7, 23, 53, 0.02) 48%, rgba(7, 23, 53, 0.22) 100%);
+  @include auth.artwork-background;
 }
 
 .success-art img {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  max-width: none;
-  height: 100%;
-  display: block;
-  object-fit: cover;
-  object-position: 58% 72%;
-  transform: scale(1.07);
+  @include auth.artwork-image;
 }
 
 .success-art-copy {
@@ -230,7 +213,7 @@ defineEmits<{
 
   .success-art img {
     width: 100%;
-    object-position: center 68%;
+    object-position: center;
   }
 
   .success-art-copy {
