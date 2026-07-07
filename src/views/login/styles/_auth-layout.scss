@@ -132,6 +132,24 @@
   }
 }
 
+/// 登录左侧主视觉使用新横向构图，完整保留图片内容，不再沿用旧竖图的放大裁切。
+@mixin artwork-image {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  object-position: center;
+  transform: none;
+}
+
+/// 主视觉容器底色用于承接完整图片展示时可能出现的极窄边缘背景。
+@mixin artwork-background {
+  background: linear-gradient(135deg, #073fca 0%, #0872e5 54%, #05b7e8 100%);
+}
+
 @mixin reduced-motion {
   @media (prefers-reduced-motion: reduce) {
     *,
