@@ -233,8 +233,9 @@ interface DictRefs {
   oauth_app_category: Ref<DictDataOption[]>;
 }
 
+const defaultApplicationGrantType = 'authorization_code';
 const grantTypeOptions: GrantTypeOption[] = [
-  { label: 'authorization_code', value: 'authorization_code' },
+  { label: defaultApplicationGrantType, value: defaultApplicationGrantType },
   { label: 'client_credentials', value: 'client_credentials' },
   { label: 'implicit', value: 'implicit' }
 ];
@@ -275,7 +276,7 @@ function createInitialFormData(): ApplicationForm {
     appCategory: '',
     callbackUrl: '',
     resignationCallbackUrl: '',
-    grantType: 'authorization_code',
+    grantType: defaultApplicationGrantType,
     appDescription: '',
     authSources: '',
     authSourceList: [],
@@ -318,10 +319,11 @@ const { dialog, resetForm, openDialog, showDialog, closeDialog } = useFormDialog
   formRef: applicationDialogRef,
   initialFormData: createInitialFormData()
 });
-const grantTypeDialogOptions: HynDialogOption[] = grantTypeOptions.map(item => ({
-  label: item.label,
-  value: item.value
-}));
+// 授权方式暂时隐藏；后续开放字段时恢复下方表单字段配置和选项映射。
+// const grantTypeDialogOptions: HynDialogOption[] = grantTypeOptions.map(item => ({
+//   label: item.label,
+//   value: item.value
+// }));
 // 应用状态选项在页面边界归一化为 label/value，表单、筛选和展示组件共享同一口径。
 const applicationStatusDialogOptions = computed<HynDialogOption[]>(() =>
   applicationStatusOptions.value.map(item => ({
@@ -365,14 +367,15 @@ const applicationFormFields = computed<HynDialogField<ApplicationForm>[]>(() => 
     options: oauth_app_category.value,
     placeholder: t('app.ssoApplication.selectCategoryPlaceholder')
   },
-  {
-    key: 'grantType',
-    label: t('app.ssoApplication.field.grantType'),
-    prop: 'grantType',
-    type: 'select',
-    options: grantTypeDialogOptions,
-    placeholder: t('app.ssoApplication.selectGrantTypePlaceholder')
-  },
+  // 授权方式暂时隐藏；表单仍通过默认值提交 authorization_code，后续开放时恢复该字段配置。
+  // {
+  //   key: 'grantType',
+  //   label: t('app.ssoApplication.field.grantType'),
+  //   prop: 'grantType',
+  //   type: 'select',
+  //   options: grantTypeDialogOptions,
+  //   placeholder: t('app.ssoApplication.selectGrantTypePlaceholder')
+  // },
   {
     key: 'status',
     label: t('app.ssoApplication.field.status'),
@@ -605,6 +608,7 @@ function createSubmitPayload(source: ApplicationForm): ApplicationForm {
   const authSourceList = Array.isArray(source.authSourceList) ? source.authSourceList.filter(Boolean) : [];
   const payload: ApplicationForm = {
     ...source,
+    grantType: source.grantType || defaultApplicationGrantType,
     authSourceList,
     authSources: authSourceList.join(',')
   };

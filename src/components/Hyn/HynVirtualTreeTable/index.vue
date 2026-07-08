@@ -213,6 +213,20 @@
         </div>
       </div>
     </div>
+    <el-tooltip
+      v-if="tooltipState.reference"
+      :visible="tooltipState.visible"
+      :content="tooltipState.content"
+      :virtual-ref="tooltipState.reference"
+      virtual-triggering
+      effect="dark"
+      placement="top"
+      popper-class="hyn-table-tooltip-provider"
+      :persistent="false"
+      :show-after="0"
+      :hide-after="0"
+      teleported
+    />
   </div>
 </template>
 
@@ -222,6 +236,7 @@ import { useVirtualizer, type VirtualItem } from '@tanstack/vue-virtual';
 import { useAppI18n } from '@/utils/i18n';
 import HynTableActionCell from '../HynTable/internal/HynTableActionCell.vue';
 import HynOverflowText from '../internal/HynOverflowText.vue';
+import { useHynTableTooltipProvider } from '../internal/tableTooltip';
 import { useHynGlobalConfig } from '../config';
 import {
   measureHynTextWidth,
@@ -242,6 +257,8 @@ import type {
 } from './types';
 
 const defaultVisibleRowCount = 10;
+// Provider 留在表格根节点内部，保证 HynEntityPicker 等外部 class 仍落到真实滚动容器上。
+const tooltipState = useHynTableTooltipProvider();
 
 const props = withDefaults(
   defineProps<{

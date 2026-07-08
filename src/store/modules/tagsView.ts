@@ -25,8 +25,29 @@ type PersistedTagView = {
   meta?: RouteMeta;
 };
 
+/** 持久化输入允许运行时 route 类型里的可选 path，真正落盘前会过滤无 path 的异常快照。 */
+type PersistableTagView = Omit<PersistedTagView, 'path'> & {
+  path?: string;
+};
+
 /** 运行时页签对象，沿用 Vue Router route 结构并补充展示标题。 */
 type TagView = RouteLocationNormalized & {
+  /** 页签基础路径，关闭、匹配和跳转都会用它作为兜底。 */
+  path: string;
+  /** 带 query/hash 的完整路径，优先用于恢复筛选条件后的页面。 */
+  fullPath: string;
+  /** 路由名用于 keep-alive include 匹配，可能来自后端动态菜单。 */
+  name: RouteLocationNormalized['name'];
+  /** hash、query、params 保留路由恢复必要状态，但不携带 matched/component 引用。 */
+  hash: string;
+  query: RouteLocationNormalized['query'];
+  params: RouteLocationNormalized['params'];
+  /** meta 是页签标题、图标、缓存策略和外链地址的唯一配置来源。 */
+  meta: RouteMeta;
+  /** close-all 后不再需要路由匹配记录，保留它会让页签状态继续引用 route record 和组件闭包。 */
+  matched: [];
+  /** 页签跳转只依赖 path/fullPath，redirectedFrom 不参与恢复，固定清空以减小运行时快照。 */
+  redirectedFrom: undefined;
   /** 页签展示标题，来源于 meta.title 或兜底值。 */
   title?: string;
 };
@@ -46,9 +67,19 @@ const isPersistEnabled = () => {
 
 /** 生成页签内部快照；title 兜底为 no-name，避免持久化数据缺标题后恢复出空标签。 */
 const normalizeVisitedView = (view: RouteLocationNormalized): TagView => {
-  return Object.assign({}, view, {
+  // 页签只需要可恢复状态；matched/components 等路由内部引用必须在入库前切断。
+  return {
+    path: view.path,
+    fullPath: view.fullPath || view.path,
+    name: view.name,
+    hash: view.hash || '',
+    query: { ...view.query },
+    params: { ...view.params },
+    meta: { ...view.meta },
+    matched: [],
+    redirectedFrom: undefined,
     title: view.meta?.title || 'no-name'
-  });
+  } as TagView;
 };
 
 /** 读取页签唯一匹配地址，优先使用 fullPath 保留查询参数。 */
@@ -67,19 +98,19 @@ const isSameTagView = (view: TagViewMatchSource, target: TagViewMatchSource): bo
 };
 
 /** 持久化非固定页签；affix 页签由路由配置恢复，写入本地缓存会导致重复。 */
-const saveVisitedViews = (views: any[]) => {
+const saveVisitedViews = (views: ReadonlyArray<PersistableTagView>) => {
   if (!isPersistEnabled()) {
     return;
   }
 
   // 固定页签由路由配置重新注入，持久化只保存用户运行期打开的业务页签。
-  const payload: PersistedTagView[] = (views as TagView[])
-    .filter(view => !view.meta?.affix)
+  const payload: PersistedTagView[] = views
+    .filter((view): view is PersistableTagView & { path: string } => Boolean(view.path) && !view.meta?.affix)
     .map(view => ({
       path: view.path,
       fullPath: view.fullPath,
       name: view.name,
-      title: (view as any).title || view.meta?.title || 'no-name',
+      title: view.title || view.meta?.title || 'no-name',
       query: view.query,
       meta: view.meta
     }));
@@ -127,15 +158,15 @@ const warnCacheSkip = (view: RouteLocationNormalized, reason: string): void => {
 
 /** 页签导航 store，维护 visited/cached/iframe 视图并同步 keep-alive 缓存边界。 */
 export const useTagsViewStore = defineStore('tagsView', () => {
-  const visitedViews = ref<TagView[]>([]);
+  const visitedViews = ref<RouteLocationNormalized[]>([]);
   const cachedViews = ref<string[]>([]);
-  const iframeViews = ref<TagView[]>([]);
+  const iframeViews = ref<RouteLocationNormalized[]>([]);
 
-  const getVisitedViews = (): TagView[] => {
-    return visitedViews.value as TagView[];
+  const getVisitedViews = (): RouteLocationNormalized[] => {
+    return visitedViews.value as RouteLocationNormalized[];
   };
-  const getIframeViews = (): TagView[] => {
-    return iframeViews.value as TagView[];
+  const getIframeViews = (): RouteLocationNormalized[] => {
+    return iframeViews.value as RouteLocationNormalized[];
   };
   const getCachedViews = (): string[] => {
     return cachedViews.value;
@@ -147,25 +178,36 @@ export const useTagsViewStore = defineStore('tagsView', () => {
   };
 
   const addIframeView = (view: RouteLocationNormalized): void => {
-    if (iframeViews.value.some((v: RouteLocationNormalized) => v.path === view.path)) return;
-    iframeViews.value.push(normalizeVisitedView(view) as RouteLocationNormalized);
+    if (iframeViews.value.some(v => v.path === view.path)) return;
+    iframeViews.value.push(normalizeVisitedView(view));
   };
 
   const delIframeView = (view: RouteLocationNormalized): Promise<RouteLocationNormalized[]> => {
     return new Promise(resolve => {
-      iframeViews.value = iframeViews.value.filter((item: RouteLocationNormalized) => item.path !== view.path);
+      iframeViews.value = iframeViews.value.filter(item => item.path !== view.path);
       resolve(iframeViews.value.slice() as RouteLocationNormalized[]);
     });
   };
 
+  const retainIframeViews = (views: ReadonlyArray<TagViewMatchSource>): void => {
+    iframeViews.value = iframeViews.value.filter(iframeView => views.some(view => isSameTagView(view, iframeView)));
+  };
+
+  const delAllIframeViews = (): Promise<RouteLocationNormalized[]> => {
+    return new Promise(resolve => {
+      iframeViews.value = [];
+      resolve([]);
+    });
+  };
+
   const addVisitedView = (view: RouteLocationNormalized): void => {
-    if (visitedViews.value.some((v: RouteLocationNormalized) => v.path === view.path)) return;
+    if (visitedViews.value.some(v => v.path === view.path)) return;
     visitedViews.value.push(normalizeVisitedView(view));
     saveVisitedViews(visitedViews.value);
   };
 
   const addAffixView = (view: RouteLocationNormalized): void => {
-    if (visitedViews.value.some((v: RouteLocationNormalized) => v.path === view.path)) return;
+    if (visitedViews.value.some(v => v.path === view.path)) return;
     const insertIndex = visitedViews.value.findIndex(item => !item.meta?.affix);
     const normalizedView = normalizeVisitedView(view);
     if (insertIndex === -1) {
@@ -205,6 +247,7 @@ export const useTagsViewStore = defineStore('tagsView', () => {
     return new Promise(resolve => {
       delVisitedView(view);
       delCachedView(view);
+      delIframeView(view);
       resolve({
         visitedViews: visitedViews.value.slice() as RouteLocationNormalized[],
         cachedViews: [...cachedViews.value]
@@ -246,6 +289,7 @@ export const useTagsViewStore = defineStore('tagsView', () => {
     return new Promise(resolve => {
       delOthersVisitedViews(view);
       delOthersCachedViews(view);
+      retainIframeViews(visitedViews.value);
       resolve({
         visitedViews: visitedViews.value.slice() as RouteLocationNormalized[],
         cachedViews: [...cachedViews.value]
@@ -255,7 +299,7 @@ export const useTagsViewStore = defineStore('tagsView', () => {
 
   const delOthersVisitedViews = (view: RouteLocationNormalized): Promise<RouteLocationNormalized[]> => {
     return new Promise(resolve => {
-      visitedViews.value = visitedViews.value.filter((v: RouteLocationNormalized) => {
+      visitedViews.value = visitedViews.value.filter(v => {
         return v.meta?.affix || v.path === view.path;
       });
       saveVisitedViews(visitedViews.value);
@@ -283,6 +327,7 @@ export const useTagsViewStore = defineStore('tagsView', () => {
     return new Promise(resolve => {
       delAllVisitedViews();
       delAllCachedViews();
+      delAllIframeViews();
       resolve({
         visitedViews: visitedViews.value.slice() as RouteLocationNormalized[],
         cachedViews: [...cachedViews.value]
@@ -292,7 +337,7 @@ export const useTagsViewStore = defineStore('tagsView', () => {
 
   const delAllVisitedViews = (): Promise<RouteLocationNormalized[]> => {
     return new Promise(resolve => {
-      visitedViews.value = visitedViews.value.filter((tag: RouteLocationNormalized) => tag.meta?.affix);
+      visitedViews.value = visitedViews.value.filter(tag => tag.meta?.affix);
       clearVisitedViews();
       resolve(visitedViews.value.slice() as RouteLocationNormalized[]);
     });
@@ -306,9 +351,9 @@ export const useTagsViewStore = defineStore('tagsView', () => {
   };
 
   const updateVisitedView = (view: RouteLocationNormalized): void => {
-    for (let v of visitedViews.value) {
-      if (v.path === view.path) {
-        v = Object.assign(v, view);
+    for (const [index, currentView] of visitedViews.value.entries()) {
+      if (currentView.path === view.path) {
+        visitedViews.value[index] = normalizeVisitedView(view);
         break;
       }
     }
@@ -317,12 +362,12 @@ export const useTagsViewStore = defineStore('tagsView', () => {
 
   const delRightTags = (view: RouteLocationNormalized): Promise<RouteLocationNormalized[]> => {
     return new Promise(resolve => {
-      const index = visitedViews.value.findIndex((v: RouteLocationNormalized) => v.path === view.path);
+      const index = visitedViews.value.findIndex(v => v.path === view.path);
       if (index === -1) {
         resolve(visitedViews.value.slice() as RouteLocationNormalized[]);
         return;
       }
-      visitedViews.value = visitedViews.value.filter((item: RouteLocationNormalized, idx: number) => {
+      visitedViews.value = visitedViews.value.filter((item, idx: number) => {
         if (idx <= index || (item.meta && item.meta.affix)) {
           return true;
         }
@@ -332,6 +377,7 @@ export const useTagsViewStore = defineStore('tagsView', () => {
         }
         return false;
       });
+      retainIframeViews(visitedViews.value);
       saveVisitedViews(visitedViews.value);
       resolve(visitedViews.value.slice() as RouteLocationNormalized[]);
     });
@@ -339,12 +385,12 @@ export const useTagsViewStore = defineStore('tagsView', () => {
 
   const delLeftTags = (view: RouteLocationNormalized): Promise<RouteLocationNormalized[]> => {
     return new Promise(resolve => {
-      const index = visitedViews.value.findIndex((v: RouteLocationNormalized) => v.path === view.path);
+      const index = visitedViews.value.findIndex(v => v.path === view.path);
       if (index === -1) {
         resolve(visitedViews.value.slice() as RouteLocationNormalized[]);
         return;
       }
-      visitedViews.value = visitedViews.value.filter((item: RouteLocationNormalized, idx: number) => {
+      visitedViews.value = visitedViews.value.filter((item, idx: number) => {
         if (idx >= index || (item.meta && item.meta.affix)) {
           return true;
         }
@@ -354,6 +400,7 @@ export const useTagsViewStore = defineStore('tagsView', () => {
         }
         return false;
       });
+      retainIframeViews(visitedViews.value);
       saveVisitedViews(visitedViews.value);
       resolve(visitedViews.value.slice() as RouteLocationNormalized[]);
     });

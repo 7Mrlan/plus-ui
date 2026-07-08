@@ -4,7 +4,7 @@
  * 图片 URL 使用静态 import（Vite 编译期解析为 hash URL），确保模块缓存命中。
  */
 import { ref, readonly } from 'vue';
-import accountImageUrl from '@/assets/login/login.png';
+import accountImageUrl from '@/assets/login/login.webp';
 import type { LoginStage } from '../types';
 
 /** 各阶段对应的登录页装饰图资源。 */
@@ -91,6 +91,11 @@ async function loadImage(url: string): Promise<HTMLImageElement> {
 
   loadingPromises.set(url, promise);
   return promise;
+}
+
+/** 预加载登录页内的单张静态图片，复用登录页统一的 ImageElement 和 Promise 缓存。 */
+export function preloadLoginImage(url: string): Promise<HTMLImageElement> {
+  return loadImage(url);
 }
 
 /** 预加载单张图片并返回结构化结果，避免首屏批量加载被单个失败打断。 */

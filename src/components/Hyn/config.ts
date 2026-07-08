@@ -12,6 +12,7 @@ const hynGlobalConfigKey: InjectionKey<HynGlobalConfig> = Symbol('HynGlobalConfi
 
 /** HYN 全局默认配置；需要全系统调整溢出策略时优先修改这里。 */
 export const hynGlobalConfig: HynGlobalConfig = {
+  // 三态协议 fit | ellipsis | wrap，默认 fit 让文本自适应容器宽度，避免出现滚动条或换行。
   overflowMode: 'fit'
 };
 

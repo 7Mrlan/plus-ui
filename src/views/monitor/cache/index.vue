@@ -370,18 +370,7 @@ onBeforeUnmount(() => {
   row-gap: 12px;
 }
 
-.cache-table {
-  overflow: hidden;
-  border: 1px solid var(--app-surface-border);
-  border-radius: 10px;
-}
-
 .cache-table table {
   border-collapse: collapse;
-}
-
-.cache-chart {
-  overflow: hidden;
-  border-radius: 10px;
 }
 </style>

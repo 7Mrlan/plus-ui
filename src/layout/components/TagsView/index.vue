@@ -161,7 +161,7 @@ const pendingRouteTag = computed<VisitedRouteTag | undefined>(() => {
   }
   return {
     hash: pendingRoute.hash,
-    matched: pendingRoute.matched,
+    matched: [],
     params: pendingRoute.params,
     query: pendingRoute.query,
     redirectedFrom: undefined,
@@ -427,6 +427,32 @@ const isCurrentRouteTag = (tag: RouteLocationNormalized): boolean => {
   return tagFullPath === currentFullPath || tag.path === route.path;
 };
 
+const isSameTagView = (source: RouteLocationNormalized, target: RouteLocationNormalized): boolean => {
+  const sourcePath = source.fullPath || source.path;
+  const targetPath = target.fullPath || target.path;
+  return Boolean(sourcePath && targetPath && sourcePath === targetPath) || source.path === target.path;
+};
+
+/**
+ * 右键菜单会把操作目标保存在 selectedTag；批量关闭后必须确认该引用仍属于当前页签集合。
+ */
+const clearSelectedTagIfClosed = (views: RouteLocationNormalized[]): void => {
+  if (!selectedTag.value) {
+    return;
+  }
+  if (views.some(view => selectedTag.value && isSameTagView(view, selectedTag.value))) {
+    return;
+  }
+  selectedTag.value = undefined;
+  closeMenu();
+};
+
+/** close-all 后没有可继续操作的上下文菜单目标，主动清掉旧 route 快照。 */
+const clearSelectedTag = (): void => {
+  selectedTag.value = undefined;
+  closeMenu();
+};
+
 const prepareTagNavigation = (tag: RouteLocationNormalized, event: PointerEvent | MouseEvent): void => {
   if (!shouldHandlePrimaryNavigation(event)) {
     return;
@@ -481,6 +507,7 @@ const closeSelectedTag = (view?: RouteLocationNormalized) => {
     return;
   }
   tab.closePage(view).then(({ visitedViews }: { visitedViews: RouteLocationNormalized[] }) => {
+    clearSelectedTagIfClosed(visitedViews);
     if (isCurrentRouteTag(view)) {
       toLastView(visitedViews, view);
     }
@@ -493,6 +520,7 @@ const closeRightTags = () => {
     return;
   }
   tab.closeRightPage(tag).then((views: RouteLocationNormalized[]) => {
+    clearSelectedTagIfClosed(views);
     if (!views.find(item => item.fullPath === route.fullPath)) {
       toLastView(views);
     }
@@ -505,6 +533,7 @@ const closeLeftTags = () => {
     return;
   }
   tab.closeLeftPage(tag).then((views: RouteLocationNormalized[]) => {
+    clearSelectedTagIfClosed(views);
     if (!views.find(item => item.fullPath === route.fullPath)) {
       toLastView(views);
     }
@@ -518,13 +547,15 @@ const closeOthersTags = () => {
   }
   const target = tag.fullPath || tag.path || '/';
   navigateAfterVisualFeedback(target, false);
-  tab.closeOtherPage(tag).then(() => {
+  tab.closeOtherPage(tag).then(({ visitedViews: views }: { visitedViews: RouteLocationNormalized[] }) => {
+    clearSelectedTagIfClosed(views);
     moveToCurrentTag();
   });
 };
 
 const closeAllTags = (view?: RouteLocationNormalized) => {
   tab.closeAllPage().then(({ visitedViews: views }: { visitedViews: RouteLocationNormalized[] }) => {
+    clearSelectedTag();
     if (affixTags.value.some(tag => tag.path === route.path)) {
       return;
     }

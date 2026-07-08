@@ -303,7 +303,7 @@ const favoriteAriaLabel = computed(() => {
   }
 
   .workspace-app-card:hover {
-    border-color: var(--app-logo-ring);
+    border-color: var(--app-accent-strong);
     background:
       linear-gradient(180deg, rgb(255 255 255 / 98%), rgb(255 255 255 / 84%)),
       linear-gradient(135deg, var(--app-logo-soft), transparent 52%);

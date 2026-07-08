@@ -1,5 +1,7 @@
 <template>
   <el-table
+    v-if="tableRendered"
+    v-bind="attrs"
     ref="tableRef"
     v-loading="loading"
     class="hyn-table data-table"
@@ -28,16 +30,16 @@
       :key="column.key"
       :label="column.label"
       :prop="column.prop"
-      :type="getElementColumnType(column)"
-      :width="getColumnWidth(column)"
-      :min-width="getColumnMinWidth(column)"
+      :type="column.elementType"
+      :width="column.columnWidth"
+      :min-width="column.columnMinWidth"
       :align="column.align ?? 'center'"
       :fixed="column.fixed"
       :sortable="column.sortable"
       :sort-orders="column.sortOrders"
       :show-overflow-tooltip="false"
-      :class-name="getColumnClassName(column)"
-      :header-class-name="getColumnClassName(column)"
+      :class-name="column.columnClassName"
+      :header-class-name="column.columnClassName"
     >
       <template #default="scope">
         <template v-if="isRealTableCellScope(scope)">
@@ -45,9 +47,10 @@
             v-if="column.actions !== undefined"
             :row="scope.row"
             :actions="column.actions"
+            :permission-checked="true"
           />
           <span v-else-if="column.type === 'index'">{{ scope.$index + 1 }}</span>
-          <HynTableOverflowCell v-else-if="isEllipsisColumn(column)" :content="formatCellValue(scope.row, column, scope.$index)">
+          <HynTableOverflowCell v-else-if="column.ellipsis" :content="formatCellValue(scope.row, column, scope.$index)">
             <slot
               v-if="column.slot"
               :name="getSlotName(column)"
@@ -63,7 +66,7 @@
           <div
             v-else
             class="hyn-table__cell-text"
-            :class="`is-overflow-${getColumnOverflowMode(column)}`"
+            :class="`is-overflow-${column.overflowMode}`"
           >
             <slot
               v-if="column.slot"
@@ -81,15 +84,31 @@
       </template>
     </el-table-column>
   </el-table>
+  <el-tooltip
+    v-if="tooltipState.reference"
+    :visible="tooltipState.visible"
+    :content="tooltipState.content"
+    :virtual-ref="tooltipState.reference"
+    virtual-triggering
+    effect="dark"
+    placement="top"
+    popper-class="hyn-table-tooltip-provider"
+    :persistent="false"
+    :show-after="0"
+    :hide-after="0"
+    teleported
+  />
 </template>
 
 <script setup lang="ts" generic="TRow">
-import { computed, nextTick, onActivated, onBeforeUnmount, onDeactivated, onMounted, ref, watch } from 'vue';
+import { computed, nextTick, onActivated, onBeforeUnmount, onDeactivated, onMounted, ref, useAttrs, watch } from 'vue';
 import { parseTime } from '@/utils/platform';
 import { useAppI18n } from '@/utils/i18n';
+import { checkPermi } from '@/utils/permission';
 import HynTableActionCell from './internal/HynTableActionCell.vue';
 import HynTableOverflowCell from './internal/HynTableOverflowCell.vue';
 import { useHynGlobalConfig } from '../config';
+import { useHynTableTooltipProvider } from '../internal/tableTooltip';
 import {
   measureHynTextWidth,
   parseHynCssSizeToPixels,
@@ -99,6 +118,7 @@ import {
 } from '../shared/overflow';
 import type {
   HynTableColumn,
+  HynTableAction,
   HynTableKey,
   HynTableResolvedSortOrder,
   HynTableSelectionChange,
@@ -178,8 +198,28 @@ interface HynElementTableSortChange<TRow> {
   row?: TRow;
 }
 
+type HynElementColumnType = 'index' | undefined;
+
+type HynTableResolvedColumn<TRow> = HynTableColumn<TRow> & {
+  elementType: HynElementColumnType;
+  columnWidth: string | number | undefined;
+  columnMinWidth: number | undefined;
+  overflowMode: HynTextOverflowMode;
+  ellipsis: boolean;
+  columnClassName: string;
+};
+
+defineOptions({
+  inheritAttrs: false
+});
+
+// 表格级 tooltip 会让模板成为多根节点，attrs 必须显式落到 el-table 才不破坏公共组件透传契约。
+const attrs = useAttrs();
+const tooltipState = useHynTableTooltipProvider();
 // 底层 Element Plus 表格实例，负责选择同步、排序和 doLayout 校准。
 const tableRef = ref<ElTableInstance>();
+// KeepAlive 失活时只释放表格 DOM 和监听器，页面数据、查询条件和选中状态仍由父页缓存保留。
+const tableRendered = ref(true);
 // Element Plus 动态列需要等内部 hiddenColumns 容器挂载后再渲染，否则列注册会丢失。
 const columnsReady = ref(false);
 // 表格容器真实宽度用于百分比列宽换算和文本测量。
@@ -195,6 +235,8 @@ let resizeObserver: ResizeObserver | null = null;
 let layoutFrameId: number | null = null;
 // 无 RAF 环境的兜底队列 id，生命周期上和 layoutFrameId 同步清理。
 let layoutTimeoutId: ReturnType<typeof setTimeout> | null = null;
+// 高频页签来回切换时不立即销毁表格 DOM；真正闲置的缓存页才释放重表格节点和监听器。
+let inactiveDomReleaseTimeoutId: ReturnType<typeof setTimeout> | null = null;
 // KeepAlive 切页只触发 deactivated，不会卸载组件；该标记用于阻断隐藏缓存页里的 observer 回调和排队 layout。
 let tableActive = false;
 const actionButtonSize = 28;
@@ -208,6 +250,7 @@ const textColumnMinWidth = 120;
 const tableCellHorizontalPadding = 24;
 const tableCellSafetyWidth = 12;
 const sortableHeaderExtraWidth = 28;
+const inactiveDomReleaseDelayMs = 2500;
 // 选中主键按字符串比较，兼容后端数字和字符串主键混用。
 const selectedKeySet = computed(() => new Set(props.selectedRowKeys.map(key => String(key))));
 // 兼容旧 showSelection 和新 selection 两个开关，模板只消费统一结果。
@@ -233,8 +276,13 @@ const displayColumns = computed(() => {
     } satisfies HynTableColumn<TRow>
   ];
 });
-// 列容器准备好之前不渲染业务列，避免 Element Plus 初始化阶段产生异常列状态。
-const visibleColumns = computed(() => (columnsReady.value ? displayColumns.value : []));
+// 列容器准备好之前不渲染业务列；准备好之后把模板期重复计算收敛到一次 computed。
+const visibleColumns = computed<HynTableResolvedColumn<TRow>[]>(() => {
+  if (!columnsReady.value) {
+    return [];
+  }
+  return displayColumns.value.map(column => resolveTableColumn(column));
+});
 
 watch(
   () => [props.rows, props.selectedRowKeys] as const,
@@ -254,27 +302,59 @@ watch(
 
 onMounted(() => {
   tableActive = true;
+  tableRendered.value = true;
   observeTableResize();
   enableColumnsAfterTableMounted();
 });
 
 onActivated(() => {
   tableActive = true;
-  observeTableResize();
-  scheduleTableLayout();
+  cancelInactiveDomRelease();
+  tableRendered.value = true;
+  columnsReady.value = false;
+  void nextTick(() => {
+    observeTableResize();
+    enableColumnsAfterTableMounted();
+  });
 });
 
 onDeactivated(() => {
   tableActive = false;
+  tooltipState.hide();
   disconnectTableResize();
   cancelScheduledTableLayout();
+  scheduleInactiveDomRelease();
 });
 
 onBeforeUnmount(() => {
   tableActive = false;
+  cancelInactiveDomRelease();
+  tooltipState.hide();
   disconnectTableResize();
   cancelScheduledTableLayout();
 });
+
+/** 取消缓存页 DOM 延迟释放；用户快速切回页面时保留原表格，避免频繁销毁重建影响交互峰值。 */
+function cancelInactiveDomRelease(): void {
+  if (inactiveDomReleaseTimeoutId === null) {
+    return;
+  }
+  clearTimeout(inactiveDomReleaseTimeoutId);
+  inactiveDomReleaseTimeoutId = null;
+}
+
+/** KeepAlive 失活不等于关闭页签；延迟释放只针对真正闲置的缓存页，保留快速切回体验。 */
+function scheduleInactiveDomRelease(): void {
+  cancelInactiveDomRelease();
+  inactiveDomReleaseTimeoutId = setTimeout(() => {
+    inactiveDomReleaseTimeoutId = null;
+    if (tableActive) {
+      return;
+    }
+    tableRendered.value = false;
+    columnsReady.value = false;
+  }, inactiveDomReleaseDelayMs);
+}
 
 /** 释放表格尺寸观察器，避免缓存页被切走后仍通过 ResizeObserver 持有旧 DOM。 */
 function disconnectTableResize(): void {
@@ -322,9 +402,15 @@ function refreshTableMeasureContext(): void {
 /** 等 Element Plus 表格 hiddenColumns 容器挂载完成后再渲染列，避免动态列过早注册失败。 */
 function enableColumnsAfterTableMounted(): void {
   void nextTick(() => {
+    if (!tableActive || !tableRendered.value) {
+      return;
+    }
     refreshTableMeasureContext();
     columnsReady.value = true;
     void nextTick(() => {
+      if (!tableActive || !tableRendered.value) {
+        return;
+      }
       syncSelection();
       scheduleTableLayout();
     });
@@ -399,6 +485,28 @@ function getElementColumnType(column: HynTableColumn<TRow>): 'index' | undefined
     return 'index';
   }
   return undefined;
+}
+
+/** 权限是登录人维度的稳定条件，提前过滤可避免每行每个 action 重复调用权限判断。 */
+function getPermittedActions(actions: HynTableAction<TRow>[]): HynTableAction<TRow>[] {
+  return actions.filter(action => !action.permissions || action.permissions.length === 0 || checkPermi(action.permissions));
+}
+
+/** 预解析列宽、溢出协议和样式类，减少渲染期为每个单元格重复创建字符串和计算宽度。 */
+function resolveTableColumn(column: HynTableColumn<TRow>): HynTableResolvedColumn<TRow> {
+  const permittedActions = column.actions === undefined ? undefined : getPermittedActions(column.actions);
+  const resolvedColumn = permittedActions === undefined ? column : { ...column, actions: permittedActions };
+  const overflowMode = getColumnOverflowMode(resolvedColumn);
+
+  return {
+    ...resolvedColumn,
+    elementType: getElementColumnType(resolvedColumn),
+    columnWidth: getColumnWidth(resolvedColumn),
+    columnMinWidth: getColumnMinWidth(resolvedColumn),
+    overflowMode,
+    ellipsis: isEllipsisColumn(resolvedColumn),
+    columnClassName: getColumnClassName(resolvedColumn)
+  };
 }
 
 /** 计算操作列宽度，避免业务页重复手写按钮宽度。 */

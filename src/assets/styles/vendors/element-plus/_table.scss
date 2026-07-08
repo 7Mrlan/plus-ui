@@ -1,64 +1,62 @@
-/* Element Plus 表格：通用容器圆角、边线、overflow、行 hover、四角单元格、border/fit 清理。 */
+/* Element Plus 表格：统一容器圆角、外框、固定列补丁和业务表格行高。 */
 @use '../../tokens/sass-vars' as *;
 
-.el-table {
+// Element Plus 表格 CSS 可能随路由 chunk 后加载，双类选择器用于稳定接管表格主题变量。
+.el-table.el-table {
+  --el-table-border-color: var(--app-surface-border);
+  --el-table-border: 1px solid var(--app-surface-border);
+
+  position: relative;
   border-radius: var(--app-radius-base);
-  border: 1px solid var(--app-surface-border);
+  border: 0;
+  background-color: var(--el-bg-color);
+  background-clip: padding-box;
   overflow: hidden;
+}
 
-  // 给右上角表头单元格增加右上角圆角
-  thead tr:first-child th:last-child {
-    border-top-right-radius: var(--app-radius-base);
-  }
-
-  // 给左下角单元格增加左下角圆角
-  tbody tr:last-child td:first-child {
-    border-bottom-left-radius: var(--app-radius-base);
-  }
-
-  // 给右下角单元格增加右下角圆角
-  tbody tr:last-child td:last-child {
-    border-bottom-right-radius: var(--app-radius-base);
-  }
+.el-table.el-table::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: calc(var(--el-table-index) + 3);
+  display: block;
+  width: auto;
+  height: auto;
+  pointer-events: none;
+  border: var(--el-table-border);
+  border-radius: inherit;
+  background: transparent;
+  box-sizing: border-box;
 }
 
 .el-table__header-wrapper {
   background: transparent;
 }
 
-// 固定列 body 必须有不透明背景，否则横向滚动时数据透视
-.el-table__fixed-body-wrapper,
-.el-table__fixed-right-body-wrapper {
-  background-color: var(--el-bg-color);
-}
-
-html.dark {
-  .el-table__fixed-body-wrapper,
-  .el-table__fixed-right-body-wrapper {
-    background-color: var(--app-surface-bg);
-  }
-}
-
-// 去掉额外的表格边线，使用表格border
-.el-table--border:after,
+// Element Plus 外框分散在伪元素和 patch 上，这里统一由根节点 overlay 绘制。
+.el-table__inner-wrapper:before,
 .el-table--border:before,
 .el-table--border .el-table__inner-wrapper:after,
-.el-table--border .el-table__inner-wrapper:before,
-.el-table__border-left-patch {
+.el-table__border-left-patch,
+.el-table__border-right-patch,
+.el-table__border-bottom-patch {
   display: none;
 }
 
-// border 表格只保留外框和横向行线，不再显示列分隔竖线
-.el-table--border .el-table__cell,
-.el-table--border th.el-table__cell,
-.el-table--border td.el-table__cell {
-  border-right: 0 !important;
+.el-table__header-wrapper .el-table__fixed-right-patch,
+.el-table__header-wrapper th.el-table__cell.gutter {
+  background-color: $table-header-bg !important;
+  border-bottom: var(--el-table-border) !important;
 }
 
-// 去掉表格右侧和底部边框，使用单元的变宽
-.el-table--fit {
-  border-right: 1px solid var(--app-surface-border);
-  border-bottom: 1px solid var(--app-surface-border);
+.el-table__body-wrapper .el-table__fixed-right-patch,
+.el-table__footer-wrapper .el-table__fixed-right-patch {
+  background-color: var(--el-bg-color) !important;
+}
+
+// border 表格只保留外框和横向行线，不再显示列分隔竖线
+.el-table--border .el-table__cell {
+  border-right: 0 !important;
 }
 
 // --- 表格内操作列：固定宽按钮、下拉链接色 ---
@@ -75,8 +73,7 @@ html.dark {
 }
 
 .el-table {
-  .el-table__header-wrapper,
-  .el-table__fixed-header-wrapper {
+  .el-table__header-wrapper {
     th {
       word-break: break-word;
       background-color: $table-header-bg !important;
@@ -94,8 +91,7 @@ html.dark {
 }
 
 .el-table.data-table {
-  .el-table__header-wrapper,
-  .el-table__fixed-header-wrapper {
+  .el-table__header-wrapper {
     th {
       height: var(--app-table-row-height) !important;
     }

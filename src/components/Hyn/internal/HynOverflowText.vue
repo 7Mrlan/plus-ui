@@ -21,8 +21,8 @@
     </component>
   </el-tooltip>
   <component
+    v-else-if="shouldUseSharedTooltip"
     :is="tag"
-    v-else
     ref="textRef"
     class="hyn-overflow-text"
     :class="modeClass"
@@ -31,10 +31,20 @@
   >
     <slot>{{ content }}</slot>
   </component>
+  <component
+    v-else
+    :is="tag"
+    ref="textRef"
+    class="hyn-overflow-text"
+    :class="modeClass"
+  >
+    <slot>{{ content }}</slot>
+  </component>
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, ref, watch } from 'vue';
+import { computed, inject, nextTick, ref, watch } from 'vue';
+import { HYN_TABLE_TOOLTIP_KEY } from './tableTooltip';
 import type { HynTextOverflowMode } from '../shared/overflow';
 
 const props = withDefaults(
@@ -52,10 +62,12 @@ const props = withDefaults(
 );
 
 const textRef = ref<HTMLElement>();
+const tableTooltip = inject(HYN_TABLE_TOOLTIP_KEY, null);
 // 溢出状态只记录真实 DOM 测量结果，tooltip 是否启用不能仅靠字符串长度判断。
 const overflowing = ref(false);
 const modeClass = computed(() => `is-overflow-${props.mode}`);
-const shouldWrapTooltip = computed(() => props.mode === 'ellipsis' && props.content !== '');
+const shouldUseSharedTooltip = computed(() => Boolean(tableTooltip) && props.mode === 'ellipsis' && props.content !== '');
+const shouldWrapTooltip = computed(() => !shouldUseSharedTooltip.value && props.mode === 'ellipsis' && props.content !== '');
 const tooltipDisabled = computed(() => !overflowing.value);
 
 /** 鼠标进入时读取真实 DOM 尺寸，只对已经被省略的文本展示 tooltip。 */
@@ -69,16 +81,28 @@ function refreshOverflowState(): void {
 }
 
 function handleMouseEnter(): void {
-  void nextTick(refreshOverflowState);
+  void nextTick(() => {
+    refreshOverflowState();
+    if (!shouldUseSharedTooltip.value || !overflowing.value || !textRef.value) {
+      return;
+    }
+    tableTooltip?.show(textRef.value, props.content, 300);
+  });
 }
 
 function handleMouseLeave(): void {
+  if (textRef.value) {
+    tableTooltip?.hide(textRef.value);
+  }
   overflowing.value = false;
 }
 
 watch(
   () => [props.content, props.mode] as const,
   () => {
+    if (textRef.value) {
+      tableTooltip?.hide(textRef.value);
+    }
     overflowing.value = false;
   },
   { flush: 'sync' }

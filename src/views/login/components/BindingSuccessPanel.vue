@@ -2,7 +2,10 @@
   <div class="success-page">
     <div class="success-shell">
       <section class="success-art" :aria-label="$t('app.auth.success.artAria')">
-        <img :src="successArtwork" width="1326" height="1187" decoding="async" alt="" />
+        <picture>
+          <source :srcset="successArtworkWebp" type="image/webp" />
+          <img :src="successArtworkPng" width="1326" height="1187" decoding="async" alt="" />
+        </picture>
         <div class="success-art-copy">
           <span>{{ $t('app.auth.success.artKicker') }}</span>
           <h1>{{ $t('app.auth.success.artTitle') }}</h1>
@@ -27,7 +30,8 @@
 </template>
 
 <script setup lang="ts">
-import successArtwork from '@/assets/login/login.png';
+import successArtworkPng from '@/assets/login/login.png';
+import successArtworkWebp from '@/assets/login/login.webp';
 
 defineProps<{
   /** 是否已经拿到系统登录凭证；没有 token 时显示返回账号登录的兜底按钮。 */

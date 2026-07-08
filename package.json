@@ -1,5 +1,4 @@
 {
-  "$schema": "https://json.schemastore.org/package",
   "name": "yzl-sso-client",
   "version": "5.5.3-2.5.3",
   "description": "YZL SSO统一认证平台",

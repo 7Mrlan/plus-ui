@@ -1,17 +1,14 @@
 <template>
   <div class="hyn-table-action-cell">
-    <el-tooltip
-      v-for="action in visibleActions"
-      :key="action.key"
-      :content="action.label"
-      placement="top"
-      effect="dark"
-      :show-after="200"
-      :hide-after="0"
-      :teleported="true"
-      :persistent="false"
-    >
-      <span class="hyn-table-action-cell__trigger">
+    <template v-for="action in visibleActions" :key="action.key">
+      <span
+        v-if="tableTooltip"
+        class="hyn-table-action-cell__trigger"
+        @mouseenter="event => showActionTooltip(event, action.label)"
+        @mouseleave="event => hideActionTooltip(event)"
+        @focusin="event => showActionTooltip(event, action.label)"
+        @focusout="event => hideActionTooltip(event)"
+      >
         <el-button
           class="hyn-table-action-cell__button"
           link
@@ -22,13 +19,36 @@
           @click.stop="handleActionClick(action)"
         />
       </span>
-    </el-tooltip>
+      <el-tooltip
+        v-else
+        :content="action.label"
+        placement="top"
+        effect="dark"
+        :show-after="200"
+        :hide-after="0"
+        :teleported="true"
+        :persistent="false"
+      >
+        <span class="hyn-table-action-cell__trigger">
+          <el-button
+            class="hyn-table-action-cell__button"
+            link
+            :type="action.type ?? 'primary'"
+            :icon="action.icon"
+            :disabled="isActionDisabled(action)"
+            :aria-label="action.label"
+            @click.stop="handleActionClick(action)"
+          />
+        </span>
+      </el-tooltip>
+    </template>
   </div>
 </template>
 
 <script setup lang="ts" generic="TRow">
-import { computed } from 'vue';
+import { computed, inject } from 'vue';
 import { checkPermi } from '@/utils/permission';
+import { HYN_TABLE_TOOLTIP_KEY } from '../../internal/tableTooltip';
 import type { HynTableAction } from '../types';
 
 const props = defineProps<{
@@ -36,10 +56,17 @@ const props = defineProps<{
   row: TRow;
   /** 行操作定义列表，组件统一处理权限、禁用态和图标按钮视觉协议。 */
   actions: HynTableAction<TRow>[];
+  /** 上层已经按登录人权限过滤时跳过重复校验，行级 visible 仍在本组件内执行。 */
+  permissionChecked?: boolean;
 }>();
+
+const tableTooltip = inject(HYN_TABLE_TOOLTIP_KEY, null);
 
 /** 判断操作按钮是否通过当前登录人的权限校验。 */
 const hasActionPermission = (action: HynTableAction<TRow>): boolean => {
+  if (props.permissionChecked === true) {
+    return true;
+  }
   if (!action.permissions || action.permissions.length === 0) {
     return true;
   }
@@ -50,6 +77,26 @@ const hasActionPermission = (action: HynTableAction<TRow>): boolean => {
 const visibleActions = computed(() => {
   return props.actions.filter(action => hasActionPermission(action) && (action.visible?.(props.row) ?? true));
 });
+
+function getEventElement(event: MouseEvent | FocusEvent): HTMLElement | null {
+  return event.currentTarget instanceof HTMLElement ? event.currentTarget : null;
+}
+
+function showActionTooltip(event: MouseEvent | FocusEvent, label: string): void {
+  const element = getEventElement(event);
+  if (!element) {
+    return;
+  }
+  tableTooltip?.show(element, label, 200);
+}
+
+function hideActionTooltip(event: MouseEvent | FocusEvent): void {
+  const element = getEventElement(event);
+  if (!element) {
+    return;
+  }
+  tableTooltip?.hide(element);
+}
 
 /** 计算行级禁用态，支持布尔值和按行判断两种形态。 */
 const isActionDisabled = (action: HynTableAction<TRow>): boolean => {
@@ -64,6 +111,7 @@ const handleActionClick = (action: HynTableAction<TRow>): void => {
   if (isActionDisabled(action)) {
     return;
   }
+  tableTooltip?.hide();
   void action.onClick(props.row);
 };
 </script>

@@ -4,7 +4,7 @@ declare module '*.vue' {
   export default Component;
 }
 
-declare module 'virtual:svg-icons-register' {}
+declare module 'virtual:svg-icons/register' {}
 declare module 'virtual:*' {}
 
 // 环境变量
