@@ -93,6 +93,7 @@ function finishRouteLoading(fullPath: string) {
   display: flex;
   flex: 1 1 auto;
   min-height: 0;
+  min-width: 0;
   width: 100%;
 }
 
@@ -101,7 +102,31 @@ function finishRouteLoading(fullPath: string) {
   flex: 1 1 auto;
   height: 100%;
   min-height: 0;
+  min-width: 0;
   width: 100%;
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+}
+
+.app-main-route-content:hover,
+.app-main-route-content:focus-within {
+  scrollbar-color: var(--el-text-color-placeholder) transparent;
+}
+
+.app-main-route-content::-webkit-scrollbar-track {
+  background-color: transparent;
+}
+
+.app-main-route-content::-webkit-scrollbar-thumb {
+  background-color: transparent;
+}
+
+.app-main-route-content:hover::-webkit-scrollbar-thumb,
+.app-main-route-content:focus-within::-webkit-scrollbar-thumb {
+  background-color: var(--el-text-color-placeholder);
 }
 </style>
 <style lang="scss">

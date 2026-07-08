@@ -30,6 +30,30 @@ export default {
     captchaLabel: '验证码',
     rememberMe: '记住我',
     forgotPassword: '忘记密码?',
+    passwordGuide: {
+      title: '密码重置指引',
+      kicker: 'ITAD 自助服务',
+      steps: {
+        openWorkbench: {
+          title: '打开工作台',
+          description: '打开钉钉，点击左侧「工作台」。'
+        },
+        findItad: {
+          title: '找到 ITAD 自助服务',
+          description: '在右侧应用列表中找到「ITAD 自助服务」，找不到可在顶部搜索框输入「ITAD」搜索。'
+        },
+        selectReset: {
+          title: '选择重置密码',
+          description: '进入应用后选择「重置密码」，即可设置新密码。'
+        },
+        submitEffective: {
+          title: '提交后即时生效',
+          description: '提交后密码立即生效；若重置失败，可联系 IT 服务台协助处理。'
+        }
+      },
+      help: '如需帮助，请联系您的 IT 服务台或管理员。',
+      imageAlt: '钉钉 ITAD 自助服务重置密码入口截图'
+    },
     login: '登录',
     otherLogin: '其他登录方式',
     dingtalkLogin: '钉钉扫码登录',

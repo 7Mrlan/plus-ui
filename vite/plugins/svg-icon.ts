@@ -6,6 +6,7 @@ export default () => {
     // 指定需要缓存的图标文件夹
     iconDirs: [resolve(import.meta.dirname, '../../src/assets/icons/svg')],
     // 指定symbolId格式
-    symbolId: 'icon-[dir]-[name]'
+    symbolId: 'icon-[dir]-[name]',
+    htmlMode: 'none'
   });
 };

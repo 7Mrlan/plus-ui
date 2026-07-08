@@ -156,6 +156,20 @@
         </div>
       </div>
     </div>
+    <el-tooltip
+      v-if="tooltipState.reference"
+      :visible="tooltipState.visible"
+      :content="tooltipState.content"
+      :virtual-ref="tooltipState.reference"
+      virtual-triggering
+      effect="dark"
+      placement="top"
+      popper-class="hyn-table-tooltip-provider"
+      :persistent="false"
+      :show-after="0"
+      :hide-after="0"
+      teleported
+    />
   </div>
 </template>
 
@@ -166,6 +180,7 @@ import { useAppI18n } from '@/utils/i18n';
 import HynTableActionCell from '../HynTable/internal/HynTableActionCell.vue';
 import HynTableOverflowCell from '../HynTable/internal/HynTableOverflowCell.vue';
 import HynOverflowText from '../internal/HynOverflowText.vue';
+import { useHynTableTooltipProvider } from '../internal/tableTooltip';
 import { useHynGlobalConfig } from '../config';
 import { measureHynTextWidth, resolveHynMeasureFont, resolveHynTextOverflowMode, type HynTextOverflowMode } from '../shared/overflow';
 import type {
@@ -180,6 +195,8 @@ import type {
 } from './types';
 
 const defaultVisibleRowCount = 10;
+// Provider 必须建立在原根节点内部，避免破坏外部传入 class/style 的透传契约。
+const tooltipState = useHynTableTooltipProvider();
 
 const props = withDefaults(
   defineProps<{

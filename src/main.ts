@@ -3,7 +3,7 @@ import { createApp } from 'vue';
 import 'virtual:uno.css';
 import 'element-plus/theme-chalk/dark/css-vars.css';
 import '@/assets/styles/index.scss';
-import 'virtual:svg-icons-register';
+import 'virtual:svg-icons/register';
 import i18n from '@/lang/index';
 import ElementIcons from '@/plugins/svgicon';
 import { t } from '@/utils/i18n';

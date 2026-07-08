@@ -2,7 +2,10 @@
   <div class="login-page account-login-page">
     <div class="account-shell">
       <section class="account-hero" :aria-label="$t('app.auth.accountHeroAria')">
-        <img class="hero-background" :src="loginHeroArtwork" width="1326" height="1187" fetchpriority="high" decoding="async" alt="" />
+        <picture>
+          <source :srcset="loginHeroArtworkWebp" type="image/webp" />
+          <img class="hero-background" :src="loginHeroArtworkPng" width="1326" height="1187" fetchpriority="high" decoding="async" alt="" />
+        </picture>
         <div class="hero-copy">
           <p class="hero-kicker">{{ $t('app.auth.heroKicker') }}</p>
           <h1>{{ $t('app.auth.heroTitle') }}</h1>
@@ -112,7 +115,9 @@
 
           <div class="form-meta">
             <el-checkbox v-model="rememberMe">{{ $t('app.auth.rememberMe') }}</el-checkbox>
-            <span class="forgot-link">{{ $t('app.auth.forgotPassword') }}</span>
+            <button type="button" class="forgot-link" @click="openPasswordGuideDialog">
+              {{ $t('app.auth.forgotPassword') }}
+            </button>
           </div>
 
           <el-button :loading="loading" size="large" type="primary" native-type="submit" class="submit-button">
@@ -141,15 +146,18 @@
         </el-form>
       </section>
     </div>
+    <PasswordResetGuideDialog v-model="passwordGuideVisible" />
   </div>
 </template>
 
 <script setup lang="ts">
 import type { LoginData } from '@/api/types';
 import dingtalkIcon from '@/assets/login/dingtalk.svg';
-import loginHeroArtwork from '@/assets/login/login.png';
+import loginHeroArtworkPng from '@/assets/login/login.png';
+import loginHeroArtworkWebp from '@/assets/login/login.webp';
 import { useAppI18n } from '@/utils/i18n';
 import LoginLanguageSelect from './LoginLanguageSelect.vue';
+import PasswordResetGuideDialog from './PasswordResetGuideDialog.vue';
 
 const props = defineProps<{
   /** 账号登录表单值，由父级持有，组件只通过 update:modelValue 回写输入变化。 */
@@ -182,6 +190,8 @@ const formRef = ref<ElFormInstance>();
 const usernameInputRef = ref<ElInputInstance>();
 const passwordInputRef = ref<ElInputInstance>();
 const { t } = useAppI18n();
+// 忘记密码弹窗只承载本地图文指引，不影响账号登录表单数据。
+const passwordGuideVisible = ref<boolean>(false);
 
 const username = computed<string>({
   get: () => props.modelValue.username ?? '',
@@ -203,6 +213,11 @@ const rememberMe = computed<boolean>({
   get: () => Boolean(props.modelValue.rememberMe),
   set: value => emit('update:modelValue', { ...props.modelValue, rememberMe: value })
 });
+
+/** 打开 ITAD 自助重置密码指引弹窗。 */
+const openPasswordGuideDialog = (): void => {
+  passwordGuideVisible.value = true;
+};
 
 /** 读取 Element Plus 内部原生 input 值，用于捕获密码管理器未触发 v-model 的自动填充。 */
 const readNativeInputValue = (inputRef: ElInputInstance | undefined): string | undefined => {
@@ -505,8 +520,25 @@ const submit = async (): Promise<void> => {
 }
 
 .forgot-link {
+  padding: 0;
   color: var(--login-accent);
+  font: inherit;
+  line-height: 1.35;
   white-space: nowrap;
+  cursor: pointer;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+}
+
+.forgot-link:hover,
+.forgot-link:focus-visible {
+  color: var(--login-accent-strong);
+  text-decoration: underline;
+}
+
+.forgot-link:focus-visible {
+  @include auth.focus-ring;
 }
 
 .submit-button {

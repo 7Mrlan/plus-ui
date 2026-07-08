@@ -134,7 +134,7 @@ export const resolveRouteTargetLocation = (
     fullPath: resolved.fullPath || resolved.path,
     name: resolved.name ?? matchedRecord?.name,
     meta: resolvedMeta,
-    matched: [...resolved.matched],
+    matched: [],
     query: { ...resolved.query },
     params: { ...resolved.params },
     hash: resolved.hash || ''

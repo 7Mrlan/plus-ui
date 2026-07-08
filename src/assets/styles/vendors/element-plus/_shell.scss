@@ -55,13 +55,32 @@
   stroke: var(--app-accent-strong);
 }
 
-.el-descriptions {
-  --el-descriptions-table-border: var(--app-surface-border);
+.el-descriptions.el-descriptions {
+  --el-descriptions-table-border: 1px solid var(--app-surface-border);
 }
 
-.el-descriptions__body .el-descriptions__table {
+.el-descriptions.el-descriptions .el-descriptions__body:has(.el-descriptions__table.is-bordered) {
+  border: var(--el-descriptions-table-border);
   border-radius: var(--app-radius-base);
   overflow: hidden;
+}
+
+.el-descriptions.el-descriptions .el-descriptions__body .el-descriptions__table.is-bordered {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.el-descriptions.el-descriptions .el-descriptions__body .el-descriptions__table.is-bordered .el-descriptions__cell {
+  border-top: 0;
+  border-left: 0;
+}
+
+.el-descriptions.el-descriptions .el-descriptions__body .el-descriptions__table.is-bordered tr > .el-descriptions__cell:last-child {
+  border-right: 0;
+}
+
+.el-descriptions.el-descriptions .el-descriptions__body .el-descriptions__table.is-bordered tr:last-child > .el-descriptions__cell {
+  border-bottom: 0;
 }
 
 .el-descriptions__label.el-descriptions__cell {

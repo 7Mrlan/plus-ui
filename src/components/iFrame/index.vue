@@ -11,18 +11,30 @@ const props = defineProps({
   src: propTypes.string.isRequired
 });
 
+const iframeHeightOffset = 94.5;
 // iframe 高度跟随视口计算，避免外链页和主框架产生双滚动条。
-const height = ref(document.documentElement.clientHeight - 94.5 + 'px;');
+const height = ref(document.documentElement.clientHeight - iframeHeightOffset + 'px;');
 // iframe 加载态只覆盖外链内容区域，路由级加载反馈由外层框架负责。
 const loading = ref(true);
 const url = computed(() => props.src);
+let loadingTimer: ReturnType<typeof setTimeout> | undefined;
+
+function updateIframeHeight(): void {
+  height.value = document.documentElement.clientHeight - iframeHeightOffset + 'px;';
+}
 
 onMounted(() => {
-  setTimeout(() => {
+  loadingTimer = setTimeout(() => {
     loading.value = false;
   }, 300);
-  window.onresize = function temp() {
-    height.value = document.documentElement.clientHeight - 94.5 + 'px;';
-  };
+  window.addEventListener('resize', updateIframeHeight);
+});
+
+onBeforeUnmount(() => {
+  if (loadingTimer) {
+    clearTimeout(loadingTimer);
+    loadingTimer = undefined;
+  }
+  window.removeEventListener('resize', updateIframeHeight);
 });
 </script>

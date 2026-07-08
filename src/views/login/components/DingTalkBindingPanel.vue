@@ -2,7 +2,10 @@
   <div class="binding-page">
     <div class="binding-shell">
       <section class="binding-art" :aria-label="$t('app.auth.binding.artAria')">
-        <img :src="bindingArtwork" width="1326" height="1187" decoding="async" alt="" />
+        <picture>
+          <source :srcset="bindingArtworkWebp" type="image/webp" />
+          <img :src="bindingArtworkPng" width="1326" height="1187" decoding="async" alt="" />
+        </picture>
         <div class="binding-art-copy">
           <span>{{ $t('app.auth.binding.artKicker') }}</span>
           <h1>{{ $t('app.auth.binding.artTitle') }}</h1>
@@ -72,7 +75,9 @@
 
             <div class="form-meta">
               <el-checkbox v-model="rememberMe">{{ $t('app.auth.rememberMe') }}</el-checkbox>
-              <span>{{ $t('app.auth.forgotPassword') }}</span>
+              <button type="button" class="forgot-link" @click="openPasswordGuideDialog">
+                {{ $t('app.auth.forgotPassword') }}
+              </button>
             </div>
 
             <el-button type="primary" size="large" class="bind-button" :loading="loading" @click.prevent="submit">
@@ -91,16 +96,19 @@
         </div>
       </section>
     </div>
+    <PasswordResetGuideDialog v-model="passwordGuideVisible" />
   </div>
 </template>
 
 <script setup lang="ts">
 import type { DingTalkIdentity } from '@/api/oauth/types';
 import dingtalkIcon from '@/assets/login/dingtalk.svg';
-import bindingArtwork from '@/assets/login/login.png';
+import bindingArtworkPng from '@/assets/login/login.png';
+import bindingArtworkWebp from '@/assets/login/login.webp';
 import { useAppI18n } from '@/utils/i18n';
 import type { DomainBindingForm } from '../types';
 import LoginLanguageSelect from './LoginLanguageSelect.vue';
+import PasswordResetGuideDialog from './PasswordResetGuideDialog.vue';
 
 const props = defineProps<{
   /** 钉钉扫码返回的身份资料，用于展示待绑定账号和提交绑定关系。 */
@@ -129,6 +137,8 @@ const emit = defineEmits<{
 // 表单实例只用于校验、重置和滚动到错误项，不承载业务表单数据。
 const formRef = ref<ElFormInstance>();
 const { t } = useAppI18n();
+// 忘记密码弹窗只承载本地图文指引，不影响钉钉绑定表单数据。
+const passwordGuideVisible = ref<boolean>(false);
 
 /** 归一化可选身份文本，空白字段不会进入绑定确认卡片。 */
 const resolveOptionalText = (value: string | null | undefined): string | undefined => {
@@ -200,6 +210,11 @@ const rememberMe = computed<boolean>({
   get: () => props.modelValue.rememberMe,
   set: value => emit('update:modelValue', { ...props.modelValue, rememberMe: value })
 });
+
+/** 打开 ITAD 自助重置密码指引弹窗。 */
+const openPasswordGuideDialog = (): void => {
+  passwordGuideVisible.value = true;
+};
 
 /** 提交绑定表单；只在 Element Plus 表单校验通过后通知父级调用真实绑定接口。 */
 const submit = (): void => {
@@ -484,8 +499,26 @@ const submit = (): void => {
   line-height: 1.35;
 }
 
-.form-meta span {
+.forgot-link {
+  padding: 0;
+  color: var(--login-accent);
+  font: inherit;
+  line-height: 1.35;
   white-space: nowrap;
+  cursor: pointer;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+}
+
+.forgot-link:hover,
+.forgot-link:focus-visible {
+  color: var(--login-accent-strong);
+  text-decoration: underline;
+}
+
+.forgot-link:focus-visible {
+  @include auth.focus-ring;
 }
 
 .bind-button {

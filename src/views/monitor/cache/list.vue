@@ -26,7 +26,7 @@
             :row-key="getCacheNameRowKey"
             :loading="loading"
             :current-row-key="currentCacheName"
-            height="calc(100vh - 220px)"
+            max-height="max(220px, calc(100vh - var(--app-header-height) - var(--app-tags-height) - 240px))"
             :empty-text="t('app.monitorCacheList.empty.cacheNames')"
             @row-click="handleCacheNameClick"
           />
@@ -58,7 +58,7 @@
             :row-key="getCacheKeyRowKey"
             :loading="keyLoading"
             :current-row-key="cacheForm.cacheKey"
-            height="calc(100vh - 220px)"
+            max-height="max(220px, calc(100vh - var(--app-header-height) - var(--app-tags-height) - 240px))"
             :empty-text="t('app.monitorCacheList.empty.cacheKeys')"
             @row-click="handleCacheKeyClick"
           />
@@ -289,10 +289,6 @@ onMounted(() => {
 <style lang="scss" scoped>
 .cache-list-grid {
   row-gap: 12px;
-}
-
-.cache-panel {
-  min-height: calc(100vh - 120px);
 }
 
 .cache-content-form {

@@ -8,7 +8,7 @@
 import HynOverflowText from '../../internal/HynOverflowText.vue';
 
 defineProps<{
-  /** 原始单元格文本，传给 HynOverflowText 判断是否需要展示 tooltip。 */
+  /** 原始单元格文本，交给 HynOverflowText 基于真实 DOM 溢出状态决定是否展示 tooltip。 */
   content: string;
 }>();
 </script>

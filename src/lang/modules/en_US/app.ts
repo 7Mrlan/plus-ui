@@ -30,6 +30,30 @@ export default {
     captchaLabel: 'Captcha',
     rememberMe: 'Remember me',
     forgotPassword: 'Forgot password?',
+    passwordGuide: {
+      title: 'Password Reset Guide',
+      kicker: 'ITAD Self-Service',
+      steps: {
+        openWorkbench: {
+          title: 'Open Workbench',
+          description: 'Open DingTalk and click Workbench on the left.'
+        },
+        findItad: {
+          title: 'Find ITAD Self-Service',
+          description: 'Find ITAD Self-Service in the app list on the right, or enter ITAD in the top search box.'
+        },
+        selectReset: {
+          title: 'Choose Reset Password',
+          description: 'Open the app and choose Reset Password to set a new password.'
+        },
+        submitEffective: {
+          title: 'Submit to Take Effect',
+          description: 'The new password takes effect immediately after submission. If the reset fails, contact the IT Service Desk for help.'
+        }
+      },
+      help: 'For help, contact your IT Service Desk or administrator.',
+      imageAlt: 'Screenshot of the DingTalk ITAD Self-Service password reset entry'
+    },
     login: 'Login',
     otherLogin: 'Other Login Methods',
     dingtalkLogin: 'DingTalk Scan Login',
