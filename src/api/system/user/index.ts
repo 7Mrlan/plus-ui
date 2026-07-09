@@ -9,9 +9,10 @@ import type {
   UserAuthRolePayload,
   UserDetailPayload,
   UserForm,
-  UserProfileForm,
   UserProfilePayload,
   UserQuery,
+  UserSocialAccountUnbindRequest,
+  UserSocialAccountVO,
   UserVO
 } from './types';
 
@@ -124,35 +125,6 @@ export const getUserProfile = (): AxiosPromise<UserProfilePayload> => {
 };
 
 /**
- * 修改用户个人信息
- * @param data 用户信息
- */
-export const updateUserProfile = (data: UserProfileForm) => {
-  return request({
-    url: '/system/user/profile',
-    method: 'put',
-    data: data
-  });
-};
-
-/**
- * 用户密码重置
- * @param oldPassword 旧密码
- * @param newPassword 新密码
- */
-export const updateUserPwd = (oldPassword: string, newPassword: string) => {
-  const data = {
-    oldPassword,
-    newPassword
-  };
-  return request({
-    url: '/system/user/profile/updatePwd',
-    method: 'put',
-    params: data
-  });
-};
-
-/**
  * 用户头像上传
  * @param data FormData
  */
@@ -161,6 +133,38 @@ export const uploadAvatar = (data: FormData): AxiosPromise<AvatarUploadPayload> 
     url: '/system/user/profile/avatar',
     method: 'post',
     data: data
+  });
+};
+
+/**
+ * 查询当前用户第三方账号列表。
+ *
+ * @remarks
+ * 后端返回当前用户在各第三方来源下的绑定状态，业务数据必须放在标准 `ApiResult.data` 数组中。
+ */
+export const listUserSocialAccounts = (): AxiosPromise<UserSocialAccountVO[]> => {
+  return request({
+    url: '/system/user/social-accounts',
+    method: 'get'
+  });
+};
+
+/**
+ * 解绑当前用户第三方账号。
+ *
+ * @remarks
+ * 当前用户身份来自登录态，请求体只提交 `SourceType`，避免页面提交或猜测用户主键。
+ */
+export const unbindUserSocialAccount = (
+  data: UserSocialAccountUnbindRequest
+): AxiosPromise<unknown> => {
+  return request({
+    url: '/system/user/social-accounts/unbind',
+    method: 'post',
+    data: data,
+    headers: {
+      'Content-Type': 'application/json-patch+json'
+    }
   });
 };
 
@@ -220,9 +224,9 @@ export default {
   resetUserPwd,
   changeUserStatus,
   getUserProfile,
-  updateUserProfile,
-  updateUserPwd,
   uploadAvatar,
+  listUserSocialAccounts,
+  unbindUserSocialAccount,
   getAuthRole,
   updateAuthRole,
   deptTreeSelect,

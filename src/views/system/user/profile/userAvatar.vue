@@ -1,16 +1,29 @@
 <template>
-  <div class="user-info-head" @click="editCropper()">
-    <img :src="options.img" :title="t('app.profile.avatarUploadTitle')" class="img-circle img-lg" />
+  <div class="profile-avatar-editor">
+    <button
+      type="button"
+      class="profile-avatar-button"
+      :aria-label="t('app.profile.avatarUploadTitle')"
+      @click="editCropper"
+    >
+      <img :src="options.img" :alt="t('app.profile.avatarAlt')" />
+      <span class="profile-avatar-button__overlay">
+        <Camera :size="18" />
+        <span>{{ t('app.profile.avatarUploadTitle') }}</span>
+      </span>
+    </button>
+
     <el-dialog
       v-model="open"
       :title="t('app.profile.avatarTitle')"
-      width="800px"
+      width="820px"
       append-to-body
+      class="profile-avatar-dialog"
       @opened="modalOpened"
       @close="closeDialog"
     >
-      <el-row>
-        <el-col :xs="24" :md="12" :style="{ height: '350px' }">
+      <div class="avatar-cropper-layout">
+        <section class="avatar-cropper-panel">
           <vue-cropper
             v-if="visible"
             ref="cropper"
@@ -23,16 +36,18 @@
             :output-type="options.outputType"
             @real-time="realTime"
           />
-        </el-col>
-        <el-col :xs="24" :md="12" :style="{ height: '350px' }">
+        </section>
+        <section class="avatar-preview-panel" :aria-label="t('app.profile.avatarPreview')">
           <div class="avatar-upload-preview">
-            <img :src="options.previews.url" :style="options.previews.img" />
+            <img v-if="options.previews.url" :src="options.previews.url" :style="options.previews.img" alt="" />
+            <img v-else :src="options.img" alt="" />
           </div>
-        </el-col>
-      </el-row>
-      <br />
-      <el-row>
-        <el-col :lg="2" :md="2">
+          <p>{{ t('app.profile.avatarPreview') }}</p>
+        </section>
+      </div>
+
+      <template #footer>
+        <div class="avatar-dialog-footer">
           <el-upload action="#" :http-request="requestUpload" :show-file-list="false" :before-upload="beforeUpload">
             <el-button>
               {{ t('app.profile.avatarSelect') }}
@@ -41,23 +56,25 @@
               </el-icon>
             </el-button>
           </el-upload>
-        </el-col>
-        <el-col :lg="{ span: 1, offset: 2 }" :md="2">
-          <el-button icon="Plus" @click="changeScale(1)"></el-button>
-        </el-col>
-        <el-col :lg="{ span: 1, offset: 1 }" :md="2">
-          <el-button icon="Minus" @click="changeScale(-1)"></el-button>
-        </el-col>
-        <el-col :lg="{ span: 1, offset: 1 }" :md="2">
-          <el-button icon="RefreshLeft" @click="rotateLeft()"></el-button>
-        </el-col>
-        <el-col :lg="{ span: 1, offset: 1 }" :md="2">
-          <el-button icon="RefreshRight" @click="rotateRight()"></el-button>
-        </el-col>
-        <el-col :lg="{ span: 2, offset: 6 }" :md="2">
-          <el-button type="primary" @click="uploadImg()">{{ t('app.profile.avatarSubmit') }}</el-button>
-        </el-col>
-      </el-row>
+          <div class="avatar-tool-group">
+            <el-button circle :aria-label="t('app.profile.avatarZoomIn')" @click="changeScale(1)">
+              <Plus />
+            </el-button>
+            <el-button circle :aria-label="t('app.profile.avatarZoomOut')" @click="changeScale(-1)">
+              <Minus />
+            </el-button>
+            <el-button circle :aria-label="t('app.profile.avatarRotateLeft')" @click="rotateLeft">
+              <RefreshCcw />
+            </el-button>
+            <el-button circle :aria-label="t('app.profile.avatarRotateRight')" @click="rotateRight">
+              <RefreshCw />
+            </el-button>
+          </div>
+          <el-button type="primary" class="avatar-submit-button" @click="uploadImg">
+            {{ t('app.profile.avatarSubmit') }}
+          </el-button>
+        </div>
+      </template>
     </el-dialog>
   </div>
 </template>
@@ -65,6 +82,7 @@
 <script setup lang="ts">
 import 'vue-cropper/dist/index.css';
 import type { UploadRawFile } from 'element-plus';
+import { Camera, Minus, Plus, RefreshCcw, RefreshCw, Upload } from '@lucide/vue';
 import { VueCropper } from 'vue-cropper';
 import { uploadAvatar } from '@/api/system/user';
 import modal from '@/plugins/modal';
@@ -92,26 +110,32 @@ interface CropperInstance {
  * @remarks
  * `img` 可以是后端头像地址或本地 FileReader dataURL；上传时只提交裁剪后的 Blob。
  */
-interface Options {
-  img: string; // 裁剪图片的地址
-  autoCrop: boolean; // 是否默认生成截图框
-  autoCropWidth: number; // 默认生成截图框宽度
-  autoCropHeight: number; // 默认生成截图框高度
-  fixedBox: boolean; // 固定截图框大小 不允许改变
+interface AvatarCropperOptions {
+  /** 裁剪图片的地址。 */
+  img: string;
+  /** 是否默认生成截图框。 */
+  autoCrop: boolean;
+  /** 默认生成截图框宽度。 */
+  autoCropWidth: number;
+  /** 默认生成截图框高度。 */
+  autoCropHeight: number;
+  /** 固定截图框大小，不允许拖动改变尺寸。 */
+  fixedBox: boolean;
+  /** 当前选择的文件名，用于提交给后端。 */
   fileName: string;
-  previews: CropperPreview; // 预览数据
+  /** 裁剪器实时预览数据。 */
+  previews: CropperPreview;
+  /** 后端头像输出格式。 */
   outputType: string;
 }
 
 const userStore = useUserStore();
 const { t } = useAppI18n();
-
 const open = ref(false);
 const visible = ref(false);
-
 const cropper = ref<CropperInstance>();
-// 图片裁剪数据
-const options = reactive<Options>({
+// 头像裁剪流程的唯一状态源，弹窗预览、裁剪器和上传请求都从这里读取当前图片。
+const options = reactive<AvatarCropperOptions>({
   img: toUploadResourceDisplayUrl(userStore.avatar),
   autoCrop: true,
   autoCropWidth: 200,
@@ -131,47 +155,51 @@ watch(
   }
 );
 
-/** 编辑头像 */
-const editCropper = () => {
+/** 打开头像裁剪弹窗。 */
+const editCropper = (): void => {
   options.img = toUploadResourceDisplayUrl(userStore.avatar);
   options.fileName = '';
   options.previews = {};
   visible.value = false;
   open.value = true;
 };
-/** 打开弹出层结束时的回调 */
-const modalOpened = () => {
+
+/** 弹窗完成过渡后再挂载裁剪器，避免裁剪器读取到错误容器尺寸。 */
+const modalOpened = (): void => {
   options.img = toUploadResourceDisplayUrl(options.img || userStore.avatar);
   visible.value = true;
 };
-/** 覆盖默认上传行为 */
+
+/** 覆盖 Element Plus 默认上传行为，文件内容由裁剪器流程接管。 */
 const requestUpload = (): XMLHttpRequest => new XMLHttpRequest();
-/** 向左旋转 */
-const rotateLeft = () => {
+
+/** 向左旋转当前裁剪图片。 */
+const rotateLeft = (): void => {
   cropper.value?.rotateLeft();
 };
-/** 向右旋转 */
-const rotateRight = () => {
+
+/** 向右旋转当前裁剪图片。 */
+const rotateRight = (): void => {
   cropper.value?.rotateRight();
 };
-/** 图片缩放 */
-const changeScale = (num: number) => {
-  const scale = num || 1;
-  cropper.value?.changeScale(scale);
+
+/** 按给定倍数缩放当前裁剪图片。 */
+const changeScale = (num: number): void => {
+  cropper.value?.changeScale(num);
 };
-/** 上传预处理 */
+
+/** 校验并读取用户选择的头像图片。 */
 const beforeUpload = (file: UploadRawFile): boolean | void => {
-  if (file.type.indexOf('image/') === -1) {
+  if (!file.type.startsWith('image/')) {
     modal.msgError(t('app.profile.avatarInvalidType'));
     return false;
-  } else {
-    const reader = new FileReader();
-    reader.readAsDataURL(file);
-    reader.onload = () => {
-      options.img = typeof reader.result === 'string' ? reader.result : '';
-      options.fileName = file.name;
-    };
   }
+  const reader = new FileReader();
+  reader.readAsDataURL(file);
+  reader.onload = () => {
+    options.img = typeof reader.result === 'string' ? reader.result : '';
+    options.fileName = file.name;
+  };
 };
 
 /** 获取当前裁剪结果，上传前必须保证裁剪器已经完成初始化。 */
@@ -208,17 +236,19 @@ const uploadCroppedAvatar = async (data: Blob): Promise<void> => {
   modal.msgSuccess(t('app.profile.profileUpdated'));
 };
 
-/** 上传图片 */
+/** 上传当前裁剪图片。 */
 const uploadImg = async (): Promise<void> => {
   const data = await getCroppedAvatarBlob();
   await uploadCroppedAvatar(data);
 };
-/** 实时预览 */
-const realTime = (data: CropperPreview) => {
+
+/** 接收裁剪器实时预览结果。 */
+const realTime = (data: CropperPreview): void => {
   options.previews = data;
 };
-/** 关闭窗口 */
-const closeDialog = () => {
+
+/** 关闭头像裁剪弹窗并恢复头像预览。 */
+const closeDialog = (): void => {
   options.img = toUploadResourceDisplayUrl(userStore.avatar);
   options.previews = {};
   visible.value = false;
@@ -226,54 +256,151 @@ const closeDialog = () => {
 </script>
 
 <style lang="scss" scoped>
-.img-lg {
-  width: 120px;
-  height: 120px;
-}
-
-.user-info-head {
-  position: relative;
+.profile-avatar-editor {
   display: inline-block;
-  width: 120px;
-  height: 120px;
+}
+
+.profile-avatar-button {
+  position: relative;
+  display: block;
+  width: 128px;
+  height: 128px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
   cursor: pointer;
 }
 
-.user-info-head :deep(.img-circle) {
-  width: 120px;
-  height: 120px;
+.profile-avatar-button > img {
+  width: 128px;
+  height: 128px;
   object-fit: cover;
-  border-radius: 50%;
-  border: 4px solid var(--app-surface-border);
-  box-shadow: var(--app-shadow-sm);
+  border: 4px solid #ffffff;
+  border-radius: inherit;
+  box-shadow:
+    0 18px 34px rgba(15, 23, 42, 0.16),
+    0 0 0 1px rgba(148, 163, 184, 0.22);
 }
 
-.user-info-head:hover:after {
-  content: '+';
+.profile-avatar-button__overlay {
   position: absolute;
-  left: 0;
-  right: 0;
-  top: 0;
-  bottom: 0;
-  color: #eee;
-  background: rgba(0, 0, 0, 0.5);
-  font-size: 24px;
-  font-style: normal;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-  cursor: pointer;
-  line-height: 110px;
-  border-radius: 50%;
+  inset: 4px;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 5px;
+  border-radius: inherit;
+  background: rgba(15, 23, 42, 0.58);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 650;
+  opacity: 0;
+  transition:
+    opacity 160ms ease,
+    transform 160ms ease;
+}
+
+.profile-avatar-button:hover .profile-avatar-button__overlay,
+.profile-avatar-button:focus-visible .profile-avatar-button__overlay {
+  opacity: 1;
+}
+
+.profile-avatar-button:focus-visible {
+  outline: 3px solid rgba(37, 99, 235, 0.42);
+  outline-offset: 5px;
+}
+
+.avatar-cropper-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 240px;
+  gap: 18px;
+}
+
+.avatar-cropper-panel,
+.avatar-preview-panel {
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  border-radius: 18px;
+  background: #f8fafc;
+}
+
+.avatar-cropper-panel {
+  height: 360px;
+  overflow: hidden;
+}
+
+.avatar-preview-panel {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 14px;
+  min-height: 260px;
+}
+
+.avatar-preview-panel p {
+  margin: 0;
+  color: #64748b;
+  font-size: 13px;
 }
 
 .avatar-upload-preview {
-  position: absolute;
-  top: 50%;
-  transform: translate(50%, -50%);
-  width: 200px;
-  height: 200px;
-  border-radius: 50%;
-  box-shadow: var(--app-shadow-md);
+  width: 172px;
+  height: 172px;
+  border: 6px solid #ffffff;
+  border-radius: 999px;
+  box-shadow: 0 18px 34px rgba(15, 23, 42, 0.14);
   overflow: hidden;
+}
+
+.avatar-upload-preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.avatar-dialog-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.avatar-tool-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.avatar-tool-group :deep(.el-button + .el-button) {
+  margin-left: 0;
+}
+
+.avatar-submit-button {
+  min-width: 92px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .profile-avatar-button__overlay {
+    transition: none;
+  }
+}
+
+@media (max-width: 768px) {
+  .avatar-cropper-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .avatar-cropper-panel {
+    height: 300px;
+  }
+
+  .avatar-dialog-footer {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .avatar-tool-group {
+    justify-content: center;
+  }
 }
 </style>

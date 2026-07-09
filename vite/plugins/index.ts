@@ -1,6 +1,6 @@
 import vue from '@vitejs/plugin-vue';
+import tailwindcss from '@tailwindcss/vite';
 
-import createUnoCss from './unocss';
 import createAutoImport from './auto-import';
 import createComponents from './components';
 import createSvgIconsPlugin from './svg-icon';
@@ -10,7 +10,7 @@ import createSetupExtend from './setup-extend';
 export default (viteEnv: any, isBuild = false): [] => {
   const vitePlugins: any = [];
   vitePlugins.push(vue());
-  vitePlugins.push(createUnoCss());
+  vitePlugins.push(tailwindcss());
   vitePlugins.push(createAutoImport());
   vitePlugins.push(createComponents());
   vitePlugins.push(createCompression(viteEnv));

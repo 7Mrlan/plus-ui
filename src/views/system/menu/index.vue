@@ -208,6 +208,7 @@ const initFormData: MenuForm = {
   menuId: undefined,
   parentId: 0,
   menuName: '',
+  MenuCode: '',
   icon: '',
   menuType: MenuTypeEnum.M,
   orderNum: 1,
@@ -291,6 +292,14 @@ const menuFormFields = computed<HynDialogField<MenuForm>[]>(() => [
     prop: 'menuName',
     type: 'input',
     placeholder: t('app.systemMenu.placeholder.menuName')
+  },
+  {
+    key: 'MenuCode',
+    label: t('app.systemMenu.field.menuCode'),
+    prop: 'MenuCode',
+    type: 'input',
+    placeholder: t('app.systemMenu.placeholder.menuCode'),
+    maxlength: 100
   },
   { key: 'orderNum', label: t('app.systemMenu.field.displayOrder'), prop: 'orderNum', type: 'number', min: 0 },
   {
