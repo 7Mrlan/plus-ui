@@ -52,8 +52,7 @@
                   class="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-blue-600 text-[13px] font-semibold text-white shadow-[0_8px_18px_rgba(37,99,235,0.20)]"
                   aria-hidden="true"
                 >
-                  <img v-if="userAvatar" class="h-full w-full object-cover" :src="userAvatar" alt="" />
-                  <span v-else>{{ userInitials }}</span>
+                  <img class="h-full w-full object-cover" :src="userAvatar" alt="" />
                 </span>
                 <span class="max-w-[130px] truncate">{{ displayName }}</span>
                 <ChevronDown class="h-4 w-4 text-slate-400 transition group-data-[state=open]:rotate-180" aria-hidden="true" />
@@ -372,6 +371,7 @@ import {
 } from '@lucide/vue';
 import tab from '@/plugins/tab';
 import router from '@/router';
+import defaultProfileAvatar from '@/assets/login/defaultProfile.svg';
 import { useUserStore } from '@/store/modules/user';
 import { useDict } from '@/utils/dict';
 import { useAppI18n } from '@/utils/i18n';
@@ -379,7 +379,6 @@ import { finishInitialLoaderAfterPaint } from '@/utils/initialLoader';
 import ApplicationCard from './components/ApplicationCard.vue';
 import {
   applicationSwitchAllCategoryValue,
-  createApplicationSwitchUserInitials,
   useApplicationSwitch
 } from './useApplicationSwitch';
 import type { ApplicationSwitchCategoryIcon, ApplicationSwitchToastTone } from './types';
@@ -399,11 +398,7 @@ const categoryMenuOpen = ref(false);
 const logoutConfirmOpen = ref(false);
 const navigationState = ref<'home' | 'logout'>();
 const displayName = computed(() => userStore.nickname || userStore.currentUser?.userName || t('app.navbar.admin'));
-const userAvatar = computed(() => {
-  const avatar = userStore.avatar || '';
-  return avatar.includes('defaultProfile') || avatar.startsWith('data:image/svg+xml') ? '' : avatar;
-});
-const userInitials = computed(() => createApplicationSwitchUserInitials(displayName.value));
+const userAvatar = computed(() => userStore.avatar || defaultProfileAvatar);
 const {
   loading,
   launchingKey,

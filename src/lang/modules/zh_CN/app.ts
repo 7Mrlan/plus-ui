@@ -683,6 +683,10 @@ export default {
     statusSuccess: '{action}成功',
     enable: '启用',
     disable: '停用',
+    userType: {
+      system: '系统用户',
+      domain: '域账号'
+    },
     dialog: {
       create: '新增用户',
       edit: '修改用户'
@@ -696,6 +700,7 @@ export default {
       phonenumber: '手机号码',
       email: '邮箱',
       loginAccount: '登录账号',
+      userType: '用户类型',
       status: '状态',
       userStatus: '用户状态',
       createTime: '创建时间',
@@ -713,6 +718,7 @@ export default {
       nickName: '请输入姓名',
       phonenumber: '请输入手机号码',
       status: '用户状态',
+      userType: '请选择用户类型',
       dept: '请选择归属部门',
       email: '请输入邮箱',
       password: '请输入用户密码',
@@ -1578,7 +1584,7 @@ export default {
       sex: '性别'
     },
     social: {
-      tab: '第三方账号',
+      tab: '第三方账号管理',
       empty: '暂无第三方账号数据',
       loadFailed: '第三方账号加载失败',
       bound: '已绑定',

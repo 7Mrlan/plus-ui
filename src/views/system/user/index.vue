@@ -284,16 +284,19 @@ import { useAppI18n } from '@/utils/i18n';
 import { checkPermi } from '@/utils/permission';
 import { download as requestDownload } from '@/utils/request';
 import {
+  canEditUserProfile,
   canEditUserRelations,
   createInitialUserForm,
   createInitialUserQuery,
+  DOMAIN_USER_TYPE,
   filterDisabledDept,
   includesProtectedAdminUser,
   isCreateUserForm,
   isProtectedAdminUser,
   pickUserFormFields,
   resolveConfigValue,
-  resolveUserInfoPayload
+  resolveUserInfoPayload,
+  SYSTEM_USER_TYPE
 } from './userModel';
 import { useUserImportDialog } from './useUserImportDialog';
 import { useUserRouteState } from './useUserRouteState';
@@ -438,6 +441,13 @@ const userDialogTitleKey = ref<'app.systemUser.dialog.create' | 'app.systemUser.
 );
 const userDialogTitle = computed(() => t(userDialogTitleKey.value));
 const selectedProtectedAdminUser = computed(() => includesProtectedAdminUser(ids.value));
+const userTypeOptions = computed(() => [
+  { label: t('app.systemUser.userType.system'), value: SYSTEM_USER_TYPE },
+  { label: t('app.systemUser.userType.domain'), value: DOMAIN_USER_TYPE }
+]);
+
+/** 判断编辑弹窗中的资料字段是否应禁用；域账号只允许切换用户类型，不直接维护资料。 */
+const isUserProfileFieldDisabled = (model: UserForm): boolean => !canEditUserProfile(model);
 
 /** 从后端返回的部门对象中读取部门名称，用户列表不再依赖顶层 deptName 字段。 */
 const formatUserDeptName = ({ row }: HynTableFormatterContext<UserVO>): string => {
@@ -448,12 +458,23 @@ const formatUserDeptName = ({ row }: HynTableFormatterContext<UserVO>): string =
 const userFormFields = computed<HynDialogField<UserForm>[]>(() => {
   const fields: HynDialogField<UserForm>[] = [
     {
+      key: 'userType',
+      label: t('app.systemUser.field.userType'),
+      prop: 'userType',
+      type: 'select',
+      options: userTypeOptions.value,
+      placeholder: t('app.systemUser.placeholder.userType'),
+      clearable: false,
+      visible: model => !isCreateUserForm(model)
+    },
+    {
       key: 'nickName',
       label: t('app.systemUser.field.nickName'),
       prop: 'nickName',
       type: 'input',
       placeholder: t('app.systemUser.placeholder.nickName'),
-      maxlength: 30
+      maxlength: 30,
+      disabled: isUserProfileFieldDisabled
     },
     {
       key: 'deptId',
@@ -464,6 +485,7 @@ const userFormFields = computed<HynDialogField<UserForm>[]>(() => {
       props: { value: 'id', label: 'label', children: 'children' },
       valueKey: 'id',
       placeholder: t('app.systemUser.placeholder.dept'),
+      disabled: isUserProfileFieldDisabled,
       visible: model => canEditUserRelations(model, currentUserStore.userId)
     },
     {
@@ -472,7 +494,8 @@ const userFormFields = computed<HynDialogField<UserForm>[]>(() => {
       prop: 'phonenumber',
       type: 'input',
       placeholder: t('app.systemUser.placeholder.phonenumber'),
-      maxlength: 11
+      maxlength: 11,
+      disabled: isUserProfileFieldDisabled
     },
     {
       key: 'email',
@@ -480,7 +503,8 @@ const userFormFields = computed<HynDialogField<UserForm>[]>(() => {
       prop: 'email',
       type: 'input',
       placeholder: t('app.systemUser.placeholder.email'),
-      maxlength: 50
+      maxlength: 50,
+      disabled: isUserProfileFieldDisabled
     },
     {
       key: 'userName',
@@ -507,14 +531,16 @@ const userFormFields = computed<HynDialogField<UserForm>[]>(() => {
       prop: 'sex',
       type: 'select',
       options: sys_user_sex.value,
-      placeholder: t('app.systemUser.placeholder.sex')
+      placeholder: t('app.systemUser.placeholder.sex'),
+      disabled: isUserProfileFieldDisabled
     },
     {
       key: 'status',
       label: t('app.systemUser.field.status'),
       prop: 'status',
       type: 'radio',
-      options: sys_normal_disable.value
+      options: sys_normal_disable.value,
+      disabled: isUserProfileFieldDisabled
     },
     {
       key: 'postIds',
@@ -526,6 +552,7 @@ const userFormFields = computed<HynDialogField<UserForm>[]>(() => {
       pageSize: 50,
       multiple: true,
       placeholder: t('app.systemUser.placeholder.post'),
+      disabled: isUserProfileFieldDisabled,
       visible: model => canEditUserRelations(model, currentUserStore.userId)
     },
     {
@@ -538,6 +565,7 @@ const userFormFields = computed<HynDialogField<UserForm>[]>(() => {
       pageSize: 50,
       multiple: true,
       placeholder: t('app.systemUser.placeholder.role'),
+      disabled: isUserProfileFieldDisabled,
       visible: model => canEditUserRelations(model, currentUserStore.userId)
     },
     {
@@ -545,7 +573,8 @@ const userFormFields = computed<HynDialogField<UserForm>[]>(() => {
       label: t('app.systemUser.field.remark'),
       prop: 'remark',
       type: 'textarea',
-      placeholder: t('app.systemUser.placeholder.remark')
+      placeholder: t('app.systemUser.placeholder.remark'),
+      disabled: isUserProfileFieldDisabled
     }
   ];
   return fields;

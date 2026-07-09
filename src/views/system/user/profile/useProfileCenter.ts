@@ -13,10 +13,11 @@ import {
 } from '@lucide/vue';
 import type { UserSocialAccountVO, UserSocialSourceType, UserVO } from '@/api/system/user/types';
 import { getUserProfile, listUserSocialAccounts, unbindUserSocialAccount } from '@/api/system/user';
+import dingtalkIcon from '@/assets/login/dingtalk.svg';
+import wecomIcon from '@/assets/login/wecom.svg';
 import modal from '@/plugins/modal';
 import { useDict } from '@/utils/dict';
 import { useAppI18n } from '@/utils/i18n';
-import { toUploadResourceDisplayUrl } from '@/utils/upload';
 
 /** 个人中心右侧工作区页签。 */
 export type ProfileTab = 'basic' | 'social';
@@ -48,13 +49,10 @@ interface SocialAccountCard {
   sourceType: UserSocialSourceType;
   sourceName: string;
   displayName: string;
-  initial: string;
+  iconUrl: string;
   toneClass: string;
   bound: boolean;
-  email?: string | null;
   bindTime?: string | null;
-  lastLoginTime?: string | null;
-  avatarUrl: string;
 }
 
 /** 组合式函数暴露给个人中心页面的状态和动作。 */
@@ -112,37 +110,33 @@ function assertSocialAccountsPayload(value: unknown): asserts value is UserSocia
     throw new Error('/system/user/social-accounts 响应 data 应为第三方账号数组');
   }
   value.forEach((account, index) => {
-    if (!isRecord(account) || !isUserSocialSourceType(account.SourceType) || typeof account.Bound !== 'boolean') {
-      throw new Error(`/system/user/social-accounts 响应第 ${index + 1} 行缺少 SourceType 或 Bound`);
+    if (!isRecord(account) || !isUserSocialSourceType(account.sourceType) || typeof account.bound !== 'boolean') {
+      throw new Error(`/system/user/social-accounts 响应第 ${index + 1} 行缺少 sourceType 或 bound`);
     }
   });
 }
 
 /** 解析第三方来源展示名，优先使用后端已本地化的名称。 */
 const resolveSourceName = (account: UserSocialAccountVO, t: ReturnType<typeof useAppI18n>['t']): string => {
-  if (account.SourceName) {
-    return account.SourceName;
+  if (account.sourceName) {
+    return account.sourceName;
   }
-  return account.SourceType === 1 ? t('app.profile.social.source.dingtalk') : t('app.profile.social.source.wecom');
+  return account.sourceType === 1 ? t('app.profile.social.source.dingtalk') : t('app.profile.social.source.wecom');
 };
 
 /** 解析第三方账号主体名称。 */
 const resolveSocialName = (account: UserSocialAccountVO): string => {
-  return account.NickName || account.UserName || account.Email || account.OpenId || String(account.SourceType);
-};
-
-/** 生成无头像账号的短标识。 */
-const resolveSocialInitial = (sourceName: string): string => {
-  const name = sourceName.trim();
-  if (!name) {
-    return '#';
-  }
-  return Array.from(name).slice(0, 2).join('').toUpperCase();
+  return account.uuid ?? '';
 };
 
 /** 按来源类型提供稳定色调。 */
 const sourceToneClass = (sourceType: UserSocialSourceType): string => {
   return sourceType === 1 ? 'is-dingtalk' : 'is-wechat';
+};
+
+/** 按来源类型绑定项目内置第三方平台图标。 */
+const sourceIconUrl = (sourceType: UserSocialSourceType): string => {
+  return sourceType === 1 ? dingtalkIcon : wecomIcon;
 };
 
 /** 把接口行转换成模板可直接渲染的账号卡片模型。 */
@@ -152,16 +146,13 @@ const createSocialAccountCard = (
 ): SocialAccountCard => {
   const sourceName = resolveSourceName(account, t);
   return {
-    sourceType: account.SourceType,
+    sourceType: account.sourceType,
     sourceName,
     displayName: resolveSocialName(account),
-    initial: resolveSocialInitial(sourceName),
-    toneClass: sourceToneClass(account.SourceType),
-    bound: account.Bound,
-    email: account.Email,
-    bindTime: account.BindTime,
-    lastLoginTime: account.LastLoginTime,
-    avatarUrl: account.Avatar ? toUploadResourceDisplayUrl(account.Avatar) : ''
+    iconUrl: sourceIconUrl(account.sourceType),
+    toneClass: sourceToneClass(account.sourceType),
+    bound: account.bound,
+    bindTime: account.bindTime
   };
 };
 
@@ -315,7 +306,7 @@ export const useProfileCenter = (): UseProfileCenterReturn => {
     }
     unbindingSourceType.value = account.sourceType;
     try {
-      await unbindUserSocialAccount({ SourceType: account.sourceType });
+      await unbindUserSocialAccount({ sourceType: account.sourceType });
       modal.msgSuccess(t('app.profile.social.unbindSuccess'));
       await loadSocialAccounts();
     } finally {

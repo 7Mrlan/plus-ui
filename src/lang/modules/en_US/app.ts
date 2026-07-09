@@ -685,6 +685,10 @@ export default {
     statusSuccess: '{action} successful',
     enable: 'Enable',
     disable: 'Disable',
+    userType: {
+      system: 'System User',
+      domain: 'Domain Account'
+    },
     dialog: {
       create: 'Add User',
       edit: 'Edit User'
@@ -698,6 +702,7 @@ export default {
       phonenumber: 'Mobile',
       email: 'Email',
       loginAccount: 'Login Account',
+      userType: 'User Type',
       status: 'Status',
       userStatus: 'User Status',
       createTime: 'Created At',
@@ -715,6 +720,7 @@ export default {
       nickName: 'Enter name',
       phonenumber: 'Enter mobile number',
       status: 'User status',
+      userType: 'Select user type',
       dept: 'Select department',
       email: 'Enter email',
       password: 'Enter password',
@@ -1580,7 +1586,7 @@ export default {
       sex: 'Gender'
     },
     social: {
-      tab: 'Third-party Accounts',
+      tab: 'Third-party Account Management',
       empty: 'No third-party account data',
       loadFailed: 'Failed to load third-party accounts',
       bound: 'Linked',
