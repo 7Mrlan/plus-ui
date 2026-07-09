@@ -1163,7 +1163,7 @@ export default {
       roleName: 'Role Name',
       roleKey: 'Permission Key',
       roleSort: 'Role Order',
-      dept: 'Department',
+      dept: 'Visible Departments',
       displayOrder: 'Display Order',
       status: 'Status',
       createTime: 'Created At',
@@ -1172,7 +1172,7 @@ export default {
     placeholder: {
       roleName: 'Enter role name',
       roleKey: 'Enter permission key',
-      dept: 'Select department',
+      dept: 'Select visible departments',
       status: 'Role status',
       startDate: 'Start date',
       endDate: 'End date',

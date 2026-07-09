@@ -335,7 +335,6 @@ const roleFormFields = computed<HynDialogField<RoleForm>[]>(() => [
     type: 'deptSelect',
     multiple: true,
     checkStrictly: true,
-    flatten: true,
     placeholder: t('app.systemRole.placeholder.dept')
   },
   {

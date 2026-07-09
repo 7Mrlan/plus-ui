@@ -1161,7 +1161,7 @@ export default {
       roleName: '角色名称',
       roleKey: '权限字符',
       roleSort: '角色顺序',
-      dept: '部门',
+      dept: '可见部门',
       displayOrder: '显示顺序',
       status: '状态',
       createTime: '创建时间',
@@ -1170,7 +1170,7 @@ export default {
     placeholder: {
       roleName: '请输入角色名称',
       roleKey: '请输入权限字符',
-      dept: '请选择部门',
+      dept: '请选择可见部门',
       status: '角色状态',
       startDate: '开始日期',
       endDate: '结束日期',
