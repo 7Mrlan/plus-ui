@@ -2,7 +2,7 @@ import type { LocationQueryRaw, LocationQueryValue } from 'vue-router';
 import type { DeptTreeVO } from '@/api/system/dept/types';
 import type { PostVO } from '@/api/system/post/types';
 import type { RoleVO } from '@/api/system/role/types';
-import type { UserDetailPayload, UserForm, UserQuery, UserVO } from '@/api/system/user/types';
+import type { UserDetailPayload, UserForm, UserQuery, UserType, UserVO } from '@/api/system/user/types';
 
 /** 从分配角色页返回用户列表时允许回填到筛选栏的 query 字段白名单。 */
 export const userListRouteQueryKeys = ['userName', 'nickName', 'phonenumber', 'status', 'deptId', 'roleId'] as const;
@@ -14,6 +14,12 @@ export const userListPageRouteQueryKeys = ['pageNum', 'pageSize'] as const;
 export type UserListRouteQueryKey = (typeof userListRouteQueryKeys)[number];
 /** 用户列表允许随路由恢复的分页字段名。 */
 export type UserListPageRouteQueryKey = (typeof userListPageRouteQueryKeys)[number];
+
+/** 后端用户类型：系统用户，可在用户管理编辑弹窗维护资料。 */
+export const SYSTEM_USER_TYPE: UserType = 0;
+
+/** 后端用户类型：域账号，资料由目录同步维护，编辑弹窗仅允许查看或切回系统用户。 */
+export const DOMAIN_USER_TYPE: UserType = 1;
 
 /**
  * 用户新增/编辑接口返回的候选资料。
@@ -41,6 +47,7 @@ export function createInitialUserForm(): UserForm {
     deptId: undefined,
     userName: '',
     nickName: undefined,
+    userType: SYSTEM_USER_TYPE,
     password: '',
     phonenumber: undefined,
     email: undefined,
@@ -98,6 +105,7 @@ export function pickUserFormFields(user?: Partial<UserVO | UserForm>): Partial<U
     deptId: user.deptId,
     userName: user.userName ?? '',
     nickName: user.nickName,
+    userType: user.userType ?? SYSTEM_USER_TYPE,
     phonenumber: user.phonenumber,
     email: user.email,
     sex: user.sex,
@@ -122,6 +130,11 @@ export function includesProtectedAdminUser(userIds: string | number | Array<stri
 /** 判断用户表单是否处于新增模式。 */
 export function isCreateUserForm(model: UserForm): boolean {
   return model.userId === undefined || model.userId === null;
+}
+
+/** 判断当前用户类型是否允许编辑资料字段；域账号只保留查看和类型切换能力。 */
+export function canEditUserProfile(model: UserForm): boolean {
+  return model.userType === SYSTEM_USER_TYPE;
 }
 
 /** 判断当前用户表单是否允许编辑部门、岗位和角色关系。 */

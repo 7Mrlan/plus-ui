@@ -153,7 +153,7 @@ export const listUserSocialAccounts = (): AxiosPromise<UserSocialAccountVO[]> =>
  * 解绑当前用户第三方账号。
  *
  * @remarks
- * 当前用户身份来自登录态，请求体只提交 `SourceType`，避免页面提交或猜测用户主键。
+ * 当前用户身份来自登录态，请求体只提交 `sourceType`，避免页面提交或猜测用户主键。
  */
 export const unbindUserSocialAccount = (
   data: UserSocialAccountUnbindRequest

@@ -70,7 +70,13 @@
               <RefreshCw />
             </el-button>
           </div>
-          <el-button type="primary" class="avatar-submit-button" @click="uploadImg">
+          <el-button
+            type="primary"
+            class="avatar-submit-button"
+            :loading="uploading"
+            :disabled="uploading"
+            @click="uploadImg"
+          >
             {{ t('app.profile.avatarSubmit') }}
           </el-button>
         </div>
@@ -133,6 +139,7 @@ const userStore = useUserStore();
 const { t } = useAppI18n();
 const open = ref(false);
 const visible = ref(false);
+const uploading = ref(false);
 const cropper = ref<CropperInstance>();
 // 头像裁剪流程的唯一状态源，弹窗预览、裁剪器和上传请求都从这里读取当前图片。
 const options = reactive<AvatarCropperOptions>({
@@ -222,11 +229,11 @@ const uploadCroppedAvatar = async (data: Blob): Promise<void> => {
   // 后端头像上传字段名固定为 avatarfile，不能复用通用上传组件的 file 字段。
   formData.append('avatarfile', data, options.fileName || 'avatar.png');
   const res = await uploadAvatar(formData);
-  const imgUrl = res.data.imgUrl;
-  if (!imgUrl) {
-    throw new Error('/system/user/profile/avatar 响应 data 缺少 imgUrl');
+  const avatarUrl = res.data.url;
+  if (!avatarUrl) {
+    throw new Error('/system/user/profile/avatar 响应 data 缺少 url');
   }
-  const displayUrl = toUploadResourceDisplayUrl(imgUrl);
+  const displayUrl = toUploadResourceDisplayUrl(avatarUrl);
   // 同步全局用户头像后，导航栏和个人中心头像会一起刷新。
   options.img = displayUrl;
   userStore.setAvatar(displayUrl);
@@ -238,8 +245,16 @@ const uploadCroppedAvatar = async (data: Blob): Promise<void> => {
 
 /** 上传当前裁剪图片。 */
 const uploadImg = async (): Promise<void> => {
-  const data = await getCroppedAvatarBlob();
-  await uploadCroppedAvatar(data);
+  if (uploading.value) {
+    return;
+  }
+  uploading.value = true;
+  try {
+    const data = await getCroppedAvatarBlob();
+    await uploadCroppedAvatar(data);
+  } finally {
+    uploading.value = false;
+  }
 };
 
 /** 接收裁剪器实时预览结果。 */
@@ -252,6 +267,7 @@ const closeDialog = (): void => {
   options.img = toUploadResourceDisplayUrl(userStore.avatar);
   options.previews = {};
   visible.value = false;
+  uploading.value = false;
 };
 </script>
 

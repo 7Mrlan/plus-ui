@@ -137,6 +137,14 @@ export interface UserDeptInfo extends BaseEntity {
 }
 
 /**
+ * 用户类型枚举值。
+ *
+ * @remarks
+ * 后端契约确认：0 表示系统用户，1 表示域账号。域账号资料由目录同步维护，编辑弹窗只允许查看资料或切回系统用户后再编辑。
+ */
+export type UserType = 0 | 1;
+
+/**
  * 用户返回对象
  */
 export interface UserVO extends BaseEntity {
@@ -157,9 +165,9 @@ export interface UserVO extends BaseEntity {
    */
   nickName: string;
   /**
-   * 用户类型，具体取值以后端用户体系为准。
+   * 用户类型；0 表示系统用户，1 表示域账号。
    */
-  userType: string | number;
+  userType: UserType;
   /**
    * 邮箱地址。
    */
@@ -248,6 +256,10 @@ export interface UserForm {
    * 用户昵称。
    */
   nickName?: string;
+  /**
+   * 用户类型；0 表示系统用户，1 表示域账号。
+   */
+  userType: UserType;
   /**
    * 用户密码字段；提交时由对应接口处理加密或校验。
    */
@@ -340,8 +352,10 @@ export interface UserProfilePayload {
 
 /** 头像上传接口业务数据。 */
 export interface AvatarUploadPayload {
+  /** 后端保留的文件名字段，头像接口当前可能返回 null。 */
+  fileName: string | null;
   /** 后端保存后的头像资源路径。 */
-  imgUrl: string;
+  url: string;
 }
 
 /**
@@ -356,29 +370,21 @@ export type UserSocialSourceType = 1 | 2;
  * 当前用户第三方账号行。
  *
  * @remarks
- * `/system/user/social-accounts` 必须返回数组；`SourceType` 用于标识第三方来源，也是解绑请求的业务键。
+ * `/system/user/social-accounts` 返回 lower camelCase 字段；解绑接口请求体也提交 `sourceType`。
  */
 export interface UserSocialAccountVO {
   /** 第三方来源类型：1 钉钉，2 企业微信。 */
-  SourceType: UserSocialSourceType;
+  sourceType: UserSocialSourceType;
+  /** 第三方来源编码。 */
+  source: string;
   /** 后端返回的第三方来源展示名，存在时页面优先展示该字段。 */
-  SourceName?: string | null;
+  sourceName: string;
   /** 当前用户是否已经绑定该来源账号。 */
-  Bound: boolean;
-  /** 第三方账号用户名或登录名。 */
-  UserName?: string | null;
-  /** 第三方账号昵称。 */
-  NickName?: string | null;
-  /** 第三方账号邮箱。 */
-  Email?: string | null;
-  /** 第三方账号头像地址。 */
-  Avatar?: string | null;
-  /** 第三方平台用户唯一标识，仅用于展示和排障。 */
-  OpenId?: string | null;
+  bound: boolean;
+  /** 第三方平台用户唯一标识，未绑定时为 null。 */
+  uuid: string | null;
   /** 绑定时间。 */
-  BindTime?: string | null;
-  /** 最近一次第三方登录时间。 */
-  LastLoginTime?: string | null;
+  bindTime: string | null;
 }
 
 /**
@@ -389,5 +395,5 @@ export interface UserSocialAccountVO {
  */
 export interface UserSocialAccountUnbindRequest {
   /** 需要解绑的第三方来源类型：1 钉钉，2 企业微信。 */
-  SourceType: UserSocialSourceType;
+  sourceType: UserSocialSourceType;
 }

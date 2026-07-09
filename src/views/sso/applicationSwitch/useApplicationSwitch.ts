@@ -72,16 +72,6 @@ function normalizeErrorMessage(error: unknown): string {
   return String(error);
 }
 
-/** 生成用户头像占位缩写。 */
-export function createApplicationSwitchUserInitials(name: string): string {
-  const normalizedName = name.trim();
-  const asciiLetters = normalizedName.match(/[a-zA-Z]/g);
-  if (asciiLetters && asciiLetters.length >= 2) {
-    return asciiLetters.slice(0, 2).join('').toUpperCase();
-  }
-  return (normalizedName.slice(0, 1) || 'U').toUpperCase();
-}
-
 /** 根据分类值和标签映射展示图标语义。 */
 function resolveCategoryIcon(category: ApplicationSwitchCategory): ApplicationSwitchCategoryIcon {
   if (category.value === applicationSwitchAllCategoryValue) {

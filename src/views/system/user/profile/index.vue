@@ -91,14 +91,7 @@
             >
               <div class="social-account-card__main">
                 <div class="social-avatar">
-                  <img
-                    v-if="account.avatarUrl"
-                    :src="account.avatarUrl"
-                    :alt="account.displayName"
-                    loading="lazy"
-                    decoding="async"
-                  />
-                  <span v-else>{{ account.initial }}</span>
+                  <img :src="account.iconUrl" :alt="account.sourceName" loading="lazy" decoding="async" />
                 </div>
                 <div class="social-account-card__copy">
                   <div class="social-account-card__title">
@@ -107,22 +100,14 @@
                       {{ account.bound ? t('app.profile.social.bound') : t('app.profile.social.unbound') }}
                     </el-tag>
                   </div>
-                  <p>{{ account.displayName }}</p>
+                  <p v-if="account.displayName">{{ account.displayName }}</p>
                 </div>
               </div>
 
-              <dl class="social-account-meta">
-                <div v-if="account.email">
-                  <dt>{{ t('app.profile.social.field.email') }}</dt>
-                  <dd>{{ account.email }}</dd>
-                </div>
-                <div v-if="account.bindTime">
+              <dl v-if="account.bindTime" class="social-account-meta">
+                <div>
                   <dt>{{ t('app.profile.social.field.bindTime') }}</dt>
                   <dd>{{ account.bindTime }}</dd>
-                </div>
-                <div v-if="account.lastLoginTime">
-                  <dt>{{ t('app.profile.social.field.lastLoginTime') }}</dt>
-                  <dd>{{ account.lastLoginTime }}</dd>
                 </div>
               </dl>
 
@@ -476,25 +461,30 @@ const {
   place-items: center;
   width: 46px;
   height: 46px;
+  border: 1px solid rgba(148, 163, 184, 0.2);
   border-radius: 16px;
-  color: #ffffff;
-  font-weight: 800;
+  background: #ffffff;
+  box-shadow:
+    0 12px 24px rgba(15, 23, 42, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.92);
   overflow: hidden;
   flex: 0 0 auto;
 }
 
 .social-avatar img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
 }
 
 .is-dingtalk .social-avatar {
-  background: linear-gradient(135deg, #1677ff, #38bdf8);
+  border-color: rgba(22, 119, 255, 0.18);
+  background: #f5f9ff;
 }
 
 .is-wechat .social-avatar {
-  background: linear-gradient(135deg, #16a34a, #86efac);
+  border-color: rgba(5, 150, 105, 0.16);
+  background: #f6fffb;
 }
 
 .social-account-meta {
