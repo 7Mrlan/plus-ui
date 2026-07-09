@@ -98,6 +98,13 @@ export const constantRoutes: RouteRecordRaw[] = [
     ]
   },
   {
+    path: '/application-switch',
+    component: () => import('@/views/sso/applicationSwitch/index.vue'),
+    name: 'ApplicationSwitch',
+    hidden: true,
+    meta: { title: 'applicationSwitch', i18nKey: 'app.route.applicationSwitch', noCache: true }
+  },
+  {
     path: '/:pathMatch(.*)*',
     component: () => import('@/views/error/404.vue'),
     hidden: true

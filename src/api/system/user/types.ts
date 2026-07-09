@@ -282,32 +282,6 @@ export interface UserForm {
   roleIds: Array<string | number> | null;
 }
 
-/**
- * 个人资料表单类型
- */
-export interface UserProfileForm {
-  /**
-   * 用户昵称。
-   */
-  nickName?: string;
-  /**
-   * 手机号码。
-   */
-  phonenumber?: string;
-  /**
-   * 邮箱地址。
-   */
-  email?: string;
-  /**
-   * 性别字典值。
-   */
-  sex?: string;
-  /**
-   * 头像资源路径。
-   */
-  avatar?: string;
-}
-
 /** 用户详情接口业务数据。 */
 export interface UserDetailOptions {
   /**
@@ -369,23 +343,51 @@ export interface AvatarUploadPayload {
   /** 后端保存后的头像资源路径。 */
   imgUrl: string;
 }
+
 /**
- * ResetPwd新增和编辑表单对象。
+ * 第三方账号来源类型。
  *
  * @remarks
- * 字段用于提交到后端保存接口，主键字段存在时表示编辑。
+ * 后端契约确认：1 表示钉钉，2 表示企业微信。
  */
-export interface ResetPwdForm {
-  /**
-   * 修改密码时输入的原密码。
-   */
-  oldPassword: string;
-  /**
-   * 修改密码时输入的新密码。
-   */
-  newPassword: string;
-  /**
-   * 确认密码，用于前端和后端一致性校验。
-   */
-  confirmPassword: string;
+export type UserSocialSourceType = 1 | 2;
+
+/**
+ * 当前用户第三方账号行。
+ *
+ * @remarks
+ * `/system/user/social-accounts` 必须返回数组；`SourceType` 用于标识第三方来源，也是解绑请求的业务键。
+ */
+export interface UserSocialAccountVO {
+  /** 第三方来源类型：1 钉钉，2 企业微信。 */
+  SourceType: UserSocialSourceType;
+  /** 后端返回的第三方来源展示名，存在时页面优先展示该字段。 */
+  SourceName?: string | null;
+  /** 当前用户是否已经绑定该来源账号。 */
+  Bound: boolean;
+  /** 第三方账号用户名或登录名。 */
+  UserName?: string | null;
+  /** 第三方账号昵称。 */
+  NickName?: string | null;
+  /** 第三方账号邮箱。 */
+  Email?: string | null;
+  /** 第三方账号头像地址。 */
+  Avatar?: string | null;
+  /** 第三方平台用户唯一标识，仅用于展示和排障。 */
+  OpenId?: string | null;
+  /** 绑定时间。 */
+  BindTime?: string | null;
+  /** 最近一次第三方登录时间。 */
+  LastLoginTime?: string | null;
+}
+
+/**
+ * 当前用户第三方账号解绑请求体。
+ *
+ * @remarks
+ * 用户身份由当前登录态确定，页面只提交第三方来源类型，避免暴露或猜测更多账号内部主键。
+ */
+export interface UserSocialAccountUnbindRequest {
+  /** 需要解绑的第三方来源类型：1 钉钉，2 企业微信。 */
+  SourceType: UserSocialSourceType;
 }

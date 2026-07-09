@@ -182,6 +182,10 @@ export interface MenuVO extends BaseEntity {
    */
   menuName: string;
   /**
+   * 菜单编码；新增或编辑时按后端 `MenuCode` 字段原样透传，可为空。
+   */
+  MenuCode?: string;
+  /**
    * 显示排序值。
    */
   orderNum: number;
@@ -269,6 +273,10 @@ export interface MenuForm {
    * 菜单名称。
    */
   menuName: string;
+  /**
+   * 菜单编码；新增或编辑时按后端 `MenuCode` 字段原样透传，可为空。
+   */
+  MenuCode?: string;
   /**
    * 显示排序值。
    */
