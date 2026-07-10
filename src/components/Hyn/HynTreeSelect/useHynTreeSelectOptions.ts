@@ -1,5 +1,14 @@
 import { computed, ref, shallowRef, watch, type ComputedRef, type Ref } from 'vue';
-import type { HynTreeSelectFlatOption, HynTreeSelectNode, HynTreeSelectNodeProps, HynTreeSelectValue } from './types';
+import type { HynTreeSelectFlatOption, HynTreeSelectNode, HynTreeSelectNodeProps } from './types';
+import {
+  createHynTreeSearchText,
+  normalizeHynTreeSearchKeyword,
+  readHynTreeNodeChildren,
+  readHynTreeNodeDisabled,
+  readHynTreeNodeLabel,
+  readHynTreeNodeValue,
+  resolveHynTreeChildrenKey
+} from './internal/nodeAccess';
 
 type HynTreeSelectFlatBuildTrigger = 'idle' | 'active';
 
@@ -146,18 +155,18 @@ export function useHynTreeSelectOptions(source: HynTreeSelectOptionsSource): Hyn
         if (!node) {
           continue;
         }
-        const disabled = readNodeDisabled(node, nodeProps);
+        const disabled = readHynTreeNodeDisabled(node, nodeProps);
         if (!filterDisabled || !disabled) {
-          const value = readNodeValue(node, nodeProps, valueKey);
-          const label = readNodeLabel(node, nodeProps);
+          const value = readHynTreeNodeValue(node, nodeProps, valueKey);
+          const label = readHynTreeNodeLabel(node, nodeProps);
           result.push({
             value,
             label,
             disabled,
-            searchText: createSearchText(value, label)
+            searchText: createHynTreeSearchText(value, label)
           });
         }
-        const children = readNodeChildren(node, nodeProps);
+        const children = readHynTreeNodeChildren(node, nodeProps);
         for (let index = children.length - 1; index >= 0; index -= 1) {
           stack.push(children[index]);
         }
@@ -182,7 +191,7 @@ export function useHynTreeSelectOptions(source: HynTreeSelectOptionsSource): Hyn
 
   /** 刷新当前关键字对应的可见平铺 options。 */
   function refreshVisibleFlatOptions(): void {
-    const normalizedKeyword = normalizeSearchKeyword(flatKeyword.value);
+    const normalizedKeyword = normalizeHynTreeSearchKeyword(flatKeyword.value);
     flatFilterToken += 1;
     if (!normalizedKeyword) {
       flatFilterLoading.value = false;
@@ -252,65 +261,18 @@ export function useHynTreeSelectOptions(source: HynTreeSelectOptionsSource): Hyn
 function filterDisabledTreeNodes(nodes: HynTreeSelectNode[], nodeProps: HynTreeSelectNodeProps): HynTreeSelectNode[] {
   const result: HynTreeSelectNode[] = [];
   nodes.forEach(node => {
-    if (readNodeDisabled(node, nodeProps)) {
+    if (readHynTreeNodeDisabled(node, nodeProps)) {
       return;
     }
     result.push({
       ...node,
-      [resolveChildrenKey(nodeProps)]: filterDisabledTreeNodes(readNodeChildren(node, nodeProps), nodeProps)
+      [resolveHynTreeChildrenKey(nodeProps)]: filterDisabledTreeNodes(
+        readHynTreeNodeChildren(node, nodeProps),
+        nodeProps
+      )
     });
   });
   return result;
-}
-
-/** 按字段映射读取节点值，非 string/number 值会显式抛错以暴露配置问题。 */
-function readNodeValue(
-  node: HynTreeSelectNode,
-  nodeProps: HynTreeSelectNodeProps,
-  valueKey: string
-): HynTreeSelectValue {
-  const value = readNodeField(node, valueKey || nodeProps.value || 'value');
-  if (typeof value === 'string' || typeof value === 'number') {
-    return value;
-  }
-  throw new TypeError(`HynTreeSelect node value must be string or number, actual=${String(value)}`);
-}
-
-/** 按字段映射读取节点文案。 */
-function readNodeLabel(node: HynTreeSelectNode, nodeProps: HynTreeSelectNodeProps): string {
-  const label = readNodeField(node, nodeProps.label ?? 'label');
-  return typeof label === 'string' || typeof label === 'number' ? String(label) : '';
-}
-
-/** 按字段映射读取禁用状态。 */
-function readNodeDisabled(node: HynTreeSelectNode, nodeProps: HynTreeSelectNodeProps): boolean {
-  return readNodeField(node, nodeProps.disabled ?? 'disabled') === true;
-}
-
-/** 按字段映射读取子节点。 */
-function readNodeChildren(node: HynTreeSelectNode, nodeProps: HynTreeSelectNodeProps): HynTreeSelectNode[] {
-  const children = readNodeField(node, resolveChildrenKey(nodeProps));
-  return Array.isArray(children) ? (children as HynTreeSelectNode[]) : [];
-}
-
-/** 安全集中读取动态字段，调用方仍可传具体业务 VO 类型。 */
-function readNodeField(node: HynTreeSelectNode, key: string): unknown {
-  return (node as Record<string, unknown>)[key];
-}
-
-/** 获取子节点字段名。 */
-function resolveChildrenKey(nodeProps: HynTreeSelectNodeProps): string {
-  return nodeProps.children ?? 'children';
-}
-
-/** 生成本地搜索文本，默认支持按 label 和 value 命中。 */
-function createSearchText(value: HynTreeSelectValue, label: string): string {
-  return `${label}\u0001${String(value)}`.toLowerCase();
-}
-
-/** 归一化搜索关键字，保证构建和过滤过程复用同一种命中规则。 */
-function normalizeSearchKeyword(keyword: string): string {
-  return keyword.trim().toLowerCase();
 }
 
 /** 读取当前高精度时间，浏览器能力不足时退回 Date。 */

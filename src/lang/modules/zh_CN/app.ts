@@ -181,6 +181,12 @@ export default {
       singleFileOnly: '只能选择一个文件'
     }
   },
+  hynTreeSelect: {
+    searchPlaceholder: '搜索节点名称或编号',
+    linkage: '父子联动',
+    linkageEnabledTip: '已开启：选择父节点会同步选择全部子节点',
+    linkageDisabledTip: '已关闭：父子节点可独立选择'
+  },
   generator: {
     addTitle: '添加{name}',
     collapseAll: '收起全部',
@@ -260,7 +266,8 @@ export default {
     backHomeShort: '回首页',
     notFoundCode: '404错误!',
     notFoundTitle: '找不到网页！',
-    notFoundDescription: '对不起，您正在寻找的页面不存在。尝试检查URL的错误，然后按浏览器上的刷新按钮或尝试在我们的应用程序中找到其他内容。',
+    notFoundDescription:
+      '对不起，您正在寻找的页面不存在。尝试检查URL的错误，然后按浏览器上的刷新按钮或尝试在我们的应用程序中找到其他内容。',
     backHome: '返回首页',
     backendEyebrow: '系统消息',
     backendTitle: '错误提示',

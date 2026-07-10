@@ -73,8 +73,8 @@ export interface HynTreeSelectProps {
   filterable?: boolean;
   /** 是否启用多选。 */
   multiple?: boolean;
-  /** 是否父子节点互不关联。 */
-  checkStrictly?: boolean;
+  /** 树形多选的初始父子联动状态；下拉内可切换，使用 `v-model:linkage` 可同步到调用方。 */
+  linkage?: boolean;
   /** 是否过滤被标记为 disabled 的节点。 */
   filterDisabled?: boolean;
   /** 是否把树展示为 Select V2 虚拟平铺列表。 */
@@ -85,6 +85,8 @@ export interface HynTreeSelectProps {
   maxCollapseTags?: number;
   /** 下拉层是否 teleport 到 body。 */
   teleported?: boolean;
+  /** 树形下拉宽度；仅层级树模式使用，平铺 Select V2 仍跟随控件宽度。 */
+  dropdownWidth?: number | string;
   /** 下拉虚拟列表高度。 */
   dropdownHeight?: number;
   /** 平铺选项行高。 */
@@ -97,6 +99,8 @@ export interface HynTreeSelectProps {
 export interface HynTreeSelectEmits {
   /** 同步当前选择值。 */
   'update:modelValue': [value: HynTreeSelectModelValue];
+  /** 同步父子联动模式，使用 `v-model:linkage` 时由调用方持久化状态。 */
+  'update:linkage': [linkage: boolean];
   /** 选择变化时通知调用方。 */
   change: [value: HynTreeSelectModelValue];
   /** 用户清空选择时触发。 */

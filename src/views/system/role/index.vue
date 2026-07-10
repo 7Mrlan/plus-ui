@@ -334,7 +334,10 @@ const roleFormFields = computed<HynDialogField<RoleForm>[]>(() => [
     prop: 'deptId',
     type: 'deptSelect',
     multiple: true,
-    checkStrictly: true,
+    linkage: form.value.deptCheckStrictly,
+    onLinkageChange: (linkage, model) => {
+      model.deptCheckStrictly = linkage;
+    },
     placeholder: t('app.systemRole.placeholder.dept')
   },
   {

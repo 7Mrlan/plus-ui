@@ -99,6 +99,7 @@ import DocCodeBlock from '../DocCodeBlock.vue';
 interface DemoForm {
   deptId?: string | number;
   deptIds: Array<string | number>;
+  flatDeptIds: Array<string | number>;
 }
 
 interface DocApiRow {
@@ -108,7 +109,7 @@ interface DocApiRow {
 }
 
 const { t } = useAppI18n();
-const demoForm = ref<DemoForm>({ deptId: undefined, deptIds: [] });
+const demoForm = ref<DemoForm>({ deptId: undefined, deptIds: [], flatDeptIds: [] });
 
 const demoFields = computed<HynFormField<DemoForm>[]>(() => [
   {
@@ -124,8 +125,18 @@ const demoFields = computed<HynFormField<DemoForm>[]>(() => [
     prop: 'deptIds',
     type: 'deptSelect',
     multiple: true,
-    flatten: true,
+    linkage: true,
+    dropdownWidth: 420,
     placeholder: t('hynDocs.deptSelect.live.placeholders.deptIds')
+  },
+  {
+    key: 'flatDeptIds',
+    label: t('hynDocs.deptSelect.live.fields.flatDeptIds'),
+    prop: 'flatDeptIds',
+    type: 'deptSelect',
+    multiple: true,
+    flatten: true,
+    placeholder: t('hynDocs.deptSelect.live.placeholders.flatDeptIds')
   }
 ]);
 
@@ -134,11 +145,17 @@ const apiRows = computed<DocApiRow[]>(() => [
   { name: 'multiple', type: 'boolean', description: t('hynDocs.deptSelect.reference.rows.multiple') },
   { name: 'flatten', type: 'boolean', description: t('hynDocs.deptSelect.reference.rows.flatten') },
   { name: 'filterDisabled', type: 'boolean', description: t('hynDocs.deptSelect.reference.rows.filterDisabled') },
-  { name: 'checkStrictly', type: 'boolean', description: t('hynDocs.deptSelect.reference.rows.checkStrictly') },
+  { name: 'linkage', type: 'boolean', description: t('hynDocs.deptSelect.reference.rows.linkage') },
+  {
+    name: 'onLinkageChange',
+    type: '(linkage, model) => void',
+    description: t('hynDocs.deptSelect.reference.rows.onLinkageChange')
+  },
   { name: 'filterable', type: 'boolean', description: t('hynDocs.deptSelect.reference.rows.filterable') },
   { name: 'clearable', type: 'boolean', description: t('hynDocs.deptSelect.reference.rows.clearable') },
   { name: 'collapseTags', type: 'boolean', description: t('hynDocs.deptSelect.reference.rows.collapseTags') },
   { name: 'maxCollapseTags', type: 'number', description: t('hynDocs.deptSelect.reference.rows.maxCollapseTags') },
+  { name: 'dropdownWidth', type: 'number | string', description: t('hynDocs.deptSelect.reference.rows.dropdownWidth') },
   { name: 'teleported', type: 'boolean', description: t('hynDocs.deptSelect.reference.rows.teleported') }
 ]);
 
