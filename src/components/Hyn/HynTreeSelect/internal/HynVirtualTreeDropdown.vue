@@ -298,6 +298,37 @@ function areTreeKeySetsEqual(left: HynTreeSelectValue[], right: HynTreeSelectVal
   return left.every(key => rightKeys.has(String(key)));
 }
 
+/**
+ * 切换父子联动模式后按新规则重放当前勾选节点。
+ *
+ * @remarks
+ * 开启联动时已选父节点必须级联后代；关闭联动时重新按独立规则勾选，以清除旧半选缓存。整个过程不修改展开状态。
+ */
+async function replayTreeSelectionAfterLinkageChange(): Promise<void> {
+  const currentToken = (selectionRefreshToken += 1);
+  await nextTick();
+  if (currentToken !== selectionRefreshToken) {
+    return;
+  }
+  const tree = treeRef.value;
+  if (!tree || !props.multiple) {
+    return;
+  }
+  const selectedKeys = normalizedSelectedKeys.value;
+  tree.setCheckedKeys([]);
+  await nextTick();
+  if (currentToken !== selectionRefreshToken) {
+    return;
+  }
+  selectedKeys.forEach(key => {
+    tree.setChecked(key, true, props.linkage);
+  });
+  const checkedKeys = tree.getCheckedKeys();
+  if (!areTreeKeySetsEqual(selectedKeys, checkedKeys)) {
+    emitValueChange(checkedKeys);
+  }
+}
+
 /** Tree V2 本地过滤方法，支持按节点标签和主键搜索。 */
 function filterTreeNode(searchKeyword: string, data: HynTreeSelectNode): boolean {
   const normalizedKeyword = normalizeHynTreeSearchKeyword(searchKeyword);
@@ -382,6 +413,14 @@ function handleClear(): void {
   closeDropdown();
   emit('clear');
 }
+
+watch(
+  () => props.linkage,
+  () => {
+    void replayTreeSelectionAfterLinkageChange();
+  },
+  { flush: 'post' }
+);
 
 watch(
   () => [props.modelValue, props.data, props.multiple] as const,

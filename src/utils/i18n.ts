@@ -15,7 +15,7 @@ export type ObjKeysToUnion<T, TPrefix extends string = ''> = T extends object
 /** 应用可翻译 key 的总入口；允许字符串兜底是为了兼容后端菜单和旧页面逐步迁移。 */
 export type I18nKey = ObjKeysToUnion<LanguageType>;
 /** 路由标题允许使用的 key 范围，包含后端菜单、应用路由和仅开发态加载的 HYN 文档目录。 */
-export type RouteI18nKey = Extract<I18nKey, `route.${string}` | `app.route.${string}` | `hynDocs.catalog.title.${string}` | `hynDocs.layout.brandTitle`>;
+export type RouteI18nKey = Extract<I18nKey, `route.${string}` | `app.route.${string}`>;
 
 /** 通过全局 i18n 实例翻译文案，供非 setup 文件和工具函数使用。 */
 export const t = (key: I18nKey | string, params?: TranslateParams): string => {

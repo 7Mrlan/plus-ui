@@ -27,16 +27,8 @@ NProgress.configure({ showSpinner: false });
 const whiteList = ['/login', '/oauth2/callback', '/register', '/register*', '/register/*'];
 const authenticationEntryPaths = ['/login', '/oauth2/callback'];
 // 本地文档可免登录访问，但该白名单必须被 DEV 限制住，避免生产环境出现未授权文档入口。
-const hynComponentDocsEnabled = import.meta.env.DEV && import.meta.env.VITE_ENABLE_HYN_COMPONENT_DOCS === 'true';
-/** HYN 文档免登录路径，仅在显式开发配置开启时合并进白名单。 */
-const hynComponentDocsWhiteList = ['/component/hyn', '/component/hyn/*'];
-
-/**
- * 判断当前路径是否属于免登录路由，HYN 组件文档只在显式开启的环境允许免登录访问。
- */
 const isWhiteList = (path: string): boolean => {
-  const routeWhiteList = hynComponentDocsEnabled ? [...whiteList, ...hynComponentDocsWhiteList] : whiteList;
-  return routeWhiteList.some(pattern => isPathMatch(pattern, path));
+  return whiteList.some(pattern => isPathMatch(pattern, path));
 };
 
 /**

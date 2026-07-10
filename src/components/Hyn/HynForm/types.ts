@@ -252,7 +252,7 @@ export interface HynFormDateField<TModel extends object> extends HynFormModelFie
 
 /** 树形多选字段共享的父子联动配置。 */
 export interface HynFormTreeLinkageField<TModel extends object> {
-  /** 初始父子联动状态；树形多选下拉可在内部切换该状态。 */
+  /** 初始父子联动状态；开启时当前已选父节点会按联动规则级联后代。 */
   linkage?: boolean;
   /** 用户切换父子联动模式时同步业务表单中的关联字段。 */
   onLinkageChange?: (linkage: boolean, model: TModel) => void;

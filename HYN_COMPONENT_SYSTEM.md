@@ -49,7 +49,7 @@ HYN 不是 Element Plus 的替代品。普通按钮、输入框、表单项、�
 - 返回数组并包含 `id/parentId`、`treeCode/treeParentCode`、`children` 等树关系字段时，优先使用 `HynVirtualTreeTable`。
 - Swagger/OpenAPI 同时提供子节点标记和按父节点查询接口时，优先配置 `useHynVirtualTreeTable.lazy`。
 - 用户、角色、岗位、应用、租户、接口权限、负责人等远程实体多选、远程搜索、分页回显或跨页选择，优先使用 `HynRemoteSelect` 或 `HynEntityPicker`；它们依赖 `fetchPage/fetchByKeys` 的分页实体契约，不承载树形数据展示。
-- 普通表单里的通用菜单、分类、区域等已加载树字段使用 `HynTreeSelect` 或 HYN 表单字段 `type: 'treeSelect'`；树形多选可在下拉头部切换父子独立或父子联动，业务需同步其他提交字段时通过 `onLinkageChange` 写回模型；大树多选且需要消除层级歧义时配置 `flatten: true`，此时使用 Select V2 虚拟平铺列表和前端本地搜索。
+- 普通表单里的通用菜单、分类、区域等已加载树字段使用 `HynTreeSelect` 或 HYN 表单字段 `type: 'treeSelect'`；树形多选可在下拉头部切换父子独立或父子联动，开启联动时当前已选父节点立即级联全部后代，关闭时保留真实勾选集合；业务需同步其他提交字段时通过 `onLinkageChange` 写回模型。大树多选且需要消除层级歧义时配置 `flatten: true`，使用 Select V2 虚拟平铺列表和前端本地搜索。
 - 普通表单里的系统部门字段使用 `HynDeptSelect` 或 HYN 表单字段 `type: 'deptSelect'`；单选默认写回单个部门主键，多选通过 `multiple: true` 写回主键数组，树形部门下拉可用 `dropdownWidth` 放宽宽度，部门接口和缓存留在业务包装组件，不在页面重复维护 `/system/user/deptTree`。
 - 需要远程懒加载、权限树编辑、半选提交或复杂节点操作的树场景不要塞进 `treeSelect`；树表使用 `HynVirtualTreeTable`，复杂权限编辑抽专属业务组件。
 

@@ -4,9 +4,7 @@ import { createI18n } from 'vue-i18n';
 import { LanguageEnum } from '@/enums/LanguageEnum';
 import en_US from '@/lang/en_US';
 import enUSApp from '@/lang/modules/en_US/app';
-import type enUSHynDocs from '@/lang/modules/en_US/hynDocs';
 import zhCNApp from '@/lang/modules/zh_CN/app';
-import type zhCNHynDocs from '@/lang/modules/zh_CN/hynDocs';
 import zh_CN from '@/lang/zh_CN';
 
 /** 运行时语言包片段，按 namespace 递归合并，叶子节点保持 unknown 交给 vue-i18n 消费。 */
@@ -15,12 +13,6 @@ type LocaleMessageRecord = Record<string, unknown>;
 type LocaleModule = {
   default?: LocaleMessageRecord;
 };
-/** vue-i18n 运行时语言包读写最小接口，用于按需合并 HYN 文档等大体积文案。 */
-interface RuntimeLocaleMessageApi {
-  getLocaleMessage(language: LanguageEnum): LocaleMessageRecord;
-  setLocaleMessage(language: LanguageEnum, message: LocaleMessageRecord): void;
-}
-
 const supportedLanguages = [LanguageEnum.zh_CN, LanguageEnum.en_US] as const;
 /** HTML lang 属性映射，和应用内部 LanguageEnum 分离，避免把枚举值直接暴露给浏览器语义。 */
 const htmlLanguageMap: Record<LanguageEnum, string> = {
@@ -30,7 +22,7 @@ const htmlLanguageMap: Record<LanguageEnum, string> = {
 /** VueUse 会为每个 useStorage 实例注册 window.storage 监听；语言状态必须是模块级单例，避免请求拦截器和路由流程反复调用 getLanguage 时累积监听器。 */
 const languageStorage = useStorage<LanguageEnum>('language', LanguageEnum.zh_CN);
 /** 启动时 eager 加载的业务语言模块；HYN 文档文案显式排除，进入文档路由后再合并。 */
-const localeModules = import.meta.glob<LocaleModule>(['./modules/*/*.ts', '!./modules/*/hynDocs.ts'], {
+const localeModules = import.meta.glob<LocaleModule>('./modules/*/*.ts', {
   eager: true
 });
 
@@ -92,11 +84,9 @@ function buildLocaleMessages(base: LocaleMessageRecord, language: LanguageEnum) 
 const messages = {
   [LanguageEnum.zh_CN]: buildLocaleMessages(zh_CN, LanguageEnum.zh_CN) as typeof zh_CN & {
     app: typeof zhCNApp;
-    hynDocs: typeof zhCNHynDocs;
   },
   [LanguageEnum.en_US]: buildLocaleMessages(en_US, LanguageEnum.en_US) as typeof en_US & {
     app: typeof enUSApp;
-    hynDocs: typeof enUSHynDocs;
   }
 };
 
@@ -120,23 +110,6 @@ const i18n = createI18n({
   messages
 });
 
-/**
- * 合并按需加载的命名空间语言包。
- *
- * @remarks
- * HYN 本地文档语言包体积较大，不应进入业务主语言包。这里把 vue-i18n 的强 schema 边界收窄为运行时
- * `Record`，只允许按命名空间合并已经加载的本地文档文案。
- */
-export const mergeAppLocaleMessages = (language: LanguageEnum, namespace: string, moduleMessages: LocaleMessageRecord): void => {
-  const runtimeLocaleApi = i18n.global as unknown as RuntimeLocaleMessageApi;
-  const currentMessages = runtimeLocaleApi.getLocaleMessage(language);
-  runtimeLocaleApi.setLocaleMessage(
-    language,
-    mergeLocaleRecord(currentMessages, {
-      [namespace]: moduleMessages
-    })
-  );
-};
 
 /** 同步 Vue I18n、持久化语言和 HTML lang 属性。 */
 export const setI18nLanguage = (language: LanguageEnum): LanguageEnum => {

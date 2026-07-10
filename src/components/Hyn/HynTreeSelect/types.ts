@@ -73,7 +73,7 @@ export interface HynTreeSelectProps {
   filterable?: boolean;
   /** 是否启用多选。 */
   multiple?: boolean;
-  /** 树形多选的初始父子联动状态；下拉内可切换，使用 `v-model:linkage` 可同步到调用方。 */
+  /** 树形多选的初始父子联动状态；开启时已选父节点级联后代，使用 `v-model:linkage` 可同步到调用方。 */
   linkage?: boolean;
   /** 是否过滤被标记为 disabled 的节点。 */
   filterDisabled?: boolean;

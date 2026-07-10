@@ -27,7 +27,7 @@ export interface HynDeptSelectProps {
   clearable?: boolean;
   /** 是否允许输入关键字过滤部门节点。 */
   filterable?: boolean;
-  /** 树形多选的初始父子部门联动状态；下拉内可切换，使用 `v-model:linkage` 可同步到调用方。 */
+  /** 树形多选的初始父子部门联动状态；开启时已选父部门级联后代，使用 `v-model:linkage` 可同步到调用方。 */
   linkage?: boolean;
   /** 是否过滤后端标记为 disabled 的部门节点。 */
   filterDisabled?: boolean;

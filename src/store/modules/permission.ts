@@ -13,7 +13,7 @@ import { t } from '@/utils/i18n';
 import { isHttp } from '@/utils/validate';
 
 /** 后端 component 字符串到页面 chunk 的原始映射；排除本地 HYN 文档，避免生产路由把教学页面打进依赖图。 */
-const modules = import.meta.glob(['./../../views/**/*.vue', '!./../../views/component/hyn/**/*.vue']);
+const modules = import.meta.glob(['./../../views/**/*.vue']);
 /** 归一化后的视图查找表，动态路由解析和预加载都走同一套路径口径。 */
 const viewModuleMap = new Map<string, () => Promise<any>>();
 for (const path in modules) {

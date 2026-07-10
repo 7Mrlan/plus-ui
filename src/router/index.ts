@@ -199,50 +199,6 @@ const dynamicRouteRemovers: RouteRemover[] = [];
 let dynamicRoutesRevision = 0;
 
 /** 本地开发路由模块导出形态，兼容默认导出单路由和具名 routes 数组。 */
-interface LocalRouteModule {
-  default?: RouteRecordRaw | RouteRecordRaw[];
-  routes?: RouteRecordRaw[];
-}
-
-// HYN 文档是本地开发辅助路由，即使环境变量误配也不能进入生产构建的动态路由注册链路。
-const hynComponentDocsEnabled = import.meta.env.DEV && import.meta.env.VITE_ENABLE_HYN_COMPONENT_DOCS === 'true';
-/** HYN 文档路由懒加载入口，仅在显式开发配置开启时创建，避免生产打包文档页面。 */
-const loadHynComponentDocsRoute = hynComponentDocsEnabled ? () => import('./modules/hyn-component-docs.local') : undefined;
-/** 本地开发路由是否已经注册，防止路由守卫多次进入时重复 addRoute。 */
-let localRoutesLoaded = false;
-/** 本地开发路由正在加载的 Promise，用于合并并发守卫中的同一份导入任务。 */
-let localRoutesLoading: Promise<void> | undefined;
-
-/**
- * 统一读取文档路由模块导出，兼容默认导出单路由和 routes 数组两种形式。
- */
-const normalizeLocalRoutes = (routeModule: LocalRouteModule): RouteRecordRaw[] => {
-  const exportedRoutes = routeModule.routes ?? routeModule.default ?? [];
-  return Array.isArray(exportedRoutes) ? exportedRoutes : [exportedRoutes];
-};
-
-/**
- * 仅在显式开启 HYN 组件文档时加载文档路由，测试构建可发布，生产构建保持不打包。
- */
-const loadLocalDevelopmentRoutes = async (): Promise<void> => {
-  if (loadHynComponentDocsRoute === undefined || localRoutesLoaded) {
-    return;
-  }
-
-  // 多个路由守卫可能同时触发，复用同一个 import Promise，确保本地文档路由只注册一次。
-  localRoutesLoading ??= loadHynComponentDocsRoute().then(routeModule => {
-    normalizeLocalRoutes(routeModule as LocalRouteModule).forEach(route => {
-      router.addRoute(route);
-    });
-    localRoutesLoaded = true;
-  });
-
-  await localRoutesLoading;
-};
-
-/**
- * 清理通过权限流程注册的动态路由，避免登出或换账号后保留旧权限路由。
- */
 export const resetDynamicRoutes = (): void => {
   const removers = dynamicRouteRemovers.splice(0, dynamicRouteRemovers.length);
   for (let index = removers.length - 1; index >= 0; index--) {
@@ -268,23 +224,5 @@ export const registerDynamicRoutes = (routes: RouteRecordRaw[]): number => {
   });
   return dynamicRoutesRevision;
 };
-
-router.beforeEach(async to => {
-  // 本地文档路由只在 DEV 且显式开启时才存在；生产和普通开发入口直接放行，不创建额外 chunk 引用。
-  if (loadHynComponentDocsRoute === undefined || localRoutesLoaded) {
-    return true;
-  }
-
-  // 第一次访问本地文档时可能先命中 404 兜底，加载完成后需要重新 resolve 目标地址。
-  const matchedCatchAll = to.matched.some(route => route.path === '/:pathMatch(.*)*');
-  await loadLocalDevelopmentRoutes();
-  const resolvedRoute = router.resolve(to.fullPath);
-  // 如果原本是 404、加载本地路由后变成真实页面，返回同一 fullPath 让 Vue Router 重新匹配一次。
-  if (matchedCatchAll && resolvedRoute.matched.some(route => route.path !== '/:pathMatch(.*)*')) {
-    return to.fullPath;
-  }
-
-  return true;
-});
 
 export default router;
