@@ -27,8 +27,8 @@ export interface HynDeptSelectProps {
   clearable?: boolean;
   /** 是否允许输入关键字过滤部门节点。 */
   filterable?: boolean;
-  /** 是否父子部门互不联动，默认保持业务表单里常见的独立选择语义。 */
-  checkStrictly?: boolean;
+  /** 树形多选的初始父子部门联动状态；下拉内可切换，使用 `v-model:linkage` 可同步到调用方。 */
+  linkage?: boolean;
   /** 是否过滤后端标记为 disabled 的部门节点。 */
   filterDisabled?: boolean;
   /** 是否将部门树拍平成同级节点，适合多选且父子不联动的表单字段。 */
@@ -39,6 +39,8 @@ export interface HynDeptSelectProps {
   maxCollapseTags?: number;
   /** 下拉层是否 teleport 到 body，默认传送以避免撑高配置化弹窗。 */
   teleported?: boolean;
+  /** 树形部门下拉宽度；仅层级树模式使用，平铺模式仍跟随 Select V2。 */
+  dropdownWidth?: number | string;
 }
 
 /**
@@ -47,8 +49,14 @@ export interface HynDeptSelectProps {
 export interface HynDeptSelectEmits {
   /** 同步当前选择值。 */
   'update:modelValue': [value: HynDeptSelectModelValue];
+  /** 同步父子联动模式，使用 `v-model:linkage` 时由调用方持久化状态。 */
+  'update:linkage': [linkage: boolean];
   /** 选择变化时通知调用方。 */
   change: [value: HynDeptSelectModelValue];
   /** 用户清空选择时触发。 */
   clear: [];
+  /** 下拉显示状态变化时触发。 */
+  'visible-change': [visible: boolean];
+  /** 输入聚焦时触发，业务包装层会借此提前加载部门树。 */
+  focus: [];
 }

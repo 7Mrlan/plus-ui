@@ -99,6 +99,8 @@ import DocCodeBlock from '../DocCodeBlock.vue';
 interface DemoForm {
   parentId?: string | number;
   nodeIds: Array<string | number>;
+  linkedNodeIds: Array<string | number>;
+  flatNodeIds: Array<string | number>;
 }
 
 interface DocApiRow {
@@ -108,7 +110,7 @@ interface DocApiRow {
 }
 
 const { t } = useAppI18n();
-const demoForm = ref<DemoForm>({ parentId: undefined, nodeIds: [] });
+const demoForm = ref<DemoForm>({ parentId: undefined, nodeIds: [], linkedNodeIds: [], flatNodeIds: [] });
 
 const demoTreeData = computed<HynTreeSelectNode[]>(() => [
   {
@@ -135,7 +137,7 @@ const demoFields = computed<HynFormField<DemoForm>[]>(() => [
     data: demoTreeData.value,
     props: { value: 'id', label: 'label', children: 'children' },
     valueKey: 'id',
-    checkStrictly: true,
+    linkage: false,
     placeholder: t('hynDocs.treeSelect.live.placeholders.parentId')
   },
   {
@@ -147,9 +149,35 @@ const demoFields = computed<HynFormField<DemoForm>[]>(() => [
     props: { value: 'id', label: 'label', children: 'children' },
     valueKey: 'id',
     multiple: true,
-    checkStrictly: true,
-    flatten: true,
+    linkage: false,
+    dropdownWidth: 420,
     placeholder: t('hynDocs.treeSelect.live.placeholders.nodeIds')
+  },
+  {
+    key: 'linkedNodeIds',
+    label: t('hynDocs.treeSelect.live.fields.linkedNodeIds'),
+    prop: 'linkedNodeIds',
+    type: 'treeSelect',
+    data: demoTreeData.value,
+    props: { value: 'id', label: 'label', children: 'children' },
+    valueKey: 'id',
+    multiple: true,
+    linkage: true,
+    dropdownWidth: 420,
+    placeholder: t('hynDocs.treeSelect.live.placeholders.linkedNodeIds')
+  },
+  {
+    key: 'flatNodeIds',
+    label: t('hynDocs.treeSelect.live.fields.flatNodeIds'),
+    prop: 'flatNodeIds',
+    type: 'treeSelect',
+    data: demoTreeData.value,
+    props: { value: 'id', label: 'label', children: 'children' },
+    valueKey: 'id',
+    multiple: true,
+    linkage: false,
+    flatten: true,
+    placeholder: t('hynDocs.treeSelect.live.placeholders.flatNodeIds')
   }
 ]);
 
@@ -157,10 +185,16 @@ const apiRows = computed<DocApiRow[]>(() => [
   { name: 'data', type: 'object[]', description: t('hynDocs.treeSelect.reference.rows.data') },
   { name: 'props', type: 'HynTreeSelectNodeProps', description: t('hynDocs.treeSelect.reference.rows.props') },
   { name: 'multiple', type: 'boolean', description: t('hynDocs.treeSelect.reference.rows.multiple') },
-  { name: 'checkStrictly', type: 'boolean', description: t('hynDocs.treeSelect.reference.rows.checkStrictly') },
+  { name: 'linkage', type: 'boolean', description: t('hynDocs.treeSelect.reference.rows.linkage') },
+  {
+    name: 'onLinkageChange',
+    type: '(linkage, model) => void',
+    description: t('hynDocs.treeSelect.reference.rows.onLinkageChange')
+  },
   { name: 'flatten', type: 'boolean', description: t('hynDocs.treeSelect.reference.rows.flatten') },
   { name: 'filterable', type: 'boolean', description: t('hynDocs.treeSelect.reference.rows.filterable') },
   { name: 'filterDisabled', type: 'boolean', description: t('hynDocs.treeSelect.reference.rows.filterDisabled') },
+  { name: 'dropdownWidth', type: 'number | string', description: t('hynDocs.treeSelect.reference.rows.dropdownWidth') },
   { name: 'loading', type: 'boolean', description: t('hynDocs.treeSelect.reference.rows.loading') }
 ]);
 

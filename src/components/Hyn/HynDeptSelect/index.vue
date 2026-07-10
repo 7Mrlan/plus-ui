@@ -11,12 +11,13 @@
     :clearable="clearable"
     :filterable="filterable"
     :multiple="multiple"
-    :check-strictly="checkStrictly"
+    v-model:linkage="innerLinkage"
     :filter-disabled="filterDisabled"
     :flatten="flatten"
     :collapse-tags="collapseTags"
     :max-collapse-tags="maxCollapseTags"
     :teleported="teleported"
+    :dropdown-width="dropdownWidth"
     @change="handleChange"
     @clear="handleClear"
     @focus="handleFocus"
@@ -25,11 +26,12 @@
 </template>
 
 <script setup lang="ts">
+import { computed, onMounted, ref, shallowRef, useModel, watch } from 'vue';
 import type { DeptTreeVO } from '@/api/system/dept/types';
 import { useAppI18n } from '@/utils/i18n';
+import type { HynDeptSelectEmits, HynDeptSelectModelValue, HynDeptSelectProps } from './types';
 import HynTreeSelect from '../HynTreeSelect/index.vue';
 import { cloneHynDeptTree, requestHynDeptTreeOptions } from './deptTree';
-import type { HynDeptSelectEmits, HynDeptSelectModelValue, HynDeptSelectProps } from './types';
 
 const props = withDefaults(defineProps<HynDeptSelectProps>(), {
   modelValue: undefined,
@@ -38,12 +40,13 @@ const props = withDefaults(defineProps<HynDeptSelectProps>(), {
   disabled: false,
   clearable: true,
   filterable: true,
-  checkStrictly: true,
+  linkage: false,
   filterDisabled: true,
   flatten: false,
   collapseTags: true,
   maxCollapseTags: 1,
-  teleported: true
+  teleported: true,
+  dropdownWidth: 360
 });
 
 const emit = defineEmits<HynDeptSelectEmits>();
@@ -64,12 +67,8 @@ const deptTreeProps = {
 const shouldCloneDeptTree = computed(() => !props.flatten);
 /** 未配置业务占位文案时继承通用选择提示，保持 HYN 表单字段展示一致。 */
 const resolvedPlaceholder = computed(() => props.placeholder ?? t('common.select'));
-const innerValue = computed<HynDeptSelectModelValue>({
-  get: () => normalizeModelValue(props.modelValue),
-  set: value => {
-    emit('update:modelValue', normalizeModelValue(value));
-  }
-});
+const innerValue = useModel(props, 'modelValue');
+const innerLinkage = useModel(props, 'linkage');
 
 /** 加载部门树数据，接口失败时向上抛出请求错误并保留加载反馈。 */
 async function ensureDeptOptionsLoaded(): Promise<void> {
@@ -85,23 +84,9 @@ async function ensureDeptOptionsLoaded(): Promise<void> {
   }
 }
 
-/** 根据单选或多选模式归一化绑定值，保持 HYN 表单模型形态稳定。 */
-function normalizeModelValue(value: HynDeptSelectModelValue): HynDeptSelectModelValue {
-  if (props.multiple) {
-    if (Array.isArray(value)) {
-      return value;
-    }
-    return value === undefined || value === null || value === '' ? [] : [value];
-  }
-  if (Array.isArray(value)) {
-    return value[0];
-  }
-  return value === null ? undefined : value;
-}
-
-/** 选择变化时透传归一化后的值，供调用方做联动处理。 */
+/** 选择变化时透传 HynTreeSelect 已归一化的值。 */
 function handleChange(value: HynDeptSelectModelValue): void {
-  emit('change', normalizeModelValue(value));
+  emit('change', value);
 }
 
 /** 清空时保留 clear 事件语义。 */
@@ -112,6 +97,7 @@ function handleClear(): void {
 /** 聚焦时提前加载部门树，避免首次打开下拉时无反馈。 */
 function handleFocus(): void {
   void ensureDeptOptionsLoaded();
+  emit('focus');
 }
 
 /** 首次打开时兜底加载部门树，适配被 keep-alive 或条件渲染延迟挂载的表单。 */
@@ -119,6 +105,7 @@ function handleVisibleChange(visible: boolean): void {
   if (visible) {
     void ensureDeptOptionsLoaded();
   }
+  emit('visible-change', visible);
 }
 
 onMounted(() => {

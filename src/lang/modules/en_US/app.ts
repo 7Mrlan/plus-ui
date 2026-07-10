@@ -48,7 +48,8 @@ export default {
         },
         submitEffective: {
           title: 'Submit to Take Effect',
-          description: 'The new password takes effect immediately after submission. If the reset fails, contact the IT Service Desk for help.'
+          description:
+            'The new password takes effect immediately after submission. If the reset fails, contact the IT Service Desk for help.'
         }
       },
       help: 'For help, contact your IT Service Desk or administrator.',
@@ -123,7 +124,8 @@ export default {
       nicknameLabel: 'Name',
       emailLabel: 'Email',
       mobileLabel: 'Mobile',
-      privacyNote: 'After confirmation, the browser only opens the app-provided URL. This page does not append user data or tokens.'
+      privacyNote:
+        'After confirmation, the browser only opens the app-provided URL. This page does not append user data or tokens.'
     },
     flow: {
       preloading: 'Loading...',
@@ -180,6 +182,12 @@ export default {
       invalidSize: 'File size must not exceed {size} MB',
       singleFileOnly: 'Only one file can be selected'
     }
+  },
+  hynTreeSelect: {
+    searchPlaceholder: 'Search node name or ID',
+    linkage: 'Parent-child',
+    linkageEnabledTip: 'On: selecting a parent also selects all descendants',
+    linkageDisabledTip: 'Off: parent and child nodes can be selected independently'
   },
   generator: {
     addTitle: 'Add {name}',
@@ -256,11 +264,13 @@ export default {
   errorPage: {
     forbiddenCode: '401 Error!',
     forbiddenTitle: 'You do not have access.',
-    forbiddenDescription: 'Sorry, you do not have access. Please do not perform unauthorized operations. You can return to the home page.',
+    forbiddenDescription:
+      'Sorry, you do not have access. Please do not perform unauthorized operations. You can return to the home page.',
     backHomeShort: 'Home',
     notFoundCode: '404 Error!',
     notFoundTitle: 'Page not found.',
-    notFoundDescription: 'Sorry, the page you are looking for does not exist. Check the URL, refresh the browser, or try finding other content in the application.',
+    notFoundDescription:
+      'Sorry, the page you are looking for does not exist. Check the URL, refresh the browser, or try finding other content in the application.',
     backHome: 'Back to Home',
     backendEyebrow: 'System Message',
     backendTitle: 'Error',
@@ -385,7 +395,8 @@ export default {
     filterTitle: 'Filters',
     listKicker: 'Code Generator',
     listTitle: 'Data Tables',
-    listSummary: '{total} records. Supports importing table structures, synchronizing databases, previewing code, and generating code.',
+    listSummary:
+      '{total} records. Supports importing table structures, synchronizing databases, previewing code, and generating code.',
     emptyText: 'No data tables',
     previewTitle: 'Code Preview',
     copy: 'Copy',
@@ -736,7 +747,8 @@ export default {
       passwordRequired: 'Password is required',
       passwordLength: 'Password length must be between 5 and 20 characters',
       passwordLengthShort: 'Length must be between 6 and 20 characters',
-      illegalCharacters: 'Cannot contain illegal characters: less-than sign, greater-than sign, double quote, single quote, backslash, or vertical bar',
+      illegalCharacters:
+        'Cannot contain illegal characters: less-than sign, greater-than sign, double quote, single quote, backslash, or vertical bar',
       emailRequired: 'Email is required',
       emailInvalid: 'Enter a valid email address',
       phoneRequired: 'Mobile number is required',
@@ -878,12 +890,14 @@ export default {
       otherSearchHint: 'Enter username or nickname to search users in other departments',
       otherSearchRequired: 'Enter username or nickname before searching',
       noOtherUsers: 'No matching users from other departments',
-      defaultRoleNotice: 'When new members join this department, the selected default role will be assigned automatically.',
+      defaultRoleNotice:
+        'When new members join this department, the selected default role will be assigned automatically.',
       selectedRoleInfo: 'Selected Role Info',
       selectedRoleEmptyTitle: 'No default role selected',
       selectedRoleEmptyDesc: 'The selected role will become the default role for new members.',
       selectedRoleReadyTitle: 'Selected default role: {role}',
-      selectedRoleReadyDesc: 'After saving, this role will be used as the default role for new members of the current department.',
+      selectedRoleReadyDesc:
+        'After saving, this role will be used as the default role for new members of the current department.',
       saveSuccess: 'Department user settings saved'
     },
     dialog: {
@@ -1488,7 +1502,8 @@ export default {
     detailTitle: 'Job Details',
     logTitle: 'Scheduler Logs',
     logDetailTitle: 'Scheduler Log Details',
-    enabledEditBlocked: 'Running scheduled jobs cannot be edited directly. Disable the job before changing its configuration.',
+    enabledEditBlocked:
+      'Running scheduled jobs cannot be edited directly. Disable the job before changing its configuration.',
     cronInvalid: 'Invalid Cron expression',
     deleteConfirm: 'Are you sure you want to delete scheduled job ID "{ids}"?',
     statusConfirm: 'Are you sure you want to {action} job "{name}"?',

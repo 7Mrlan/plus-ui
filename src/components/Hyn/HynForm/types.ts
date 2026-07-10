@@ -1,9 +1,9 @@
 import type { DatePickerType, FormItemRule, FormRules, ModelValueType } from 'element-plus';
 import type { Component } from 'vue';
+import type { UploadExtraData } from '@/utils/upload';
 import type { HynEntityAdapter, HynEntityPageQuery } from '../HynEntityPicker/types';
 import type { HynTreeSelectNode, HynTreeSelectNodeProps } from '../HynTreeSelect/types';
 import type { HynTextOverflowMode } from '../shared/overflow';
-import type { UploadExtraData } from '@/utils/upload';
 
 /**
  * HYN 表单模型的最小约束。
@@ -250,8 +250,17 @@ export interface HynFormDateField<TModel extends object> extends HynFormModelFie
   clearable?: boolean;
 }
 
+/** 树形多选字段共享的父子联动配置。 */
+export interface HynFormTreeLinkageField<TModel extends object> {
+  /** 初始父子联动状态；树形多选下拉可在内部切换该状态。 */
+  linkage?: boolean;
+  /** 用户切换父子联动模式时同步业务表单中的关联字段。 */
+  onLinkageChange?: (linkage: boolean, model: TModel) => void;
+}
+
 /** 通用树选择字段配置。 */
-export interface HynFormTreeSelectField<TModel extends object> extends HynFormModelField<TModel> {
+export interface HynFormTreeSelectField<TModel extends object>
+  extends HynFormModelField<TModel>, HynFormTreeLinkageField<TModel> {
   /** 字段类型固定为树选择。 */
   type: 'treeSelect';
   /** 树节点数据；远程懒加载、权限半选编辑等复杂树场景不要使用普通 treeSelect。 */
@@ -264,8 +273,6 @@ export interface HynFormTreeSelectField<TModel extends object> extends HynFormMo
   valueKey?: string;
   /** 树选择占位提示。 */
   placeholder?: string;
-  /** 是否父子节点互不关联。 */
-  checkStrictly?: boolean;
   /** 是否启用多选。 */
   multiple?: boolean;
   /** 是否显示清空按钮。 */
@@ -282,10 +289,13 @@ export interface HynFormTreeSelectField<TModel extends object> extends HynFormMo
   maxCollapseTags?: number;
   /** 下拉层是否 teleport 到 body。 */
   teleported?: boolean;
+  /** 树形下拉宽度；仅层级树模式使用，平铺模式仍由 Select V2 控制宽度。 */
+  dropdownWidth?: number | string;
 }
 
 /** 系统部门选择字段配置。 */
-export interface HynFormDeptSelectField<TModel extends object> extends HynFormModelField<TModel> {
+export interface HynFormDeptSelectField<TModel extends object>
+  extends HynFormModelField<TModel>, HynFormTreeLinkageField<TModel> {
   /** 字段类型固定为部门选择。 */
   type: 'deptSelect';
   /** 部门选择占位提示。 */
@@ -296,8 +306,6 @@ export interface HynFormDeptSelectField<TModel extends object> extends HynFormMo
   clearable?: boolean;
   /** 是否允许输入关键字过滤部门节点。 */
   filterable?: boolean;
-  /** 是否父子部门互不联动。 */
-  checkStrictly?: boolean;
   /** 是否过滤后端标记为 disabled 的部门节点。 */
   filterDisabled?: boolean;
   /** 是否将部门树拍平成同级节点，适合多选且父子不联动的表单字段。 */
@@ -308,6 +316,8 @@ export interface HynFormDeptSelectField<TModel extends object> extends HynFormMo
   maxCollapseTags?: number;
   /** 下拉层是否 teleport 到 body，默认传送以避免撑高配置化弹窗。 */
   teleported?: boolean;
+  /** 树形部门下拉宽度；仅层级树模式使用，平铺模式仍由 Select V2 控制宽度。 */
+  dropdownWidth?: number | string;
 }
 
 /** 远程实体选择字段配置。 */

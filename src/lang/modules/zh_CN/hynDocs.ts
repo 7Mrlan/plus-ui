@@ -55,8 +55,7 @@ export default {
     hero: {
       kicker: 'HYN 全局配置',
       title: '全局配置',
-      description:
-        'HYN 公共行为默认值集中在一个入口里维护。总览只保留选型和导航，这类完整协议必须进入独立菜单页。',
+      description: 'HYN 公共行为默认值集中在一个入口里维护。总览只保留选型和导航，这类完整协议必须进入独立菜单页。',
       pills: {
         singleEntry: '单一配置入口',
         localOverride: '局部显式覆盖',
@@ -79,8 +78,7 @@ export default {
           '三态协议类型定义在 src/components/Hyn/shared/overflow.ts。它只限制可选值，不提供运行时默认值；全局配置、表格列、表单 label 和弹窗 label 都复用这个类型。',
         overflowMode:
           '运行时默认值来自 src/components/Hyn/config.ts 的 hynGlobalConfig.overflowMode，当前为 fit；它控制 HynTable、HynVirtualTable、HynVirtualTreeTable、HynForm label 和 HynDialog label 的默认文本溢出策略。',
-        overflowModeOverride:
-          '表格、虚拟表、虚拟树表和列级文本溢出策略；不传时继承 hynGlobalConfig.overflowMode。',
+        overflowModeOverride: '表格、虚拟表、虚拟树表和列级文本溢出策略；不传时继承 hynGlobalConfig.overflowMode。',
         localDefault: '继承全局',
         labelOverflowMode:
           'HynForm 与 HynDialog 的 label 溢出局部参数；不传时继承 hynGlobalConfig.overflowMode，用于覆盖单个表单或弹窗。',
@@ -122,7 +120,8 @@ provideHynGlobalConfig(hynGlobalConfig);`
     modes: {
       kicker: '溢出策略',
       title: 'overflowMode 三态协议',
-      description: '这个配置表达布局意图，不只是 CSS 裁剪开关。默认 fit 服务多语言完整展示，ellipsis 和 wrap 需要调用方明确选择。',
+      description:
+        '这个配置表达布局意图，不只是 CSS 裁剪开关。默认 fit 服务多语言完整展示，ellipsis 和 wrap 需要调用方明确选择。',
       codeTitle: '三态协议类型源头',
       code: `// 1. 修改三态协议的唯一类型源头；这里不会产生默认值
 // src/components/Hyn/shared/overflow.ts
@@ -164,7 +163,8 @@ const columns: HynTableColumn<UserRow>[] = [
     priority: {
       kicker: '覆盖关系',
       title: '局部覆盖优先于全局',
-      description: '全局配置只负责默认值，不能夺走页面或列配置的明确意图。调用方写了 prop 或列级配置时，HYN 必须尊重它。',
+      description:
+        '全局配置只负责默认值，不能夺走页面或列配置的明确意图。调用方写了 prop 或列级配置时，HYN 必须尊重它。',
       cardTitle: '解析顺序',
       checks: {
         explicit: '组件 prop、列级 overflowMode、labelOverflowMode 等显式配置优先。',
@@ -184,7 +184,8 @@ const columns: HynTableColumn<UserRow>[] = [
         publicTypes: '公共类型从 HYN public types 入口暴露，不让页面导入内部文件。',
         docsPage: '本菜单必须写清默认值、作用范围、局部覆盖方式和验证要点。',
         overview: '全局配置相关内容继续放在本菜单；总览保持精简，只放入口级信息，不承载完整配置协议。',
-        references: '同步维护 HYN_COMPONENT_SYSTEM.md 和 .codex/skills/frontend-crud-coding/references/hyn-components.md。'
+        references:
+          '同步维护 HYN_COMPONENT_SYSTEM.md 和 .codex/skills/frontend-crud-coding/references/hyn-components.md。'
       }
     }
   },
@@ -208,17 +209,20 @@ const columns: HynTableColumn<UserRow>[] = [
         fixedUi: {
           kind: 'Frontend',
           title: '固定 UI 文案',
-          description: '按钮、标题、placeholder、弹窗、消息、校验、空状态、aria 和上传下载提示都使用稳定 i18n key，并同步 zh_CN/en_US。'
+          description:
+            '按钮、标题、placeholder、弹窗、消息、校验、空状态、aria 和上传下载提示都使用稳定 i18n key，并同步 zh_CN/en_US。'
         },
         businessData: {
           kind: 'Backend',
           title: '业务数据',
-          description: '部门、角色、岗位、应用、字典、菜单、错误消息和用户输入默认展示原值；只有后端给 key 或 localized 字段时才翻译。'
+          description:
+            '部门、角色、岗位、应用、字典、菜单、错误消息和用户输入默认展示原值；只有后端给 key 或 localized 字段时才翻译。'
         },
         docsDemo: {
           kind: 'Docs / Demo',
           title: '文档与本地示例',
-          description: 'HYN 组件文档页、Component Atlas 和本地 demo 是前端可见内容，使用 `hynDocs.*`，但 demo 中模拟的业务值不能推广成真实业务翻译。'
+          description:
+            'HYN 组件文档页、Component Atlas 和本地 demo 是前端可见内容，使用 `hynDocs.*`，但 demo 中模拟的业务值不能推广成真实业务翻译。'
         }
       }
     },
@@ -380,7 +384,8 @@ const columns: HynTableColumn<UserRow>[] = [
     i18nBoundary: {
       kicker: '多语言边界',
       title: 'Multilingual Boundary',
-      description: 'HYN 文档页服务人和 AI，但仍遵守全系统多语言边界：固定 UI 由前端 key 化，真实业务数据由后端契约决定。',
+      description:
+        'HYN 文档页服务人和 AI，但仍遵守全系统多语言边界：固定 UI 由前端 key 化，真实业务数据由后端契约决定。',
       cards: {
         docs: {
           kind: 'Docs / Demo',
@@ -390,7 +395,8 @@ const columns: HynTableColumn<UserRow>[] = [
         business: {
           kind: 'Business Data',
           title: '业务值不猜译',
-          description: '部门、角色、岗位、应用、字典和菜单名只消费后端确认的 key 或 localized 字段；没有契约时展示原值。'
+          description:
+            '部门、角色、岗位、应用、字典和菜单名只消费后端确认的 key 或 localized 字段；没有契约时展示原值。'
         },
         audit: {
           kind: 'AI Guardrail',
@@ -436,7 +442,8 @@ const columns: HynTableColumn<UserRow>[] = [
         routePath: '文档路由位于 `src/router/modules/*.local.ts`，只在 Vite dev server 下加载。',
         noStaticImport: '生产代码不静态 import HYN 文档文件。',
         localMarkdown: 'markdown 组件文档也只保留在本地，不进入远端。',
-        i18nBoundary: '文档页和本地 demo 的可见文本使用 `hynDocs.*`；真实业务数据仍按后端 key 或 localized 字段契约处理。'
+        i18nBoundary:
+          '文档页和本地 demo 的可见文本使用 `hynDocs.*`；真实业务数据仍按后端 key 或 localized 字段契约处理。'
       },
       grepTitle: 'Grep 验收'
     }
@@ -587,7 +594,7 @@ const formFields = computed<HynDialogField<PostForm>[]>(() => [
           title: '小型树选择',
           span: 'full',
           description: '适合部门、上级菜单等规模可控的树选择。大树能力应使用专属 HYN 树能力。',
-          code: `{'{'} key: 'parentId', label: t('app.systemMenu.field.parentId'), prop: 'parentId', type: 'treeSelect', data: menuOptions.value, props: treeSelectProps, checkStrictly: true, clearable: true {'}'}`
+          code: `{'{'} key: 'parentId', label: t('app.systemMenu.field.parentId'), prop: 'parentId', type: 'treeSelect', data: menuOptions.value, props: treeSelectProps, linkage: false, clearable: true {'}'}`
         },
         remoteSelect: {
           type: 'remoteSelect',
@@ -681,9 +688,9 @@ const formFields = computed<HynDialogField<PostForm>[]>(() => [
       doTag: 'Do',
       dontTag: 'Don’t',
       doItems: {
-        modelFields: '普通新增/编辑弹窗使用 `model + fields + rules + {\'@\'}submit`。',
+        modelFields: "普通新增/编辑弹窗使用 `model + fields + rules + {'@'}submit`。",
         tooltip: 'label 辅助说明使用字段 `tooltip`，不要手写 label slot。',
-        filePicker: '简单导入使用 `filePicker` 暂存本地文件，再在 `{\'@\'}submit` 中构造 `FormData`。',
+        filePicker: "简单导入使用 `filePicker` 暂存本地文件，再在 `{'@'}submit` 中构造 `FormData`。",
         slotContent: '详情、复杂导入、权限树、代码预览继续 slot，但不能覆盖 HYN 弹窗壳样式。',
         childComponent: '需要复杂业务区域时抽子组件，slot 只承载内容，不写全局 deep 样式。'
       },
@@ -1727,7 +1734,8 @@ const userTableColumns: HynVirtualTableColumn<UserVO>[] = [
         busy: '批量展开、分帧任务等非接口主加载态。',
         busyText: '顶部细进度条旁的任务说明，例如“正在展开一级 60%”。',
         progress: '0 到 1 的进度值，用于顶部细进度条。',
-        visibleRowCount: '默认可见行数，默认 10；父容器没有固定高度时用它生成稳定 viewport，避免展开后一次渲染全部可见行。',
+        visibleRowCount:
+          '默认可见行数，默认 10；父容器没有固定高度时用它生成稳定 viewport，避免展开后一次渲染全部可见行。',
         height: '显式树表高度，传入后优先于 visibleRowCount；标准 table-panel 可继续由页面壳控制 100% 高度。',
         rowHeight: '虚拟行预估高度，默认 48，必须与视觉行高接近。',
         overscan: '视口外额外渲染行数，默认 12，越大滚动越稳但 DOM 越多。',
@@ -1757,7 +1765,8 @@ const userTableColumns: HynVirtualTableColumn<UserVO>[] = [
         selection: {
           kind: 'Selection',
           title: '树列选择',
-          description: '选择框属于树主列，放在展开按钮右侧；选中态由 selectedRowKeys 主键驱动，可见祖先随子节点选中展示半选态。'
+          description:
+            '选择框属于树主列，放在展开按钮右侧；选中态由 selectedRowKeys 主键驱动，可见祖先随子节点选中展示半选态。'
         },
         fixed: {
           kind: 'Fixed',
@@ -1837,15 +1846,19 @@ const userTableColumns: HynVirtualTableColumn<UserVO>[] = [
     },
     live: {
       kicker: '实时示例',
-      title: '层级选择和平铺多选',
-      description: '同一份树数据可以按层级展示，也可以通过 flatten 展示为虚拟平铺列表。',
+      title: '树形单选、多选和平铺多选',
+      description: '同一份树数据可以通过 Tree V2 保留层级结构，也可以通过 flatten 展示为 Select V2 虚拟平铺列表。',
       fields: {
         parentId: '上级节点',
-        nodeIds: '节点集合'
+        nodeIds: '父子独立',
+        linkedNodeIds: '父子联动',
+        flatNodeIds: '平铺多选'
       },
       placeholders: {
         parentId: '请选择上级节点',
-        nodeIds: '请选择节点'
+        nodeIds: '请选择节点',
+        linkedNodeIds: '请选择节点',
+        flatNodeIds: '请选择节点'
       },
       nodes: {
         root: '平台节点',
@@ -1858,7 +1871,8 @@ const userTableColumns: HynVirtualTableColumn<UserVO>[] = [
     aiCopy: {
       kicker: 'AI 复制块',
       title: '字段配置',
-      description: '普通配置化表单里的通用树字段使用 treeSelect。部门字段仍优先使用 deptSelect，远程分页实体仍使用 remoteSelect。',
+      description:
+        '普通配置化表单里的通用树字段使用 treeSelect。部门字段仍优先使用 deptSelect，远程分页实体仍使用 remoteSelect。',
       codeTitle: 'HynForm treeSelect field',
       code: `const fields = computed<HynFormField<FormModel>[]>(() => [
   {'{'}
@@ -1869,7 +1883,7 @@ const userTableColumns: HynVirtualTableColumn<UserVO>[] = [
     data: treeOptions.value,
     props: {'{'} value: 'id', label: 'label', children: 'children' {'}'},
     valueKey: 'id',
-    checkStrictly: true
+    linkage: false
   {'}'},
   {'{'}
     key: 'nodeIds',
@@ -1880,7 +1894,19 @@ const userTableColumns: HynVirtualTableColumn<UserVO>[] = [
     props: {'{'} value: 'id', label: 'label', children: 'children' {'}'},
     valueKey: 'id',
     multiple: true,
-    checkStrictly: true,
+    dropdownWidth: 420,
+    linkage: true
+  {'}'},
+  {'{'}
+    key: 'flatNodeIds',
+    label: t('app.example.field.flatNodes'),
+    prop: 'flatNodeIds',
+    type: 'treeSelect',
+    data: treeOptions.value,
+    props: {'{'} value: 'id', label: 'label', children: 'children' {'}'},
+    valueKey: 'id',
+    multiple: true,
+    linkage: false,
     flatten: true
   {'}'}
 ]);`
@@ -1888,7 +1914,8 @@ const userTableColumns: HynVirtualTableColumn<UserVO>[] = [
     reference: {
       kicker: '参考',
       title: '字段 API',
-      description: '`treeSelect` 是通用树选择协议；`flatten: true` 使用 Select V2 虚拟平铺列表和前端本地搜索。',
+      description:
+        '`treeSelect` 是通用树选择协议；层级模式统一使用 Tree V2，`flatten: true` 使用 Select V2 虚拟平铺列表和前端本地搜索。',
       aria: 'HynTreeSelect 字段 API',
       columns: {
         field: '字段',
@@ -1898,11 +1925,14 @@ const userTableColumns: HynVirtualTableColumn<UserVO>[] = [
       rows: {
         data: '树节点数据，由调用方持有。业务专属接口加载不写进 HynTreeSelect。',
         props: '字段映射，支持 value、label、children、disabled。',
-        multiple: '为 true 时写回节点主键数组。',
-        checkStrictly: '默认父子节点互不联动，避免父子选择歧义。',
+        multiple: '为 true 时树形模式展示复选框并写回节点主键数组。',
+        linkage:
+          '设置树形多选的初始联动状态；下拉头部按钮只切换父子勾选关系，模型始终写回 Tree V2 的真实 checkedKeys。',
+        onLinkageChange: '联动按钮切换后的回调；当后端还需要严格模式字段时，在这里同步写回表单模型。',
         flatten: '为 true 时改用虚拟平铺列表，适合大树多选和父子独立选择；平铺索引会分帧构建，避免弹窗首开卡顿。',
-        filterable: '允许关键字过滤；平铺模式基于已加载数据在前端分帧过滤。',
+        filterable: '允许关键字过滤；树形模式走 Tree V2 本地过滤，平铺模式基于已加载数据在前端分帧过滤。',
         filterDisabled: '为 true 时过滤 disabled 节点。',
+        dropdownWidth: '控制树形 Tree V2 下拉宽度；平铺 Select V2 模式仍跟随控件宽度。',
         loading: '外部加载态；异步树数据加载期间下拉展示 loading 文案。'
       }
     },
@@ -1914,7 +1944,7 @@ const userTableColumns: HynVirtualTableColumn<UserVO>[] = [
       dontTag: 'Don’t',
       doItems: {
         genericTree: '通用菜单、分类、区域等已加载树字段使用 treeSelect。',
-        flatten: '大树多选且父子互不联动时使用 flatten。',
+        flatten: '需要层级上下文时使用默认树形模式；需要无层级歧义的父子独立大树多选时使用 flatten。',
         deptWrapper: '系统部门字段使用 deptSelect，让部门接口和缓存留在业务适配层。'
       },
       dontItems: {
@@ -1928,7 +1958,7 @@ const userTableColumns: HynVirtualTableColumn<UserVO>[] = [
       title: '验证清单',
       description: '修改树选择能力或新增通用树字段时检查这些点。',
       items: {
-        tree: '普通树模式仍保留层级结构、checkStrictly 和下拉最大高度。',
+        tree: '树形模式统一使用 Tree V2，保留层级结构、linkage、dropdownWidth 和下拉最大高度。',
         flat: 'flatten 模式使用虚拟平铺列表，搜索不请求后端，输入过滤不长时间阻塞主线程。',
         loading: '异步数据加载期间有 loading 反馈，不出现空白无响应。',
         types: '业务树 VO 可以直接传入，不要求额外索引签名或页面转换。'
@@ -1950,16 +1980,18 @@ const userTableColumns: HynVirtualTableColumn<UserVO>[] = [
     },
     live: {
       kicker: '实时示例',
-      title: '单选和多选部门字段',
+      title: '单选、树形多选和平铺多选',
       description:
-        '同一个字段类型支持单值单选和数组多选。部门名称来自后端部门树，前端按原值展示。',
+        '同一个字段类型支持单值单选、Tree V2 树形多选和 Select V2 平铺多选。部门名称来自后端部门树，前端按原值展示。',
       fields: {
         deptId: '部门',
-        deptIds: '部门集合'
+        deptIds: '部门联动',
+        flatDeptIds: '部门平铺'
       },
       placeholders: {
         deptId: '请选择部门',
-        deptIds: '请选择部门'
+        deptIds: '请选择部门',
+        flatDeptIds: '请选择部门'
       }
     },
     aiCopy: {
@@ -1981,6 +2013,15 @@ const userTableColumns: HynVirtualTableColumn<UserVO>[] = [
     prop: 'deptIds',
     type: 'deptSelect',
     multiple: true,
+    linkage: true,
+    dropdownWidth: 420
+  {'}'},
+  {'{'}
+    key: 'flatDeptIds',
+    label: t('app.systemRole.field.dept'),
+    prop: 'flatDeptIds',
+    type: 'deptSelect',
+    multiple: true,
     flatten: true
   {'}'}
 ]);`
@@ -1998,14 +2039,17 @@ const userTableColumns: HynVirtualTableColumn<UserVO>[] = [
       },
       rows: {
         type: '在 HynForm 和 HynDialog 内启用部门选择 renderer。',
-        multiple: '为 true 时字段写回部门主键数组，并展示复选框。',
-        flatten: '为 true 时使用 Select V2 虚拟平铺列表展示部门，并基于已缓存部门数据执行前端本地搜索，适合父子不联动且需要避免层级选择歧义的多选字段；平铺索引和搜索都会分帧处理。',
+        multiple: '为 true 时字段写回部门主键数组；树形模式展示 Tree V2 复选框。',
+        flatten:
+          '为 true 时使用 Select V2 虚拟平铺列表展示部门，并基于已缓存部门数据执行前端本地搜索，适合父子不联动且需要避免层级选择歧义的多选字段；平铺索引和搜索都会分帧处理。',
         filterDisabled: '默认过滤后端标记为 disabled 的部门节点；只有业务表单必须展示禁用部门时才设为 false。',
-        checkStrictly: '默认保持父子部门互不联动。',
+        linkage: '设置树形多选的初始部门联动状态；下拉头部按钮只切换父子勾选关系，模型写回真实勾选部门主键。',
+        onLinkageChange: '联动按钮切换后的回调；用于把界面模式同步到角色等业务表单的严格模式字段。',
         filterable: '允许在已加载的部门树里按关键字本地过滤。',
         clearable: '展示清空按钮，并按单选或多选模式写回空值。',
         collapseTags: '多选时折叠 tag，保持表单行高稳定。',
         maxCollapseTags: '控制折叠前保留展示的 tag 数。',
+        dropdownWidth: '控制树形 Tree V2 部门下拉宽度；平铺 Select V2 模式仍跟随控件宽度。',
         teleported: '控制下拉层是否传送到 body。'
       }
     },
@@ -2033,7 +2077,8 @@ const userTableColumns: HynVirtualTableColumn<UserVO>[] = [
       items: {
         single: '单选写回一个部门主键，清空时写回 undefined。',
         multiple: '多选写回部门主键数组，并保持 tag 折叠。',
-        flatten: '`flatten: true` 使用虚拟平铺下拉，搜索不请求后端且不触发树过滤，首开和搜索都有 loading 反馈。',
+        flatten:
+          '`flatten: true` 使用虚拟平铺下拉；默认树形模式使用 Tree V2。切换 `linkage` 只改变后续父子勾选关系，不重写已有选择，也不改变展开状态。',
         disabled: '默认过滤禁用部门，且不会污染共享部门树缓存。',
         i18n: 'label 和 placeholder 仍来自页面或文档 i18n key；后端部门名继续作为业务数据原样展示。'
       }
@@ -2335,7 +2380,8 @@ const validateCronExpressionBeforeSubmit = async (): Promise<boolean> => {'{'}
     internals: {
       kicker: '内部实现',
       title: '内部组件职责',
-      description: '这些组件是 HynCronExpression 的私有实现细节，业务页不要直接引用；文档列出它们是为了让人和 AI 后续维护时知道边界。',
+      description:
+        '这些组件是 HynCronExpression 的私有实现细节，业务页不要直接引用；文档列出它们是为了让人和 AI 后续维护时知道边界。',
       parts: {
         publicField: {
           layer: 'Public Field',
@@ -2445,7 +2491,8 @@ const HynCronExpressionDialog = defineAsyncComponent(loadCronDialogModule);`,
     boundary: {
       kicker: '边界',
       title: '为什么内部不用 HynForm',
-      description: 'Cron 秒、分、时、天配置是互斥选项编辑器，不是 label/value 表单；内部用专门行协议避免嵌套表单、重复 label 和滚动冲突。',
+      description:
+        'Cron 秒、分、时、天配置是互斥选项编辑器，不是 label/value 表单；内部用专门行协议避免嵌套表单、重复 label 和滚动冲突。',
       doTag: 'Do',
       dontTag: 'Don’t',
       doItems: {

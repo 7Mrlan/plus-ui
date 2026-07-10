@@ -36,13 +36,17 @@ export default {
       globalConfig: 'Shared HYN defaults, local overrides, and maintenance rules',
       table: 'Default table for paged CRUD pages, with unified columns, tooltips, and action cells',
       form: 'Project form protocol with unified labels, field grids, control widths, and inner alignment',
-      treeSelect: 'Generic tree select field with hierarchy mode, virtual flat mode, local search, and independent selection',
-      deptSelect: 'Department selector for HynForm and HynDialog fields, with single-select, multi-select, and virtual flat modes',
+      treeSelect:
+        'Generic tree select field with hierarchy mode, virtual flat mode, local search, and independent selection',
+      deptSelect:
+        'Department selector for HynForm and HynDialog fields, with single-select, multi-select, and virtual flat modes',
       dialog: 'Default entry for create, edit, and detail dialogs, backed by el-dialog',
       cronExpression: 'Quartz Cron expression field with lightweight inline input and lazy-loaded builder/parser logic',
-      tableDialog: 'Dialog pattern combining filters, bulk actions, table data, and pagination for logs, audits, and authorization',
+      tableDialog:
+        'Dialog pattern combining filters, bulk actions, table data, and pagination for logs, audits, and authorization',
       virtualTable: 'Large flat data tables for authorization dialogs, logs, and audit views',
-      virtualTreeTable: 'Default large-tree solution for departments, organizations, regions, categories, and permissions',
+      virtualTreeTable:
+        'Default large-tree solution for departments, organizations, regions, categories, and permissions',
       entityPicker: 'Remote inline entity selection and cross-page table selection in dialogs'
     },
     status: {
@@ -172,7 +176,8 @@ const columns: HynTableColumn<UserRow>[] = [
         'Global config provides defaults only. It must not erase explicit page or column intent; when the caller writes a prop or column config, HYN respects it.',
       cardTitle: 'Resolution Order',
       checks: {
-        explicit: 'Component props, column-level overflowMode, labelOverflowMode, and other explicit settings come first.',
+        explicit:
+          'Component props, column-level overflowMode, labelOverflowMode, and other explicit settings come first.',
         global: 'When no local setting exists, read hynGlobalConfig.overflowMode.',
         default: 'When nothing is injected or configured, fall back to fit.',
         virtualTable:
@@ -188,10 +193,13 @@ const columns: HynTableColumn<UserRow>[] = [
       cardTitle: 'Acceptance Checklist',
       checks: {
         configFile: 'The config entry stays in src/components/Hyn/config.ts.',
-        publicTypes: 'Public types are exported from the HYN public types entry, so pages do not import internal files.',
+        publicTypes:
+          'Public types are exported from the HYN public types entry, so pages do not import internal files.',
         docsPage: 'This menu explains defaults, scope, local override behavior, and validation points.',
-        overview: 'Global config content stays on this menu. The overview carries entry-level information only, not the full config protocol.',
-        references: 'Update HYN_COMPONENT_SYSTEM.md and .codex/skills/frontend-crud-coding/references/hyn-components.md together.'
+        overview:
+          'Global config content stays on this menu. The overview carries entry-level information only, not the full config protocol.',
+        references:
+          'Update HYN_COMPONENT_SYSTEM.md and .codex/skills/frontend-crud-coding/references/hyn-components.md together.'
       }
     }
   },
@@ -252,7 +260,8 @@ const columns: HynTableColumn<UserRow>[] = [
         },
         department: {
           scene: 'Department trees / org trees / posts / roles / apps',
-          frontend: 'Without a contract, show original fields such as deptName, roleName, postName, and appName. Do not guess English.',
+          frontend:
+            'Without a contract, show original fields such as deptName, roleName, postName, and appName. Do not guess English.',
           backend: 'To show English, provide nameKey or labels.zh_CN/en_US.',
           codeTitle: 'Business tree: translated column title, raw node names'
         },
@@ -264,7 +273,8 @@ const columns: HynTableColumn<UserRow>[] = [
         },
         backendError: {
           scene: 'Backend business errors',
-          frontend: 'Without messageKey/code, use the existing error display strategy. Do not infer English from Chinese error messages.',
+          frontend:
+            'Without messageKey/code, use the existing error display strategy. Do not infer English from Chinese error messages.',
           backend: 'Provide stable error code or messageKey.',
           codeTitle: 'Backend errors: translate only with a key'
         },
@@ -285,11 +295,14 @@ const columns: HynTableColumn<UserRow>[] = [
     aiChecklist: {
       kicker: 'AI Execution',
       title: 'Minimum Check For Every Task',
-      description: 'This is not a waterfall process. It is a pause point whenever a change touches visible copy or business display values.',
+      description:
+        'This is not a waterfall process. It is a pause point whenever a change touches visible copy or business display values.',
       cardTitle: 'Before Handoff',
       items: {
-        classifyText: 'Did you classify new or changed text as fixed UI, HYN demo, backend business value, or developer diagnostic?',
-        addKeys: 'Did fixed UI and HYN demos receive synchronized `src/lang/modules/zh_CN` and `src/lang/modules/en_US` keys?',
+        classifyText:
+          'Did you classify new or changed text as fixed UI, HYN demo, backend business value, or developer diagnostic?',
+        addKeys:
+          'Did fixed UI and HYN demos receive synchronized `src/lang/modules/zh_CN` and `src/lang/modules/en_US` keys?',
         noGuessing: 'Did you avoid frontend maps that guess English from Chinese business values?',
         audit: 'If UI copy, locale files, public components, or templates changed, did `pnpm i18n:audit` pass?',
         handoff: 'Did the handoff name any backend key or localized-field contract that is still missing?'
@@ -335,12 +348,14 @@ Validation: pnpm i18n:audit passed.`
     componentDocs: {
       kicker: 'Component Docs',
       title: 'Component Entries',
-      description: 'Each component page includes conclusions, usage boundaries, live demos, copyable code, API notes, recipes, AI rules, and acceptance checks.'
+      description:
+        'Each component page includes conclusions, usage boundaries, live demos, copyable code, API notes, recipes, AI rules, and acceptance checks.'
     },
     decisionMatrix: {
       kicker: 'Decision Matrix',
       title: 'Component Selection Matrix',
-      description: 'When creating a page, choose components by business scenario first, not by whichever control feels most familiar.',
+      description:
+        'When creating a page, choose components by business scenario first, not by whichever control feels most familiar.',
       aria: 'HYN component selection matrix',
       columns: {
         scene: 'Scenario',
@@ -351,34 +366,40 @@ Validation: pnpm i18n:audit passed.`
         pagedCrud: {
           scene: 'Paged CRUD',
           component: 'HynTable + HynDialog',
-          reason: 'Default entry. Table columns and dialog fields are described in TypeScript, while HYN owns styling and tooltip behavior.'
+          reason:
+            'Default entry. Table columns and dialog fields are described in TypeScript, while HYN owns styling and tooltip behavior.'
         },
         flatLargeData: {
           scene: 'Large flat lists',
           component: 'HynVirtualTable',
-          reason: 'Best for authorization dialogs, logs, audits, and entity candidates with hundreds of rows or more; do not force complex native-table behavior into it.'
+          reason:
+            'Best for authorization dialogs, logs, audits, and entity candidates with hundreds of rows or more; do not force complex native-table behavior into it.'
         },
         treeTable: {
           scene: 'Organization, department, and permission trees',
           component: 'HynVirtualTreeTable',
-          reason: 'The hook owns tree indexes, expansion, and lazy-loading state, so pages do not reimplement tree algorithms.'
+          reason:
+            'The hook owns tree indexes, expansion, and lazy-loading state, so pages do not reimplement tree algorithms.'
         },
         inlineEntity: {
           scene: 'Inline entity selection in forms',
           component: 'HynRemoteSelect / remoteSelect field',
-          reason: 'Users, roles, posts, and similar entities must support remote search and stable echo; do not load everything into el-select.'
+          reason:
+            'Users, roles, posts, and similar entities must support remote search and stable echo; do not load everything into el-select.'
         },
         dialogEntity: {
           scene: 'Cross-page entity selection in dialogs',
           component: 'HynEntityPicker',
-          reason: 'Fits authorized users, cross-page multi-select, and search-confirm flows; internally it reuses the virtual table.'
+          reason:
+            'Fits authorized users, cross-page multi-select, and search-confirm flows; internally it reuses the virtual table.'
         }
       }
     },
     aiCopy: {
       kicker: 'AI Copy Block',
       title: 'Default Generation Rules',
-      description: 'Put this block into new CRUD tasks so AI uses the company component template directly instead of falling back to raw Element Plus tables and dialogs.',
+      description:
+        'Put this block into new CRUD tasks so AI uses the company component template directly instead of falling back to raw Element Plus tables and dialogs.',
       codeTitle: 'AI Prompt Snippet',
       code: `When creating a standard paged CRUD page:
 - Use HynTable for the main table. Do not manually stack el-table-column.
@@ -398,7 +419,8 @@ Validation: pnpm i18n:audit passed.`
         docs: {
           kind: 'Docs / Demo',
           title: 'Docs and Local Examples',
-          description: 'Component Atlas, component docs, and local demos use `hynDocs.*` visible text with synchronized zh_CN and en_US messages.'
+          description:
+            'Component Atlas, component docs, and local demos use `hynDocs.*` visible text with synchronized zh_CN and en_US messages.'
         },
         business: {
           kind: 'Business Data',
@@ -422,7 +444,8 @@ Validation: pnpm i18n:audit passed.`
         apiLayers: {
           kind: 'Element Plus',
           title: 'Keep API Layers',
-          description: 'Preserve the basic shape of props, events, and slots, then add business boundaries and AI examples.'
+          description:
+            'Preserve the basic shape of props, events, and slots, then add business boundaries and AI examples.'
         },
         scenarioFirst: {
           kind: 'Ant Design',
@@ -444,14 +467,16 @@ Validation: pnpm i18n:audit passed.`
     localOnly: {
       kicker: 'Local Only',
       title: 'Local Isolation',
-      description: 'Component docs are local development assets. Remote production should not include docs source, docs markdown, or docs routes.',
+      description:
+        'Component docs are local development assets. Remote production should not include docs source, docs markdown, or docs routes.',
       boundaryTitle: 'Remote Boundary',
       checks: {
         viewPath: 'Docs pages live under `src/views/component/hyn/` and are included in gitignore.',
         routePath: 'Docs routes live under `src/router/modules/*.local.ts` and load only under the Vite dev server.',
         noStaticImport: 'Production code does not statically import HYN docs files.',
         localMarkdown: 'Markdown component docs also stay local and do not enter the remote repository.',
-        i18nBoundary: 'Visible docs and local demo text use `hynDocs.*`; real business data still follows backend key or localized-field contracts.'
+        i18nBoundary:
+          'Visible docs and local demo text use `hynDocs.*`; real business data still follows backend key or localized-field contracts.'
       },
       grepTitle: 'Grep Acceptance'
     }
@@ -489,7 +514,8 @@ Validation: pnpm i18n:audit passed.`
     live: {
       kicker: 'Live Sample',
       title: 'Normal Create/Edit Dialog',
-      description: 'Open the sample and check the number input border, two-column layout, full-width textarea, footer loading, and label tooltip.',
+      description:
+        'Open the sample and check the number input border, two-column layout, full-width textarea, footer loading, and label tooltip.',
       openButton: 'Open Config Form Dialog',
       dialogTitle: 'Maintain Post',
       postCodeTooltip: 'The code is usually not changed freely after saving.',
@@ -502,7 +528,8 @@ Validation: pnpm i18n:audit passed.`
     aiCopy: {
       kicker: 'AI Copy Block',
       title: 'Standard CRUD Dialog Template',
-      description: 'Copy this structure for normal create/edit pages. Use 640px / 92px for standard two-column forms; explicitly narrow only small single-column forms.',
+      description:
+        'Copy this structure for normal create/edit pages. Use 640px / 92px for standard two-column forms; explicitly narrow only small single-column forms.',
       codeTitle: 'HynDialog + fields',
       code: `<hyn-dialog
   ref="dialogRef"
@@ -531,14 +558,16 @@ const formFields = computed<HynDialogField<PostForm>[]>(() => [
     recipes: {
       kicker: 'Field Recipes',
       title: 'Field Type Examples',
-      description: 'Every field type has an explicit type. Do not hide everything behind a giant componentProps:any escape hatch.',
+      description:
+        'Every field type has an explicit type. Do not hide everything behind a giant componentProps:any escape hatch.',
       codeTitle: '{type} field',
       items: {
         input: {
           type: 'input',
           title: 'Single-line Text',
           span: 'span: 1',
-          description: 'Use it for names, codes, email addresses, phone numbers, and other short text. Password fields use showPassword.',
+          description:
+            'Use it for names, codes, email addresses, phone numbers, and other short text. Password fields use showPassword.',
           code: `{'{'} key: 'postName', label: t('app.systemPost.field.postName'), prop: 'postName', type: 'input', placeholder: t('app.systemPost.placeholder.postName'), maxlength: 30 {'}'}`
         },
         textarea: {
@@ -552,7 +581,8 @@ const formFields = computed<HynDialogField<PostForm>[]>(() => [
           type: 'number',
           title: 'Number Input',
           span: 'span: 1',
-          description: 'Use it for sort order, thresholds, and counts. HYN keeps controls-position and the right border stable.',
+          description:
+            'Use it for sort order, thresholds, and counts. HYN keeps controls-position and the right border stable.',
           code: `{'{'} key: 'orderNum', label: t('app.systemPost.field.postSort'), prop: 'orderNum', type: 'number', min: 0, step: 1, precision: 0 {'}'}`
         },
         select: {
@@ -573,7 +603,8 @@ const formFields = computed<HynDialogField<PostForm>[]>(() => [
           type: 'checkbox',
           title: 'Small Multi-select Set',
           span: 'full',
-          description: 'Use it for small fixed permission or switch sets. Large entity multi-select uses remoteSelect or EntityPicker.',
+          description:
+            'Use it for small fixed permission or switch sets. Large entity multi-select uses remoteSelect or EntityPicker.',
           code: `{'{'} key: 'menuTypes', label: t('app.systemMenu.field.menuType'), prop: 'menuTypes', type: 'checkbox', options: menuTypeOptions.value {'}'}`
         },
         switch: {
@@ -587,7 +618,8 @@ const formFields = computed<HynDialogField<PostForm>[]>(() => [
           type: 'date',
           title: 'Single Date/Time',
           span: 'span: 1',
-          description: 'Use it for start and deadline fields. Keep valueFormat unified instead of ad hoc Date/string handling.',
+          description:
+            'Use it for start and deadline fields. Keep valueFormat unified instead of ad hoc Date/string handling.',
           code: `{'{'} key: 'startTime', label: t('app.common.startDate'), prop: 'startTime', type: 'date', dateType: 'datetime', valueFormat: 'YYYY-MM-DD HH:mm:ss' {'}'}`
         },
         dateRange: {
@@ -601,14 +633,16 @@ const formFields = computed<HynDialogField<PostForm>[]>(() => [
           type: 'treeSelect',
           title: 'Small Tree Select',
           span: 'full',
-          description: 'Use it for departments or parent menus with controlled scale. Large trees should use dedicated HYN tree capabilities.',
-          code: `{'{'} key: 'parentId', label: t('app.systemMenu.field.parentId'), prop: 'parentId', type: 'treeSelect', data: menuOptions.value, props: treeSelectProps, checkStrictly: true, clearable: true {'}'}`
+          description:
+            'Use it for departments or parent menus with controlled scale. Large trees should use dedicated HYN tree capabilities.',
+          code: `{'{'} key: 'parentId', label: t('app.systemMenu.field.parentId'), prop: 'parentId', type: 'treeSelect', data: menuOptions.value, props: treeSelectProps, linkage: false, clearable: true {'}'}`
         },
         remoteSelect: {
           type: 'remoteSelect',
           title: 'Remote Entity Select',
           span: 'full',
-          description: 'Use it for growing entities such as users, roles, and posts. Provide an adapter and fetchByKeys for stable echo.',
+          description:
+            'Use it for growing entities such as users, roles, and posts. Provide an adapter and fetchByKeys for stable echo.',
           code: `{'{'} key: 'roleIds', label: t('app.systemRole.field.roleName'), prop: 'roleIds', type: 'remoteSelect', adapter: roleEntityAdapter, searchParam: 'roleName', multiple: true {'}'}`
         },
         iconSelect: {
@@ -622,21 +656,24 @@ const formFields = computed<HynDialogField<PostForm>[]>(() => [
           type: 'editor',
           title: 'Rich Text',
           span: 'full',
-          description: 'Use it for notice content. It defaults to full row so the editor is not squeezed in a two-column grid.',
+          description:
+            'Use it for notice content. It defaults to full row so the editor is not squeezed in a two-column grid.',
           code: `{'{'} key: 'noticeContent', label: t('app.systemNotice.field.noticeContent'), prop: 'noticeContent', type: 'editor', minHeight: 240 {'}'}`
         },
         imageUpload: {
           type: 'imageUpload',
           title: 'Image Upload',
           span: 'full',
-          description: 'Use it for covers, avatars, and image assets. Do not force image preview dialogs into HynDialog fields.',
+          description:
+            'Use it for covers, avatars, and image assets. Do not force image preview dialogs into HynDialog fields.',
           code: `{'{'} key: 'coverUrl', label: t('app.common.import'), prop: 'coverUrl', type: 'imageUpload', limit: 1, fileSize: 5, fileType: ['png', 'jpg', 'jpeg'] {'}'}`
         },
         fileUpload: {
           type: 'fileUpload',
           title: 'File Upload',
           span: 'full',
-          description: 'Use it for attachments that write backend file paths, not for import-before-submit local files.',
+          description:
+            'Use it for attachments that write backend file paths, not for import-before-submit local files.',
           code: `{'{'} key: 'attachment', label: t('app.common.import'), prop: 'attachment', type: 'fileUpload', limit: 3, fileSize: 20, fileType: ['pdf', 'doc', 'docx', 'xlsx'] {'}'}`
         },
         filePicker: {
@@ -657,7 +694,8 @@ const formFields = computed<HynDialogField<PostForm>[]>(() => [
           type: 'slot',
           title: 'Controlled Escape Hatch',
           span: 'full',
-          description: 'Use it when HYN should own the form item, but business content must be handled by a child component.',
+          description:
+            'Use it when HYN should own the form item, but business content must be handled by a child component.',
           code: `{'{'} key: 'permissionTree', label: t('app.systemMenu.field.perms'), type: 'slot', slot: 'permissionTree', span: 'full' {'}'}`
         }
       }
@@ -665,7 +703,8 @@ const formFields = computed<HynDialogField<PostForm>[]>(() => [
     reference: {
       kicker: 'Reference',
       title: 'Component API',
-      description: 'HynDialog wraps only ordinary dialogs and ordinary forms. It does not own permission trees, imports, previews, or code viewers.',
+      description:
+        'HynDialog wraps only ordinary dialogs and ordinary forms. It does not own permission trees, imports, previews, or code viewers.',
       aria: 'HynDialog API',
       columns: {
         field: 'Field',
@@ -675,7 +714,8 @@ const formFields = computed<HynDialogField<PostForm>[]>(() => [
       rows: {
         modelValue: 'Controls dialog visibility.',
         title: 'Dialog title. Create, edit, and detail dialogs should use clear business names.',
-        widthTop: 'Dialog width and top offset. Config forms auto-size by current language; pure slot dialogs default to 560px.',
+        widthTop:
+          'Dialog width and top offset. Config forms auto-size by current language; pure slot dialogs default to 560px.',
         buttonText: 'Footer button copy. Defaults to Confirm / Cancel.',
         confirmLoading: 'Confirm button loading state. Business pages must control it during submit.',
         showFooter: 'Disable the default footer for detail dialogs or fully custom footers.',
@@ -692,15 +732,18 @@ const formFields = computed<HynDialogField<PostForm>[]>(() => [
     boundary: {
       kicker: 'Do / Don’t',
       title: 'Boundary Rules',
-      description: 'Configuration does not mean putting every business flow into HynDialog. It standardizes frequent normal forms.',
+      description:
+        'Configuration does not mean putting every business flow into HynDialog. It standardizes frequent normal forms.',
       doTag: 'Do',
       dontTag: 'Don’t',
       doItems: {
-        modelFields: 'Use `model + fields + rules + {\'@\'}submit` for normal create/edit dialogs.',
+        modelFields: "Use `model + fields + rules + {'@'}submit` for normal create/edit dialogs.",
         tooltip: 'Use field `tooltip` for label helper text instead of hand-written label slots.',
-        filePicker: 'Use `filePicker` for simple imports, then build `FormData` in `{\'@\'}submit`.',
-        slotContent: 'Keep details, complex imports, permission trees, and code previews in slots, without overriding the HYN shell.',
-        childComponent: 'Extract complex business regions into child components; slots carry content only and do not add global deep styles.'
+        filePicker: "Use `filePicker` for simple imports, then build `FormData` in `{'@'}submit`.",
+        slotContent:
+          'Keep details, complex imports, permission trees, and code previews in slots, without overriding the HYN shell.',
+        childComponent:
+          'Extract complex business regions into child components; slots carry content only and do not add global deep styles.'
       },
       dontItems: {
         rawGrid: 'Do not hand-code `el-row/el-col/el-form-item` grids in normal forms.',
@@ -719,7 +762,8 @@ const formFields = computed<HynDialogField<PostForm>[]>(() => [
         numberBorder: 'The number input right border is intact and controls-position is right.',
         columns: 'Two-column fields stay stable, and small screens collapse to one column.',
         fullFields: 'textarea, editor, imageUpload, fileUpload, filePicker, and treeSelect default to full row.',
-        bodyScroll: 'When content is taller than the viewport, the body scrolls internally without expanding past the viewport.',
+        bodyScroll:
+          'When content is taller than the viewport, the body scrolls internally without expanding past the viewport.',
         loading: 'During submit loading, the confirm button shows loading and cancel remains stable.'
       },
       code: `rg "dialog-form|dialog-grid-form|permission-dialog-form" src/views
@@ -778,11 +822,14 @@ rg "<el-dialog" src/views`
     benchmark: {
       kicker: 'Benchmark',
       title: 'Legacy Dropdown vs Virtual Dropdown',
-      description: 'Switch the data size, open both selectors, then click Refresh Metrics to inspect popup DOM count and preparation cost.',
+      description:
+        'Switch the data size, open both selectors, then click Refresh Metrics to inspect popup DOM count and preparation cost.',
       legacyTitle: 'Normal el-select',
-      legacyDescription: 'Simulates rendering all options. As data grows, option DOM and filter cost grow close to linearly.',
+      legacyDescription:
+        'Simulates rendering all options. As data grows, option DOM and filter cost grow close to linearly.',
       remoteTitle: 'HynRemoteSelect',
-      remoteDescription: 'Simulates a remote first page and virtual options. Candidates are not rendered all at once with total size.',
+      remoteDescription:
+        'Simulates a remote first page and virtual options. Candidates are not rendered all at once with total size.',
       legacyPlaceholder: 'Legacy: all options',
       legacySkippedPlaceholder: 'Legacy: {limit}+ items would freeze, rendering stopped',
       remotePlaceholder: 'New: remote virtual selection',
@@ -797,7 +844,8 @@ rg "<el-dialog" src/views`
         legacyDom: {
           label: 'Legacy option DOM',
           note: 'Option node count after opening normal el-select.',
-          skippedNote: 'Above {limit} items, the legacy approach can freeze the docs page, so full option rendering is intentionally stopped.'
+          skippedNote:
+            'Above {limit} items, the legacy approach can freeze the docs page, so full option rendering is intentionally stopped.'
         },
         virtualDom: {
           label: 'Virtual option DOM',
@@ -813,7 +861,8 @@ rg "<el-dialog" src/views`
     pickerSample: {
       kicker: 'Picker Sample',
       title: 'Dialog Entity Selection',
-      description: 'The dialog selector reuses HynVirtualTable and fits authorized users, cross-page multi-select, and confirming after list search.',
+      description:
+        'The dialog selector reuses HynVirtualTable and fits authorized users, cross-page multi-select, and confirming after list search.',
       openButton: 'Open Entity Picker Dialog',
       dialogTitle: 'Select Demo Entity',
       selectedRows: 'Last confirmed selection: {count} entities.'
@@ -821,7 +870,8 @@ rg "<el-dialog" src/views`
     aiCopy: {
       kicker: 'AI Copy Block',
       title: 'Standard Entity Selection Template',
-      description: 'Use HynRemoteSelect for entity selection inside forms; use HynEntityPicker for cross-page selection and authorized-user workflows.',
+      description:
+        'Use HynRemoteSelect for entity selection inside forms; use HynEntityPicker for cross-page selection and authorized-user workflows.',
       remoteSelectTitle: 'Remote select field',
       entityPickerTitle: 'Entity picker dialog',
       remoteSelectCode: `const roleField: HynDialogField<UserForm> = {'{'}
@@ -849,22 +899,31 @@ rg "<el-dialog" src/views`
     remoteSelectApi: {
       kicker: 'Remote Select API',
       title: 'HynRemoteSelect Field Reference',
-      description: 'Used for remote entity selection inside forms. The key points are paged search, virtual dropdowns, and stable selected-key echo.',
+      description:
+        'Used for remote entity selection inside forms. The key points are paged search, virtual dropdowns, and stable selected-key echo.',
       aria: 'HynRemoteSelect field reference',
       rows: {
-        modelValue: 'The selected entity key. Multi-select uses a key array, single-select uses one key, and both string and number primary keys are supported.',
+        modelValue:
+          'The selected entity key. Multi-select uses a key array, single-select uses one key, and both string and number primary keys are supported.',
         adapter: 'Required. Wraps paged query, key-based echo, key/label/disabled readers, and the initial query.',
         searchParam: 'Query field that receives the remote search keyword, such as roleName, postName, or userName.',
-        pageSize: 'Candidate count loaded per remote request. Default is 20; lightweight business fields may increase it explicitly.',
-        multiple: 'Whether multi-select is enabled. Default is false; user, role, and post form fields usually set it to true.',
-        placeholder: 'Placeholder copy before selection. HynDialog remoteSelect fields default to "Select" plus the field label.',
+        pageSize:
+          'Candidate count loaded per remote request. Default is 20; lightweight business fields may increase it explicitly.',
+        multiple:
+          'Whether multi-select is enabled. Default is false; user, role, and post form fields usually set it to true.',
+        placeholder:
+          'Placeholder copy before selection. HynDialog remoteSelect fields default to "Select" plus the field label.',
         disabled: 'Disables the selector, often used when editing self and role/post relations must not change.',
         clearable: 'Whether clearing is allowed. Default is true; clearing also emits v-model and clear.',
-        collapseTags: 'Whether multi-select tags collapse. Default is true to prevent many entity tags from growing the form row.',
+        collapseTags:
+          'Whether multi-select tags collapse. Default is true to prevent many entity tags from growing the form row.',
         maxCollapseTags: 'Number of tags shown before collapse. Default is 1; common forms can set it to 2.',
-        dropdownHeight: 'Virtual dropdown panel height. Default is 274 and works with optionHeight to determine visible candidates.',
-        optionHeight: 'Single virtual option height. Default is 34 and must stay aligned with the actual option row height.',
-        teleported: 'Whether the popup is attached to body. Default is false so dropdowns do not detach from inputs inside docs or dialogs.',
+        dropdownHeight:
+          'Virtual dropdown panel height. Default is 274 and works with optionHeight to determine visible candidates.',
+        optionHeight:
+          'Single virtual option height. Default is 34 and must stay aligned with the actual option row height.',
+        teleported:
+          'Whether the popup is attached to body. Default is false so dropdowns do not detach from inputs inside docs or dialogs.',
         change: 'Selection change event returning the external key value and currently resolved entity rows.',
         clear: 'Clear event. Use it when business code must also clear related fields.'
       }
@@ -872,21 +931,28 @@ rg "<el-dialog" src/views`
     entityPickerApi: {
       kicker: 'Entity Picker API',
       title: 'HynEntityPicker Field Reference',
-      description: 'Used for dialog-based entity selection, especially cross-page multi-select, authorized users, and scenarios that need table columns.',
+      description:
+        'Used for dialog-based entity selection, especially cross-page multi-select, authorized users, and scenarios that need table columns.',
       aria: 'HynEntityPicker field reference',
       rows: {
         modelValue: 'The selected entity key. Multi-select returns a key array, single-select returns one key.',
         visible: 'Dialog visibility, controlled by the caller.',
         title: 'Dialog title, also used for the table panel title and confirmation semantics.',
-        adapter: 'Required. Dialog paging, cross-page selected echo, and disabled checks all depend on the same adapter.',
+        adapter:
+          'Required. Dialog paging, cross-page selected echo, and disabled checks all depend on the same adapter.',
         columns: 'Table column config, reusing HynVirtualTableColumn with widths, alignment, and slots.',
-        searchFields: 'Top search fields in the dialog. Each field writes a text condition to query and does not carry tree filters.',
-        multiple: 'Whether multi-select is enabled. Default is true; single-select pickers can set it to false explicitly.',
+        searchFields:
+          'Top search fields in the dialog. Each field writes a text condition to query and does not carry tree filters.',
+        multiple:
+          'Whether multi-select is enabled. Default is true; single-select pickers can set it to false explicitly.',
         pageSize: 'Rows per page in the dialog table. Default is 10 and overrides initial query pageSize when opened.',
         emptyText: 'Empty-state text. Default is No data.',
-        dialogWidth: 'Dialog width. Default is min(800px, calc(100vw - 32px)); complex columns can widen it explicitly.',
-        dialogTop: 'Dialog top offset. Default is 15vh; short screens compress the table minimum height through internal styles.',
-        showSelectedTags: 'Whether selected tags appear in the table header. Default is false to avoid tag blocks competing with table selection.',
+        dialogWidth:
+          'Dialog width. Default is min(800px, calc(100vw - 32px)); complex columns can widen it explicitly.',
+        dialogTop:
+          'Dialog top offset. Default is 15vh; short screens compress the table minimum height through internal styles.',
+        showSelectedTags:
+          'Whether selected tags appear in the table header. Default is false to avoid tag blocks competing with table selection.',
         confirm: 'Confirm event after clicking OK, returning selected rows and the current key value.',
         change: 'Selection-state change event, useful for syncing external counters or button state.',
         cancel: 'Cancel event. The component also closes visible.'
@@ -895,7 +961,8 @@ rg "<el-dialog" src/views`
     adapterContract: {
       kicker: 'Adapter Contract',
       title: 'Complete Adapter Contract',
-      description: '`fetchByKeys` is not an optional optimization. It decides whether selected values stay stable when search conditions change, pages switch, and edit forms echo values.',
+      description:
+        '`fetchByKeys` is not an optional optimization. It decides whether selected values stay stable when search conditions change, pages switch, and edit forms echo values.',
       codeTitle: 'HynEntityAdapter',
       code: `export const roleEntityAdapter: HynEntityAdapter<RoleVO, RoleQuery> = {'{'}
   async fetchPage(query) {'{'}
@@ -925,7 +992,8 @@ rg "<el-dialog" src/views`
     visual: {
       kicker: 'Visual Contract',
       title: 'Picker Dialog Visual Contract',
-      description: 'Entity selectors should only consolidate data and interaction complexity. Their appearance must inherit system form, panel, and table tokens.',
+      description:
+        'Entity selectors should only consolidate data and interaction complexity. Their appearance must inherit system form, panel, and table tokens.',
       aria: 'Picker dialog visual contract',
       columns: {
         object: 'Object',
@@ -935,22 +1003,26 @@ rg "<el-dialog" src/views`
       rows: {
         selectorDialog: {
           type: 'Required reuse',
-          description: 'Selection dialogs inherit panel, form hover/focus, and table hover tokens from the shared mixin.'
+          description:
+            'Selection dialogs inherit panel, form hover/focus, and table hover tokens from the shared mixin.'
         },
         dialogWidth: {
           type: 'Medium width',
-          description: 'The default stays close to authorization-dialog size. Only tree selection or complex two-column layouts should widen it explicitly.'
+          description:
+            'The default stays close to authorization-dialog size. Only tree selection or complex two-column layouts should widen it explicitly.'
         },
         showSelectedTags: {
           type: 'Off by default',
-          description: 'Table selection uses checkboxes and counter text by default, avoiding an extra tag block after selection.'
+          description:
+            'Table selection uses checkboxes and counter text by default, avoiding an extra tag block after selection.'
         }
       }
     },
     reference: {
       kicker: 'Reference',
       title: 'Usage Boundary',
-      description: 'This component only serves entity-data selection. It does not replace small enum dropdowns such as status, gender, or notice type.',
+      description:
+        'This component only serves entity-data selection. It does not replace small enum dropdowns such as status, gender, or notice type.',
       aria: 'Entity selection component API',
       columns: {
         object: 'Object',
@@ -981,7 +1053,8 @@ rg "<el-dialog" src/views`
         omitFetchByKeys: 'Do not omit `fetchByKeys`; otherwise edit pages lose selected labels.',
         smallEnum: 'Do not force small enum dictionaries into entity pickers.',
         styleOverride: 'Do not rewrite picker-dialog table styles in business pages.',
-        guessBusinessLabels: 'Do not guess English from backend business entity names; translate only when the backend provides keys or localized fields.'
+        guessBusinessLabels:
+          'Do not guess English from backend business entity names; translate only when the backend provides keys or localized fields.'
       }
     }
   },
@@ -1018,7 +1091,8 @@ rg "<el-dialog" src/views`
     live: {
       kicker: 'Live Sample',
       title: 'Normal Table Sample',
-      description: 'Text columns fit on one line by default. Status uses a slot, and actions reuse unified button size, hover, permissions, and disabled state.',
+      description:
+        'Text columns fit on one line by default. Status uses a slot, and actions reuse unified button size, hover, permissions, and disabled state.',
       emptyText: 'No component data',
       selectedRows: '{count} selected rows.',
       fields: {
@@ -1056,7 +1130,8 @@ rg "<el-dialog" src/views`
     howTo: {
       kicker: 'How-to',
       title: 'Basic Usage',
-      description: 'Normal business pages declare `HynTableColumn<VO>[]`, use slots for complex cells, and place standard edit/delete buttons in `actions`.',
+      description:
+        'Normal business pages declare `HynTableColumn<VO>[]`, use slots for complex cells, and place standard edit/delete buttons in `actions`.',
       boundaryTitle: 'Usage Boundary',
       boundaryDescription:
         'Use HynTable by default for paged CRUD, generated pages, and small maintenance pages. Use HynVirtualTable for logs, authorization dialogs, or flat lists with hundreds of rows; keep tree tables on HynVirtualTreeTable.',
@@ -1079,7 +1154,8 @@ rg "<el-dialog" src/views`
     aiCopy: {
       kicker: 'AI Copy Block',
       title: 'Standard CRUD Table Template',
-      description: 'Copy this pattern for ordinary paged pages. Pagination, search, and export still remain owned by the page.',
+      description:
+        'Copy this pattern for ordinary paged pages. Pagination, search, and export still remain owned by the page.',
       codeTitle: 'HynTable standard CRUD',
       code: `<hyn-table
   v-model:selected-row-keys="selectedRowKeys"
@@ -1117,7 +1193,8 @@ const postTableColumns = computed<HynTableColumn<PostVO>[]>(() => [
     recipes: {
       kicker: 'Column Recipes',
       title: 'Column Recipes',
-      description: 'Column config should express semantics. Do not fall back to stacking el-table-column and deep styles in pages.',
+      description:
+        'Column config should express semantics. Do not fall back to stacking el-table-column and deep styles in pages.',
       items: {
         text: {
           kind: 'text',
@@ -1164,7 +1241,8 @@ const postTableColumns = computed<HynTableColumn<PostVO>[]>(() => [
           kind: 'sort',
           focus: 'backend',
           title: 'Backend Sort Column',
-          description: 'Keep using custom sort for backend sorting, and do not lose reset-aware default sort state during migration.',
+          description:
+            'Keep using custom sort for backend sorting, and do not lose reset-aware default sort state during migration.',
           code: `{'{'} key: 'createTime', label: t('app.common.createTime'), prop: 'createTime', type: 'date', sortable: 'custom', sortOrders: ['descending', 'ascending', null] {'}'}
 
 <hyn-table :default-sort="defaultSort" {'@'}sort-change="handleSortChange" />`
@@ -1187,14 +1265,16 @@ const postTableColumns = computed<HynTableColumn<PostVO>[]>(() => [
           kind: 'fixed',
           focus: 'right',
           title: 'Fixed Action Column',
-          description: 'Fixed-column background and hover/current colors are guaranteed by HYN styles; pages should not deep override them.',
+          description:
+            'Fixed-column background and hover/current colors are guaranteed by HYN styles; pages should not deep override them.',
           code: `{'{'} key: 'action', label: t('app.common.action'), align: 'center', fixed: 'right', actions: rowActions {'}'}`
         },
         height: {
           kind: 'height',
           focus: 'scroll',
           title: 'Dialog or Inline Table Height',
-          description: 'Do not pass height on ordinary pages. Use maxHeight when dialogs or inline edit tables need a stable scroll boundary.',
+          description:
+            'Do not pass height on ordinary pages. Use maxHeight when dialogs or inline edit tables need a stable scroll boundary.',
           code: `<hyn-table :rows="rows" :columns="columns" :row-key="getRowKey" max-height="420px" />`
         }
       }
@@ -1230,32 +1310,38 @@ const postTableColumns = computed<HynTableColumn<PostVO>[]>(() => [
     visual: {
       kicker: 'Visual Contract',
       title: 'Table Visual Contract',
-      description: 'User-visible table experience must stay consistent across HynTable, HynVirtualTable, and HynVirtualTreeTable.',
+      description:
+        'User-visible table experience must stay consistent across HynTable, HynVirtualTable, and HynVirtualTreeTable.',
       items: {
         row: {
           kind: 'Row',
           title: 'Row Height and Hover',
-          description: 'Normal, virtual, and tree tables must share typography, row height, hover, and current-row colors.'
+          description:
+            'Normal, virtual, and tree tables must share typography, row height, hover, and current-row colors.'
         },
         overflow: {
           kind: 'Overflow',
           title: 'Overflow Strategy',
-          description: 'Fit is the default; only explicit ellipsis truncates content and shows tooltip on real overflow.'
+          description:
+            'Fit is the default; only explicit ellipsis truncates content and shows tooltip on real overflow.'
         },
         actions: {
           kind: 'Actions',
           title: 'Unified Buttons',
-          description: 'Action columns must reuse HynTableActionCell so size, spacing, permissions, and disabled state match.'
+          description:
+            'Action columns must reuse HynTableActionCell so size, spacing, permissions, and disabled state match.'
         },
         fixed: {
           kind: 'Fixed',
           title: 'Fixed Column Background',
-          description: 'When scrolling horizontally, fixed action columns must keep a solid background, border, and shadow.'
+          description:
+            'When scrolling horizontally, fixed action columns must keep a solid background, border, and shadow.'
         },
         empty: {
           kind: 'Empty',
           title: 'Empty and Loading',
-          description: 'Empty state, loading, and pagination position must match the existing data-table visual protocol.'
+          description:
+            'Empty state, loading, and pagination position must match the existing data-table visual protocol.'
         },
         slot: {
           kind: 'Slot',
@@ -1267,7 +1353,8 @@ const postTableColumns = computed<HynTableColumn<PostVO>[]>(() => [
     rules: {
       kicker: 'Do / Don’t',
       title: 'AI Generation Rules',
-      description: 'When migrating normal tables, preserve permissions, export, pagination, sorting, slots, and selection state instead of only replacing tags.',
+      description:
+        'When migrating normal tables, preserve permissions, export, pagination, sorting, slots, and selection state instead of only replacing tags.',
       doTag: 'Do',
       dontTag: 'Don’t',
       doItems: {
@@ -1348,7 +1435,8 @@ const postTableColumns = computed<HynTableColumn<PostVO>[]>(() => [
     aiCopy: {
       kicker: 'AI Copy Block',
       title: 'Standard Table Dialog Template',
-      description: 'Copy this structure for log, audit, and authorization dialogs. Use HynDialog + fields for normal create/edit forms.',
+      description:
+        'Copy this structure for log, audit, and authorization dialogs. Use HynDialog + fields for normal create/edit forms.',
       codeTitle: 'HynTableDialog',
       code: `<hyn-table-dialog
   v-model="logDialog.visible"
@@ -1387,7 +1475,8 @@ const postTableColumns = computed<HynTableColumn<PostVO>[]>(() => [
     reference: {
       kicker: 'Reference',
       title: 'Component API',
-      description: 'The component defines only the regional contract. It does not own business query, selection, or pagination data flow.',
+      description:
+        'The component defines only the regional contract. It does not own business query, selection, or pagination data flow.',
       aria: 'HynTableDialog API',
       columns: {
         field: 'Field',
@@ -1399,12 +1488,14 @@ const postTableColumns = computed<HynTableColumn<PostVO>[]>(() => [
         title: 'Dialog title. Use the business object name.',
         width: 'Dialog width. Defaults to min(1120px, calc(100vw - 32px)).',
         loading: 'Whole-dialog loading state used to block repeated actions during refresh.',
-        totals: 'The summary area shows total and selected counts by default and passes them to actions, summary, and footer slots.',
+        totals:
+          'The summary area shows total and selected counts by default and passes them to actions, summary, and footer slots.',
         showFooter: 'Defaults to false. Enable it for picker dialogs that need confirm/cancel closure.',
         filters: 'Filter form region, usually containing query-form.',
         summary: 'Custom summary region with total, selectedCount, and loading slot props.',
         actions: 'Bulk action button region. Do not reuse main-page toolbar-actions.',
-        table: 'Table viewport region. Use HynTable for backend-paged or small pages; use HynVirtualTable only for large client-resident lists.',
+        table:
+          'Table viewport region. Use HynTable for backend-paged or small pages; use HynVirtualTable only for large client-resident lists.',
         pagination: 'Pagination region. Place the project pagination component directly.',
         footer: 'Overrides the default footer when showFooter is enabled.'
       }
@@ -1412,19 +1503,23 @@ const postTableColumns = computed<HynTableColumn<PostVO>[]>(() => [
     rules: {
       kicker: 'Do / Don’t',
       title: 'Boundary Rules',
-      description: 'The value of the table dialog is layout protocol convergence, not moving business logic into a global component.',
+      description:
+        'The value of the table dialog is layout protocol convergence, not moving business logic into a global component.',
       doTag: 'Do',
       dontTag: 'Don’t',
       doItems: {
         listDialogs: 'Use HynTableDialog for list dialogs such as logs, audits, authorization, and pickers.',
         queryForm: 'Keep using the project query-form inside `#filters`.',
-        tableSlot: 'Use HynTable in `#table` by default; switch to HynVirtualTable only for large client-resident lists.',
-        selectedKeys: 'Keep selected keys controlled by the business page and derive bulk buttons from selectedCount or local computed state.'
+        tableSlot:
+          'Use HynTable in `#table` by default; switch to HynVirtualTable only for large client-resident lists.',
+        selectedKeys:
+          'Keep selected keys controlled by the business page and derive bulk buttons from selectedCount or local computed state.'
       },
       dontItems: {
         nestedDialog: 'Do not wrap slot-built log or audit table dialogs with HynDialog.',
         toolbarActions: 'Do not reuse main-page `.toolbar-actions` inside the dialog.',
-        overrideStyles: 'Do not override `.hyn-table-dialog`, `.hyn-table`, or `.data-table` global protocols from business pages.',
+        overrideStyles:
+          'Do not override `.hyn-table-dialog`, `.hyn-table`, or `.data-table` global protocols from business pages.',
         formMigration: 'Do not migrate create/edit forms to HynTableDialog.'
       }
     }
@@ -1462,7 +1557,8 @@ const postTableColumns = computed<HynTableColumn<PostVO>[]>(() => [
     live: {
       kicker: 'Live Sample',
       title: 'Large Flat Table Sample',
-      description: 'The sample keeps up to 5000 rows. DOM row count is controlled by viewport and overscan instead of total data size.',
+      description:
+        'The sample keeps up to 5000 rows. DOM row count is controlled by viewport and overscan instead of total data size.',
       emptyText: 'No virtual table data',
       columns: {
         id: 'ID',
@@ -1488,7 +1584,8 @@ const postTableColumns = computed<HynTableColumn<PostVO>[]>(() => [
     howTo: {
       kicker: 'How-to',
       title: 'Basic Usage',
-      description: 'Virtual tables use the virtual-column contract `title/field`; do not mix it with the normal HynTable `label/prop` contract.',
+      description:
+        'Virtual tables use the virtual-column contract `title/field`; do not mix it with the normal HynTable `label/prop` contract.',
       boundaryTitle: 'Usage Boundary',
       boundaryDescription:
         'Use HynVirtualTable only for flat large-data scenarios users can feel. Do not force sorting, merged cells, or complex native table behavior into a virtual table. Normal paged CRUD should continue using HynTable.',
@@ -1513,7 +1610,8 @@ const userTableColumns: HynVirtualTableColumn<UserVO>[] = [
     aiCopy: {
       kicker: 'AI Copy Block',
       title: 'Virtual Table Template',
-      description: 'Copy this pattern for large client-resident flat lists such as authorization candidates, audit logs, and entity pickers.',
+      description:
+        'Copy this pattern for large client-resident flat lists such as authorization candidates, audit logs, and entity pickers.',
       codeTitle: 'HynVirtualTable template',
       code: `<hyn-virtual-table
   ref="tableRef"
@@ -1564,7 +1662,8 @@ const userTableColumns: HynVirtualTableColumn<UserVO>[] = [
           kind: 'height',
           focus: '10 rows',
           title: 'Stable Viewport',
-          description: 'Normal scenarios show 10 rows by default; dialogs, detail panels, and embedded containers can adjust visibleRowCount or height.',
+          description:
+            'Normal scenarios show 10 rows by default; dialogs, detail panels, and embedded containers can adjust visibleRowCount or height.',
           code: `<hyn-virtual-table :visible-row-count="8" :row-height="48" :overscan="12" />`
         },
         selection: {
@@ -1599,7 +1698,8 @@ const userTableColumns: HynVirtualTableColumn<UserVO>[] = [
     reference: {
       kicker: 'Reference',
       title: 'Field Reference',
-      description: 'The virtual-table API serves performance-sensitive scenarios. Keep column widths and row height stable to avoid scroll measurement jitter.',
+      description:
+        'The virtual-table API serves performance-sensitive scenarios. Keep column widths and row height stable to avoid scroll measurement jitter.',
       aria: 'HynVirtualTable API',
       columns: {
         field: 'Field',
@@ -1610,10 +1710,13 @@ const userTableColumns: HynVirtualTableColumn<UserVO>[] = [
         rows: 'Large flat row data. DOM render volume is determined by viewport height and overscan.',
         columns: 'Virtual table column config using title, field, width, minWidth, slot, and actions.',
         rowKey: 'Stable primary key for virtual row reuse, selection state, and current-row checks.',
-        visibleRowCount: 'Default visible row count. Defaults to 10 and creates a stable viewport when the parent has no fixed height.',
-        height: 'Explicit table height. Takes precedence over visibleRowCount and can be 100% when filling a parent container.',
+        visibleRowCount:
+          'Default visible row count. Defaults to 10 and creates a stable viewport when the parent has no fixed height.',
+        height:
+          'Explicit table height. Takes precedence over visibleRowCount and can be 100% when filling a parent container.',
         rowHeight: 'Estimated virtual row height. Defaults to 48 and must be close to the visual row height.',
-        overscan: 'Extra rows rendered outside the viewport. Higher values make scrolling steadier but increase DOM size.',
+        overscan:
+          'Extra rows rendered outside the viewport. Higher values make scrolling steadier but increase DOM size.',
         selection: 'Enables selection and multi-select behavior. Disabled rows are controlled by rowDisabled.',
         fit: 'Enabled by default. Columns share remaining space; when disabled, horizontal scrolling follows total column width.',
         actions: 'Reuses the unified HYN action button cell. Do not hand-code action button styles in business pages.'
@@ -1622,11 +1725,13 @@ const userTableColumns: HynVirtualTableColumn<UserVO>[] = [
     rules: {
       kicker: 'Do / Don’t',
       title: 'Usage Boundary',
-      description: 'Virtual tables solve large-DOM scrolling cost. They are not a universal replacement for normal tables.',
+      description:
+        'Virtual tables solve large-DOM scrolling cost. They are not a universal replacement for normal tables.',
       doTag: 'Do',
       dontTag: 'Don’t',
       doItems: {
-        largeLists: 'Use it for flat lists with hundreds of rows or more, such as authorization dialogs, logs, audits, and entity selection.',
+        largeLists:
+          'Use it for flat lists with hundreds of rows or more, such as authorization dialogs, logs, audits, and entity selection.',
         rowKey: 'Always provide a stable rowKey; do not use array indexes.',
         widths: 'Use width/minWidth for columns and actions for action columns.',
         measure: 'Call the exposed measure() after large data or container-size changes.'
@@ -1672,7 +1777,8 @@ const userTableColumns: HynVirtualTableColumn<UserVO>[] = [
     live: {
       kicker: 'Live Sample',
       title: 'Running Sample',
-      description: 'Expanding root level does not create full DOM. Real DOM row count is still decided by viewport height and overscan.',
+      description:
+        'Expanding root level does not create full DOM. Real DOM row count is still decided by viewport height and overscan.',
       selectedCount: '{count} selectable nodes selected.',
       expandRootLevel: 'Expand Root Level',
       collapseAll: 'Collapse All',
@@ -1711,16 +1817,19 @@ const userTableColumns: HynVirtualTableColumn<UserVO>[] = [
       title: 'Basic Usage',
       description: 'Bind only the visible rows returned by the hook, and mark the primary tree column with tree: true.',
       templateTitle: 'Template',
-      templateDescription: 'rows must be visibleRows, not the raw backend array. toggle-row usually binds directly to the hook toggleRow.',
+      templateDescription:
+        'rows must be visibleRows, not the raw backend array. toggle-row usually binds directly to the hook toggleRow.',
       templateCodeTitle: 'Vue Template',
       hookTitle: 'Hook',
-      hookDescription: 'getRowKey and getParentKey are the core of the tree index. batchSize controls how many root nodes each frame processes during batch expansion.',
+      hookDescription:
+        'getRowKey and getParentKey are the core of the tree index. batchSize controls how many root nodes each frame processes during batch expansion.',
       hookCodeTitle: 'Composition API'
     },
     aiCopy: {
       kicker: 'AI Copy Block',
       title: 'Standard Tree Table Template',
-      description: 'Departments, organizations, and permission tree tables should copy this combination first: the component renders only visible rows, and the hook owns tree index plus expansion state.',
+      description:
+        'Departments, organizations, and permission tree tables should copy this combination first: the component renders only visible rows, and the hook owns tree index plus expansion state.',
       codeTitle: 'HynVirtualTreeTable + hook'
     },
     reference: {
@@ -1736,88 +1845,109 @@ const userTableColumns: HynVirtualTableColumn<UserVO>[] = [
       rows: {
         rows: 'Visible rows returned by the hook, not the raw backend array.',
         columns: 'Column config. The primary tree column must set tree: true.',
-        actions: 'Recommended standard action-area config. The component includes Element Plus Tooltip/Button and permission checks.',
+        actions:
+          'Recommended standard action-area config. The component includes Element Plus Tooltip/Button and permission checks.',
         width: 'Special action column width can be explicit; by default it is inferred from actions.length.',
         loading: 'Initial query or full refresh loading state. Skeleton appears while empty data is loading.',
         busy: 'Non-API main loading state such as batch expansion or frame-sliced tasks.',
         busyText: 'Task text beside the thin top progress bar, for example "Expanding root level 60%".',
         progress: 'Progress from 0 to 1 for the thin top progress bar.',
-        visibleRowCount: 'Default visible row count is 10. When the parent has no fixed height, it creates a stable viewport and prevents rendering all visible rows after expansion.',
-        height: 'Explicit tree-table height. When passed, it takes priority over visibleRowCount; standard table panels can still let the page shell own 100% height.',
+        visibleRowCount:
+          'Default visible row count is 10. When the parent has no fixed height, it creates a stable viewport and prevents rendering all visible rows after expansion.',
+        height:
+          'Explicit tree-table height. When passed, it takes priority over visibleRowCount; standard table panels can still let the page shell own 100% height.',
         rowHeight: 'Estimated virtual row height. Default is 48 and must stay close to visual row height.',
-        overscan: 'Extra rows rendered outside the viewport. Default is 12; larger values make scrolling smoother but increase DOM.',
-        selectedRowKeys: 'Controlled selected primary keys via v-model:selected-row-keys. Ancestor half-checked state is visual only and is not written to this array.',
-        selection: 'Enables selection boxes inside the tree column and multi-select. Single-select scenarios pass multiple=false.',
+        overscan:
+          'Extra rows rendered outside the viewport. Default is 12; larger values make scrolling smoother but increase DOM.',
+        selectedRowKeys:
+          'Controlled selected primary keys via v-model:selected-row-keys. Ancestor half-checked state is visual only and is not written to this array.',
+        selection:
+          'Enables selection boxes inside the tree column and multi-select. Single-select scenarios pass multiple=false.',
         rowDisabled: 'Disables selection by business row. Disabled rows do not participate in header batch selection.',
-        selectionChange: 'Emitted when a single row selection changes, returning the row, checked state, and all selected keys.',
-        selectAllChange: 'Emitted when the multi-select header changes. It affects only currently visible and enabled tree rows.',
+        selectionChange:
+          'Emitted when a single row selection changes, returning the row, checked state, and all selected keys.',
+        selectAllChange:
+          'Emitted when the multi-select header changes. It affects only currently visible and enabled tree rows.',
         toggleRow: 'Emitted when the expand button is clicked, usually bound directly to the hook toggleRow.'
       }
     },
     visual: {
       kicker: 'Visual Contract',
       title: 'Table Visual Contract',
-      description: 'HynVirtualTreeTable must keep the same user-visible table experience as HynTable and HynVirtualTable.',
+      description:
+        'HynVirtualTreeTable must keep the same user-visible table experience as HynTable and HynVirtualTable.',
       items: {
         rows: {
           kind: 'Rows',
           title: 'Unified Row Height',
-          description: 'Normal tables, virtual tables, and virtual tree tables must share font size, row height, hover, and current-row background.'
+          description:
+            'Normal tables, virtual tables, and virtual tree tables must share font size, row height, hover, and current-row background.'
         },
         actions: {
           kind: 'Actions',
           title: 'Unified Action Column',
-          description: 'Tree table action buttons still reuse HynTableActionCell. Do not hand-write button size or tooltip in pages.'
+          description:
+            'Tree table action buttons still reuse HynTableActionCell. Do not hand-write button size or tooltip in pages.'
         },
         selection: {
           kind: 'Selection',
           title: 'Tree-column Selection',
-          description: 'The checkbox belongs to the primary tree column and sits after the expand button. selectedRowKeys drives checked state, and visible ancestors show half-check when children are selected.'
+          description:
+            'The checkbox belongs to the primary tree column and sits after the expand button. selectedRowKeys drives checked state, and visible ancestors show half-check when children are selected.'
         },
         fixed: {
           kind: 'Fixed',
           title: 'Opaque Fixed Column',
-          description: 'During horizontal scrolling, sticky action columns need stable backgrounds and must inherit hover plus selected state.'
+          description:
+            'During horizontal scrolling, sticky action columns need stable backgrounds and must inherit hover plus selected state.'
         },
         tooltip: {
           kind: 'Tooltip',
           title: 'Tooltip on Truncation',
-          description: 'Primary tree columns and normal text columns must keep tooltip strategy when truncated. Non-overflowing content should not show meaningless tooltips.'
+          description:
+            'Primary tree columns and normal text columns must keep tooltip strategy when truncated. Non-overflowing content should not show meaningless tooltips.'
         }
       }
     },
     lazy: {
       kicker: 'Lazy Loading',
       title: 'Lazy Loading Config',
-      description: 'Lazy loading reduces API payload and frontend memory, not only DOM. Without lazy, the table remains in full-data mode.',
+      description:
+        'Lazy loading reduces API payload and frontend memory, not only DOM. Without lazy, the table remains in full-data mode.',
       conditionsTitle: 'Enable Conditions',
-      conditionsDescription: 'The backend must return a child-node marker and provide an API for direct children by parent node.',
+      conditionsDescription:
+        'The backend must return a child-node marker and provide an API for direct children by parent node.',
       codeTitle: 'Lazy Hook',
       aria: 'lazy config reference',
       rows: {
         lazy: 'Omitted for full-data mode; passed to load children when a parent node is expanded.',
         hasChildren: 'Usually maps hasChildren, childCount > 0, or leaf === false.',
         loadChildren: 'Called when expanding. It must return the direct child array for the current node.',
-        loadedKeys: 'Maintained by the hook. Records successfully loaded nodes to avoid repeated requests for the same parent.',
+        loadedKeys:
+          'Maintained by the hook. Records successfully loaded nodes to avoid repeated requests for the same parent.',
         loadingKeys: 'Maintained by the hook. Currently loading nodes show inline spinner state.',
-        loadErrorByKey: 'Maintained by the hook. Load failure displays Load failed, while the complete error is exposed through title.'
+        loadErrorByKey:
+          'Maintained by the hook. Load failure displays Load failed, while the complete error is exposed through title.'
       }
     },
     backend: {
       kicker: 'Backend Contract',
       title: 'Backend Response Contract',
-      description: 'Full mode returns all nodes at once. Lazy mode separates the root API and child API, and the child API returns only direct children of the current parent.',
+      description:
+        'Full mode returns all nodes at once. Lazy mode separates the root API and child API, and the child API returns only direct children of the current parent.',
       fullTitle: 'Full Mode',
       fullDescription: 'Fits hundreds to thousands of nodes. The frontend builds the tree from deptId / parentId.',
       fullCodeTitle: 'GET /system/dept/list',
       lazyTitle: 'Lazy Mode',
-      lazyDescription: 'Fits thousands to tens of thousands of nodes. Parent nodes must carry hasChildren or an equivalent field.',
+      lazyDescription:
+        'Fits thousands to tens of thousands of nodes. Parent nodes must carry hasChildren or an equivalent field.',
       lazyCodeTitle: 'GET /system/dept/children?parentId=100'
     },
     rules: {
       kicker: 'Do / Don’t',
       title: 'Tree Table Generation Rules',
-      description: 'The key is not the component tag. It is visible rows, stable parent/child keys, and lazy-loading failure state.',
+      description:
+        'The key is not the component tag. It is visible rows, stable parent/child keys, and lazy-loading failure state.',
       doTag: 'Do',
       dontTag: 'Don’t',
       doItems: {
@@ -1833,7 +1963,8 @@ const userTableColumns: HynVirtualTableColumn<UserVO>[] = [
         selectionColumn: 'Do not generate a separate leftmost selection column for tree tables.',
         expandThousands: 'Do not expand thousands of nodes by default.',
         swallowLazyError: 'Do not silently swallow lazy-loading API failures.',
-        guessBackendNames: 'Do not guess English from backend names such as departments, organizations, or regions. Real business trees need backend keys or localized fields.'
+        guessBackendNames:
+          'Do not guess English from backend names such as departments, organizations, or regions. Real business trees need backend keys or localized fields.'
       }
     }
   },
@@ -1852,15 +1983,20 @@ const userTableColumns: HynVirtualTableColumn<UserVO>[] = [
     },
     live: {
       kicker: 'Live Example',
-      title: 'Tree Select And Flat Multi-select',
-      description: 'The same tree data can render as a hierarchy or as a virtual flat list through flatten.',
+      title: 'Tree Single-select, Tree Multi-select, And Flat Multi-select',
+      description:
+        'The same tree data can keep hierarchy through Tree V2 or render as a Select V2 virtual flat list through flatten.',
       fields: {
         parentId: 'Parent Node',
-        nodeIds: 'Nodes'
+        nodeIds: 'Independent Nodes',
+        linkedNodeIds: 'Linked Nodes',
+        flatNodeIds: 'Flat Nodes'
       },
       placeholders: {
         parentId: 'Select parent node',
-        nodeIds: 'Select nodes'
+        nodeIds: 'Select nodes',
+        linkedNodeIds: 'Select nodes',
+        flatNodeIds: 'Select nodes'
       },
       nodes: {
         root: 'Platform Node',
@@ -1873,7 +2009,8 @@ const userTableColumns: HynVirtualTableColumn<UserVO>[] = [
     aiCopy: {
       kicker: 'AI Copy Block',
       title: 'Field Configuration',
-      description: 'Use treeSelect for generic tree fields in config forms. Keep department fields on deptSelect and remote paged entities on remoteSelect.',
+      description:
+        'Use treeSelect for generic tree fields in config forms. Keep department fields on deptSelect and remote paged entities on remoteSelect.',
       codeTitle: 'HynForm treeSelect field',
       code: `const fields = computed<HynFormField<FormModel>[]>(() => [
   {'{'}
@@ -1884,7 +2021,7 @@ const userTableColumns: HynVirtualTableColumn<UserVO>[] = [
     data: treeOptions.value,
     props: {'{'} value: 'id', label: 'label', children: 'children' {'}'},
     valueKey: 'id',
-    checkStrictly: true
+    linkage: false
   {'}'},
   {'{'}
     key: 'nodeIds',
@@ -1895,7 +2032,19 @@ const userTableColumns: HynVirtualTableColumn<UserVO>[] = [
     props: {'{'} value: 'id', label: 'label', children: 'children' {'}'},
     valueKey: 'id',
     multiple: true,
-    checkStrictly: true,
+    dropdownWidth: 420,
+    linkage: true
+  {'}'},
+  {'{'}
+    key: 'flatNodeIds',
+    label: t('app.example.field.flatNodes'),
+    prop: 'flatNodeIds',
+    type: 'treeSelect',
+    data: treeOptions.value,
+    props: {'{'} value: 'id', label: 'label', children: 'children' {'}'},
+    valueKey: 'id',
+    multiple: true,
+    linkage: false,
     flatten: true
   {'}'}
 ]);`
@@ -1903,7 +2052,8 @@ const userTableColumns: HynVirtualTableColumn<UserVO>[] = [
     reference: {
       kicker: 'Reference',
       title: 'Field API',
-      description: '`treeSelect` is the generic tree selection protocol. `flatten: true` uses a Select V2 virtual flat list and frontend local search.',
+      description:
+        '`treeSelect` is the generic tree selection protocol. Hierarchy mode uses Tree V2, while `flatten: true` uses a Select V2 virtual flat list and frontend local search.',
       aria: 'HynTreeSelect field API',
       columns: {
         field: 'Field',
@@ -1913,25 +2063,34 @@ const userTableColumns: HynVirtualTableColumn<UserVO>[] = [
       rows: {
         data: 'Tree node data owned by the caller. Business API loading does not belong in HynTreeSelect.',
         props: 'Field mapping for value, label, children, and disabled.',
-        multiple: 'When true, writes an array of node keys.',
-        checkStrictly: 'Keeps parent and child selections independent by default.',
+        multiple: 'When true, hierarchy mode shows checkboxes and writes an array of node keys.',
+        linkage:
+          'Sets the initial hierarchy mode. The integrated control only changes parent-child checking; the model always receives the Tree V2 checkedKeys.',
+        onLinkageChange:
+          'Runs after the hierarchy control changes. Use it to synchronize a backend strict-selection field in the form model.',
         flatten:
           'When true, switches to a virtual flat list for large-tree multi-select and independent selection. The flat index is built across frames to avoid blocking dialog open.',
-        filterable: 'Allows keyword filtering; flat mode filters already-loaded data on the frontend across frames.',
+        filterable:
+          'Allows keyword filtering. Tree mode uses Tree V2 local filtering; flat mode filters loaded data across frames.',
         filterDisabled: 'Filters disabled nodes when true.',
+        dropdownWidth:
+          'Controls the Tree V2 dropdown width in hierarchy mode. Select V2 flat mode still follows the control width.',
         loading: 'External loading state; async data loading shows loading copy in the dropdown.'
       }
     },
     rules: {
       kicker: 'Rules',
       title: 'How To Use It',
-      description: 'HynTreeSelect only owns tree selection display. It does not own business APIs, paged entity echo, or permission-tree editing.',
+      description:
+        'HynTreeSelect only owns tree selection display. It does not own business APIs, paged entity echo, or permission-tree editing.',
       doTag: 'Do',
       dontTag: "Don't",
       doItems: {
         genericTree: 'Use treeSelect for loaded generic trees such as menus, categories, and regions.',
-        flatten: 'Use flatten for large-tree multi-select when parent and child nodes are independent.',
-        deptWrapper: 'Use deptSelect for system departments so department API loading and caching stay in the business wrapper.'
+        flatten:
+          'Use hierarchy mode when context matters; use flatten for large-tree independent multi-select without hierarchy ambiguity.',
+        deptWrapper:
+          'Use deptSelect for system departments so department API loading and caching stay in the business wrapper.'
       },
       dontItems: {
         remoteEntity: 'Do not put remote paged entities such as users, roles, or posts into treeSelect.',
@@ -1944,7 +2103,7 @@ const userTableColumns: HynVirtualTableColumn<UserVO>[] = [
       title: 'Verification Checklist',
       description: 'Check these points when changing tree selection behavior or adding a generic tree field.',
       items: {
-        tree: 'Tree mode preserves hierarchy, checkStrictly behavior, and bounded dropdown height.',
+        tree: 'Tree mode uses Tree V2 and preserves hierarchy, linkage behavior, dropdownWidth, and bounded dropdown height.',
         flat: 'Flatten mode uses a virtual flat list, search does not request the backend, and filtering does not block the main thread for long.',
         loading: 'Async data loading shows feedback instead of a blank no-response dropdown.',
         types: 'Business tree VO types can be passed directly without an index signature or page conversion.'
@@ -1966,16 +2125,18 @@ const userTableColumns: HynVirtualTableColumn<UserVO>[] = [
     },
     live: {
       kicker: 'Live Example',
-      title: 'Single And Multiple Department Fields',
+      title: 'Single, Tree Multi-select, And Flat Multi-select',
       description:
-        'The same field type supports scalar single-select values and array multi-select values. Department names come from the backend tree and are displayed as-is.',
+        'The same field type supports scalar single-select values, Tree V2 multi-select, and Select V2 flat multi-select. Department names come from the backend tree and are displayed as-is.',
       fields: {
         deptId: 'Department',
-        deptIds: 'Departments'
+        deptIds: 'Linked Departments',
+        flatDeptIds: 'Flat Departments'
       },
       placeholders: {
         deptId: 'Select department',
-        deptIds: 'Select departments'
+        deptIds: 'Select departments',
+        flatDeptIds: 'Select departments'
       }
     },
     aiCopy: {
@@ -1997,6 +2158,15 @@ const userTableColumns: HynVirtualTableColumn<UserVO>[] = [
     prop: 'deptIds',
     type: 'deptSelect',
     multiple: true,
+    linkage: true,
+    dropdownWidth: 420
+  {'}'},
+  {'{'}
+    key: 'flatDeptIds',
+    label: t('app.systemRole.field.dept'),
+    prop: 'flatDeptIds',
+    type: 'deptSelect',
+    multiple: true,
     flatten: true
   {'}'}
 ]);`
@@ -2014,22 +2184,29 @@ const userTableColumns: HynVirtualTableColumn<UserVO>[] = [
       },
       rows: {
         type: 'Enables the department selector renderer inside HynForm and HynDialog.',
-        multiple: 'When true, the field writes an array of department keys and shows checkboxes.',
+        multiple: 'When true, the field writes an array of department keys. Hierarchy mode shows Tree V2 checkboxes.',
         flatten:
           'When true, renders departments with a Select V2 virtual flat list and filters against cached department data on the frontend. Use it for independent multi-select fields that should avoid hierarchy ambiguity. Flat indexing and search both run across frames.',
-        filterDisabled: 'Filters backend disabled department nodes by default. Set false only when a business form must show disabled nodes.',
-        checkStrictly: 'Keeps parent and child selections independent by default.',
+        filterDisabled:
+          'Filters backend disabled department nodes by default. Set false only when a business form must show disabled nodes.',
+        linkage:
+          'Sets the initial department hierarchy mode. The integrated control only changes parent-child checking and writes the actual checked department keys.',
+        onLinkageChange:
+          'Runs after the hierarchy control changes so role and similar forms can synchronize their strict-selection field.',
         filterable: 'Allows local keyword filtering in the loaded department tree.',
         clearable: 'Shows the clear button and writes an empty value according to single or multiple mode.',
         collapseTags: 'Collapses tags in multiple mode so the form row height stays stable.',
         maxCollapseTags: 'Controls how many tags remain visible before collapse.',
+        dropdownWidth:
+          'Controls the Tree V2 department dropdown width in hierarchy mode. Select V2 flat mode still follows the control width.',
         teleported: 'Controls whether the dropdown layer is teleported to body.'
       }
     },
     rules: {
       kicker: 'Rules',
       title: 'How To Use It',
-      description: 'This selector is for system departments in ordinary form fields, not a general tree picker or permission-tree editor.',
+      description:
+        'This selector is for system departments in ordinary form fields, not a general tree picker or permission-tree editor.',
       doTag: 'Do',
       dontTag: "Don't",
       doItems: {
@@ -2051,7 +2228,7 @@ const userTableColumns: HynVirtualTableColumn<UserVO>[] = [
         single: 'Single-select writes one department key or undefined when cleared.',
         multiple: 'Multi-select writes a department key array and keeps tags collapsed.',
         flatten:
-          '`flatten: true` uses a virtual flat dropdown. Search does not request the backend or trigger tree filtering, and first open/search both show loading feedback.',
+          '`flatten: true` uses a virtual flat dropdown. In Tree V2 mode, changing `linkage` only affects subsequent checking; it does not rewrite selections or expansion state.',
         disabled: 'Disabled departments are filtered by default without mutating the shared tree cache.',
         i18n: 'Labels and placeholders still come from page or docs i18n keys; backend department names remain raw business data.'
       }
@@ -2090,7 +2267,8 @@ const userTableColumns: HynVirtualTableColumn<UserVO>[] = [
     live: {
       kicker: 'Live Sample',
       title: 'Standard Form Protocol',
-      description: 'Watch label/control vertical alignment, the first multi-select tag padding, right-side number controls, and validation feedback.',
+      description:
+        'Watch label/control vertical alignment, the first multi-select tag padding, right-side number controls, and validation feedback.',
       ownerPlaceholder: 'Select owner',
       ownerOptions: {
         platform: 'Platform Admin',
@@ -2136,7 +2314,8 @@ const userTableColumns: HynVirtualTableColumn<UserVO>[] = [
     aiCopy: {
       kicker: 'AI Copy Block',
       title: 'Standard Form Template',
-      description: 'Copy this structure for standalone forms, drawer forms, and non-dialog configuration forms. Create/edit dialogs still prefer HynDialog.',
+      description:
+        'Copy this structure for standalone forms, drawer forms, and non-dialog configuration forms. Create/edit dialogs still prefer HynDialog.',
       codeTitle: 'HynForm',
       code: `<script setup lang="ts">
 import type {'{'} FormRules {'}'} from 'element-plus';
@@ -2178,7 +2357,8 @@ const fields = computed<HynFormField<PostForm>[]>(() => [
     reference: {
       kicker: 'Reference',
       title: 'Component API',
-      description: 'Field types reuse HynDialog field rendering. HynDialogField is the shared public type for dialog forms.',
+      description:
+        'Field types reuse HynDialog field rendering. HynDialogField is the shared public type for dialog forms.',
       aria: 'HynForm API',
       columns: {
         field: 'Field',
@@ -2192,34 +2372,42 @@ const fields = computed<HynFormField<PostForm>[]>(() => [
         labelWidth: 'Unified label width. Defaults to 96px.',
         columns: 'Form column count. Defaults to two columns and collapses to one column on mobile.',
         loading: 'Form loading state. Fields are disabled consistently while loading.',
-        validate: 'Validation method exposed to HynDialog or callers. On failure it scrolls to the first invalid field when configured.',
+        validate:
+          'Validation method exposed to HynDialog or callers. On failure it scrolls to the first invalid field when configured.',
         getFormRef: 'Access to the underlying Element Plus Form instance for rare complex scenarios.'
       }
     },
     boundary: {
       kicker: 'Boundary',
       title: 'Boundary with HynDialog',
-      description: 'HynForm owns the form protocol; HynDialog owns the dialog shell. Complex option editors should not be forced into fields.',
+      description:
+        'HynForm owns the form protocol; HynDialog owns the dialog shell. Complex option editors should not be forced into fields.',
       doTag: 'Do',
       dontTag: 'Don’t',
       doItems: {
-        dialogFields: 'Keep using HynDialog + fields for normal create/edit dialogs; HynDialog owns standard two-column sizing.',
+        dialogFields:
+          'Keep using HynDialog + fields for normal create/edit dialogs; HynDialog owns standard two-column sizing.',
         inlineForm: 'Use HynForm directly for standard forms outside dialogs.',
-        singleColumn: 'Use columns=1 only when a small dialog truly needs a compact form; do not squeeze two columns into a narrow modal.',
-        complexSlot: 'Carry complex regions through HynForm slots, but do not add page-level deep overrides for Element Plus.',
-        specialEditor: 'Extract option editors such as Cron into dedicated components; keep radio labels and input controls as separated layout units.'
+        singleColumn:
+          'Use columns=1 only when a small dialog truly needs a compact form; do not squeeze two columns into a narrow modal.',
+        complexSlot:
+          'Carry complex regions through HynForm slots, but do not add page-level deep overrides for Element Plus.',
+        specialEditor:
+          'Extract option editors such as Cron into dedicated components; keep radio labels and input controls as separated layout units.'
       },
       dontItems: {
         extraClasses: 'Do not add `.dialog-form`, `.dialog-grid-form`, or `.permission-dialog-form` in pages.',
         deepOverrides: 'Do not write `:deep(.el-form-item)` or `:deep(.el-input-number)` in pages.',
-        radioLayout: 'Do not use a radio label as a full-row flex container and stuff extra interactive controls into it.',
+        radioLayout:
+          'Do not use a radio label as a full-row flex container and stuff extra interactive controls into it.',
         dialogCss: 'Do not maintain another set of form CSS around HynDialog for one page.'
       }
     },
     complexEditor: {
       kicker: 'Complex Editor',
       title: 'Cron Sample Boundary',
-      description: 'Configuration fields fit label/value forms. A visual Cron editor is a row-level option editor and should use a dedicated component.',
+      description:
+        'Configuration fields fit label/value forms. A visual Cron editor is a row-level option editor and should use a dedicated component.',
       codeTitle: 'Cron visual editor boundary',
       code: `<hyn-dialog v-model="visible" title="Cron Expression" width="900px" {'@'}confirm="confirmExpression">
   <div class="quartz-cron-dialog">
@@ -2240,7 +2428,8 @@ const fields = computed<HynFormField<PostForm>[]>(() => [
     acceptance: {
       kicker: 'Acceptance',
       title: 'Acceptance Checklist',
-      description: 'After form governance work, check these objective signals instead of relying on page-level patches.',
+      description:
+        'After form governance work, check these objective signals instead of relying on page-level patches.',
       visualTitle: 'Visual Acceptance',
       items: {
         labelCenter: 'Labels and input controls are vertically centered within the 32px control height.',
@@ -2291,7 +2480,8 @@ src/views/** <el-dialog>`
     live: {
       kicker: 'Live Sample',
       title: 'Cron Field in a Form',
-      description: 'The field shows only an input and a builder button. Complex editing happens inside the dialog and does not occupy normal form layout.',
+      description:
+        'The field shows only an input and a builder button. Complex editing happens inside the dialog and does not occupy normal form layout.',
       demoJobName: 'Sync Organization Structure',
       fields: {
         jobName: 'Job Name',
@@ -2301,7 +2491,8 @@ src/views/** <el-dialog>`
     aiCopy: {
       kicker: 'AI Copy Block',
       title: 'Field Configuration',
-      description: "Business pages should not hand-code Cron slots. Normal create/edit dialogs connect the global component through `type:'cron'`.",
+      description:
+        "Business pages should not hand-code Cron slots. Normal create/edit dialogs connect the global component through `type:'cron'`.",
       codeTitle: 'HynForm cron field',
       code: `const fields = computed<HynFormField<JobForm>[]>(() => [
   {'{'} key: 'jobName', label: t('app.monitorJob.field.jobName'), prop: 'jobName', type: 'input' {'}'},
@@ -2330,7 +2521,8 @@ const validateCronExpressionBeforeSubmit = async (): Promise<boolean> => {'{'}
     reference: {
       kicker: 'Reference',
       title: 'Field Config Reference',
-      description: "`type:'cron'` is a form-field contract, not the visual editor contract. Business pages declare the expression field and minimal copy only.",
+      description:
+        "`type:'cron'` is a form-field contract, not the visual editor contract. Business pages declare the expression field and minimal copy only.",
       aria: 'HynCronExpression field config reference',
       columns: {
         field: 'Field',
@@ -2346,19 +2538,22 @@ const validateCronExpressionBeforeSubmit = async (): Promise<boolean> => {'{'}
         contentLayout: 'Use inline so the input and button keep normal control-row semantics.',
         placeholder: 'Overrides the input placeholder. When absent, the global i18n default is used.',
         buttonText: 'Overrides the builder button text. When absent, the global Generate label is used.',
-        rules: 'Put ordinary required rules in HynForm rules. Run Quartz semantic validation through getQuartzCronSummary before submit.',
+        rules:
+          'Put ordinary required rules in HynForm rules. Run Quartz semantic validation through getQuartzCronSummary before submit.',
         disabled: 'When disabled, both the input and builder button are disabled.'
       }
     },
     internals: {
       kicker: 'Internals',
       title: 'Internal Component Responsibilities',
-      description: 'These components are private implementation details of HynCronExpression. Business pages should not import them directly; the docs list them so people and AI keep boundaries clear.',
+      description:
+        'These components are private implementation details of HynCronExpression. Business pages should not import them directly; the docs list them so people and AI keep boundaries clear.',
       parts: {
         publicField: {
           layer: 'Public Field',
           name: 'index.vue',
-          description: 'Lightweight form field component that owns v-model, the builder button, focus spacing, and lazy dialog loading.',
+          description:
+            'Lightweight form field component that owns v-model, the builder button, focus spacing, and lazy dialog loading.',
           points: {
             model: 'The public entry is `<hyn-cron-expression>`.',
             asyncDialog: 'The dialog is loaded with defineAsyncComponent.',
@@ -2368,7 +2563,8 @@ const validateCronExpressionBeforeSubmit = async (): Promise<boolean> => {'{'}
         dialogShell: {
           layer: 'Dialog Shell',
           name: 'HynCronExpressionDialog.vue',
-          description: 'Uses HynDialog as the shell and owns parsing, visual-model sync, generated output, and next-run preview.',
+          description:
+            'Uses HynDialog as the shell and owns parsing, visual-model sync, generated output, and next-run preview.',
           points: {
             hynDialog: 'Visual and notes regions do not create extra scroll containers.',
             rawMode: 'Advanced expressions enter raw mode instead of being rewritten.',
@@ -2420,7 +2616,8 @@ const validateCronExpressionBeforeSubmit = async (): Promise<boolean> => {'{'}
     coreCode: {
       kicker: 'Core Code',
       title: 'Key Code',
-      description: 'When AI edits Cron, start from these three pieces: public field, lazy dialog loading, and the visual row protocol. Do not copy old business-page slots.',
+      description:
+        'When AI edits Cron, start from these three pieces: public field, lazy dialog loading, and the visual row protocol. Do not copy old business-page slots.',
       fieldTypeTitle: 'Field type',
       fieldTypeCode: `export interface HynFormCronField<TModel extends object> extends HynFormModelField<TModel> {'{'}
   type: 'cron';
@@ -2463,7 +2660,8 @@ const HynCronExpressionDialog = defineAsyncComponent(loadCronDialogModule);`,
     boundary: {
       kicker: 'Boundary',
       title: 'Why Internals Do Not Use HynForm',
-      description: 'Cron seconds, minutes, hours, and days are mutually exclusive option editors, not label/value forms. Dedicated row protocol avoids nested forms, repeated labels, and scroll conflicts.',
+      description:
+        'Cron seconds, minutes, hours, and days are mutually exclusive option editors, not label/value forms. Dedicated row protocol avoids nested forms, repeated labels, and scroll conflicts.',
       doTag: 'Do',
       dontTag: 'Don’t',
       doItems: {
@@ -2471,7 +2669,8 @@ const HynCronExpressionDialog = defineAsyncComponent(loadCronDialogModule);`,
         rowProtocol: 'Keep visual rows as radio, option title, and parameter region.',
         shortLabels: 'Parameter controls must include short labels, such as every 5 minutes.',
         summaryValidation: 'Dynamically import getQuartzCronSummary before submit for final validation.',
-        rawMode: 'Keep advanced legal expressions parse-compatible and show raw-mode hints when they cannot be visually edited.'
+        rawMode:
+          'Keep advanced legal expressions parse-compatible and show raw-mode hints when they cannot be visually edited.'
       },
       dontItems: {
         businessSlot: 'Do not hand-code Cron input append buttons in business pages.',
@@ -2483,7 +2682,8 @@ const HynCronExpressionDialog = defineAsyncComponent(loadCronDialogModule);`,
     docsRule: {
       kicker: 'Documentation Rule',
       title: 'Documentation Maintenance Rules',
-      description: 'When adding or changing HYN components, component docs must change with code. These docs are a shared development contract for people and AI.',
+      description:
+        'When adding or changing HYN components, component docs must change with code. These docs are a shared development contract for people and AI.',
       requiredTag: 'Required',
       forbiddenTag: 'Forbidden',
       requiredItems: {

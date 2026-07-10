@@ -6,7 +6,7 @@
     :node-key="treeField.nodeKey"
     :value-key="treeField.valueKey"
     :placeholder="resolvedPlaceholder"
-    :check-strictly="treeField.checkStrictly !== false"
+    v-model:linkage="linkageModel"
     :multiple="treeField.multiple"
     :clearable="treeField.clearable !== false"
     :filterable="treeField.filterable !== false"
@@ -15,22 +15,25 @@
     :collapse-tags="treeField.collapseTags !== false"
     :max-collapse-tags="treeField.maxCollapseTags || 1"
     :teleported="treeField.teleported ?? true"
+    :dropdown-width="treeField.dropdownWidth ?? 360"
     :disabled="disabled"
   />
 </template>
 
 <script setup lang="ts">
-import HynTreeSelect from '../../HynTreeSelect/index.vue';
 import { useAppI18n } from '@/utils/i18n';
 import type { HynTreeSelectModelValue } from '../../HynTreeSelect/types';
 import type { HynFormModel, HynFormRendererProps, HynFormTreeSelectField } from '../types';
+import HynTreeSelect from '../../HynTreeSelect/index.vue';
 import { getFormFieldValue, setFormFieldValue } from '../utils';
+import { useTreeSelectLinkage } from './useTreeSelectLinkage';
 
 const props = defineProps<HynFormRendererProps>();
 const { t } = useAppI18n();
 
 // 将通用 HYN 字段收敛为当前渲染器的字段契约，避免模板读取不属于该控件的配置。
 const treeField = computed(() => props.field as HynFormTreeSelectField<HynFormModel>);
+const linkageModel = useTreeSelectLinkage(treeField, props.model);
 // 占位文案按字段配置优先，未配置时才使用统一 i18n 默认值。
 const resolvedPlaceholder = computed(
   () => treeField.value.placeholder || t('app.hynForm.selectPlaceholder', { label: treeField.value.label })

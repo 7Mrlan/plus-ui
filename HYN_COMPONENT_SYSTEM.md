@@ -35,7 +35,7 @@ HYN 不是 Element Plus 的替代品。普通按钮、输入框、表单项、�
 - `useHynVirtualTreeTable`：树表可见行、展开状态和懒加载状态管理。
 - `HynRemoteSelect`：表单内远程实体选择，适合用户、角色、岗位、应用、租户等多选和稳定回显。
 - `HynEntityPicker`：弹窗式实体选择，适合授权用户、跨页多选和列表搜索后确认。
-- `HynTreeSelect` / `<hyn-tree-select>`：通用树选择字段，表单和弹窗通过 `type: 'treeSelect'` 配置使用；支持层级树、`checkStrictly` 父子独立选择、`flatten: true` 虚拟平铺、本地搜索和受控 loading。
+- `HynTreeSelect` / `<hyn-tree-select>`：通用树选择字段，表单和弹窗通过 `type: 'treeSelect'` 配置使用；树形模式统一使用 Tree V2，多选下拉内置父子联动模式按钮并支持 `v-model:linkage`，同时支持 `dropdownWidth`、`flatten: true` Select V2 虚拟平铺、本地搜索和受控 loading。
 - `HynDeptSelect` / `<hyn-dept-select>`：系统部门树选择字段，表单和弹窗通过 `type: 'deptSelect'` 配置使用；只负责 `/system/user/deptTree` 加载、会话缓存和部门默认配置，树/平铺交互委托给 `HynTreeSelect`。
 
 ## 选型规则
@@ -49,8 +49,8 @@ HYN 不是 Element Plus 的替代品。普通按钮、输入框、表单项、�
 - 返回数组并包含 `id/parentId`、`treeCode/treeParentCode`、`children` 等树关系字段时，优先使用 `HynVirtualTreeTable`。
 - Swagger/OpenAPI 同时提供子节点标记和按父节点查询接口时，优先配置 `useHynVirtualTreeTable.lazy`。
 - 用户、角色、岗位、应用、租户、接口权限、负责人等远程实体多选、远程搜索、分页回显或跨页选择，优先使用 `HynRemoteSelect` 或 `HynEntityPicker`；它们依赖 `fetchPage/fetchByKeys` 的分页实体契约，不承载树形数据展示。
-- 普通表单里的通用菜单、分类、区域等已加载树字段使用 `HynTreeSelect` 或 HYN 表单字段 `type: 'treeSelect'`；父子不联动配置 `checkStrictly: true`，大树多选且需要消除层级歧义时配置 `flatten: true`，此时使用 Select V2 虚拟平铺列表和前端本地搜索。
-- 普通表单里的系统部门字段使用 `HynDeptSelect` 或 HYN 表单字段 `type: 'deptSelect'`；单选默认写回单个部门主键，多选通过 `multiple: true` 写回主键数组，部门接口和缓存留在业务包装组件，不在页面重复维护 `/system/user/deptTree`。
+- 普通表单里的通用菜单、分类、区域等已加载树字段使用 `HynTreeSelect` 或 HYN 表单字段 `type: 'treeSelect'`；树形多选可在下拉头部切换父子独立或父子联动，业务需同步其他提交字段时通过 `onLinkageChange` 写回模型；大树多选且需要消除层级歧义时配置 `flatten: true`，此时使用 Select V2 虚拟平铺列表和前端本地搜索。
+- 普通表单里的系统部门字段使用 `HynDeptSelect` 或 HYN 表单字段 `type: 'deptSelect'`；单选默认写回单个部门主键，多选通过 `multiple: true` 写回主键数组，树形部门下拉可用 `dropdownWidth` 放宽宽度，部门接口和缓存留在业务包装组件，不在页面重复维护 `/system/user/deptTree`。
 - 需要远程懒加载、权限树编辑、半选提交或复杂节点操作的树场景不要塞进 `treeSelect`；树表使用 `HynVirtualTreeTable`，复杂权限编辑抽专属业务组件。
 
 ## 文档入口
@@ -121,8 +121,8 @@ HYN 文档是人类和 AI 的共同开发协议，不是只给页面展示的 de
 - `HynDialog` 只负责弹窗壳和提交流程；有 `model + fields` 时组合 `HynForm`，纯 slot 弹窗继续触发 `@confirm`。内容超过视口时由 body 内部滚动，不为消除滚动条无限放大弹窗。
 - `fileUpload` / `imageUpload` 用于通用上传并写回后端文件路径；`filePicker` 只选择本地文件并写回 `File`，适合简单 Excel 导入在 `@submit` 中自行构造 `FormData`。
 - `slot` 只作为逃生口，用于详情、复杂导入、预览、权限树、代码预览等非标准表单内容；普通表单字段不得回退到页面级 `.dialog-form` 样式。
-- 通用已加载树字段使用 `treeSelect`，配置项包含 `checkStrictly`、`multiple`、`filterDisabled` 和 `flatten`；`flatten: true` 会使用虚拟平铺列表、分帧构建本地索引和前端搜索，避免大树下拉撑高弹窗。
-- 系统部门字段使用 `deptSelect`，不要在每个业务页重复维护 `/system/user/deptTree` 表单下拉数据；禁用部门默认由组件过滤，业务确需展示时显式配置 `filterDisabled: false`，父子独立多选可配置 `flatten: true`，部门选择会复用 `HynTreeSelect` 的虚拟平铺和本地搜索能力。
+- 通用已加载树字段使用 `treeSelect`，配置项包含 `linkage`、`onLinkageChange`、`multiple`、`filterDisabled`、`dropdownWidth` 和 `flatten`；树形多选通过下拉内联按钮切换联动模式，`flatten: true` 使用虚拟平铺列表、分帧构建本地索引和前端搜索。
+- 系统部门字段使用 `deptSelect`，不要在每个业务页重复维护 `/system/user/deptTree` 表单下拉数据；禁用部门默认由组件过滤，业务确需展示时显式配置 `filterDisabled: false`，树形多选可配置父子联动，父子独立多选可配置 `flatten: true`，部门选择会复用 `HynTreeSelect` 的 Tree V2 树形模式、虚拟平铺和本地搜索能力。
 - Cron 可视化配置这类复杂选项编辑器应抽成专属业务组件，使用 HYN 表单/行级样式协议组织内容，不硬塞进 `fields`。
 - 角色权限树、含模板下载或错误报告的复杂导入、头像裁剪、图片预览等复杂业务内容应抽到专属子组件或专属组件内部，不覆盖 `.hyn-dialog`、`.hyn-table`、`.data-table` 等全局协议。
 

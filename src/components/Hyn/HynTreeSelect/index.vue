@@ -31,32 +31,26 @@
     @visible-change="handleVisibleChange"
     @focus="handleFocus"
   />
-  <el-tree-select
+  <hyn-virtual-tree-dropdown
     v-else
     v-model="innerValue"
-    class="hyn-tree-select"
     :data="treeData"
-    :props="resolvedNodeProps"
-    :node-key="resolvedNodeKey"
+    :node-props="resolvedNodeProps"
     :value-key="resolvedValueKey"
     :placeholder="resolvedPlaceholder"
     :loading="resolvedLoading"
-    :loading-text="resolvedLoadingText"
-    :empty-text="resolvedNoDataText"
+    :no-data-text="resolvedNoDataText"
     :disabled="disabled"
     :clearable="clearable"
     :filterable="filterable"
-    :check-strictly="checkStrictly"
-    :show-checkbox="multiple"
     :multiple="multiple"
-    :collapse-tags="multiple && collapseTags"
+    v-model:linkage="innerLinkage"
+    :collapse-tags="collapseTags"
     :max-collapse-tags="maxCollapseTags"
-    placement="bottom-start"
-    :fallback-placements="treeSelectFallbackPlacements"
-    popper-class="hyn-tree-select-popper"
-    collapse-tags-tooltip
     :teleported="teleported"
-    :render-after-expand="false"
+    :dropdown-width="dropdownWidth"
+    :dropdown-height="dropdownHeight"
+    :option-height="optionHeight"
     @change="handleChange"
     @clear="handleClear"
     @visible-change="handleVisibleChange"
@@ -66,14 +60,11 @@
 
 <script setup lang="ts">
 import type { Placement } from '@popperjs/core';
-import { computed } from 'vue';
+import { computed, useModel, watch } from 'vue';
 import { useAppI18n } from '@/utils/i18n';
-import type {
-  HynTreeSelectEmits,
-  HynTreeSelectModelValue,
-  HynTreeSelectNodeProps,
-  HynTreeSelectProps
-} from './types';
+import type { HynTreeSelectEmits, HynTreeSelectModelValue, HynTreeSelectNodeProps, HynTreeSelectProps } from './types';
+import HynVirtualTreeDropdown from './internal/HynVirtualTreeDropdown.vue';
+import { normalizeHynTreeSelectModelValue } from './internal/modelValue';
 import { useHynTreeSelectOptions } from './useHynTreeSelectOptions';
 
 const props = withDefaults(defineProps<HynTreeSelectProps>(), {
@@ -88,18 +79,41 @@ const props = withDefaults(defineProps<HynTreeSelectProps>(), {
   clearable: true,
   filterable: true,
   multiple: false,
-  checkStrictly: true,
+  linkage: false,
   filterDisabled: false,
   flatten: false,
   collapseTags: true,
   maxCollapseTags: 1,
   teleported: true,
+  dropdownWidth: 360,
   dropdownHeight: 274,
   optionHeight: 34
 });
 
 const emit = defineEmits<HynTreeSelectEmits>();
 const { t } = useAppI18n();
+const innerValue = useModel(props, 'modelValue', {
+  get: value => normalizeHynTreeSelectModelValue(value, props.multiple),
+  set: value => normalizeHynTreeSelectModelValue(value, props.multiple)
+});
+const linkageModel = useModel(props, 'linkage');
+const innerLinkage = computed<boolean>({
+  get: () => props.multiple && linkageModel.value === true,
+  set: linkage => {
+    linkageModel.value = linkage;
+  }
+});
+
+/** 平铺列表不存在父子层级，联动配置与该模式同时启用时直接报错，避免业务误以为配置已生效。 */
+watch(
+  () => [props.flatten, linkageModel.value] as const,
+  ([flatten, linkage]) => {
+    if (flatten && linkage) {
+      throw new TypeError('HynTreeSelect linkage cannot be enabled when flatten is true.');
+    }
+  },
+  { immediate: true }
+);
 
 const treeSelectFallbackPlacements: Placement[] = ['bottom-start'];
 
@@ -109,15 +123,13 @@ const resolvedPlaceholder = computed(() => props.placeholder ?? t('common.select
 const resolvedLoadingText = computed(() => t('app.common.loading'));
 /** 归一化 Element Plus 树节点字段协议，保证树形模式和平铺模式读取同一套字段。 */
 const resolvedNodeProps = computed<HynTreeSelectNodeProps>(() => ({
-  value: props.valueKey ?? props.props?.value ?? 'value',
+  value: props.valueKey ?? props.props?.value ?? props.nodeKey ?? 'value',
   label: props.props?.label ?? 'label',
   children: props.props?.children ?? 'children',
   disabled: props.props?.disabled ?? 'disabled'
 }));
-/** 当前值字段优先遵循显式 `valueKey`，否则沿用节点协议中的 value 字段。 */
-const resolvedValueKey = computed(() => props.valueKey ?? resolvedNodeProps.value.value ?? 'value');
-/** 树组件节点主键和表单值字段保持一致，避免 checkedKeys 与 modelValue 使用不同标识。 */
-const resolvedNodeKey = computed(() => props.nodeKey ?? resolvedValueKey.value);
+/** 选中值和 Tree V2 节点主键统一使用归一化后的 value 字段，避免两套键协议发生漂移。 */
+const resolvedValueKey = computed(() => resolvedNodeProps.value.value ?? 'value');
 /** 将外部树数据包装成响应式 getter，供平铺索引 composable 按引用变化重建缓存。 */
 const sourceData = computed(() => props.data);
 const sourceFilterDisabled = computed(() => props.filterDisabled);
@@ -139,46 +151,24 @@ const {
 const resolvedLoading = computed(() => props.loading || optionsLoading.value);
 /** 无数据文案随加载态切换，避免平铺索引构建期间误显示空结果。 */
 const resolvedNoDataText = computed(() => (resolvedLoading.value ? resolvedLoadingText.value : t('app.common.noData')));
-const innerValue = computed<HynTreeSelectModelValue>({
-  get: () => normalizeModelValue(props.modelValue),
-  set: value => {
-    emit('update:modelValue', normalizeModelValue(value));
-  }
-});
-
 /** Select V2 平铺模式的本地搜索入口。 */
 function handleFlatSearch(keyword: string): void {
   setFlatKeyword(keyword);
 }
 
-/** 根据单选或多选模式归一化绑定值，保持表单模型形态稳定。 */
-function normalizeModelValue(value: HynTreeSelectModelValue): HynTreeSelectModelValue {
-  if (props.multiple) {
-    if (Array.isArray(value)) {
-      return value;
-    }
-    return value === undefined || value === null || value === '' ? [] : [value];
-  }
-  if (Array.isArray(value)) {
-    return value[0];
-  }
-  return value === null ? undefined : value;
-}
-
 /** 选择变化时透传归一化后的值。 */
 function handleChange(value: HynTreeSelectModelValue): void {
-  emit('change', normalizeModelValue(value));
+  emit('change', normalizeHynTreeSelectModelValue(value, props.multiple));
 }
 
-/** 清空时按当前模式写回空数组或 undefined。 */
+/** 清空值由具体选择器通过 v-model 写回，此处只保留 clear 事件语义。 */
 function handleClear(): void {
-  emit('update:modelValue', props.multiple ? [] : undefined);
   emit('clear');
 }
 
 /** 下拉展开状态透传给上层业务适配器。 */
 function handleVisibleChange(visible: boolean): void {
-  if (visible) {
+  if (visible && props.flatten) {
     ensureFlatOptionsReady('active');
   }
   emit('visible-change', visible);
@@ -186,7 +176,9 @@ function handleVisibleChange(visible: boolean): void {
 
 /** 输入聚焦时通知上层可提前加载远程树数据。 */
 function handleFocus(): void {
-  ensureFlatOptionsReady('active');
+  if (props.flatten) {
+    ensureFlatOptionsReady('active');
+  }
   emit('focus');
 }
 </script>
@@ -263,9 +255,5 @@ function handleFocus(): void {
   justify-content: center;
   margin-left: 4px;
   visibility: visible;
-}
-
-:global(.hyn-tree-select-popper.el-tree-select__popper .el-select-dropdown__wrap) {
-  max-height: 274px;
 }
 </style>
