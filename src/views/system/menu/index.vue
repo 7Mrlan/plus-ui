@@ -1,17 +1,34 @@
 <template>
   <div class="p-2 app-container system-menu-page">
     <div class="search-wrap">
-      <el-card shadow="hover" class="search-panel" :class="{ 'is-collapsed': !showSearch }">
+      <el-card
+        shadow="hover"
+        class="search-panel"
+        :class="{ 'is-collapsed': !showSearch }"
+      >
         <template #header>
-          <div class="panel-heading search-panel-toggle" @click.stop="showSearch = !showSearch">
+          <div
+            class="panel-heading search-panel-toggle"
+            @click.stop="showSearch = !showSearch"
+          >
             <div>
-              <span class="panel-kicker">{{ t('app.systemMenu.searchKicker') }}</span>
-              <h3>{{ t('app.systemMenu.filterTitle') }}</h3>
+              <span class="panel-kicker">{{
+                t("app.systemMenu.searchKicker")
+              }}</span>
+              <h3>{{ t("app.systemMenu.filterTitle") }}</h3>
             </div>
           </div>
         </template>
-        <el-form ref="queryFormRef" :model="queryParams" :inline="true" class="query-form">
-          <el-form-item :label="t('app.systemMenu.field.menuName')" prop="menuName">
+        <el-form
+          ref="queryFormRef"
+          :model="queryParams"
+          :inline="true"
+          class="query-form"
+        >
+          <el-form-item
+            :label="t('app.systemMenu.field.menuName')"
+            prop="menuName"
+          >
             <el-input
               v-model="queryParams.menuName"
               :placeholder="t('app.systemMenu.placeholder.menuName')"
@@ -20,7 +37,12 @@
             />
           </el-form-item>
           <el-form-item :label="t('app.systemMenu.field.app')" prop="appId">
-            <el-select v-model="queryParams.appId" :placeholder="t('app.systemMenu.placeholder.app')" clearable filterable>
+            <el-select
+              v-model="queryParams.appId"
+              :placeholder="t('app.systemMenu.placeholder.app')"
+              clearable
+              filterable
+            >
               <el-option
                 v-for="application in applicationOptions"
                 :key="application.value"
@@ -30,13 +52,26 @@
             </el-select>
           </el-form-item>
           <el-form-item :label="t('app.systemMenu.field.status')" prop="status">
-            <el-select v-model="queryParams.status" :placeholder="t('app.systemMenu.placeholder.status')" clearable>
-              <el-option v-for="dict in sys_normal_disable" :key="dict.value" :label="dict.label" :value="dict.value" />
+            <el-select
+              v-model="queryParams.status"
+              :placeholder="t('app.systemMenu.placeholder.status')"
+              clearable
+            >
+              <el-option
+                v-for="dict in sys_normal_disable"
+                :key="dict.value"
+                :label="dict.label"
+                :value="dict.value"
+              />
             </el-select>
           </el-form-item>
           <el-form-item>
-            <el-button type="primary" icon="Search" @click="handleQuery">{{ t('app.common.search') }}</el-button>
-            <el-button icon="Refresh" @click="resetQuery">{{ t('app.common.reset') }}</el-button>
+            <el-button type="primary" icon="Search" @click="handleQuery">{{
+              t("app.common.search")
+            }}</el-button>
+            <el-button icon="Refresh" @click="resetQuery">{{
+              t("app.common.reset")
+            }}</el-button>
           </el-form-item>
         </el-form>
       </el-card>
@@ -46,18 +81,36 @@
       <template #header>
         <div class="toolbar-shell">
           <div class="table-heading">
-            <span class="panel-kicker">{{ t('app.systemMenu.listKicker') }}</span>
-            <h3>{{ t('app.systemMenu.listTitle') }}</h3>
-            <p>{{ t('app.systemMenu.listSummary') }}</p>
+            <span class="panel-kicker">{{
+              t("app.systemMenu.listKicker")
+            }}</span>
+            <h3>{{ t("app.systemMenu.listTitle") }}</h3>
+            <p>{{ t("app.systemMenu.listSummary") }}</p>
           </div>
           <div class="toolbar-actions">
-            <el-button v-hasPermi="['system:menu:add']" type="primary" plain icon="Plus" @click="handleAdd()">
-              {{ t('app.common.add') }}
+            <el-button
+              v-hasPermi="['system:menu:add']"
+              type="primary"
+              plain
+              icon="Plus"
+              @click="handleAdd()"
+            >
+              {{ t("app.common.add") }}
             </el-button>
-            <el-button v-hasPermi="['system:menu:import']" type="info" plain icon="Upload" @click="handleImport">
-              {{ t('app.common.import') }}
+            <el-button
+              v-hasPermi="['system:menu:import']"
+              type="info"
+              plain
+              icon="Upload"
+              @click="handleImport"
+            >
+              {{ t("app.common.import") }}
             </el-button>
-            <right-toolbar v-model:show-search="showSearch" :search="false" @query-table="getList"></right-toolbar>
+            <right-toolbar
+              v-model:show-search="showSearch"
+              :search="false"
+              @query-table="getList"
+            ></right-toolbar>
           </div>
         </div>
       </template>
@@ -128,23 +181,35 @@
 </template>
 
 <script setup name="Menu" lang="ts">
-import type { FormRules } from 'element-plus';
-import { Delete, Edit, Plus } from '@element-plus/icons-vue';
-import type { HynDialogExpose, HynDialogField, HynDialogOption, HynVirtualTreeTableColumn } from '@/components/Hyn/types';
-import type { AppOAuthAllOption } from '@/api/sso/application/types';
-import { listAppOAuthAll } from '@/api/sso/application';
-import { addMenu, delMenu, getMenu, importMenu, listMenu, updateMenu } from '@/api/system/menu';
-import { MenuForm, MenuQuery, MenuVO } from '@/api/system/menu/types';
-import { MenuTypeEnum } from '@/enums/MenuTypeEnum';
-import { useLoading } from '@/hooks/async/useLoading';
-import { useDialogState } from '@/hooks/dialog/useDialogState';
-import { useSearchReset } from '@/hooks/form/useSearchReset';
-import { useSearchToggle } from '@/hooks/form/useSearchToggle';
-import { useHynVirtualTreeTable } from '@/components/Hyn/composables/useHynVirtualTreeTable';
-import modal from '@/plugins/modal';
-import { useDict } from '@/utils/dict';
-import { useAppI18n } from '@/utils/i18n';
-import { handleTree } from '@/utils/platform';
+import type { FormRules } from "element-plus";
+import { Delete, Edit, Plus } from "@element-plus/icons-vue";
+import type {
+  HynDialogExpose,
+  HynDialogField,
+  HynDialogOption,
+  HynVirtualTreeTableColumn,
+} from "@/components/Hyn/types";
+import type { AppOAuthAllOption } from "@/api/sso/application/types";
+import { listAppOAuthAll } from "@/api/sso/application";
+import {
+  addMenu,
+  delMenu,
+  getMenu,
+  importMenu,
+  listMenu,
+  updateMenu,
+} from "@/api/system/menu";
+import { MenuForm, MenuQuery, MenuVO } from "@/api/system/menu/types";
+import { MenuTypeEnum } from "@/enums/MenuTypeEnum";
+import { useLoading } from "@/hooks/async/useLoading";
+import { useDialogState } from "@/hooks/dialog/useDialogState";
+import { useSearchReset } from "@/hooks/form/useSearchReset";
+import { useSearchToggle } from "@/hooks/form/useSearchToggle";
+import { useHynVirtualTreeTable } from "@/components/Hyn/composables/useHynVirtualTreeTable";
+import modal from "@/plugins/modal";
+import { useDict } from "@/utils/dict";
+import { useAppI18n } from "@/utils/i18n";
+import { handleTree } from "@/utils/platform";
 
 /**
  * 菜单父级选择树节点。
@@ -171,7 +236,9 @@ interface MenuImportForm {
 }
 
 const { t } = useAppI18n();
-const { sys_show_hide, sys_normal_disable } = toRefs<any>(useDict('sys_show_hide', 'sys_normal_disable'));
+const { sys_show_hide, sys_normal_disable } = toRefs<any>(
+  useDict("sys_show_hide", "sys_normal_disable")
+);
 
 // 菜单列表是当前页表格数据快照，查询、分页和批量操作都以它作为展示基准。
 const menuList = ref<MenuVO[]>([]);
@@ -190,35 +257,47 @@ const menuDialogRef = ref<HynDialogExpose>();
 const menuImportDialogRef = ref<HynDialogExpose>();
 const menuImport = reactive({
   open: false,
-  isUploading: false
+  isUploading: false,
 });
 /** 菜单导入的业务表单，独立于弹窗 UI 状态，确保关闭弹窗时可以单独重置文件和应用选择。 */
 const menuImportForm = reactive<MenuImportForm>({
   appId: undefined,
-  file: undefined
+  file: undefined,
 });
 // 菜单导入规则保护应用和导入来源，避免把菜单写入错误的应用命名空间。
 const menuImportRules = computed<FormRules>(() => ({
-  appId: [{ required: true, message: t('app.systemMenu.rule.app'), trigger: 'change' }],
-  file: [{ required: true, message: t('app.systemMenu.rule.importFile'), trigger: 'change' }]
+  appId: [
+    {
+      required: true,
+      message: t("app.systemMenu.rule.app"),
+      trigger: "change",
+    },
+  ],
+  file: [
+    {
+      required: true,
+      message: t("app.systemMenu.rule.importFile"),
+      trigger: "change",
+    },
+  ],
 }));
 const initFormData: MenuForm = {
   appId: undefined,
-  path: '',
+  path: "",
   menuId: undefined,
   parentId: 0,
-  menuName: '',
-  MenuCode: '',
-  icon: '',
+  menuName: "",
+  menuCode: "",
+  icon: "",
   menuType: MenuTypeEnum.M,
   orderNum: 1,
-  isFrame: '1',
-  isCache: '0',
-  visible: '0',
-  status: '0',
-  query: '',
-  activeMenu: '',
-  remark: ''
+  isFrame: "1",
+  isCache: "0",
+  visible: "0",
+  status: "0",
+  query: "",
+  activeMenu: "",
+  remark: "",
 };
 // PageData 将表单、查询条件和校验规则放在同一响应式对象里，后续通过 toRefs 保持解构后的响应式。
 const data = reactive<PageData<MenuForm, MenuQuery>>({
@@ -226,198 +305,238 @@ const data = reactive<PageData<MenuForm, MenuQuery>>({
   queryParams: {
     appId: undefined,
     menuName: undefined,
-    status: undefined
+    status: undefined,
   },
-  rules: {}
+  rules: {},
 });
 
 const { queryParams, form } = toRefs<PageData<MenuForm, MenuQuery>>(data);
-const { dialog, dialogLoading, openDialog, closeDialog, setTitle, withDialogLoading } = useDialogState();
+const {
+  dialog,
+  dialogLoading,
+  openDialog,
+  closeDialog,
+  setTitle,
+  withDialogLoading,
+} = useDialogState();
 // 菜单提交校验保护路由名、权限标识和组件路径，错误配置会影响动态路由生成。
 const rules = computed<FormRules>(() => ({
-  appId: [{ required: true, message: t('app.systemMenu.rule.app'), trigger: 'change' }],
-  menuName: [{ required: true, message: t('app.systemMenu.rule.menuName'), trigger: 'blur' }],
-  orderNum: [{ required: true, message: t('app.systemMenu.rule.orderNum'), trigger: 'blur' }],
-  path: [{ required: true, message: t('app.systemMenu.rule.path'), trigger: 'blur' }]
+  appId: [
+    {
+      required: true,
+      message: t("app.systemMenu.rule.app"),
+      trigger: "change",
+    },
+  ],
+  menuName: [
+    {
+      required: true,
+      message: t("app.systemMenu.rule.menuName"),
+      trigger: "blur",
+    },
+  ],
+  orderNum: [
+    {
+      required: true,
+      message: t("app.systemMenu.rule.orderNum"),
+      trigger: "blur",
+    },
+  ],
+  path: [
+    { required: true, message: t("app.systemMenu.rule.path"), trigger: "blur" },
+  ],
 }));
 // 菜单类型选项决定目录、菜单和按钮的不同字段显隐，不能和普通字典值混用。
 const menuTypeOptions = computed<HynDialogOption[]>(() => [
-  { label: t('app.systemMenu.type.directory'), value: MenuTypeEnum.M },
-  { label: t('app.systemMenu.type.menu'), value: MenuTypeEnum.C },
-  { label: t('app.systemMenu.type.button'), value: MenuTypeEnum.F }
+  { label: t("app.systemMenu.type.directory"), value: MenuTypeEnum.M },
+  { label: t("app.systemMenu.type.menu"), value: MenuTypeEnum.C },
+  { label: t("app.systemMenu.type.button"), value: MenuTypeEnum.F },
 ]);
 // 是否选项在页面边界归一化为 label/value，表单、筛选和展示组件共享同一口径。
 const binaryYesNoOptions = computed<HynDialogOption[]>(() => [
-  { label: t('app.common.yes'), value: '0' },
-  { label: t('app.common.no'), value: '1' }
+  { label: t("app.common.yes"), value: "0" },
+  { label: t("app.common.no"), value: "1" },
 ]);
 // 缓存选项在页面边界归一化为 label/value，表单、筛选和展示组件共享同一口径。
 const cacheOptions = computed<HynDialogOption[]>(() => [
-  { label: t('app.systemMenu.cache.cache'), value: '0' },
-  { label: t('app.systemMenu.cache.noCache'), value: '1' }
+  { label: t("app.systemMenu.cache.cache"), value: "0" },
+  { label: t("app.systemMenu.cache.noCache"), value: "1" },
 ]);
 // 菜单表单字段协议集中维护 label、prop、控件类型和选项来源，HYN 渲染器只消费这份配置。
 const menuFormFields = computed<HynDialogField<MenuForm>[]>(() => [
   {
-    key: 'appId',
-    label: t('app.systemMenu.field.app'),
-    prop: 'appId',
-    type: 'select',
+    key: "appId",
+    label: t("app.systemMenu.field.app"),
+    prop: "appId",
+    type: "select",
     options: applicationOptions.value,
-    placeholder: t('app.systemMenu.placeholder.app'),
-    filterable: true
+    placeholder: t("app.systemMenu.placeholder.app"),
+    filterable: true,
   },
   {
-    key: 'parentId',
-    label: t('app.systemMenu.field.parentMenu'),
-    prop: 'parentId',
-    type: 'treeSelect',
+    key: "parentId",
+    label: t("app.systemMenu.field.parentMenu"),
+    prop: "parentId",
+    type: "treeSelect",
     data: menuOptions.value,
-    props: { value: 'menuId', label: 'menuName', children: 'children' },
-    valueKey: 'menuId',
-    placeholder: t('app.systemMenu.placeholder.parentMenu')
-  },
-  { key: 'menuType', label: t('app.systemMenu.field.menuType'), prop: 'menuType', type: 'radio', span: 'full', options: menuTypeOptions.value },
-  {
-    key: 'icon',
-    label: t('app.systemMenu.field.icon'),
-    prop: 'icon',
-    type: 'iconSelect',
-    span: 'full',
-    visible: model => model.menuType !== MenuTypeEnum.F
+    props: { value: "menuId", label: "menuName", children: "children" },
+    valueKey: "menuId",
+    placeholder: t("app.systemMenu.placeholder.parentMenu"),
   },
   {
-    key: 'menuName',
-    label: t('app.systemMenu.field.menuName'),
-    prop: 'menuName',
-    type: 'input',
-    placeholder: t('app.systemMenu.placeholder.menuName')
+    key: "menuType",
+    label: t("app.systemMenu.field.menuType"),
+    prop: "menuType",
+    type: "radio",
+    span: "full",
+    options: menuTypeOptions.value,
   },
   {
-    key: 'MenuCode',
-    label: t('app.systemMenu.field.menuCode'),
-    prop: 'MenuCode',
-    type: 'input',
-    placeholder: t('app.systemMenu.placeholder.menuCode'),
-    maxlength: 100
-  },
-  { key: 'orderNum', label: t('app.systemMenu.field.displayOrder'), prop: 'orderNum', type: 'number', min: 0 },
-  {
-    key: 'isFrame',
-    label: t('app.systemMenu.field.isFrame'),
-    prop: 'isFrame',
-    type: 'radio',
-    tooltip: t('app.systemMenu.tooltip.isFrame'),
-    options: binaryYesNoOptions.value,
-    visible: model => model.menuType !== MenuTypeEnum.F
+    key: "icon",
+    label: t("app.systemMenu.field.icon"),
+    prop: "icon",
+    type: "iconSelect",
+    span: "full",
+    visible: (model) => model.menuType !== MenuTypeEnum.F,
   },
   {
-    key: 'path',
-    label: t('app.systemMenu.field.path'),
-    prop: 'path',
-    type: 'input',
-    placeholder: t('app.systemMenu.placeholder.path'),
-    tooltip: t('app.systemMenu.tooltip.path'),
-    visible: model => model.menuType !== MenuTypeEnum.F
+    key: "menuName",
+    label: t("app.systemMenu.field.menuName"),
+    prop: "menuName",
+    type: "input",
+    placeholder: t("app.systemMenu.placeholder.menuName"),
   },
   {
-    key: 'component',
-    label: t('app.systemMenu.field.component'),
-    prop: 'component',
-    type: 'input',
-    placeholder: t('app.systemMenu.placeholder.component'),
-    tooltip: t('app.systemMenu.tooltip.component'),
-    visible: model => model.menuType === MenuTypeEnum.C
-  },
-  {
-    key: 'perms',
-    label: t('app.systemMenu.field.permission'),
-    prop: 'perms',
-    type: 'input',
-    placeholder: t('app.systemMenu.placeholder.permission'),
+    key: "menuCode",
+    label: t("app.systemMenu.field.menuCode"),
+    prop: "menuCode",
+    type: "input",
+    placeholder: t("app.systemMenu.placeholder.menuCode"),
     maxlength: 100,
-    tooltip: t('app.systemMenu.tooltip.permission'),
-    visible: model => model.menuType !== MenuTypeEnum.M
   },
   {
-    key: 'query',
-    label: t('app.systemMenu.field.query'),
-    prop: 'query',
-    type: 'input',
-    placeholder: t('app.systemMenu.placeholder.query'),
+    key: "orderNum",
+    label: t("app.systemMenu.field.displayOrder"),
+    prop: "orderNum",
+    type: "number",
+    min: 0,
+  },
+  {
+    key: "isFrame",
+    label: t("app.systemMenu.field.isFrame"),
+    prop: "isFrame",
+    type: "radio",
+    tooltip: t("app.systemMenu.tooltip.isFrame"),
+    options: binaryYesNoOptions.value,
+    visible: (model) => model.menuType !== MenuTypeEnum.F,
+  },
+  {
+    key: "path",
+    label: t("app.systemMenu.field.path"),
+    prop: "path",
+    type: "input",
+    placeholder: t("app.systemMenu.placeholder.path"),
+    tooltip: t("app.systemMenu.tooltip.path"),
+    visible: (model) => model.menuType !== MenuTypeEnum.F,
+  },
+  {
+    key: "component",
+    label: t("app.systemMenu.field.component"),
+    prop: "component",
+    type: "input",
+    placeholder: t("app.systemMenu.placeholder.component"),
+    tooltip: t("app.systemMenu.tooltip.component"),
+    visible: (model) => model.menuType === MenuTypeEnum.C,
+  },
+  {
+    key: "perms",
+    label: t("app.systemMenu.field.permission"),
+    prop: "perms",
+    type: "input",
+    placeholder: t("app.systemMenu.placeholder.permission"),
+    maxlength: 100,
+    tooltip: t("app.systemMenu.tooltip.permission"),
+    visible: (model) => model.menuType !== MenuTypeEnum.M,
+  },
+  {
+    key: "query",
+    label: t("app.systemMenu.field.query"),
+    prop: "query",
+    type: "input",
+    placeholder: t("app.systemMenu.placeholder.query"),
     maxlength: 255,
-    tooltip: t('app.systemMenu.tooltip.query'),
-    visible: model => model.menuType === MenuTypeEnum.C
+    tooltip: t("app.systemMenu.tooltip.query"),
+    visible: (model) => model.menuType === MenuTypeEnum.C,
   },
   {
-    key: 'isCache',
-    label: t('app.systemMenu.field.isCache'),
-    prop: 'isCache',
-    type: 'radio',
-    tooltip: t('app.systemMenu.tooltip.isCache'),
+    key: "isCache",
+    label: t("app.systemMenu.field.isCache"),
+    prop: "isCache",
+    type: "radio",
+    tooltip: t("app.systemMenu.tooltip.isCache"),
     options: cacheOptions.value,
-    visible: model => model.menuType === MenuTypeEnum.C
+    visible: (model) => model.menuType === MenuTypeEnum.C,
   },
   {
-    key: 'visible',
-    label: t('app.systemMenu.field.visible'),
-    prop: 'visible',
-    type: 'radio',
-    tooltip: t('app.systemMenu.tooltip.visible'),
+    key: "visible",
+    label: t("app.systemMenu.field.visible"),
+    prop: "visible",
+    type: "radio",
+    tooltip: t("app.systemMenu.tooltip.visible"),
     options: sys_show_hide.value,
-    visible: model => model.menuType !== MenuTypeEnum.F
+    visible: (model) => model.menuType !== MenuTypeEnum.F,
   },
   {
-    key: 'status',
-    label: t('app.systemMenu.field.menuStatus'),
-    prop: 'status',
-    type: 'radio',
-    tooltip: t('app.systemMenu.tooltip.status'),
-    options: sys_normal_disable.value
+    key: "status",
+    label: t("app.systemMenu.field.menuStatus"),
+    prop: "status",
+    type: "radio",
+    tooltip: t("app.systemMenu.tooltip.status"),
+    options: sys_normal_disable.value,
   },
   {
-    key: 'activeMenu',
-    label: t('app.systemMenu.field.activeMenu'),
-    prop: 'activeMenu',
-    type: 'input',
-    placeholder: t('app.systemMenu.placeholder.activeMenu'),
-    tooltip: t('app.systemMenu.tooltip.activeMenu'),
-    visible: model => model.visible !== '0'
+    key: "activeMenu",
+    label: t("app.systemMenu.field.activeMenu"),
+    prop: "activeMenu",
+    type: "input",
+    placeholder: t("app.systemMenu.placeholder.activeMenu"),
+    tooltip: t("app.systemMenu.tooltip.activeMenu"),
+    visible: (model) => model.visible !== "0",
   },
   {
-    key: 'remark',
-    label: t('app.systemMenu.field.remark'),
-    prop: 'remark',
-    type: 'input',
-    placeholder: t('app.systemMenu.placeholder.remark'),
-    maxlength: 500
-  }
+    key: "remark",
+    label: t("app.systemMenu.field.remark"),
+    prop: "remark",
+    type: "input",
+    placeholder: t("app.systemMenu.placeholder.remark"),
+    maxlength: 500,
+  },
 ]);
 // 菜单导入字段集中维护应用选择和导入范围，避免导入弹窗复用主菜单编辑字段。
 const menuImportFields = computed<HynDialogField<MenuImportForm>[]>(() => [
   {
-    key: 'appId',
-    label: t('app.systemMenu.field.app'),
-    prop: 'appId',
-    type: 'select',
+    key: "appId",
+    label: t("app.systemMenu.field.app"),
+    prop: "appId",
+    type: "select",
     options: applicationOptions.value,
-    placeholder: t('app.systemMenu.placeholder.app'),
+    placeholder: t("app.systemMenu.placeholder.app"),
     clearable: true,
     filterable: true,
-    required: true
+    required: true,
   },
   {
-    key: 'file',
-    label: t('app.systemMenu.field.uploadFile'),
-    prop: 'file',
-    type: 'filePicker',
-    accept: '.xls,.xlsx',
-    fileType: ['xls', 'xlsx'],
+    key: "file",
+    label: t("app.systemMenu.field.uploadFile"),
+    prop: "file",
+    type: "filePicker",
+    accept: ".xls,.xlsx",
+    fileType: ["xls", "xlsx"],
     drag: true,
-    buttonText: t('app.systemMenu.importPickFile'),
-    tip: t('app.systemMenu.importFileTip'),
-    required: true
-  }
+    buttonText: t("app.systemMenu.importPickFile"),
+    tip: t("app.systemMenu.importFileTip"),
+    required: true,
+  },
 ]);
 const {
   expanding,
@@ -425,14 +544,14 @@ const {
   visibleRows: visibleMenuRows,
   expandBusyText,
   setRows: setMenuRows,
-  toggleRow: handleToggleMenuRow
+  toggleRow: handleToggleMenuRow,
 } = useHynVirtualTreeTable<MenuVO>(menuList, {
-  getRowKey: row => row.menuId,
-  getParentKey: row => row.parentId,
-  batchSize: 64
+  getRowKey: (row) => row.menuId,
+  getParentKey: (row) => row.parentId,
+  batchSize: 64,
 });
 
-type MenuTagType = 'warning' | 'primary' | 'success' | 'danger';
+type MenuTagType = "warning" | "primary" | "success" | "danger";
 
 /**
  * 解析菜单类型标签。
@@ -440,72 +559,111 @@ type MenuTagType = 'warning' | 'primary' | 'success' | 'danger';
  * @remarks
  * 外链由 `isFrame=0` 表示，优先级高于菜单类型本身；按钮、目录和普通菜单分别使用不同颜色便于树表扫描。
  */
-const getMenuTypeMeta = (menu: Partial<MenuVO>): { label: string; type: MenuTagType } => {
+const getMenuTypeMeta = (
+  menu: Partial<MenuVO>
+): { label: string; type: MenuTagType } => {
   if (menu.menuType === MenuTypeEnum.F) {
-    return { label: t('app.systemMenu.type.button'), type: 'warning' };
+    return { label: t("app.systemMenu.type.button"), type: "warning" };
   }
   // 外链虽然仍是目录或菜单节点，但展示上需要独立标识其跳转语义。
-  if (String(menu.isFrame) === '0') {
-    return { label: t('app.systemMenu.type.externalLink'), type: 'danger' };
+  if (String(menu.isFrame) === "0") {
+    return { label: t("app.systemMenu.type.externalLink"), type: "danger" };
   }
   if (menu.menuType === MenuTypeEnum.M) {
-    return { label: t('app.systemMenu.type.directory'), type: 'primary' };
+    return { label: t("app.systemMenu.type.directory"), type: "primary" };
   }
-  return { label: t('app.systemMenu.type.menu'), type: 'success' };
+  return { label: t("app.systemMenu.type.menu"), type: "success" };
 };
 
 // 菜单表格列协议集中维护列宽、插槽、权限按钮和行级操作，避免模板重复拼列。
 const menuTableColumns = computed<HynVirtualTreeTableColumn<MenuVO>[]>(() => [
-  { key: 'menuName', title: t('app.systemMenu.field.menuName'), field: 'menuName', minWidth: 260, tree: true, slot: 'menuName' },
-  { key: 'menuType', title: t('app.systemMenu.field.type'), field: 'menuType', width: 100, align: 'center', slot: 'menuType' },
-  { key: 'orderNum', title: t('app.systemMenu.field.orderNum'), field: 'orderNum', width: 80, align: 'center' },
-  { key: 'perms', title: t('app.systemMenu.field.permission'), field: 'perms', minWidth: 180 },
-  { key: 'component', title: t('app.systemMenu.field.component'), field: 'component', minWidth: 200 },
-  { key: 'status', title: t('app.systemMenu.field.status'), field: 'status', width: 100, align: 'center', slot: 'status' },
   {
-    key: 'action',
-    title: t('app.common.action'),
-    align: 'center',
-    sticky: 'right',
+    key: "menuName",
+    title: t("app.systemMenu.field.menuName"),
+    field: "menuName",
+    minWidth: 260,
+    tree: true,
+    slot: "menuName",
+  },
+  {
+    key: "menuType",
+    title: t("app.systemMenu.field.type"),
+    field: "menuType",
+    width: 100,
+    align: "center",
+    slot: "menuType",
+  },
+  {
+    key: "orderNum",
+    title: t("app.systemMenu.field.orderNum"),
+    field: "orderNum",
+    width: 80,
+    align: "center",
+  },
+  {
+    key: "perms",
+    title: t("app.systemMenu.field.permission"),
+    field: "perms",
+    minWidth: 180,
+  },
+  {
+    key: "component",
+    title: t("app.systemMenu.field.component"),
+    field: "component",
+    minWidth: 200,
+  },
+  {
+    key: "status",
+    title: t("app.systemMenu.field.status"),
+    field: "status",
+    width: 100,
+    align: "center",
+    slot: "status",
+  },
+  {
+    key: "action",
+    title: t("app.common.action"),
+    align: "center",
+    sticky: "right",
     actions: [
       {
-        key: 'edit',
-        label: t('app.common.edit'),
+        key: "edit",
+        label: t("app.common.edit"),
         icon: Edit,
-        permissions: ['system:menu:edit'],
-        onClick: handleUpdate
+        permissions: ["system:menu:edit"],
+        onClick: handleUpdate,
       },
       {
-        key: 'add',
-        label: t('app.common.add'),
+        key: "add",
+        label: t("app.common.add"),
         icon: Plus,
-        permissions: ['system:menu:add'],
-        onClick: handleAdd
+        permissions: ["system:menu:add"],
+        onClick: handleAdd,
       },
       {
-        key: 'delete',
-        label: t('app.common.delete'),
+        key: "delete",
+        label: t("app.common.delete"),
         icon: Delete,
-        type: 'danger',
-        permissions: ['system:menu:remove'],
-        onClick: handleDelete
-      }
-    ]
-  }
+        type: "danger",
+        permissions: ["system:menu:remove"],
+        onClick: handleDelete,
+      },
+    ],
+  },
 ]);
 
 /** 将 RuoYi.Net 返回的数值字段转换为表单单选框使用的字符串值。 */
 const normalizeMenuForm = (menu: MenuVO): MenuForm => {
-  const isFrame = String(menu.isFrame ?? '1');
-  const isCache = String(menu.isCache ?? '0');
+  const isFrame = String(menu.isFrame ?? "1");
+  const isCache = String(menu.isCache ?? "0");
   // 详情接口可能带 children，表单提交不能把树形子节点带回后端。
   const { children: _children, ...baseMenu } = menu;
 
   return {
     ...baseMenu,
-    query: menu.query ?? '',
-    isFrame: isFrame === '0' ? '0' : '1',
-    isCache: isCache === '1' ? '1' : '0'
+    query: menu.query ?? "",
+    isFrame: isFrame === "0" ? "0" : "1",
+    isCache: isCache === "1" ? "1" : "0",
   };
 };
 
@@ -526,23 +684,30 @@ let menuTreeRequestId = 0;
 /** 查询指定应用下的菜单下拉树结构，未选择应用时保持现有全量树行为。 */
 const getTreeselect = async (appId: string | number | undefined) => {
   const requestId = ++menuTreeRequestId;
-  const menuQuery: MenuQuery | undefined = appId === undefined ? undefined : { appId };
+  const menuQuery: MenuQuery | undefined =
+    appId === undefined ? undefined : { appId };
   menuOptions.value = [];
   const response = await listMenu(menuQuery);
   if (requestId !== menuTreeRequestId) {
     return;
   }
-  const menu: MenuOptionsType = { menuId: 0, menuName: t('app.systemMenu.topCategory'), children: [] };
-  menu.children = handleTree<MenuOptionsType>(response.data, 'menuId');
+  const menu: MenuOptionsType = {
+    menuId: 0,
+    menuName: t("app.systemMenu.topCategory"),
+    children: [],
+  };
+  menu.children = handleTree<MenuOptionsType>(response.data, "menuId");
   menuOptions.value.push(menu);
 };
 /** 加载应用下拉选项，用应用主键作为菜单查询的 appId。 */
 const getApplicationOptions = async () => {
   const response = await listAppOAuthAll();
-  applicationOptions.value = response.data.map((application: AppOAuthAllOption) => ({
-    label: application.appName,
-    value: application.appId
-  }));
+  applicationOptions.value = response.data.map(
+    (application: AppOAuthAllOption) => ({
+      label: application.appName,
+      value: application.appId,
+    })
+  );
 };
 const cancel = () => {
   reset();
@@ -563,7 +728,7 @@ const { resetQuery } = useSearchReset({
   queryParams,
   afterReset: () => {
     handleQuery();
-  }
+  },
 });
 /**
  * 打开新增菜单弹窗。
@@ -575,8 +740,10 @@ const handleAdd = async (row?: Partial<MenuVO>) => {
   initializingMenuForm.value = true;
   reset();
   form.value.appId = row?.appId ?? queryParams.value.appId;
-  row && row.menuId ? (form.value.parentId = row.menuId) : (form.value.parentId = 0);
-  setTitle(t('app.systemMenu.dialog.create'));
+  row && row.menuId
+    ? (form.value.parentId = row.menuId)
+    : (form.value.parentId = 0);
+  setTitle(t("app.systemMenu.dialog.create"));
   openDialog();
   try {
     await withDialogLoading(async () => {
@@ -596,11 +763,13 @@ const handleAdd = async (row?: Partial<MenuVO>) => {
 const handleUpdate = async (row: Partial<MenuVO>) => {
   initializingMenuForm.value = true;
   reset();
-  setTitle(t('app.systemMenu.dialog.edit'));
+  setTitle(t("app.systemMenu.dialog.edit"));
   openDialog();
   try {
     await withDialogLoading(async () => {
-      const detailRequest = row.menuId ? getMenu(row.menuId) : Promise.resolve(undefined);
+      const detailRequest = row.menuId
+        ? getMenu(row.menuId)
+        : Promise.resolve(undefined);
       const detailResponse = await detailRequest;
       let selectedParentId: string | number | undefined;
       if (detailResponse) {
@@ -621,9 +790,11 @@ const handleUpdate = async (row: Partial<MenuVO>) => {
 /** 保存菜单表单，新增和修改共用模型，成功后刷新当前菜单树。 */
 const submitForm = async () => {
   await withDialogLoading(async () => {
-    form.value.menuId ? await updateMenu(form.value) : await addMenu(form.value);
+    form.value.menuId
+      ? await updateMenu(form.value)
+      : await addMenu(form.value);
   });
-  modal.msgSuccess(t('app.common.success'));
+  modal.msgSuccess(t("app.common.success"));
   closeDialog();
   await getList();
 };
@@ -634,10 +805,12 @@ const submitForm = async () => {
  * 后端负责校验是否存在子菜单或权限引用；前端删除成功后刷新整棵虚拟树，确保展开缓存不保留旧节点。
  */
 const handleDelete = async (row: Partial<MenuVO>) => {
-  await modal.confirm(t('app.systemMenu.deleteConfirm', { name: row.menuName ?? '' }));
+  await modal.confirm(
+    t("app.systemMenu.deleteConfirm", { name: row.menuName ?? "" })
+  );
   await delMenu(row.menuId);
   await getList();
-  modal.msgSuccess(t('app.systemMenu.deleteSuccess'));
+  modal.msgSuccess(t("app.systemMenu.deleteSuccess"));
 };
 /** 打开菜单导入弹窗。 */
 const handleImport = () => {
@@ -657,25 +830,28 @@ const resetMenuImport = () => {
 /** 构建菜单导入接口要求的 multipart 请求体，文件字段名必须与后端 `file` 参数保持一致。 */
 const buildMenuImportFormData = (file: File): FormData => {
   const formData = new FormData();
-  formData.append('file', file);
+  formData.append("file", file);
   return formData;
 };
 /** 提交菜单导入文件。 */
 const submitMenuImport = async () => {
   if (menuImportForm.appId === undefined) {
-    modal.msgError(t('app.systemMenu.rule.app'));
+    modal.msgError(t("app.systemMenu.rule.app"));
     return;
   }
   if (!menuImportForm.file) {
-    modal.msgError(t('app.systemMenu.rule.importFile'));
+    modal.msgError(t("app.systemMenu.rule.importFile"));
     return;
   }
   menuImport.isUploading = true;
   try {
     // 导入结果会改变当前应用菜单结构，成功后刷新树表并关闭导入弹窗。
-    const response = await importMenu(menuImportForm.appId, buildMenuImportFormData(menuImportForm.file));
+    const response = await importMenu(
+      menuImportForm.appId,
+      buildMenuImportFormData(menuImportForm.file)
+    );
     menuImport.open = false;
-    modal.msgSuccess(response.msg || t('app.systemMenu.importSuccess'));
+    modal.msgSuccess(response.msg || t("app.systemMenu.importSuccess"));
     await getList();
   } finally {
     menuImport.isUploading = false;
@@ -690,7 +866,11 @@ onMounted(() => {
 watch(
   () => form.value.appId,
   async (appId, previousAppId) => {
-    if (!dialog.visible || appId === previousAppId || initializingMenuForm.value) {
+    if (
+      !dialog.visible ||
+      appId === previousAppId ||
+      initializingMenuForm.value
+    ) {
       return;
     }
     form.value.parentId = 0;
@@ -700,7 +880,7 @@ watch(
 </script>
 
 <style lang="scss" scoped>
-@use '@/assets/styles/components/page-shell' as pageShell;
+@use "@/assets/styles/components/page-shell" as pageShell;
 
 @include pageShell.table-crud-page;
 

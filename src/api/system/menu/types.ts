@@ -1,4 +1,4 @@
-import type { MenuTypeEnum } from '@/enums/MenuTypeEnum';
+import type { MenuTypeEnum } from "@/enums/MenuTypeEnum";
 
 /**
  * 菜单树形结构类型
@@ -122,14 +122,14 @@ export interface RoleMenuButtonOption {
 /**
  * 菜单外链和缓存字段在 RuoYi.Net 后端中使用 0/1 存储。
  */
-export type MenuBinaryFlag = '0' | '1' | 0 | 1;
+export type MenuBinaryFlag = "0" | "1" | 0 | 1;
 /**
  * MenuFormBinaryFlag接口类型。
  *
  * @remarks
  * 当前前端按后端契约使用该类型，不在类型层推断未确认语义。
  */
-export type MenuFormBinaryFlag = '0' | '1';
+export type MenuFormBinaryFlag = "0" | "1";
 
 /**
  * 菜单查询参数类型
@@ -276,7 +276,7 @@ export interface MenuForm {
   /**
    * 菜单编码；新增或编辑时按后端 `MenuCode` 字段原样透传，可为空。
    */
-  MenuCode?: string;
+  menuCode?: string;
   /**
    * 显示排序值。
    */
