@@ -1,7 +1,15 @@
 import type { UserInfo } from '@/api/system/user/types';
 import type { AxiosPromise } from '@/utils/api-types';
 import request from '@/utils/request';
-import type { CheckUserRequest, LoginData, LoginResult, RegisterForm, SmsCodeRequest, VerifyCodeResult } from './types';
+import type {
+  LoginData,
+  LoginResult,
+  PreLoginRequest,
+  PreLoginResult,
+  RegisterForm,
+  SmsCodeRequest,
+  VerifyCodeResult
+} from './types';
 
 /**
  * 使用用户名、密码和验证码登录。
@@ -19,14 +27,14 @@ export function login(data: LoginData): AxiosPromise<LoginResult> {
 }
 
 /**
- * 校验 AD 账号密码并获取已绑定的手机号码。
+ * 使用账号密码执行预登录，并由后端决定直接签发 token 或进入短信二次验证。
  *
  * @remarks
- * `/user/check` 成功时 `data` 为手机号字符串，未配置手机号时严格返回 `null`；调用方不得从其他字段推断手机号。
+ * 请求体严格遵循 `/preLogin` 契约，不附加 `rememberMe` 等页面状态字段。
  */
-export function checkUser(data: CheckUserRequest): AxiosPromise<string | null> {
+export function preLogin(data: PreLoginRequest): AxiosPromise<PreLoginResult> {
   return request({
-    url: '/user/check',
+    url: '/preLogin',
     headers: {
       isToken: false,
       repeatSubmit: false

@@ -7,6 +7,7 @@
 
     <AccountLoginPanel
       v-if="preloadReady && isAccountShellStage"
+      ref="accountLoginPanelRef"
       class="login-account-layer"
       :class="{ 'is-active': isAccountShellStage }"
       :aria-hidden="!isAccountShellStage"
@@ -79,7 +80,12 @@
 
 <script setup name="Login" lang="ts">
 import { useRoute, useRouter, type LocationQuery, type LocationQueryValue } from 'vue-router';
-import type { DingTalkBindingStatus, DingTalkBindOutcome, DingTalkIdentity, DingTalkLoginOutcome } from '@/api/oauth/types';
+import type {
+  DingTalkBindingStatus,
+  DingTalkBindOutcome,
+  DingTalkIdentity,
+  DingTalkLoginOutcome
+} from '@/api/oauth/types';
 import { useUserStore } from '@/store/modules/user';
 import { useAppI18n } from '@/utils/i18n';
 import { redirectAfterLogin } from '@/utils/loginRedirect';
@@ -94,6 +100,12 @@ import { useAccountLogin } from './login/composables/useAccountLogin';
 import { useDingTalkBinding } from './login/composables/useDingTalkBinding';
 import { isDingTalkScanCancelledError, useDingTalkScan } from './login/composables/useDingTalkScan';
 import { useLoginImagePreload } from './login/composables/useLoginImagePreload';
+
+/** 登录页调用账号面板公开重置能力时使用的组件实例类型。 */
+interface AccountLoginPanelInstance {
+  /** 清除拼图成功态并随机生成下一次验证。 */
+  resetPuzzleVerification: () => void;
+}
 
 const scanContainerId = 'dingtalk-qr-container';
 const dingTalkOAuth2AuthSource = 'DINGTALK_OAUTH2';
@@ -121,6 +133,7 @@ const preload = useLoginImagePreload();
 const { ready: preloadReady } = preload;
 const userStore = useUserStore();
 const { t } = useAppI18n();
+const accountLoginPanelRef = ref<AccountLoginPanelInstance>();
 const {
   loginForm,
   loginRules,
@@ -134,7 +147,7 @@ const {
   smsVerificationForm,
   phoneNumberReadonly,
   redirectToTarget,
-  openSmsVerification,
+  authenticateAccount,
   closeSmsVerification,
   showCaptcha,
   hideCaptcha,
@@ -403,23 +416,31 @@ const continueAfterScan = async (outcome: DingTalkLoginOutcome): Promise<void> =
   stage.value = 'binding';
 };
 
-/** 账号密码校验通过后打开短信二次验证弹窗；AD 校验与手机号回填由弹窗流程负责。 */
-const handleAccountLogin = async (): Promise<void> => {
-  await openSmsVerification();
+/** 账号认证完成后按当前入口继续普通跳转或 OAuth2 授权确认流程。 */
+const continueAfterAccountAuthentication = async (): Promise<void> => {
+  if (authorizationFlowRequested.value) {
+    await redirectAuthorizationTarget();
+    return;
+  }
+  await redirectToTarget();
 };
 
-/** 短信验证码校验完成后提交最终登录；授权确认入口需继续使用原授权 redirect。 */
+/** 拼图验证和表单校验通过后执行预登录；无需短信码时直接进入系统。 */
+const handleAccountLogin = async (): Promise<void> => {
+  const authenticated = await authenticateAccount();
+  if (authenticated) {
+    await continueAfterAccountAuthentication();
+  }
+};
+
+/** 短信验证码校验完成后提交最终登录，并复用预登录成功后的跳转规则。 */
 const handleSmsVerificationSubmit = async (): Promise<void> => {
   const authenticated = await authenticateWithSmsVerification();
   if (!authenticated) {
     return;
   }
   closeSmsVerification();
-  if (authorizationFlowRequested.value) {
-    await redirectAuthorizationTarget();
-    return;
-  }
-  await redirectToTarget();
+  await continueAfterAccountAuthentication();
 };
 
 /** 图形验证码填写完成后发送短信；成功时收起表单内验证码并启动重发倒计时。 */
@@ -430,10 +451,11 @@ const handleSendSmsCode = async (): Promise<void> => {
   }
 };
 
-/** 用户主动关闭短信验证弹窗时清理手机号、图形验证码和短信验证码，防止下次登录复用。 */
+/** 用户主动关闭短信验证弹窗时清理短信状态并生成下一次登录使用的新拼图。 */
 const updateSmsVerificationVisibility = (visible: boolean): void => {
   if (!visible) {
     closeSmsVerification();
+    accountLoginPanelRef.value?.resetPuzzleVerification();
   }
 };
 

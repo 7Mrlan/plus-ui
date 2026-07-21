@@ -150,7 +150,7 @@ const props = defineProps<{
   captchaVisible: boolean;
   /** 当前图形验证码图片地址。 */
   captchaUrl: string;
-  /** `/user/check` 请求中的加载状态。 */
+  /** `/preLogin` 预登录请求中的加载状态。 */
   checking: boolean;
   /** `/sms/code` 请求中的加载状态。 */
   sending: boolean;

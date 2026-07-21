@@ -23,11 +23,23 @@ export default {
     accountPanelKicker: 'Enterprise Identity',
     accountPanelTitle: 'Domain Account Login',
     accountPanelDescription: 'Use your enterprise domain account to enter the unified identity platform',
-    accountLabel: 'Account',
-    accountPlaceholder: 'Enter employee ID, email, or mobile number',
+    accountLabel: 'Domain account',
+    accountLabelHint: '(computer sign-in account)',
+    accountPlaceholder: 'Enter your computer sign-in account',
     passwordLabel: 'Password',
-    passwordPlaceholder: 'Enter password',
+    passwordLabelHint: '(computer sign-in password)',
+    passwordPlaceholder: 'Enter your computer sign-in password',
     captchaLabel: 'Captcha',
+    puzzleVerify: {
+      aria: 'Sliding puzzle verification',
+      label: 'Security verification',
+      pending: 'Complete verification to enable sign in',
+      passed: 'Verification complete',
+      sliderText: 'Drag the slider to complete the puzzle',
+      successText: 'Verification complete',
+      failText: 'Incorrect position. Please try again',
+      requiredWarning: 'Please complete the sliding puzzle verification first'
+    },
     rememberMe: 'Remember me',
     forgotPassword: 'Forgot password?',
     passwordGuide: {
@@ -161,6 +173,8 @@ export default {
       preloading: 'Loading...',
       missingBoundToken: 'The DingTalk account is bound, but the backend did not return a system login token',
       missingScanIdentity: 'Missing DingTalk scan identity. Please scan again',
+      preLoginMissingPhoneNumber: 'Pre-login requires SMS verification, but the backend did not return a mobile number',
+      preLoginMissingToken: 'Pre-login succeeded, but the backend did not return a login token',
       bindingUsernameRequired: 'Enter employee ID, email, or mobile number',
       bindingPasswordRequired: 'Enter password'
     }

@@ -36,16 +36,36 @@ export interface LoginData {
 }
 
 /**
- * AD 账号校验请求。
+ * 账号密码预登录请求。
  *
  * @remarks
- * `/user/check` 使用 JSON body 校验域账号凭据，并返回当前账号已绑定的手机号或 `null`。
+ * `/preLogin` 要求六个字段始终以字符串提交；首次预登录时验证码、手机号和短信码传空字符串。
  */
-export interface CheckUserRequest {
-  /** 用于 AD 校验的企业域账号。 */
+export interface PreLoginRequest {
+  /** 企业域账号。 */
   username: string;
-  /** 用于 AD 校验的企业域账号密码。 */
+  /** 企业域账号密码。 */
   password: string;
+  /** 图形验证码输入值，首次预登录固定为空字符串。 */
+  code: string;
+  /** 图形验证码会话标识，首次预登录固定为空字符串。 */
+  uuid: string;
+  /** 手机号码，首次预登录固定为空字符串。 */
+  phoneNumber: string;
+  /** 短信验证码，首次预登录固定为空字符串。 */
+  smsCode: string;
+}
+
+/**
+ * 账号密码预登录结果。
+ */
+export interface PreLoginResult {
+  /** 是否还需要进入短信二次验证。 */
+  needSmsCode: boolean;
+  /** 需要短信验证时由后端返回的已绑定手机号。 */
+  phoneNumber: string | null;
+  /** 无需短信验证时由后端直接签发的登录 token。 */
+  token: string;
 }
 
 /**

@@ -3,11 +3,14 @@ import { to } from 'await-to-js';
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
-import type { CheckUserRequest, LoginData, SmsCodeRequest, VerifyCodeResult } from '@/api/types';
-import { checkUser, getCodeImg, sendSmsCode } from '@/api/login';
+import type { LoginData, PreLoginRequest, PreLoginResult, SmsCodeRequest, VerifyCodeResult } from '@/api/types';
+import { getCodeImg, preLogin, sendSmsCode } from '@/api/login';
 import { useUserStore } from '@/store/modules/user';
 import { readLoginRedirectQuery, redirectAfterLogin } from '@/utils/loginRedirect';
 import type { SmsVerificationForm } from '../types';
+
+/** 账号密码预登录阶段只读取当前表单中的必填凭据。 */
+type AccountCredentials = Pick<PreLoginRequest, 'username' | 'password'>;
 
 /** 短信发送成功后的重发等待秒数，客户端只负责交互防抖，服务端仍必须限制真实频率。 */
 const smsCodeResendIntervalSeconds = 60;
@@ -156,18 +159,34 @@ export function useAccountLogin() {
   };
 
   /**
-   * 读取经主登录表单校验后的 AD 凭据，确保账号检查和最终登录使用同一份账号密码。
+   * 读取经主登录表单校验后的域账号凭据，确保预登录和最终短信登录使用同一份账号密码。
    *
-   * @throws 主表单未完成校验时抛出错误，防止向 `/user/check` 发送空凭据。
+   * @throws 主表单未完成校验时抛出错误，防止向 `/preLogin` 发送空凭据。
    */
-  const readAccountCredentials = (): CheckUserRequest => {
+  const readAccountCredentials = (): AccountCredentials => {
     // 主表单已经完成必填校验；此处再次收口空值判断，避免弹窗流程绕过表单直接调用接口。
     const username = loginForm.value.username?.trim();
     const password = loginForm.value.password;
     if (!username || !password) {
-      throw new Error('Cannot open SMS verification without a username and password');
+      throw new Error('Cannot pre-login without a username and password');
     }
     return { username, password };
+  };
+
+  /**
+   * 构造严格的预登录请求；首次请求尚无验证码和短信上下文，契约要求这些字段提交空字符串。
+   */
+  const buildPreLoginRequest = (): PreLoginRequest => {
+    const credentials = readAccountCredentials();
+    // 后端要求六个字段完整出现，预登录阶段尚未产生的验证码与短信字段只能提交空字符串。
+    return {
+      username: credentials.username,
+      password: credentials.password,
+      code: '',
+      uuid: '',
+      phoneNumber: '',
+      smsCode: ''
+    };
   };
 
   /**
@@ -192,30 +211,48 @@ export function useAccountLogin() {
   };
 
   /**
-   * 打开短信二次验证弹窗，并通过 `/user/check` 校验 AD 凭据及获取已绑定手机号。
+   * 执行账号密码预登录；后端返回 token 时直接建立会话，需要短信码时再打开原验证弹窗。
    *
-   * @remarks
-   * 接口返回 `null` 时手机号保持可编辑；返回非空字符串时手机号只读，避免用户绕过企业目录校验替换接收号码。
+   * @returns 已直接建立登录态时返回 `true`；弹出短信验证或请求失败时返回 `false`。
    */
-  const openSmsVerification = async (): Promise<void> => {
-    const credentials = readAccountCredentials();
+  const authenticateAccount = async (): Promise<boolean> => {
+    const request = buildPreLoginRequest();
     resetSmsVerification();
-    smsVerificationVisible.value = true;
+    smsVerificationVisible.value = false;
     checkingUser.value = true;
+    loading.value = true;
 
-    const [err, response] = await to(checkUser(credentials));
+    const [err, response] = await to(preLogin(request));
     checkingUser.value = false;
+    loading.value = false;
     if (err || !response) {
-      closeSmsVerification();
-      return;
+      return false;
     }
 
-    const phoneNumber = response.data;
-    phoneNumberReadonly.value = phoneNumber !== null;
-    smsVerificationForm.value = {
-      ...smsVerificationForm.value,
-      phoneNumber: phoneNumber ?? ''
-    };
+    const result: PreLoginResult = response.data;
+    if (result.needSmsCode) {
+      const phoneNumber = result.phoneNumber?.trim();
+      if (!phoneNumber) {
+        ElMessage.error(t('app.auth.flow.preLoginMissingPhoneNumber'));
+        return false;
+      }
+      phoneNumberReadonly.value = true;
+      smsVerificationForm.value = {
+        ...smsVerificationForm.value,
+        phoneNumber
+      };
+      smsVerificationVisible.value = true;
+      return false;
+    }
+
+    const loginToken = result.token.trim();
+    if (!loginToken) {
+      ElMessage.error(t('app.auth.flow.preLoginMissingToken'));
+      return false;
+    }
+    userStore.applyLoginToken(loginToken);
+    persistRememberedAccount();
+    return true;
   };
 
   /**
@@ -363,7 +400,7 @@ export function useAccountLogin() {
     smsVerificationForm,
     phoneNumberReadonly,
     redirectToTarget,
-    openSmsVerification,
+    authenticateAccount,
     closeSmsVerification,
     showCaptcha,
     hideCaptcha,

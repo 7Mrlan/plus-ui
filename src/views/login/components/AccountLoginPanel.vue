@@ -63,7 +63,10 @@
           </div>
 
           <el-form-item prop="username">
-            <label class="field-label" for="domain-login-username">{{ $t('app.auth.accountLabel') }}</label>
+            <label class="field-label" for="domain-login-username">
+              <span>{{ $t('app.auth.accountLabel') }}</span>
+              <span class="field-label__hint">{{ $t('app.auth.accountLabelHint') }}</span>
+            </label>
             <el-input
               id="domain-login-username"
               ref="usernameInputRef"
@@ -79,7 +82,10 @@
           </el-form-item>
 
           <el-form-item prop="password">
-            <label class="field-label" for="domain-login-password">{{ $t('app.auth.passwordLabel') }}</label>
+            <label class="field-label" for="domain-login-password">
+              <span>{{ $t('app.auth.passwordLabel') }}</span>
+              <span class="field-label__hint">{{ $t('app.auth.passwordLabelHint') }}</span>
+            </label>
             <el-input
               id="domain-login-password"
               ref="passwordInputRef"
@@ -95,6 +101,38 @@
             </el-input>
           </el-form-item>
 
+          <section
+            ref="puzzleContainerRef"
+            class="puzzle-verification"
+            :class="{ 'is-verified': puzzleVerified }"
+            :aria-label="$t('app.auth.puzzleVerify.aria')"
+          >
+            <div class="puzzle-verification__header">
+              <span class="puzzle-verification__label">{{ $t('app.auth.puzzleVerify.label') }}</span>
+              <span class="puzzle-verification__status" aria-live="polite">
+                {{ puzzleVerified ? $t('app.auth.puzzleVerify.passed') : $t('app.auth.puzzleVerify.pending') }}
+              </span>
+            </div>
+            <Vcode
+              :key="puzzleVerifyKey"
+              type="inside"
+              :show="true"
+              :canvas-width="puzzleCanvasWidth"
+              :canvas-height="puzzleCanvasHeight"
+              :puzzle-scale="0.86"
+              :slider-size="44"
+              :range="8"
+              :imgs="puzzleImages"
+              :success-text="$t('app.auth.puzzleVerify.successText')"
+              :fail-text="$t('app.auth.puzzleVerify.failText')"
+              :slider-text="$t('app.auth.puzzleVerify.sliderText')"
+              class-name="login-puzzle-vcode"
+              @fail="handlePuzzleFail"
+              @reset="handlePuzzleReset"
+              @success="handlePuzzleSuccess"
+            />
+          </section>
+
           <div class="form-meta">
             <el-checkbox v-model="rememberMe">{{ $t('app.auth.rememberMe') }}</el-checkbox>
             <button type="button" class="forgot-link" @click="openPasswordGuideDialog">
@@ -102,7 +140,14 @@
             </button>
           </div>
 
-          <el-button :loading="loading" size="large" type="primary" native-type="submit" class="submit-button">
+          <el-button
+            :disabled="loading || !puzzleVerified"
+            :loading="loading"
+            size="large"
+            type="primary"
+            native-type="submit"
+            class="submit-button"
+          >
             <span v-if="!loading">{{ $t('app.auth.login') }}</span>
             <span v-else>{{ $t('login.logging') }}</span>
           </el-button>
@@ -133,10 +178,19 @@
 </template>
 
 <script setup lang="ts">
+import Vcode from 'vue3-puzzle-vcode';
 import type { LoginData } from '@/api/types';
 import dingtalkIcon from '@/assets/login/dingtalk.svg';
 import loginHeroArtworkPng from '@/assets/login/login.png';
 import loginHeroArtworkWebp from '@/assets/login/login.webp';
+import verifyImage1 from '@/assets/verify/v1.png';
+import verifyImage2 from '@/assets/verify/v2.png';
+import verifyImage3 from '@/assets/verify/v3.png';
+import verifyImage4 from '@/assets/verify/v4.png';
+import verifyImage5 from '@/assets/verify/v5.png';
+import verifyImage6 from '@/assets/verify/v6.png';
+import verifyImage7 from '@/assets/verify/v7.png';
+import verifyImage8 from '@/assets/verify/v8.png';
 import { useAppI18n } from '@/utils/i18n';
 import LoginLanguageSelect from './LoginLanguageSelect.vue';
 import PasswordResetGuideDialog from './PasswordResetGuideDialog.vue';
@@ -163,11 +217,39 @@ const emit = defineEmits<{
 
 // 表单实例只用于校验、重置和滚动到错误项，不承载业务表单数据。
 const formRef = ref<ElFormInstance>();
+// 原生输入引用用于同步密码管理器未触发 v-model 的账号自动填充值。
 const usernameInputRef = ref<ElInputInstance>();
+// 原生输入引用用于同步密码管理器未触发 v-model 的密码自动填充值。
 const passwordInputRef = ref<ElInputInstance>();
 const { t } = useAppI18n();
+const { width: viewportWidth } = useWindowSize();
 // 忘记密码弹窗只承载本地图文指引，不影响账号登录表单数据。
 const passwordGuideVisible = ref<boolean>(false);
+// 验证区域元素尺寸用于让拼图图片和表单输入框保持同宽。
+const puzzleContainerRef = ref<HTMLElement>();
+const { width: puzzleContainerWidth } = useElementSize(puzzleContainerRef);
+const puzzleVerified = ref<boolean>(false);
+const puzzleResetVersion = ref<number>(0);
+const puzzleImages: string[] = [
+  verifyImage1,
+  verifyImage2,
+  verifyImage3,
+  verifyImage4,
+  verifyImage5,
+  verifyImage6,
+  verifyImage7,
+  verifyImage8
+];
+/** 使用验证区域的实际内容宽度绘制拼图，确保与账号和密码输入框左右边界一致。 */
+const puzzleCanvasWidth = computed<number>(() => {
+  const viewportFallback = Math.min(432, Math.max(270, viewportWidth.value - 42));
+  return Math.round(puzzleContainerWidth.value || viewportFallback);
+});
+/** 桌面端限制画布高度，移动端按组件默认比例缩放。 */
+const puzzleCanvasHeight = computed<number>(() => Math.min(180, Math.round(puzzleCanvasWidth.value * 0.46)));
+const puzzleVerifyKey = computed<string>(() =>
+  [puzzleCanvasWidth.value, puzzleCanvasHeight.value, puzzleResetVersion.value].join('-')
+);
 
 const username = computed<string>({
   get: () => props.modelValue.username ?? '',
@@ -214,17 +296,59 @@ const synchronizeBrowserCredentialValues = (): void => {
   }
 };
 
+/** 拼图吻合后立即提交账号表单，由预登录结果决定直接登录或打开短信验证弹窗。 */
+const handlePuzzleSuccess = (): void => {
+  puzzleVerified.value = true;
+  void submit();
+};
+
+/** 拼图位置不匹配时保持登录按钮不可用，等待组件自动刷新。 */
+const handlePuzzleFail = (): void => {
+  puzzleVerified.value = false;
+};
+
+/** 用户刷新拼图时撤销已经通过的本地交互状态。 */
+const handlePuzzleReset = (): void => {
+  puzzleVerified.value = false;
+};
+
+/** 结束当前登录尝试并重新创建拼图，确保下次预登录必须完成新的安全验证。 */
+const resetPuzzleVerification = (): void => {
+  puzzleVerified.value = false;
+  puzzleResetVersion.value += 1;
+};
+
+defineExpose({ resetPuzzleVerification });
+
+// 组件按挂载尺寸绘制 Canvas，视口宽度变化后重新创建拼图并撤销通过状态。
+watch([puzzleCanvasWidth, puzzleCanvasHeight], () => {
+  puzzleVerified.value = false;
+  puzzleResetVersion.value += 1;
+});
+
+// 账号或密码变化后刷新拼图，防止旧的通过状态继续解锁新凭据。
+watch([username, password], () => {
+  if (!puzzleVerified.value) {
+    return;
+  }
+  resetPuzzleVerification();
+});
+
 /** 提交账号表单；校验前先同步浏览器自动填充值，避免用户看到已填但表单仍为空。 */
 const submit = async (): Promise<void> => {
   synchronizeBrowserCredentialValues();
   await nextTick();
   // v-model 同步发生在 nextTick 后，表单校验必须等待父级 modelValue 更新完成。
   const valid = await formRef.value?.validate().catch(() => false);
-  if (valid) {
-    emit('submit');
+  if (!valid) {
+    ElMessage.warning(t('app.auth.requiredWarning'));
     return;
   }
-  ElMessage.warning(t('app.auth.requiredWarning'));
+  if (!puzzleVerified.value) {
+    ElMessage.warning(t('app.auth.puzzleVerify.requiredWarning'));
+    return;
+  }
+  emit('submit');
 };
 </script>
 
@@ -429,7 +553,90 @@ const submit = async (): Promise<void> => {
   line-height: 1.2;
 }
 
+.field-label__hint {
+  margin-left: 2px;
+  color: #9aa5b5;
+  font-weight: 400;
+}
+
 @include auth.auth-form-controls('.account-form');
+
+.puzzle-verification {
+  margin: -2px 0 24px;
+}
+
+.puzzle-verification__header {
+  margin-bottom: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: var(--login-text-sm);
+  line-height: 1.2;
+}
+
+.puzzle-verification__label {
+  color: var(--login-ink-soft);
+  font-weight: 700;
+}
+
+.puzzle-verification__status {
+  color: var(--login-muted);
+  text-align: right;
+}
+
+.puzzle-verification.is-verified .puzzle-verification__status {
+  color: #1a9c72;
+  font-weight: 700;
+}
+
+.puzzle-verification :deep(.login-puzzle-vcode) {
+  width: 100%;
+  height: auto;
+}
+
+.puzzle-verification :deep(.vue-auth-box_) {
+  width: fit-content;
+  max-width: 100%;
+}
+
+.puzzle-verification :deep(.auth-body_) {
+  border: 1px solid rgba(23, 109, 230, 0.12);
+  border-radius: 12px;
+  box-shadow: 0 8px 24px rgba(25, 66, 122, 0.08);
+}
+
+.puzzle-verification :deep(.auth-control_ .range-box) {
+  margin-top: 10px;
+  overflow: hidden;
+  border: 1px solid var(--login-border);
+  border-radius: 10px;
+  background: #f8fbff;
+  box-shadow: none;
+}
+
+.puzzle-verification :deep(.auth-control_ .range-box .range-text) {
+  color: var(--login-muted);
+}
+
+.puzzle-verification :deep(.auth-control_ .range-box .range-slider) {
+  border-radius: 9px;
+  background: rgba(23, 109, 230, 0.16);
+}
+
+.puzzle-verification :deep(.auth-control_ .range-box .range-slider .range-btn) {
+  border-radius: 9px;
+  box-shadow: 0 3px 12px rgba(23, 109, 230, 0.18);
+}
+
+.puzzle-verification.is-verified :deep(.auth-control_ .range-box) {
+  border-color: rgba(26, 156, 114, 0.42);
+  background: #f2fbf7;
+}
+
+.puzzle-verification.is-verified :deep(.auth-control_ .range-box .range-slider) {
+  background: rgba(26, 156, 114, 0.22);
+}
 
 .input-icon {
   width: 18px;
@@ -474,6 +681,15 @@ const submit = async (): Promise<void> => {
 
   width: 100%;
   border-radius: 12px;
+}
+
+.submit-button:disabled,
+.submit-button.is-disabled {
+  color: rgba(255, 255, 255, 0.86);
+  cursor: not-allowed;
+  border-color: transparent;
+  background: #b7c4d6;
+  box-shadow: none;
 }
 
 .other-login {
