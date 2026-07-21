@@ -7,7 +7,12 @@
           <strong>{{ displayName }}</strong>
         </div>
 
-        <div class="profile-tab-list" role="tablist" :aria-label="t('app.profile.tabsLabel')" aria-orientation="vertical">
+        <div
+          class="profile-tab-list"
+          role="tablist"
+          :aria-label="t('app.profile.tabsLabel')"
+          aria-orientation="vertical"
+        >
           <button
             v-for="tab in tabs"
             :id="`profile-tab-${tab.name}`"
@@ -32,6 +37,13 @@
           <ShieldCheck :size="16" />
           <span>{{ t('app.profile.avatarOnlyNotice') }}</span>
         </p>
+
+        <div class="profile-nav-actions">
+          <el-button type="danger" plain class="profile-logout-button" @click="logout">
+            <LogOut :size="16" />
+            <span>{{ t('navbar.logout') }}</span>
+          </el-button>
+        </div>
       </aside>
 
       <main class="profile-content">
@@ -127,20 +139,131 @@
             </article>
           </div>
         </section>
+        <section
+          v-show="activeTab === 'loginAudit'"
+          id="profile-panel-loginAudit"
+          role="tabpanel"
+          aria-labelledby="profile-tab-loginAudit"
+          class="profile-tab-panel"
+        >
+          <el-skeleton v-if="loginAuditLoading && !loginAuditLoaded" animated :rows="6" />
+          <div v-else-if="loginAuditError" class="profile-load-error">
+            <el-alert
+              :title="t('app.profile.loginAudit.loadFailed')"
+              :description="loginAuditError"
+              type="error"
+              show-icon
+              :closable="false"
+            />
+            <el-button type="primary" plain :loading="loginAuditLoading" @click="handleLoginAuditPagination">
+              <RefreshCw :size="15" />
+              <span>{{ t('app.profile.loginAudit.refresh') }}</span>
+            </el-button>
+          </div>
+          <div v-else class="login-audit-shell">
+            <header class="login-audit-header">
+              <div class="login-audit-header__icon" aria-hidden="true">
+                <ShieldCheck :size="19" />
+              </div>
+              <div class="login-audit-header__copy">
+                <h2>{{ t('app.profile.loginAudit.title') }}</h2>
+                <p>{{ t('app.profile.loginAudit.summary') }}</p>
+              </div>
+              <div class="login-audit-header__actions">
+                <span class="login-audit-total">
+                  {{ t('app.profile.loginAudit.total', { total: loginAuditTotal }) }}
+                </span>
+                <el-button
+                  circle
+                  text
+                  bg
+                  :aria-label="t('app.profile.loginAudit.refresh')"
+                  :loading="loginAuditLoading"
+                  @click="handleLoginAuditPagination"
+                >
+                  <RefreshCw :size="16" />
+                </el-button>
+              </div>
+            </header>
+
+            <div class="login-audit-scroll" role="region" :aria-label="t('app.profile.loginAudit.title')" tabindex="0">
+              <el-empty
+                v-if="loginAuditRows.length === 0"
+                :description="t('app.profile.loginAudit.empty')"
+                :image-size="116"
+              />
+              <ol v-else class="login-audit-list">
+                <li v-for="record in loginAuditRows" :key="record.infoId" class="login-audit-item">
+                  <span class="login-audit-item__marker" aria-hidden="true">
+                    <Clock3 :size="16" />
+                  </span>
+                  <div class="login-audit-item__body">
+                    <div class="login-audit-item__heading">
+                      <div>
+                        <dict-tag :options="statusOptions" :value="record.status" />
+                        <p>{{ record.msg }}</p>
+                      </div>
+                      <time>{{ record.loginTime }}</time>
+                    </div>
+                    <dl class="login-audit-item__meta">
+                      <div>
+                        <dt>
+                          <MapPin :size="14" />
+                          {{ t('app.profile.loginAudit.field.ipaddr') }}
+                        </dt>
+                        <dd>{{ record.ipaddr }}</dd>
+                      </div>
+                      <div>
+                        <dt>
+                          <MapPin :size="14" />
+                          {{ t('app.profile.loginAudit.field.loginLocation') }}
+                        </dt>
+                        <dd>{{ record.loginLocation }}</dd>
+                      </div>
+                      <div>
+                        <dt>
+                          <Laptop :size="14" />
+                          {{ t('app.profile.loginAudit.field.device') }}
+                        </dt>
+                        <dd>{{ record.os }} / {{ record.browser }}</dd>
+                      </div>
+                    </dl>
+                  </div>
+                </li>
+              </ol>
+
+              <pagination
+                v-show="loginAuditTotal > 0"
+                v-model:page="loginAuditQuery.pageNum"
+                v-model:limit="loginAuditQuery.pageSize"
+                :total="loginAuditTotal"
+                @pagination="handleLoginAuditPagination"
+              />
+            </div>
+          </div>
+        </section>
       </main>
     </section>
   </div>
 </template>
 
 <script setup name="Profile" lang="ts">
-import { ShieldCheck, Unlink } from '@lucide/vue';
-import UserAvatar from './userAvatar.vue';
+import { Clock3, Laptop, LogOut, MapPin, RefreshCw, ShieldCheck, Unlink } from '@lucide/vue';
+import { useLogout } from '@/hooks/useLogout';
 import { useProfileCenter } from './useProfileCenter';
+import UserAvatar from './userAvatar.vue';
 
 const {
   activeTab,
   displayName,
+  handleLoginAuditPagination,
   handleUnbindSocialAccount,
+  loginAuditError,
+  loginAuditLoaded,
+  loginAuditLoading,
+  loginAuditQuery,
+  loginAuditRows,
+  loginAuditTotal,
   profileError,
   profileFields,
   profileLoading,
@@ -148,11 +271,14 @@ const {
   socialError,
   socialLoaded,
   socialLoading,
+  statusOptions,
   switchTab,
   tabs,
   t,
   unbindingSourceType
 } = useProfileCenter();
+
+const { logout } = useLogout();
 </script>
 
 <style lang="scss" scoped>
@@ -163,6 +289,9 @@ const {
   --profile-muted: #64748b;
   --profile-border: rgba(148, 163, 184, 0.24);
   --profile-shadow: 0 18px 44px rgba(15, 23, 42, 0.08);
+  height: calc(100vh - 150px);
+  min-height: 0;
+  overflow: hidden;
   color: var(--profile-ink);
 }
 
@@ -170,11 +299,15 @@ const {
   display: grid;
   grid-template-columns: 224px minmax(0, 1fr);
   gap: 16px;
-  min-height: calc(100vh - 150px);
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
 }
 
 .profile-nav,
 .profile-content {
+  min-height: 0;
+  overflow: hidden;
   border: 1px solid var(--profile-border);
   border-radius: 22px;
   background: rgba(255, 255, 255, 0.94);
@@ -182,6 +315,8 @@ const {
 }
 
 .profile-nav {
+  display: flex;
+  flex-direction: column;
   align-self: stretch;
   padding: 18px;
 }
@@ -343,14 +478,28 @@ const {
   color: var(--profile-accent);
 }
 
+.profile-nav-actions {
+  margin-top: auto;
+  padding-top: 16px;
+  border-top: 1px solid rgba(148, 163, 184, 0.18);
+}
+
+.profile-logout-button {
+  width: 100%;
+  border-radius: 999px;
+}
+
 .profile-content {
+  display: flex;
+  flex-direction: column;
   min-width: 0;
   padding: 24px;
   align-self: stretch;
 }
 
 .profile-tab-panel {
-  min-height: 100%;
+  min-height: 0;
+  flex: 1;
 }
 
 .profile-alert {
@@ -518,24 +667,286 @@ const {
   border-radius: 999px;
 }
 
+.profile-load-error {
+  display: grid;
+  gap: 14px;
+  justify-items: start;
+}
+
+.profile-load-error :deep(.el-button) {
+  border-radius: 999px;
+}
+
+.login-audit-shell {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 18px;
+  height: 100%;
+  min-height: 0;
+}
+
+.login-audit-scroll {
+  min-height: 0;
+  padding-right: 6px;
+  overflow-y: scroll;
+  overscroll-behavior: contain;
+  scrollbar-color: transparent transparent;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+}
+
+.login-audit-scroll:focus-visible,
+.login-audit-scroll:hover {
+  scrollbar-color: rgba(100, 116, 139, 0.46) transparent;
+}
+
+.login-audit-scroll::-webkit-scrollbar {
+  width: 8px;
+}
+
+.login-audit-scroll::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background: transparent;
+  background-clip: padding-box;
+}
+
+.login-audit-scroll:focus-visible::-webkit-scrollbar-thumb,
+.login-audit-scroll:hover::-webkit-scrollbar-thumb {
+  background-color: rgba(100, 116, 139, 0.46);
+}
+
+.login-audit-header {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  padding: 18px 20px;
+  border: 1px solid rgba(37, 99, 235, 0.16);
+  border-radius: 20px;
+  background:
+    radial-gradient(circle at right top, rgba(96, 165, 250, 0.18), transparent 38%),
+    linear-gradient(135deg, #ffffff 0%, #f7fbff 100%);
+  box-shadow: 0 14px 34px rgba(37, 99, 235, 0.07);
+}
+
+.login-audit-header__icon,
+.login-audit-item__marker {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+}
+
+.login-audit-header__icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 15px;
+  background: linear-gradient(135deg, var(--profile-accent) 0%, #60a5fa 100%);
+  color: #ffffff;
+  box-shadow: 0 12px 24px rgba(37, 99, 235, 0.2);
+}
+
+.login-audit-header__copy {
+  min-width: 0;
+}
+
+.login-audit-header__copy h2,
+.login-audit-header__copy p {
+  margin: 0;
+}
+
+.login-audit-header__copy h2 {
+  margin-top: 3px;
+  color: var(--profile-ink);
+  font-size: 17px;
+  font-weight: 760;
+  line-height: 1.35;
+}
+
+.login-audit-header__copy p {
+  margin-top: 5px;
+  color: var(--profile-muted);
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.login-audit-header__actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.login-audit-header__actions :deep(.el-button) {
+  color: var(--profile-accent);
+}
+
+.login-audit-total {
+  color: var(--profile-muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.login-audit-list {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.login-audit-item {
+  position: relative;
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  gap: 12px;
+}
+
+.login-audit-item:not(:last-child)::after {
+  position: absolute;
+  top: 40px;
+  bottom: -12px;
+  left: 19px;
+  width: 1px;
+  background: linear-gradient(180deg, rgba(37, 99, 235, 0.28), rgba(148, 163, 184, 0.12));
+  content: '';
+}
+
+.login-audit-item__marker {
+  z-index: 1;
+  width: 40px;
+  height: 40px;
+  border: 5px solid #ffffff;
+  border-radius: 50%;
+  background: var(--profile-accent-soft);
+  color: var(--profile-accent);
+  box-shadow: 0 0 0 1px rgba(37, 99, 235, 0.15);
+}
+
+.login-audit-item__body {
+  min-width: 0;
+  padding: 15px 16px;
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  border-radius: 16px;
+  background: #ffffff;
+  transition:
+    border-color 160ms ease,
+    box-shadow 160ms ease,
+    transform 160ms ease;
+}
+
+.login-audit-item__body:hover {
+  transform: translateY(-1px);
+  border-color: rgba(37, 99, 235, 0.34);
+  box-shadow: 0 14px 28px rgba(37, 99, 235, 0.09);
+}
+
+.login-audit-item__heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.login-audit-item__heading > div {
+  min-width: 0;
+}
+
+.login-audit-item__heading p {
+  margin: 7px 0 0;
+  overflow: hidden;
+  color: var(--profile-ink);
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 1.45;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.login-audit-item__heading time {
+  flex: 0 0 auto;
+  color: var(--profile-muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.45;
+  white-space: nowrap;
+}
+
+.login-audit-item__meta {
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr) minmax(0, 1.3fr);
+  gap: 10px 16px;
+  margin: 14px 0 0;
+  padding-top: 13px;
+  border-top: 1px dashed rgba(148, 163, 184, 0.22);
+}
+
+.login-audit-item__meta > div {
+  min-width: 0;
+}
+
+.login-audit-item__meta dt,
+.login-audit-item__meta dd {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.login-audit-item__meta dt {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--profile-muted);
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.login-audit-item__meta dt svg {
+  color: var(--profile-accent);
+}
+
+.login-audit-item__meta dd {
+  margin: 5px 0 0;
+  color: var(--profile-ink);
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 1.45;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .profile-tab,
   .profile-tab__icon,
   .profile-tab__rail,
-  .social-account-card {
+  .social-account-card,
+  .login-audit-item__body {
     transition: none;
   }
 
   .profile-tab:hover .profile-tab__icon,
   .profile-tab:active .profile-tab__icon,
-  .social-account-card:hover {
+  .social-account-card:hover,
+  .login-audit-item__body:hover {
     transform: none;
   }
 }
 
 @media (max-width: 820px) {
+  .profile-page {
+    height: auto;
+    min-height: calc(100vh - 150px);
+    overflow: visible;
+  }
+
   .profile-workspace {
     grid-template-columns: 1fr;
+    height: auto;
+    min-height: calc(100vh - 150px);
+    overflow: visible;
+  }
+
+  .profile-nav,
+  .profile-content {
+    overflow: visible;
   }
 
   .profile-nav {
@@ -564,9 +975,45 @@ const {
     display: none;
   }
 
-  .profile-nav-note {
+  .login-audit-header {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .login-audit-header__actions {
+    grid-column: 2;
+    justify-content: flex-end;
+  }
+
+  .login-audit-item__meta {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .profile-nav-note,
+  .profile-nav-actions {
     grid-column: 1 / -1;
     margin-top: 0;
+  }
+
+  .profile-nav-actions {
+    padding-top: 0;
+    border-top: 0;
+  }
+
+  .profile-content {
+    display: block;
+  }
+
+  .profile-tab-panel,
+  .login-audit-shell {
+    min-height: 100%;
+  }
+
+  .login-audit-shell {
+    height: auto;
+  }
+
+  .login-audit-scroll {
+    overflow-y: auto;
   }
 }
 
@@ -581,6 +1028,29 @@ const {
   }
 
   .profile-tab-list {
+    grid-template-columns: 1fr;
+  }
+
+  .login-audit-header {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .login-audit-header__actions {
+    grid-column: auto;
+    justify-content: space-between;
+  }
+
+  .login-audit-item__heading {
+    display: grid;
+    gap: 8px;
+  }
+
+  .login-audit-item__heading time {
+    white-space: normal;
+  }
+
+  .login-audit-item__meta {
     grid-template-columns: 1fr;
   }
 }

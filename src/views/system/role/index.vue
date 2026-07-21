@@ -84,6 +84,16 @@
             >
               {{ t('app.common.delete') }}
             </el-button>
+            <el-button
+              v-hasPermi="['system:role:edit']"
+              type="info"
+              plain
+              :disabled="ids.length === 0 || hasSelectedProtectedAdminRole"
+              icon="OfficeBuilding"
+              @click="handleBatchSetOwnedDept"
+            >
+              {{ t('app.systemRole.action.batchSetOwnedDept') }}
+            </el-button>
             <el-button v-hasPermi="['system:role:export']" type="warning" plain icon="Download" @click="handleExport">
               {{ t('app.common.export') }}
             </el-button>
@@ -138,6 +148,21 @@
       @closed="reset"
     />
 
+    <hyn-dialog
+      v-model="batchOwnedDeptDialog.visible"
+      :title="t('app.systemRole.dialog.batchSetOwnedDept')"
+      width="480px"
+      :model="batchOwnedDeptForm"
+      :fields="batchOwnedDeptFields"
+      :rules="batchOwnedDeptRules"
+      label-width="100px"
+      :form-loading="batchOwnedDeptDialogLoading"
+      :confirm-loading="batchOwnedDeptDialogLoading"
+      @submit="submitBatchOwnedDept"
+      @cancel="cancelBatchOwnedDept"
+      @closed="resetBatchOwnedDeptForm"
+    />
+
     <!-- 分配角色权限对话框 -->
     <hyn-dialog
       v-model="openDataScope"
@@ -177,6 +202,7 @@
 import type { FormRules } from 'element-plus';
 import { CircleCheck, Delete, Edit, User as UserIcon } from '@element-plus/icons-vue';
 import { useRouter } from 'vue-router';
+import type { RoleForm, RoleOwnedDeptBatchPayload, RoleQuery, RoleSubmitForm, RoleVO } from '@/api/system/role/types';
 import type {
   HynDialogExpose,
   HynDialogField,
@@ -185,8 +211,15 @@ import type {
   HynTableSelectionChange
 } from '@/components/Hyn/types';
 import { roleAppMenuTreeselect } from '@/api/system/menu';
-import { addRole, changeRoleStatus, delRole, getRole, listRole, updateRole } from '@/api/system/role';
-import { RoleVO, RoleForm, RoleQuery, RoleSubmitForm } from '@/api/system/role/types';
+import {
+  addRole,
+  batchSetRoleOwnedDept,
+  changeRoleStatus,
+  delRole,
+  getRole,
+  listRole,
+  updateRole
+} from '@/api/system/role';
 import { useLoading } from '@/hooks/async/useLoading';
 import { useDialogState } from '@/hooks/dialog/useDialogState';
 import { useDateRangeQuery } from '@/hooks/form/useDateRangeQuery';
@@ -250,6 +283,11 @@ const data = reactive<PageData<RoleForm, RoleQuery>>({
   rules: {}
 });
 const { form, queryParams } = toRefs(data);
+/** 批量归属部门弹窗仅维护本次提交的角色和部门主键，避免污染角色基础信息编辑表单。 */
+const batchOwnedDeptForm = reactive<RoleOwnedDeptBatchPayload>({
+  roleIds: [],
+  deptIds: []
+});
 // 角色表单校验保护角色编码、排序和权限范围，错误配置会影响后续菜单和数据权限。
 const rules = computed<FormRules>(() => ({
   roleName: [
@@ -276,6 +314,28 @@ const rules = computed<FormRules>(() => ({
 }));
 const { ids, selectedRows, single, handleSelectionChange } = useTableSelection<RoleVO>(item => item.roleId);
 const { dialog, dialogLoading, openDialog, closeDialog, setTitle, withDialogLoading } = useDialogState();
+const {
+  dialog: batchOwnedDeptDialog,
+  dialogLoading: batchOwnedDeptDialogLoading,
+  openDialog: openBatchOwnedDeptDialog,
+  closeDialog: closeBatchOwnedDeptDialog,
+  withDialogLoading: withBatchOwnedDeptDialogLoading
+} = useDialogState();
+/** 批量归属部门必须至少选择一个部门，防止误把选中角色的归属部门清空。 */
+const batchOwnedDeptRules = computed<FormRules>(() => ({
+  deptIds: [{ required: true, type: 'array', message: t('app.systemRole.rule.ownedDeptRequired'), trigger: 'change' }]
+}));
+/** 批量归属部门弹窗复用 HYN 系统部门选择器，并按接口契约提交部门主键数组。 */
+const batchOwnedDeptFields = computed<HynDialogField<RoleOwnedDeptBatchPayload>[]>(() => [
+  {
+    key: 'deptIds',
+    label: t('app.systemRole.field.ownedDept'),
+    prop: 'deptIds',
+    type: 'deptSelect',
+    multiple: true,
+    placeholder: t('app.systemRole.placeholder.ownedDept')
+  }
+]);
 /** HynTable 的受控选中键，批量删除和受保护角色判断都依赖它与 `ids` 同步。 */
 const selectedRowKeys = ref<HynTableKey[]>([]);
 const {
@@ -556,6 +616,58 @@ const handleStatusChange = async (row: Partial<RoleVO>) => {
     // Switch 已先变更界面值，取消确认或接口失败时必须回滚到原状态。
     row.status = row.status === '0' ? '1' : '0';
   }
+};
+
+/**
+ * 重置批量归属部门弹窗表单，防止关闭后角色或部门选择残留到下一次操作。
+ */
+const resetBatchOwnedDeptForm = (): void => {
+  batchOwnedDeptForm.roleIds = [];
+  batchOwnedDeptForm.deptIds = [];
+};
+
+/**
+ * 打开批量归属部门弹窗。
+ *
+ * @remarks
+ * 当前表格已选角色会作为 `roleIds` 固化到弹窗表单，超级管理员角色不能通过该批量入口修改归属部门。
+ */
+const handleBatchSetOwnedDept = (): void => {
+  if (ids.value.length === 0) {
+    modal.msgWarning(t('app.systemRole.selectRoleForBatchOwnedDept'));
+    return;
+  }
+  if (hasSelectedProtectedAdminRole.value) {
+    modal.msgWarning(t('app.systemRole.protectedAdmin.batchSetOwnedDept'));
+    return;
+  }
+  batchOwnedDeptForm.roleIds = [...ids.value];
+  batchOwnedDeptForm.deptIds = [];
+  openBatchOwnedDeptDialog();
+};
+
+/**
+ * 提交多个角色的归属部门设置。
+ *
+ * @remarks
+ * 接口 `PUT /system/role/ownedDept/batch` 会把同一份 `deptIds` 写入本次已选的全部 `roleIds`。
+ */
+const submitBatchOwnedDept = async (): Promise<void> => {
+  await withBatchOwnedDeptDialogLoading(async () => {
+    await batchSetRoleOwnedDept({
+      roleIds: [...batchOwnedDeptForm.roleIds],
+      deptIds: [...batchOwnedDeptForm.deptIds]
+    });
+  });
+  modal.msgSuccess(t('app.common.success'));
+  closeBatchOwnedDeptDialog();
+  getList();
+};
+
+/** 取消批量归属部门设置并清理本次表单状态。 */
+const cancelBatchOwnedDept = (): void => {
+  closeBatchOwnedDeptDialog();
+  resetBatchOwnedDeptForm();
 };
 
 /** 分配用户 */

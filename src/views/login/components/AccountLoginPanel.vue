@@ -4,7 +4,15 @@
       <section class="account-hero" :aria-label="$t('app.auth.accountHeroAria')">
         <picture>
           <source :srcset="loginHeroArtworkWebp" type="image/webp" />
-          <img class="hero-background" :src="loginHeroArtworkPng" width="1326" height="1187" fetchpriority="high" decoding="async" alt="" />
+          <img
+            class="hero-background"
+            :src="loginHeroArtworkPng"
+            width="1326"
+            height="1187"
+            fetchpriority="high"
+            decoding="async"
+            alt=""
+          />
         </picture>
         <div class="hero-copy">
           <p class="hero-kicker">{{ $t('app.auth.heroKicker') }}</p>
@@ -87,32 +95,6 @@
             </el-input>
           </el-form-item>
 
-          <el-form-item v-if="captchaEnabled" prop="code" class="captcha-item">
-            <label class="field-label" for="domain-login-captcha">{{ $t('app.auth.captchaLabel') }}</label>
-            <div class="captcha-row">
-              <el-input
-                id="domain-login-captcha"
-                v-model="code"
-                type="text"
-                size="large"
-                autocomplete="off"
-                name="domainLoginCaptcha"
-                :placeholder="$t('login.code')"
-              >
-                <template #prefix><svg-icon icon-class="validCode" class="input-icon" /></template>
-              </el-input>
-              <button
-                type="button"
-                class="captcha-image-button"
-                :title="$t('login.refreshCode')"
-                :aria-label="$t('login.refreshCode')"
-                @click="$emit('refresh-code')"
-              >
-                <img v-if="codeUrl" :src="codeUrl" class="captcha-image" alt="" />
-              </button>
-            </div>
-          </el-form-item>
-
           <div class="form-meta">
             <el-checkbox v-model="rememberMe">{{ $t('app.auth.rememberMe') }}</el-checkbox>
             <button type="button" class="forgot-link" @click="openPasswordGuideDialog">
@@ -166,21 +148,15 @@ const props = defineProps<{
   rules: ElFormRules;
   /** 登录提交加载态，防止重复点击并切换按钮文案。 */
   loading: boolean;
-  /** 验证码图片地址，父级通过验证码接口刷新，组件只负责展示和触发刷新事件。 */
-  codeUrl: string;
-  /** 是否显示验证码输入框，取决于后端 captchaEnabled 配置。 */
-  captchaEnabled: boolean;
   /** 右侧面板模式，custom 用于钉钉扫码或授权确认接管默认账号表单区域。 */
   rightPanelMode?: 'account' | 'custom';
 }>();
 
 const emit = defineEmits<{
-  /** 表单字段变化时回写完整 LoginData，避免拆分字段导致 uuid/rememberMe 丢失。 */
+  /** 表单字段变化时回写完整 LoginData，避免拆分字段导致 rememberMe 丢失。 */
   (e: 'update:modelValue', value: LoginData): void;
   /** 表单校验通过后触发真实登录请求。 */
   (e: 'submit'): void;
-  /** 用户点击验证码图片时触发，父级负责重新请求验证码。 */
-  (e: 'refresh-code'): void;
   /** 用户选择钉钉登录入口时触发，父级切换到扫码流程。 */
   (e: 'dingtalk-click'): void;
 }>();
@@ -201,12 +177,6 @@ const username = computed<string>({
 const password = computed<string>({
   get: () => props.modelValue.password ?? '',
   set: value => emit('update:modelValue', { ...props.modelValue, password: value })
-});
-
-/** 验证码输入只同步表单 code，uuid 由父级验证码接口维护，避免组件混入请求状态。 */
-const code = computed<string>({
-  get: () => props.modelValue.code ?? '',
-  set: value => emit('update:modelValue', { ...props.modelValue, code: value })
 });
 
 const rememberMe = computed<boolean>({
@@ -392,9 +362,7 @@ const submit = async (): Promise<void> => {
   padding: 68px clamp(38px, 4vw, 64px) 44px;
   overflow-x: hidden;
   overflow-y: auto;
-  background:
-    linear-gradient(180deg, rgba(247, 249, 252, 0.85) 0%, rgba(255, 255, 255, 0) 35%),
-    var(--login-surface);
+  background: linear-gradient(180deg, rgba(247, 249, 252, 0.85) 0%, rgba(255, 255, 255, 0) 35%), var(--login-surface);
   border-radius: 0 34px 34px 0;
 }
 
@@ -467,46 +435,6 @@ const submit = async (): Promise<void> => {
   width: 18px;
   height: 18px;
   color: #7c8798;
-}
-
-.captcha-row {
-  width: 100%;
-  display: flex;
-  gap: 10px;
-}
-
-.captcha-row .el-input {
-  min-width: 0;
-  flex: 1 1 auto;
-}
-
-.captcha-image-button {
-  flex: 0 0 118px;
-  height: var(--login-control-height);
-  padding: 0;
-  overflow: hidden;
-  cursor: pointer;
-  border: 1px solid var(--login-border);
-  border-radius: var(--login-control-radius);
-  background: var(--login-surface);
-  transition:
-    border-color var(--login-duration) var(--login-ease),
-    box-shadow var(--login-duration) var(--login-ease);
-}
-
-.captcha-image-button:hover {
-  border-color: var(--login-border-strong);
-}
-
-.captcha-image-button:focus-visible {
-  @include auth.focus-ring;
-}
-
-.captcha-image {
-  width: 100%;
-  height: 100%;
-  display: block;
-  object-fit: contain;
 }
 
 .form-meta {
@@ -745,14 +673,6 @@ const submit = async (): Promise<void> => {
 
   .panel-heading h2 {
     font-size: 28px;
-  }
-
-  .captcha-row {
-    gap: 8px;
-  }
-
-  .captcha-image-button {
-    flex-basis: 108px;
   }
 
   .form-meta {

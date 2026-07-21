@@ -1,6 +1,7 @@
 <template>
   <el-select-v2
     v-if="flatten"
+    ref="flatSelectRef"
     v-model="innerValue"
     class="hyn-tree-select"
     :options="visibleFlatOptions"
@@ -60,12 +61,14 @@
 
 <script setup lang="ts">
 import type { Placement } from '@popperjs/core';
-import { computed, useModel, watch } from 'vue';
+import type { SelectV2Instance } from 'element-plus';
+import { computed, ref, useModel, watch } from 'vue';
 import { useAppI18n } from '@/utils/i18n';
 import type { HynTreeSelectEmits, HynTreeSelectModelValue, HynTreeSelectNodeProps, HynTreeSelectProps } from './types';
 import HynVirtualTreeDropdown from './internal/HynVirtualTreeDropdown.vue';
 import { normalizeHynTreeSelectModelValue } from './internal/modelValue';
 import { useHynTreeSelectOptions } from './useHynTreeSelectOptions';
+import { closeHynSelectDropdown, useHynDialogPopperClose } from '../shared/dialogPopperClose';
 
 const props = withDefaults(defineProps<HynTreeSelectProps>(), {
   modelValue: undefined,
@@ -92,6 +95,16 @@ const props = withDefaults(defineProps<HynTreeSelectProps>(), {
 
 const emit = defineEmits<HynTreeSelectEmits>();
 const { t } = useAppI18n();
+/** 平铺模式的 Select V2 根节点用于注册其所属 Dialog 的关闭监听。 */
+const flatSelectRef = ref<SelectV2Instance>();
+/** 读取平铺 Select V2 的真实根节点；树形模式由内部 Popover 自行注册。 */
+function resolveFlatSelectElement(): HTMLElement | undefined {
+  const rootElement = flatSelectRef.value?.$el;
+  return rootElement instanceof HTMLElement ? rootElement : undefined;
+}
+
+useHynDialogPopperClose(resolveFlatSelectElement, () => closeHynSelectDropdown(flatSelectRef.value));
+
 const innerValue = useModel(props, 'modelValue', {
   get: value => normalizeHynTreeSelectModelValue(value, props.multiple),
   set: value => normalizeHynTreeSelectModelValue(value, props.multiple)

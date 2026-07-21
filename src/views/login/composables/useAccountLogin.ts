@@ -1,32 +1,50 @@
+﻿import type { RouteLocationNormalizedLoaded } from 'vue-router';
 import { to } from 'await-to-js';
-import { computed, ref, watch } from 'vue';
-import type { RouteLocationNormalizedLoaded } from 'vue-router';
+import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
-import { getCodeImg } from '@/api/login';
-import type { LoginData, VerifyCodeResult } from '@/api/types';
+import type { CheckUserRequest, LoginData, SmsCodeRequest, VerifyCodeResult } from '@/api/types';
+import { checkUser, getCodeImg, sendSmsCode } from '@/api/login';
 import { useUserStore } from '@/store/modules/user';
 import { readLoginRedirectQuery, redirectAfterLogin } from '@/utils/loginRedirect';
+import type { SmsVerificationForm } from '../types';
+
+/** 短信发送成功后的重发等待秒数，客户端只负责交互防抖，服务端仍必须限制真实频率。 */
+const smsCodeResendIntervalSeconds = 60;
 
 /**
- * 管理 RuoYi.Net 域账号登录、验证码、记住账号和 redirect 行为。
+ * 创建空的短信二次验证表单，避免一次性验证码跨登录尝试复用。
+ */
+const createEmptySmsVerificationForm = (): SmsVerificationForm => ({
+  phoneNumber: '',
+  code: '',
+  uuid: '',
+  smsCode: ''
+});
+
+/**
+ * 管理域账号登录、短信二次验证、记住账号和 redirect 行为。
  */
 export function useAccountLogin() {
   const userStore = useUserStore();
   const router = useRouter();
   const { t } = useI18n();
   const codeUrl = ref('');
-  const captchaEnabled = ref(true);
   const loading = ref(false);
-  const register = ref(false);
+  const checkingUser = ref(false);
+  const sendingSmsCode = ref(false);
+  const smsVerificationVisible = ref(false);
+  const captchaVisible = ref(false);
+  const smsCodeResendSeconds = ref(0);
+  const phoneNumberReadonly = ref(false);
   const redirect = ref('/');
   const loginForm = ref<LoginData>({
     username: '',
     password: '',
-    rememberMe: false,
-    code: '',
-    uuid: ''
+    rememberMe: false
   });
+  const smsVerificationForm = ref<SmsVerificationForm>(createEmptySmsVerificationForm());
+  let smsCodeCountdownTimer: number | undefined;
 
   const loginRules = computed<ElFormRules>(() => ({
     username: [
@@ -42,16 +60,7 @@ export function useAccountLogin() {
         trigger: 'blur',
         message: t('login.rule.password.required')
       }
-    ],
-    code: captchaEnabled.value
-      ? [
-          {
-            required: true,
-            trigger: 'blur',
-            message: t('login.rule.code.required')
-          }
-        ]
-      : []
+    ]
   }));
 
   watch(
@@ -62,60 +71,235 @@ export function useAccountLogin() {
     { immediate: true }
   );
 
-  /** 拉取验证码配置；后端关闭验证码时必须同步清空 code/uuid，避免提交旧验证码污染登录请求。 */
-  const getCode = async (): Promise<void> => {
+  /**
+   * 停止短信重发倒计时，关闭弹窗或组件卸载后不得继续更新已销毁的登录状态。
+   */
+  const stopSmsCodeCountdown = (): void => {
+    if (smsCodeCountdownTimer !== undefined) {
+      window.clearInterval(smsCodeCountdownTimer);
+      smsCodeCountdownTimer = undefined;
+    }
+    smsCodeResendSeconds.value = 0;
+  };
+
+  /**
+   * 从 60 秒启动短信重发倒计时，倒计时结束后才重新开放图形验证码和短信发送流程。
+   */
+  const startSmsCodeCountdown = (): void => {
+    // 新一轮发送先清除可能残留的 timer，再从固定 60 秒开始递减，确保页面只有一个倒计时。
+    stopSmsCodeCountdown();
+    smsCodeResendSeconds.value = smsCodeResendIntervalSeconds;
+    smsCodeCountdownTimer = window.setInterval(() => {
+      const nextSeconds = smsCodeResendSeconds.value - 1;
+      smsCodeResendSeconds.value = nextSeconds > 0 ? nextSeconds : 0;
+      if (smsCodeResendSeconds.value === 0) {
+        stopSmsCodeCountdown();
+      }
+    }, 1000);
+  };
+
+  /**
+   * 拉取发送短信时使用的图形验证码；刷新后必须丢弃旧 code/uuid，避免验证码会话错配。
+   */
+  const refreshCaptcha = async (): Promise<boolean> => {
     const [err, response] = await to(getCodeImg());
     if (err || !response) {
       ElMessage.error(err instanceof Error ? err.message : t('login.captchaLoadFailed'));
-      return;
+      return false;
     }
-    const data = response.data;
-    captchaEnabled.value = data.captchaEnabled ?? true;
-    if (captchaEnabled.value) {
-      codeUrl.value = data.img ? `data:image/gif;base64,${data.img}` : '';
-      loginForm.value.uuid = data.uuid ?? '';
-      return;
+    const data: VerifyCodeResult = response.data;
+    if (data.captchaEnabled === false) {
+      codeUrl.value = '';
+      smsVerificationForm.value = {
+        ...smsVerificationForm.value,
+        code: '',
+        uuid: ''
+      };
+      ElMessage.error(t('app.auth.captchaVerification.unavailable'));
+      return false;
     }
-    codeUrl.value = '';
-    loginForm.value.code = '';
-    loginForm.value.uuid = '';
+
+    const captchaUrl = data.img ? `data:image/gif;base64,${data.img}` : '';
+    const uuid = data.uuid ?? '';
+    if (!captchaUrl || !uuid) {
+      codeUrl.value = '';
+      smsVerificationForm.value = {
+        ...smsVerificationForm.value,
+        code: '',
+        uuid: ''
+      };
+      ElMessage.error(t('login.captchaLoadFailed'));
+      return false;
+    }
+
+    codeUrl.value = captchaUrl;
+    smsVerificationForm.value = {
+      ...smsVerificationForm.value,
+      code: '',
+      uuid
+    };
+    return true;
   };
 
-  /** 恢复“记住账号”偏好；历史密码缓存会被主动删除，登录页不再承担本地记住密码能力。 */
+  /**
+   * 恢复“记住账号”偏好；历史密码缓存会被主动删除，登录页不再承担本地记住密码能力。
+   */
   const restoreLoginData = (): void => {
     const username = localStorage.getItem('username');
     const rememberMe = localStorage.getItem('rememberMe');
     localStorage.removeItem('password');
-    const { code, uuid } = loginForm.value;
     loginForm.value = {
       username: username === null ? String(loginForm.value.username ?? '') : username,
       password: username === null ? String(loginForm.value.password ?? '') : '',
-      rememberMe: rememberMe === 'true',
-      code,
-      uuid
+      rememberMe: rememberMe === 'true'
     };
   };
 
-  /** 生成提交给登录接口的 payload，验证码字段只在后端声明启用时附带。 */
-  const buildLoginPayload = (): LoginData => {
-    const payload: LoginData = {
-      username: loginForm.value.username?.trim(),
-      password: loginForm.value.password,
-      rememberMe: loginForm.value.rememberMe
-    };
-    if (captchaEnabled.value) {
-      payload.code = loginForm.value.code;
-      payload.uuid = loginForm.value.uuid;
+  /**
+   * 读取经主登录表单校验后的 AD 凭据，确保账号检查和最终登录使用同一份账号密码。
+   *
+   * @throws 主表单未完成校验时抛出错误，防止向 `/user/check` 发送空凭据。
+   */
+  const readAccountCredentials = (): CheckUserRequest => {
+    // 主表单已经完成必填校验；此处再次收口空值判断，避免弹窗流程绕过表单直接调用接口。
+    const username = loginForm.value.username?.trim();
+    const password = loginForm.value.password;
+    if (!username || !password) {
+      throw new Error('Cannot open SMS verification without a username and password');
     }
-    return payload;
+    return { username, password };
   };
 
-  /** 登录成功后按 redirect 语义跳转；外部地址和内部路由统一交给 redirect 工具校验。 */
+  /**
+   * 清空弹窗一次性状态；关闭或重新打开时不允许继续使用旧手机号、短信码和图形验证码会话。
+   */
+  const resetSmsVerification = (): void => {
+    stopSmsCodeCountdown();
+    smsVerificationForm.value = createEmptySmsVerificationForm();
+    phoneNumberReadonly.value = false;
+    codeUrl.value = '';
+    captchaVisible.value = false;
+  };
+
+  /**
+   * 关闭短信验证弹窗并清理一次性认证状态。
+   */
+  const closeSmsVerification = (): void => {
+    smsVerificationVisible.value = false;
+    checkingUser.value = false;
+    sendingSmsCode.value = false;
+    resetSmsVerification();
+  };
+
+  /**
+   * 打开短信二次验证弹窗，并通过 `/user/check` 校验 AD 凭据及获取已绑定手机号。
+   *
+   * @remarks
+   * 接口返回 `null` 时手机号保持可编辑；返回非空字符串时手机号只读，避免用户绕过企业目录校验替换接收号码。
+   */
+  const openSmsVerification = async (): Promise<void> => {
+    const credentials = readAccountCredentials();
+    resetSmsVerification();
+    smsVerificationVisible.value = true;
+    checkingUser.value = true;
+
+    const [err, response] = await to(checkUser(credentials));
+    checkingUser.value = false;
+    if (err || !response) {
+      closeSmsVerification();
+      return;
+    }
+
+    const phoneNumber = response.data;
+    phoneNumberReadonly.value = phoneNumber !== null;
+    smsVerificationForm.value = {
+      ...smsVerificationForm.value,
+      phoneNumber: phoneNumber ?? ''
+    };
+  };
+
+  /**
+   * 点击“发送验证码”后按需加载图形验证码并在当前短信表单内展开；未加载成功时不发送短信请求。
+   */
+  const showCaptcha = async (): Promise<void> => {
+    if (smsCodeResendSeconds.value > 0 || sendingSmsCode.value || loading.value) {
+      return;
+    }
+    const loaded = await refreshCaptcha();
+    if (!loaded) {
+      return;
+    }
+    captchaVisible.value = true;
+  };
+
+  /**
+   * 短信发送成功后收起当前表单内的图形验证码，同时保留 code/uuid 供最终 `/login` 原样提交。
+   */
+  const hideCaptcha = (): void => {
+    captchaVisible.value = false;
+  };
+
+  /**
+   * 向当前账号的手机号发送短信验证码。
+   *
+   * @remarks
+   * 参数在 API 适配器中被严格序列化为 Swagger 定义的 PascalCase query 名称；成功后保留 code/uuid 供最终 `/login` 再次提交。
+   */
+  const sendVerificationSmsCode = async (): Promise<boolean> => {
+    const credentials = readAccountCredentials();
+    const form = smsVerificationForm.value;
+    if (!form.code.trim() || !form.uuid) {
+      ElMessage.warning(t('app.auth.captchaVerification.rules.codeRequired'));
+      return false;
+    }
+
+    const request: SmsCodeRequest = {
+      phoneNumber: form.phoneNumber.trim(),
+      username: credentials.username,
+      code: form.code.trim(),
+      uuid: form.uuid
+    };
+    sendingSmsCode.value = true;
+    const [err] = await to(sendSmsCode(request));
+    sendingSmsCode.value = false;
+    if (err) {
+      await refreshCaptcha();
+      return false;
+    }
+
+    startSmsCodeCountdown();
+    ElMessage.success(t('app.auth.smsVerification.codeSent'));
+    return true;
+  };
+
+  /**
+   * 生成最终登录请求；图形验证码、UUID、手机号和短信验证码均来自本次验证弹窗，不能混用历史值。
+   */
+  const buildLoginPayload = (): LoginData => {
+    // 短信只有经图形验证成功才会发送，因此最终登录必须带回同一组 code/uuid，而不是重新生成验证码会话。
+    const credentials = readAccountCredentials();
+    const form = smsVerificationForm.value;
+    return {
+      username: credentials.username,
+      password: credentials.password,
+      rememberMe: loginForm.value.rememberMe,
+      code: form.code.trim(),
+      uuid: form.uuid,
+      phoneNumber: form.phoneNumber.trim(),
+      smsCode: form.smsCode.trim()
+    };
+  };
+
+  /**
+   * 登录成功后按 redirect 语义跳转；外部地址和内部路由统一交给 redirect 工具校验。
+   */
   const redirectToTarget = async (): Promise<void> => {
     await redirectAfterLogin(router, redirect.value);
   };
 
-  /** 保存用户选择的记住账号偏好，继续禁止本地持久化密码。 */
+  /**
+   * 保存用户选择的记住账号偏好，继续禁止本地持久化密码。
+   */
   const persistRememberedAccount = (): void => {
     if (loginForm.value.rememberMe) {
       localStorage.setItem('username', String(loginForm.value.username));
@@ -127,8 +311,10 @@ export function useAccountLogin() {
     localStorage.removeItem('password');
   };
 
-  /** 仅完成账号密码认证并写入 token，不执行登录后的业务跳转。 */
-  const authenticateWithAccount = async (): Promise<boolean> => {
+  /**
+   * 完成短信二次验证后的最终登录请求；失败时保留已发送短信对应的 code/uuid，允许用户更正短信验证码后再次提交。
+   */
+  const authenticateWithSmsVerification = async (): Promise<boolean> => {
     loading.value = true;
     const [err] = await to(userStore.login(buildLoginPayload()));
     loading.value = false;
@@ -136,41 +322,56 @@ export function useAccountLogin() {
       persistRememberedAccount();
       return true;
     }
-    if (captchaEnabled.value) {
-      await getCode();
-    }
     return false;
   };
 
-  /** 表单登录入口；认证成功才跳转，失败时保留当前输入并按需刷新验证码。 */
-  const handleLogin = async (): Promise<void> => {
-    const authenticated = await authenticateWithAccount();
-    if (authenticated) {
-      await redirectToTarget();
-    }
-  };
-
+  /**
+   * 回写账号登录表单；组件通过完整对象更新，避免 rememberMe 等字段在输入时丢失。
+   */
   const updateLoginForm = (value: LoginData): void => {
     loginForm.value = value;
   };
 
-  const initialize = async (): Promise<void> => {
-    await getCode();
+  /**
+   * 回写短信验证表单；uuid 只由验证码接口更新，组件不展示也不修改该字段。
+   */
+  const updateSmsVerificationForm = (value: SmsVerificationForm): void => {
+    smsVerificationForm.value = value;
+  };
+
+  /**
+   * 初始化本地账号偏好；图形验证码仅在用户请求发送短信时加载，避免首屏生成未使用的一次性会话。
+   */
+  const initialize = (): void => {
     restoreLoginData();
   };
+
+  onBeforeUnmount(() => {
+    stopSmsCodeCountdown();
+  });
 
   return {
     loginForm,
     loginRules,
     codeUrl,
-    captchaEnabled,
     loading,
-    register,
+    checkingUser,
+    sendingSmsCode,
+    smsVerificationVisible,
+    captchaVisible,
+    smsCodeResendSeconds,
+    smsVerificationForm,
+    phoneNumberReadonly,
     redirectToTarget,
-    authenticateWithAccount,
-    handleLogin,
-    getCode,
+    openSmsVerification,
+    closeSmsVerification,
+    showCaptcha,
+    hideCaptcha,
+    refreshCaptcha,
+    sendVerificationSmsCode,
+    authenticateWithSmsVerification,
     updateLoginForm,
+    updateSmsVerificationForm,
     initialize
   };
 }

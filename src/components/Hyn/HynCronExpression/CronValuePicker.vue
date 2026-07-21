@@ -1,5 +1,6 @@
 <template>
   <el-popover
+    v-model:visible="popoverVisible"
     placement="bottom-start"
     trigger="click"
     :width="popoverWidth"
@@ -8,6 +9,7 @@
   >
     <template #reference>
       <el-button
+        ref="triggerButtonRef"
         class="cron-value-picker__trigger"
         :class="{ 'is-empty': !selectedOptions.length }"
         :style="triggerStyle"
@@ -47,7 +49,10 @@
 
 <script setup lang="ts">
 import { ArrowDown, Close } from '@element-plus/icons-vue';
+import type { ButtonInstance } from 'element-plus';
+import { ref } from 'vue';
 import { useAppI18n } from '@/utils/i18n';
+import { useHynDialogPopperClose } from '../shared/dialogPopperClose';
 
 /** Cron 多值选择器的候选项。 */
 export interface CronValuePickerOption {
@@ -86,6 +91,20 @@ interface Emits {
 const props = defineProps<Props>();
 const emit = defineEmits<Emits>();
 const { t } = useAppI18n();
+/** Cron 触发按钮用于注册其所属 Dialog 的关闭监听。 */
+const triggerButtonRef = ref<ButtonInstance>();
+/** 受控可见状态用于在 Dialog 开始离场时同步收起 Popover。 */
+const popoverVisible = ref(false);
+
+/** 读取 Cron 触发按钮的真实根节点。 */
+function resolveTriggerButtonElement(): HTMLElement | undefined {
+  const rootElement = triggerButtonRef.value?.$el;
+  return rootElement instanceof HTMLElement ? rootElement : undefined;
+}
+
+useHynDialogPopperClose(resolveTriggerButtonElement, () => {
+  popoverVisible.value = false;
+});
 
 // Cron 下拉触发器宽度由配置推导，保证按钮和面板使用同一布局基准。
 const triggerStyle = computed<Record<string, string>>(() => ({

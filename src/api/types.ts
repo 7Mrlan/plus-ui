@@ -27,8 +27,42 @@ export interface LoginData {
   rememberMe?: boolean;
   /** 用户输入的验证码。 */
   code?: string;
-  /** 验证码接口返回的唯一标识。 */
+  /** 图形验证码接口返回的唯一标识；短信发送和最终登录时原样提交。 */
   uuid?: string;
+  /** 完成 AD 校验后用于短信验证的手机号码。 */
+  phoneNumber?: string;
+  /** 用户输入的短信验证码。 */
+  smsCode?: string;
+}
+
+/**
+ * AD 账号校验请求。
+ *
+ * @remarks
+ * `/user/check` 使用 JSON body 校验域账号凭据，并返回当前账号已绑定的手机号或 `null`。
+ */
+export interface CheckUserRequest {
+  /** 用于 AD 校验的企业域账号。 */
+  username: string;
+  /** 用于 AD 校验的企业域账号密码。 */
+  password: string;
+}
+
+/**
+ * 短信验证码发送请求。
+ *
+ * @remarks
+ * Swagger 将 `/sms/code` 的 query 参数声明为 `PhoneNumber`、`Username`、`Code`、`Uuid`；前端适配器必须按该名称序列化。
+ */
+export interface SmsCodeRequest {
+  /** 接收短信验证码的手机号码。 */
+  phoneNumber: string;
+  /** 已通过 AD 校验的企业域账号。 */
+  username: string;
+  /** 当前图形验证码输入值。 */
+  code: string;
+  /** 当前图形验证码会话标识。 */
+  uuid: string;
 }
 
 /**

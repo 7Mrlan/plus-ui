@@ -65,6 +65,7 @@
     </div>
     <template #reference>
       <div
+        ref="triggerRef"
         class="hyn-tree-select hyn-tree-select__virtual-trigger"
         :class="{
           'is-disabled': disabled,
@@ -125,6 +126,7 @@ import type { Placement } from '@popperjs/core';
 import { ArrowDown, CircleClose, Connection, Search } from '@element-plus/icons-vue';
 import { computed, nextTick, ref, watch } from 'vue';
 import { useAppI18n } from '@/utils/i18n';
+import { useHynDialogPopperClose } from '../../shared/dialogPopperClose';
 import type { HynTreeSelectModelValue, HynTreeSelectNode, HynTreeSelectNodeProps, HynTreeSelectValue } from '../types';
 import { getHynTreeSelectedKeys, normalizeHynTreeSelectModelValue } from './modelValue';
 import {
@@ -224,6 +226,8 @@ const { t } = useAppI18n();
 const fallbackPlacements: Placement[] = ['bottom-start'];
 const popperClass = 'hyn-tree-select-popper hyn-tree-select-virtual-popper';
 const treeRef = ref<HynTreeV2Instance>();
+/** Tree V2 下拉触发器用于注册其所属 Dialog 的关闭监听。 */
+const triggerRef = ref<HTMLElement>();
 /** 选择状态重放序号，用于丢弃快速外部回填时过期的异步刷新。 */
 let selectionRefreshToken = 0;
 /** Tree V2 下拉由 Popover 承载，显式持有可见状态以同步触发器样式和 visible-change 事件。 */
@@ -369,6 +373,8 @@ function openDropdown(): void {
 function closeDropdown(): void {
   dropdownVisible.value = false;
 }
+
+useHynDialogPopperClose(() => triggerRef.value, closeDropdown);
 
 /** 切换父子联动模式；按钮只在树形多选下拉中展示。 */
 function handleLinkageToggle(): void {

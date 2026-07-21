@@ -161,13 +161,13 @@
               </el-link>
             </template>
             <template #status="{ row }">
-              <el-switch
-                v-model="row.status"
-                active-value="0"
-                inactive-value="1"
-                :disabled="isProtectedAdminUser(row)"
-                @change="handleStatusChange(row)"
-              ></el-switch>
+              <el-tag :type="row.status === '0' ? 'success' : 'danger'">
+                {{
+                  row.status === '0'
+                    ? t('app.systemUser.employmentStatus.employed')
+                    : t('app.systemUser.employmentStatus.departed')
+                }}
+              </el-tag>
             </template>
           </hyn-table>
 
@@ -256,6 +256,8 @@
 import { ArrowDown, CircleCheck, Delete, Edit, Key as KeyIcon, UploadFilled } from '@element-plus/icons-vue';
 import { to } from 'await-to-js';
 import { useRoute, useRouter } from 'vue-router';
+import type { DeptTreeVO } from '@/api/system/dept/types';
+import type { UserForm, UserQuery, UserVO } from '@/api/system/user/types';
 import type {
   HynDialogExpose,
   HynDialogField,
@@ -265,9 +267,7 @@ import type {
   HynTableSelectionChange
 } from '@/components/Hyn/types';
 import { getConfigKey } from '@/api/system/config';
-import type { DeptTreeVO } from '@/api/system/dept/types';
 import api from '@/api/system/user';
-import type { UserForm, UserQuery, UserVO } from '@/api/system/user/types';
 import { postEntityAdapter, roleEntityAdapter } from '@/components/Hyn/adapters/system';
 import TreePanel from '@/components/TreePanel/index.vue';
 import { useLoading } from '@/hooks/async/useLoading';
@@ -336,7 +336,7 @@ const columnLabelKeys = [
   'app.systemUser.field.nickName',
   'app.systemUser.field.deptName',
   'app.systemUser.field.phonenumber',
-  'app.systemUser.field.status',
+  'app.systemUser.field.employmentStatus',
   'app.systemUser.field.createTime'
 ] as const;
 
@@ -612,7 +612,13 @@ const userTableColumns = computed<HynTableColumn<UserVO>[]>(() => {
     result.push({ key: 'phonenumber', label: t('app.systemUser.field.phonenumber'), prop: 'phonenumber', width: 120 });
   }
   if (columns.value[5].visible) {
-    result.push({ key: 'status', label: t('app.systemUser.field.status'), prop: 'status', width: 100, slot: 'status' });
+    result.push({
+      key: 'status',
+      label: t('app.systemUser.field.employmentStatus'),
+      prop: 'status',
+      width: 100,
+      slot: 'status'
+    });
   }
   if (columns.value[6].visible) {
     result.push({
@@ -748,22 +754,6 @@ const handleDelete = async (row?: Partial<UserVO>) => {
   }
 };
 
-/** 用户状态修改  */
-const handleStatusChange = async (row: Partial<UserVO>) => {
-  if (isProtectedAdminUser(row)) {
-    modal.msgWarning(t('app.systemUser.protectedDisableWarning'));
-    return;
-  }
-  const text = row.status === '0' ? t('app.systemUser.enable') : t('app.systemUser.disable');
-  try {
-    await modal.confirm(t('app.systemUser.statusConfirm', { action: text, name: row.userName ?? '' }));
-    await api.changeUserStatus(row.userId, row.status);
-    modal.msgSuccess(t('app.systemUser.statusSuccess', { action: text }));
-  } catch (err) {
-    // Switch 组件已经先改了 UI，取消确认或接口失败都要回滚到后端仍然保存的状态。
-    row.status = row.status === '0' ? '1' : '0';
-  }
-};
 /** 跳转角色分配 */
 const handleAuthRole = (row: Partial<UserVO>) => {
   const userId = row.userId;

@@ -1,5 +1,5 @@
 <template>
-  <el-tabs v-model="activeTabModel" type="border-card" class="quartz-cron-editor">
+  <el-tabs ref="editorTabsRef" v-model="activeTabModel" type="border-card" class="quartz-cron-editor">
     <el-tab-pane v-for="tab in cronTabs" :key="tab.key" :name="tab.key">
       <template #label>
         <span class="quartz-cron-editor__tab-label" :class="{ 'is-constrained': isConstrainedTab(tab) }" :title="getTabTitle(tab)">
@@ -226,6 +226,7 @@
             <label class="quartz-cron-editor__select-unit">
               <span>{{ t('quartzCron.day.controls.startWeek') }}</span>
               <el-select
+                ref="weekIntervalStartSelectRef"
                 :model-value="model.day.weekIntervalStart"
                 :disabled="disabled || model.day.mode !== 'weekInterval'"
                 class="quartz-cron-editor__week-select"
@@ -256,6 +257,7 @@
             <label class="quartz-cron-editor__select-unit">
               <span>{{ t('quartzCron.day.controls.weekday') }}</span>
               <el-select
+                ref="lastSpecificWeekdaySelectRef"
                 :model-value="model.day.lastSpecificWeekday"
                 :disabled="disabled || model.day.mode !== 'lastSpecificWeek'"
                 class="quartz-cron-editor__week-select"
@@ -286,6 +288,7 @@
             <label class="quartz-cron-editor__select-unit">
               <span>{{ t('quartzCron.day.controls.weekday') }}</span>
               <el-select
+                ref="nthWeekdaySelectRef"
                 :model-value="model.day.nthWeekday"
                 :disabled="disabled || model.day.mode !== 'nthWeek'"
                 class="quartz-cron-editor__week-select"
@@ -303,7 +306,10 @@
 
 <script setup lang="ts">
 import { Calendar } from '@element-plus/icons-vue';
+import type { SelectInstance, TabsInstance } from 'element-plus';
+import { ref } from 'vue';
 import { useAppI18n } from '@/utils/i18n';
+import { closeHynSelectDropdown, useHynDialogPopperClose } from '../shared/dialogPopperClose';
 import CronNumberUnit from './CronNumberUnit.vue';
 import CronOptionRow from './CronOptionRow.vue';
 import CronValuePicker from './CronValuePicker.vue';
@@ -374,6 +380,26 @@ type CronTabConfig = SimpleFieldConfig | DayFieldConfig;
 const props = defineProps<Props>();
 const emit = defineEmits<Emits>();
 const { t } = useAppI18n();
+/** Cron 页签根节点用于注册其中星期选择器所属 Dialog 的关闭监听。 */
+const editorTabsRef = ref<TabsInstance>();
+const weekIntervalStartSelectRef = ref<SelectInstance>();
+const lastSpecificWeekdaySelectRef = ref<SelectInstance>();
+const nthWeekdaySelectRef = ref<SelectInstance>();
+
+/** 读取 Cron 页签的真实根节点。 */
+function resolveEditorTabsElement(): HTMLElement | undefined {
+  const rootElement = editorTabsRef.value?.$el;
+  return rootElement instanceof HTMLElement ? rootElement : undefined;
+}
+
+/** 关闭 Cron 日字段的三个 Element Plus 星期下拉。 */
+function closeWeekSelectDropdowns(): void {
+  closeHynSelectDropdown(weekIntervalStartSelectRef.value);
+  closeHynSelectDropdown(lastSpecificWeekdaySelectRef.value);
+  closeHynSelectDropdown(nthWeekdaySelectRef.value);
+}
+
+useHynDialogPopperClose(resolveEditorTabsElement, closeWeekSelectDropdowns);
 
 // Cron 可视化页签通过 computed 桥接 v-model，保证父组件只接收合法页签值。
 const activeTabModel = computed<QuartzCronTabKey>({

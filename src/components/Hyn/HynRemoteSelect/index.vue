@@ -1,5 +1,6 @@
 <template>
   <el-select-v2
+    ref="remoteSelectRef"
     v-model="innerValue"
     class="hyn-remote-select"
     :options="selectOptions"
@@ -29,6 +30,7 @@
 </template>
 
 <script setup lang="ts" generic="TRow, TQuery extends HynEntityPageQuery">
+import type { SelectV2Instance } from 'element-plus';
 import { computed, getCurrentInstance, nextTick, ref, shallowRef, watch, type Ref } from 'vue';
 import type { PageResult } from '@/api/types';
 import { useAppI18n } from '@/utils/i18n';
@@ -40,6 +42,7 @@ import type {
   HynEntityRemoteOption
 } from '../HynEntityPicker/types';
 import { useHynEntitySelection } from '../composables/useHynEntitySelection';
+import { closeHynSelectDropdown, useHynDialogPopperClose } from '../shared/dialogPopperClose';
 
 const props = withDefaults(
   defineProps<{
@@ -100,6 +103,16 @@ const instanceUid = getCurrentInstance()?.uid ?? 'default';
 const selectPopperScopeClass = `hyn-remote-select-popper-${instanceUid}`;
 const selectPopperClass = `hyn-remote-select-popper ${selectPopperScopeClass}`;
 const { t } = useAppI18n();
+/** 远程 Select V2 根节点用于注册其所属 Dialog 的关闭监听。 */
+const remoteSelectRef = ref<SelectV2Instance>();
+/** 读取远程 Select V2 的真实根节点。 */
+function resolveRemoteSelectElement(): HTMLElement | undefined {
+  const rootElement = remoteSelectRef.value?.$el;
+  return rootElement instanceof HTMLElement ? rootElement : undefined;
+}
+
+useHynDialogPopperClose(resolveRemoteSelectElement, () => closeHynSelectDropdown(remoteSelectRef.value));
+
 const loadedRows = shallowRef<TRow[]>([]);
 // Select V2 消费的是 option 数组；实体行保留在 loadedRows/selectedRows 里用于回写完整数据。
 const selectOptions = shallowRef<HynEntityRemoteOption[]>([]);

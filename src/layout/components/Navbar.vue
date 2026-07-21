@@ -82,12 +82,10 @@
 </template>
 
 <script setup lang="ts">
-import type { ElMessageBoxOptions } from 'element-plus';
 import { CaretBottom } from '@element-plus/icons-vue';
 import appLogo from '@/assets/logo/hynn-logo-mark.png';
 import { NavTypeEnum } from '@/enums/NavTypeEnum';
-import tab from '@/plugins/tab';
-import router from '@/router';
+import { useLogout } from '@/hooks/useLogout';
 import { useAppStore } from '@/store/modules/app';
 import { useSettingsStore } from '@/store/modules/settings';
 import { useUserStore } from '@/store/modules/user';
@@ -98,6 +96,7 @@ import SearchMenu from './TopBar/search.vue';
 const appStore = useAppStore();
 const userStore = useUserStore();
 const settingsStore = useSettingsStore();
+const { logout } = useLogout();
 const { t } = useAppI18n();
 
 const navType = computed(() => settingsStore.navType);
@@ -125,22 +124,6 @@ const handleSearchShortcut = (event: KeyboardEvent): void => {
 
 const toggleSideBar = () => {
   appStore.toggleSideBar(false);
-};
-
-const logout = async () => {
-  await ElMessageBox.confirm(t('navbar.logoutConfirm'), t('navbar.systemTip'), {
-    confirmButtonText: t('common.confirm'),
-    cancelButtonText: t('common.cancel'),
-    type: 'warning'
-  } as ElMessageBoxOptions);
-  const logoutTask = userStore.logout();
-  router.replace({
-    path: '/login'
-  });
-  tab.closeAllPage();
-  void logoutTask.catch(error => {
-    ElMessage.warning(error instanceof Error ? error.message : String(error));
-  });
 };
 
 const emits = defineEmits(['setLayout']);

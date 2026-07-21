@@ -14,12 +14,9 @@
       :model-value="loginForm"
       :rules="loginRules"
       :loading="accountLoading"
-      :code-url="codeUrl"
-      :captcha-enabled="captchaEnabled"
       :right-panel-mode="stage === 'scan' || isAuthorizationStageReady ? 'custom' : 'account'"
       @update:model-value="updateLoginForm"
       @submit="handleAccountLogin"
-      @refresh-code="getCode"
       @dingtalk-click="showScanStage"
     >
       <template v-if="stage === 'scan'" #right-panel>
@@ -41,6 +38,24 @@
         />
       </template>
     </AccountLoginPanel>
+
+    <SmsVerificationDialog
+      :model-value="smsVerificationVisible"
+      :form="smsVerificationForm"
+      :captcha-visible="captchaVisible"
+      :captcha-url="codeUrl"
+      :checking="checkingUser"
+      :sending="sendingSmsCode"
+      :loading="accountLoading"
+      :phone-number-readonly="phoneNumberReadonly"
+      :resend-seconds="smsCodeResendSeconds"
+      @update:model-value="updateSmsVerificationVisibility"
+      @update:form="updateSmsVerificationForm"
+      @request-captcha="showCaptcha"
+      @refresh-captcha="refreshCaptcha"
+      @send-sms-code="handleSendSmsCode"
+      @submit="handleSmsVerificationSubmit"
+    />
 
     <DingTalkBindingPanel
       v-if="preloadReady && stage === 'binding' && scannedIdentity"
@@ -74,6 +89,7 @@ import AuthorizationConsentPanel from './login/components/AuthorizationConsentPa
 import BindingSuccessPanel from './login/components/BindingSuccessPanel.vue';
 import DingTalkBindingPanel from './login/components/DingTalkBindingPanel.vue';
 import DingTalkScanPanel from './login/components/DingTalkScanPanel.vue';
+import SmsVerificationDialog from './login/components/SmsVerificationDialog.vue';
 import { useAccountLogin } from './login/composables/useAccountLogin';
 import { useDingTalkBinding } from './login/composables/useDingTalkBinding';
 import { isDingTalkScanCancelledError, useDingTalkScan } from './login/composables/useDingTalkScan';
@@ -109,11 +125,24 @@ const {
   loginForm,
   loginRules,
   codeUrl,
-  captchaEnabled,
   loading: accountLoading,
-  getCode,
+  checkingUser,
+  sendingSmsCode,
+  smsVerificationVisible,
+  captchaVisible,
+  smsCodeResendSeconds,
+  smsVerificationForm,
+  phoneNumberReadonly,
+  redirectToTarget,
+  openSmsVerification,
+  closeSmsVerification,
+  showCaptcha,
+  hideCaptcha,
+  refreshCaptcha,
+  sendVerificationSmsCode,
+  authenticateWithSmsVerification,
   updateLoginForm,
-  authenticateWithAccount
+  updateSmsVerificationForm
 } = account;
 const { status: scanStatus } = scan;
 const { loading: bindingLoading, errorMessage: bindingErrorMessage } = binding;
@@ -156,8 +185,12 @@ const bindingRules = computed<ElFormRules>(() => ({
   ]
 }));
 // 账号壳阶段决定是否展示登录主面板，避免授权确认或绑定流程复用账号登录布局。
-const isAccountShellStage = computed<boolean>(() => stage.value === 'account' || stage.value === 'scan' || stage.value === 'authorization');
-const isAuthorizationStageReady = computed<boolean>(() => stage.value === 'authorization' && Boolean(userStore.currentUser));
+const isAccountShellStage = computed<boolean>(
+  () => stage.value === 'account' || stage.value === 'scan' || stage.value === 'authorization'
+);
+const isAuthorizationStageReady = computed<boolean>(
+  () => stage.value === 'authorization' && Boolean(userStore.currentUser)
+);
 
 /** 读取路由 query 的第一个字符串值，数组 query 只消费首个值以保持回调语义确定。 */
 const readFirstQueryValue = (value: LocationQueryValue | LocationQueryValue[] | undefined): string | undefined => {
@@ -178,7 +211,9 @@ const readFirstQueryValueByKeys = (query: LocationQuery, keys: readonly string[]
   return undefined;
 };
 
-const authorizationRedirectUrl = computed<string>(() => readFirstQueryValueByKeys(route.query, ['redirectUrl', 'redirect']) || '');
+const authorizationRedirectUrl = computed<string>(
+  () => readFirstQueryValueByKeys(route.query, ['redirectUrl', 'redirect']) || ''
+);
 const authorizationSilent = computed<string | undefined>(() => readFirstQueryValue(route.query.silent));
 const authorizationFlowRequested = computed<boolean>(() => {
   if (authorizationSilent.value === 'false') {
@@ -339,7 +374,10 @@ const applySystemToken = async (systemToken: string): Promise<void> => {
 /**
  * 已绑定状态由 /oauth2/dingtalk/binding 确认后，才允许使用后端明确返回的系统登录态。
  */
-const resolveBoundLoginToken = (outcome: DingTalkLoginOutcome, bindingStatus: DingTalkBindingStatus): string | undefined => {
+const resolveBoundLoginToken = (
+  outcome: DingTalkLoginOutcome,
+  bindingStatus: DingTalkBindingStatus
+): string | undefined => {
   return bindingStatus.systemToken || outcome.systemToken;
 };
 
@@ -365,16 +403,38 @@ const continueAfterScan = async (outcome: DingTalkLoginOutcome): Promise<void> =
   stage.value = 'binding';
 };
 
-/** 账号密码提交入口；授权确认模式下只认证身份，再回到授权 redirect。 */
+/** 账号密码校验通过后打开短信二次验证弹窗；AD 校验与手机号回填由弹窗流程负责。 */
 const handleAccountLogin = async (): Promise<void> => {
-  if (authorizationFlowRequested.value) {
-    const authenticated = await authenticateWithAccount();
-    if (authenticated) {
-      await redirectAuthorizationTarget();
-    }
+  await openSmsVerification();
+};
+
+/** 短信验证码校验完成后提交最终登录；授权确认入口需继续使用原授权 redirect。 */
+const handleSmsVerificationSubmit = async (): Promise<void> => {
+  const authenticated = await authenticateWithSmsVerification();
+  if (!authenticated) {
     return;
   }
-  await account.handleLogin();
+  closeSmsVerification();
+  if (authorizationFlowRequested.value) {
+    await redirectAuthorizationTarget();
+    return;
+  }
+  await redirectToTarget();
+};
+
+/** 图形验证码填写完成后发送短信；成功时收起表单内验证码并启动重发倒计时。 */
+const handleSendSmsCode = async (): Promise<void> => {
+  const sent = await sendVerificationSmsCode();
+  if (sent) {
+    hideCaptcha();
+  }
+};
+
+/** 用户主动关闭短信验证弹窗时清理手机号、图形验证码和短信验证码，防止下次登录复用。 */
+const updateSmsVerificationVisibility = (visible: boolean): void => {
+  if (!visible) {
+    closeSmsVerification();
+  }
 };
 
 /** 启动钉钉真实扫码；主动取消不提示错误，其他失败进入扫码错误态。 */
@@ -451,8 +511,8 @@ watch(
 
 onMounted(() => {
   const callbackRequest = resolveDingTalkCallbackRequest(route.query);
-  // 账号登录初始化必须最先执行，确保验证码和本地记住账号在任意登录阶段都可用。
-  void account.initialize();
+  // 账号登录初始化只恢复本地记住账号；图形验证码在短信验证弹窗打开后按需获取。
+  account.initialize();
   if (callbackRequest) {
     // 钉钉 OAuth2 回调只能消费一次，进入回调处理后不再预热普通扫码流程。
     void handleDingTalkCallback(callbackRequest);

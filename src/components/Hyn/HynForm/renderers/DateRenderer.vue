@@ -1,5 +1,6 @@
 <template>
   <el-date-picker
+    ref="datePickerRef"
     v-model="modelValue"
     :type="datePickerType"
     :value-format="dateField.valueFormat"
@@ -15,13 +16,25 @@
 </template>
 
 <script setup lang="ts">
-import type { DatePickerType } from 'element-plus';
+import type { DatePickerInstance, DatePickerType } from 'element-plus';
+import { ref } from 'vue';
 import { useAppI18n } from '@/utils/i18n';
+import { useHynDialogPopperClose } from '../../shared/dialogPopperClose';
 import type { HynFormDateField, HynFormDateValue, HynFormModel, HynFormRendererProps } from '../types';
 import { getFormFieldValue, setFormFieldValue } from '../utils';
 
 const props = defineProps<HynFormRendererProps>();
 const { t } = useAppI18n();
+/** 日期选择器根节点用于注册其所属 Dialog 的关闭监听。 */
+const datePickerRef = ref<DatePickerInstance>();
+
+/** 读取日期选择器的真实根节点。 */
+function resolveDatePickerElement(): HTMLElement | undefined {
+  const rootElement = datePickerRef.value?.$el;
+  return rootElement instanceof HTMLElement ? rootElement : undefined;
+}
+
+useHynDialogPopperClose(resolveDatePickerElement, () => datePickerRef.value?.handleClose());
 
 // 将通用 HYN 字段收敛为当前渲染器的字段契约，避免模板读取不属于该控件的配置。
 const dateField = computed(() => props.field as HynFormDateField<HynFormModel>);

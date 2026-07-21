@@ -1,9 +1,9 @@
 import type { Component, ComputedRef, Ref } from 'vue';
-import { to } from 'await-to-js';
 import {
   BadgeCheck,
   Building2,
   CalendarDays,
+  History,
   IdCard,
   Link2,
   Mail,
@@ -11,7 +11,10 @@ import {
   Smartphone,
   UsersRound
 } from '@lucide/vue';
+import { to } from 'await-to-js';
+import type { LoginInfoVO } from '@/api/monitor/logininfor/types';
 import type { UserSocialAccountVO, UserSocialSourceType, UserVO } from '@/api/system/user/types';
+import { listMyLoginInfo } from '@/api/monitor/logininfor';
 import { getUserProfile, listUserSocialAccounts, unbindUserSocialAccount } from '@/api/system/user';
 import dingtalkIcon from '@/assets/login/dingtalk.svg';
 import wecomIcon from '@/assets/login/wecom.svg';
@@ -20,7 +23,7 @@ import { useDict } from '@/utils/dict';
 import { useAppI18n } from '@/utils/i18n';
 
 /** 个人中心右侧工作区页签。 */
-export type ProfileTab = 'basic' | 'social';
+export type ProfileTab = 'basic' | 'social' | 'loginAudit';
 
 /** 个人中心页面状态，用户资料只用于展示，不能在本页被编辑。 */
 interface ProfileState {
@@ -59,7 +62,14 @@ interface SocialAccountCard {
 interface UseProfileCenterReturn {
   activeTab: Ref<ProfileTab>;
   displayName: ComputedRef<string>;
+  handleLoginAuditPagination: () => Promise<void>;
   handleUnbindSocialAccount: (account: SocialAccountCard) => Promise<void>;
+  loginAuditError: Ref<string>;
+  loginAuditLoaded: Ref<boolean>;
+  loginAuditLoading: Ref<boolean>;
+  loginAuditQuery: Ref<PageQuery>;
+  loginAuditRows: Ref<LoginInfoVO[]>;
+  loginAuditTotal: Ref<number>;
   profileError: Ref<string>;
   profileFields: ComputedRef<ProfileInfoField[]>;
   profileLoading: Ref<boolean>;
@@ -67,6 +77,7 @@ interface UseProfileCenterReturn {
   socialError: Ref<string>;
   socialLoaded: Ref<boolean>;
   socialLoading: Ref<boolean>;
+  statusOptions: Ref<DictDataOption[]>;
   switchTab: (tab: ProfileTab) => void;
   tabs: ComputedRef<ProfileTabItem[]>;
   t: ReturnType<typeof useAppI18n>['t'];
@@ -75,6 +86,7 @@ interface UseProfileCenterReturn {
 
 /** 字典引用声明，避免把 useDict 返回值扩散为宽泛类型。 */
 interface DictRefs {
+  sys_common_status: Ref<DictDataOption[]>;
   sys_user_sex: Ref<DictDataOption[]>;
 }
 
@@ -157,13 +169,15 @@ const createSocialAccountCard = (
 };
 
 /**
- * 管理个人中心资料、第三方账号列表和解绑流程。
+ * 管理个人中心资料、第三方账号列表、登录审计记录和解绑流程。
  *
  * @remarks
- * 基础资料只读，唯一可修改入口是头像上传组件；第三方账号契约集中在该组合式函数内校验。
+ * 基础资料只读，唯一可修改入口是头像上传组件；第三方账号和登录审计记录均在首次切换页签时按需加载。
  */
 export const useProfileCenter = (): UseProfileCenterReturn => {
-  const { sys_user_sex: sexOptions } = toRefs(useDict('sys_user_sex')) as unknown as DictRefs;
+  const { sys_common_status: statusOptions, sys_user_sex: sexOptions } = toRefs(
+    useDict('sys_common_status', 'sys_user_sex')
+  ) as unknown as DictRefs;
   const { t } = useAppI18n();
   const activeTab = ref<ProfileTab>('basic');
   const profileLoading = ref(false);
@@ -171,6 +185,15 @@ export const useProfileCenter = (): UseProfileCenterReturn => {
   const socialLoading = ref(false);
   const socialLoaded = ref(false);
   const socialError = ref('');
+  const loginAuditLoading = ref(false);
+  const loginAuditLoaded = ref(false);
+  const loginAuditError = ref('');
+  const loginAuditRows = ref<LoginInfoVO[]>([]);
+  const loginAuditTotal = ref(0);
+  const loginAuditQuery = ref<PageQuery>({
+    pageNum: 1,
+    pageSize: 10
+  });
   const unbindingSourceType = ref<UserSocialSourceType>();
   const socialAccounts = ref<UserSocialAccountVO[]>([]);
   const state = ref<ProfileState>({
@@ -181,7 +204,8 @@ export const useProfileCenter = (): UseProfileCenterReturn => {
 
   const tabs = computed<ProfileTabItem[]>(() => [
     { name: 'basic', label: t('app.profile.basicInfo'), icon: IdCard },
-    { name: 'social', label: t('app.profile.social.tab'), icon: Link2 }
+    { name: 'social', label: t('app.profile.social.tab'), icon: Link2 },
+    { name: 'loginAudit', label: t('app.profile.loginAudit.tab'), icon: History }
   ]);
 
   const displayName = computed(() => formatProfileValue(state.value.user.nickName || state.value.user.userName));
@@ -285,11 +309,35 @@ export const useProfileCenter = (): UseProfileCenterReturn => {
     }
   };
 
-  /** 切换资料页签，并在首次进入第三方账号页签时加载账号列表。 */
+  /** 加载当前登录用户的登录审计记录。 */
+  const loadLoginAudit = async (): Promise<void> => {
+    loginAuditLoading.value = true;
+    loginAuditError.value = '';
+    try {
+      const res = await listMyLoginInfo(loginAuditQuery.value);
+      loginAuditRows.value = res.data.rows;
+      loginAuditTotal.value = res.data.total;
+      loginAuditLoaded.value = true;
+    } catch (error) {
+      loginAuditError.value = resolveErrorMessage(error, t('app.profile.loginAudit.loadFailed'));
+    } finally {
+      loginAuditLoading.value = false;
+    }
+  };
+
+  /** 处理登录审计记录的分页切换。 */
+  const handleLoginAuditPagination = async (): Promise<void> => {
+    await loadLoginAudit();
+  };
+
+  /** 切换资料页签，并按需加载第三方账号或登录审计记录。 */
   const switchTab = (tab: ProfileTab): void => {
     activeTab.value = tab;
     if (tab === 'social' && !socialLoaded.value) {
       void loadSocialAccounts();
+    }
+    if (tab === 'loginAudit' && !loginAuditLoaded.value) {
+      void loadLoginAudit();
     }
   };
 
@@ -321,7 +369,14 @@ export const useProfileCenter = (): UseProfileCenterReturn => {
   return {
     activeTab,
     displayName,
+    handleLoginAuditPagination,
     handleUnbindSocialAccount,
+    loginAuditError,
+    loginAuditLoaded,
+    loginAuditLoading,
+    loginAuditQuery,
+    loginAuditRows,
+    loginAuditTotal,
     profileError,
     profileFields,
     profileLoading,
@@ -329,6 +384,7 @@ export const useProfileCenter = (): UseProfileCenterReturn => {
     socialError,
     socialLoaded,
     socialLoading,
+    statusOptions,
     switchTab,
     tabs,
     t,

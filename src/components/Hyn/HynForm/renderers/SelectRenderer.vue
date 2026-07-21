@@ -1,5 +1,6 @@
 <template>
   <el-select
+    ref="selectRef"
     v-model="modelValue"
     :placeholder="resolvedPlaceholder"
     :clearable="selectField.clearable !== false"
@@ -21,12 +22,25 @@
 </template>
 
 <script setup lang="ts">
+import type { SelectInstance } from 'element-plus';
+import { ref } from 'vue';
 import { useAppI18n } from '@/utils/i18n';
+import { closeHynSelectDropdown, useHynDialogPopperClose } from '../../shared/dialogPopperClose';
 import type { HynFormModel, HynFormOptionValue, HynFormRendererProps, HynFormSelectField } from '../types';
 import { getFormFieldValue, resolveFormOptions, setFormFieldValue } from '../utils';
 
 const props = defineProps<HynFormRendererProps>();
 const { t } = useAppI18n();
+/** 表单选择器根节点用于注册其所属 Dialog 的关闭监听。 */
+const selectRef = ref<SelectInstance>();
+
+/** 读取表单选择器的真实根节点。 */
+function resolveSelectElement(): HTMLElement | undefined {
+  const rootElement = selectRef.value?.$el;
+  return rootElement instanceof HTMLElement ? rootElement : undefined;
+}
+
+useHynDialogPopperClose(resolveSelectElement, () => closeHynSelectDropdown(selectRef.value));
 
 // 将通用 HYN 字段收敛为当前渲染器的字段契约，避免模板读取不属于该控件的配置。
 const selectField = computed(() => props.field as HynFormSelectField<HynFormModel>);

@@ -18,6 +18,20 @@ export function list(query: LoginInfoQuery): AxiosPromise<PageResult<LoginInfoVO
   });
 }
 
+/**
+ * 查询当前登录用户的登录审计日志。
+ *
+ * @remarks
+ * 该接口只返回当前会话所属账号的记录，分页参数通过 query string 发送。
+ */
+export function listMyLoginInfo(query: PageQuery): AxiosPromise<PageResult<LoginInfoVO>> {
+  return request({
+    url: '/monitor/logininfor/myList',
+    method: 'get',
+    params: query
+  });
+}
+
 // 删除登录日志
 /**
  * 删除登录日志。

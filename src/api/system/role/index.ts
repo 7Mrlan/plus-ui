@@ -7,6 +7,7 @@ import type {
   AuthUserCancelPayload,
   RoleDeptTree,
   RoleForm,
+  RoleOwnedDeptBatchPayload,
   RoleQuery,
   RoleSubmitForm,
   RoleVO
@@ -86,6 +87,20 @@ export const authMenu = (data: RoleSubmitForm) => {
 export const dataScope = (data: RoleForm) => {
   return request({
     url: '/system/role/dataScope',
+    method: 'put',
+    data: data
+  });
+};
+
+/**
+ * 批量设置多个角色的归属部门。
+ *
+ * @remarks
+ * 请求体中的每个 `roleIds` 项都会写入同一份 `deptIds`；接口使用 `PUT /system/role/ownedDept/batch`。
+ */
+export const batchSetRoleOwnedDept = (data: RoleOwnedDeptBatchPayload): AxiosPromise<unknown> => {
+  return request({
+    url: '/system/role/ownedDept/batch',
     method: 'put',
     data: data
   });

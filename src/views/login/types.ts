@@ -10,3 +10,20 @@ export interface DomainBindingForm {
   /** 是否记住账号偏好；仅用于本地登录体验，不保存密码。 */
   rememberMe: boolean;
 }
+
+/**
+ * 短信二次验证弹窗的临时表单状态。
+ *
+ * @remarks
+ * `uuid` 不直接展示给用户，但必须与当前图形验证码输入一起保留，供 `/sms/code` 和最终 `/login` 原样提交。
+ */
+export interface SmsVerificationForm {
+  /** 用户确认或手动录入的手机号码。 */
+  phoneNumber: string;
+  /** 当前图形验证码输入。 */
+  code: string;
+  /** 当前图形验证码会话标识。 */
+  uuid: string;
+  /** 用户收到后输入的短信验证码。 */
+  smsCode: string;
+}

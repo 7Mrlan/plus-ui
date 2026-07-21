@@ -12,7 +12,7 @@
     @close="handleClose"
     @closed="emit('closed')"
   >
-    <div class="hyn-dialog__body" :class="bodyClassList">
+    <div ref="bodyRef" class="hyn-dialog__body" :class="bodyClassList">
       <hyn-form
         v-if="isConfigForm"
         ref="formRef"
@@ -72,6 +72,7 @@ import {
 } from '../shared/formLayout';
 import { useHynGlobalConfig } from '../config';
 import { useAppI18n } from '@/utils/i18n';
+import { dispatchHynDialogPopperClose } from '../shared/dialogPopperClose';
 
 const props = withDefaults(defineProps<HynDialogProps>(), {
   width: undefined,
@@ -100,6 +101,8 @@ const slots = useSlots();
 const instance = getCurrentInstance();
 // 配置式表单弹窗通过 HynForm expose 执行校验和重置，slot 弹窗不会依赖该实例。
 const formRef = ref<HynFormExpose>();
+/** 弹窗内容根节点用于在 Element Plus close 生命周期中通知其内部 Popper 先行收起。 */
+const bodyRef = ref<HTMLElement>();
 const { t } = useAppI18n();
 const hynConfig = useHynGlobalConfig();
 // 未显式传 confirmLoading 时由弹窗托管异步确认过程，避免按钮提前恢复可点击。
@@ -402,8 +405,9 @@ function handleCancel(): void {
   emit('update:modelValue', false);
 }
 
-/** 透出关闭事件，保持调用方清理表单或路由参数的能力。 */
+/** Dialog 开始离场时先收起已打开的 HYN Popper，再透出 close 事件供调用方清理业务状态。 */
 function handleClose(): void {
+  dispatchHynDialogPopperClose(bodyRef.value);
   emit('close');
 }
 

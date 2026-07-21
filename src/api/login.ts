@@ -1,7 +1,7 @@
 import type { UserInfo } from '@/api/system/user/types';
 import type { AxiosPromise } from '@/utils/api-types';
 import request from '@/utils/request';
-import type { LoginData, LoginResult, RegisterForm, VerifyCodeResult } from './types';
+import type { CheckUserRequest, LoginData, LoginResult, RegisterForm, SmsCodeRequest, VerifyCodeResult } from './types';
 
 /**
  * 使用用户名、密码和验证码登录。
@@ -15,6 +15,47 @@ export function login(data: LoginData): AxiosPromise<LoginResult> {
     },
     method: 'post',
     data
+  });
+}
+
+/**
+ * 校验 AD 账号密码并获取已绑定的手机号码。
+ *
+ * @remarks
+ * `/user/check` 成功时 `data` 为手机号字符串，未配置手机号时严格返回 `null`；调用方不得从其他字段推断手机号。
+ */
+export function checkUser(data: CheckUserRequest): AxiosPromise<string | null> {
+  return request({
+    url: '/user/check',
+    headers: {
+      isToken: false,
+      repeatSubmit: false
+    },
+    method: 'post',
+    data
+  });
+}
+
+/**
+ * 使用图形验证码向指定账号的手机号码发送短信验证码。
+ *
+ * @remarks
+ * Swagger 明确将参数定义为 query string 且使用 PascalCase 名称；此处在 API 边界完成映射，页面状态保持 TypeScript 的 camelCase 约定。
+ */
+export function sendSmsCode(data: SmsCodeRequest): AxiosPromise<unknown> {
+  return request({
+    url: '/sms/code',
+    headers: {
+      isToken: false,
+      repeatSubmit: false
+    },
+    method: 'post',
+    params: {
+      PhoneNumber: data.phoneNumber,
+      Username: data.username,
+      Code: data.code,
+      Uuid: data.uuid
+    }
   });
 }
 

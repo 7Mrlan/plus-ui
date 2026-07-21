@@ -62,6 +62,36 @@ export default {
     privacyPolicy: '《隐私政策》',
     agreementJoiner: '和',
     requiredWarning: '请先完成必填项',
+    smsVerification: {
+      aria: '手机号验证',
+      title: '手机号验证',
+      phoneNumberLabel: '手机号',
+      phoneNumberPlaceholder: '请输入接收验证码的手机号',
+      smsCodeLabel: '短信验证码',
+      smsCodePlaceholder: '请输入短信验证码',
+      sendCode: '发送验证码',
+      resendCode: '重新发送（{seconds}s）',
+      sendingCode: '发送中',
+      codeSent: '短信验证码已发送，请注意查收',
+      submit: '验证并登录',
+      verifyingLogin: '正在验证',
+      rules: {
+        phoneNumberRequired: '请输入手机号',
+        smsCodeRequired: '请输入短信验证码'
+      }
+    },
+    captchaVerification: {
+      label: '验证码',
+      placeholder: '请输入图形验证码',
+      loading: '加载中',
+      refresh: '换一张',
+      submit: '确认发送',
+      sending: '发送中',
+      unavailable: '图形验证码服务不可用，请稍后重试',
+      rules: {
+        codeRequired: '请输入图形验证码'
+      }
+    },
     scan: {
       aria: '钉钉扫码登录',
       kicker: 'Scan Login',
@@ -664,7 +694,7 @@ export default {
     filterTitle: '筛选条件',
     listKicker: '用户数据集',
     listTitle: '用户列表',
-    listSummary: '共 {total} 条记录，支持部门筛选、状态切换、导入导出和角色分配。',
+    listSummary: '共 {total} 条记录，支持部门筛选、在职状态展示、导入导出和角色分配。',
     emptyText: '暂无用户数据',
     downloadTemplate: '下载模板',
     importData: '导入数据',
@@ -690,6 +720,10 @@ export default {
     statusSuccess: '{action}成功',
     enable: '启用',
     disable: '停用',
+    employmentStatus: {
+      employed: '在职',
+      departed: '离职'
+    },
     userType: {
       system: '系统用户',
       domain: '域账号'
@@ -709,6 +743,7 @@ export default {
       loginAccount: '登录账号',
       userType: '用户类型',
       status: '状态',
+      employmentStatus: '是否离职',
       userStatus: '用户状态',
       createTime: '创建时间',
       updateTime: '更新时间',
@@ -1141,7 +1176,7 @@ export default {
     filterTitle: '筛选条件',
     listKicker: '角色数据集',
     listTitle: '角色列表',
-    listSummary: '共 {total} 条记录，支持菜单权限、数据权限和分配用户等完整配置流程。',
+    listSummary: '共 {total} 条记录，支持菜单权限、数据权限、归属部门和分配用户等完整配置流程。',
     emptyText: '暂无角色数据',
     deleteConfirm: '是否确认删除角色编号为"{ids}"的数据项？',
     deleteSuccess: '删除成功',
@@ -1158,17 +1193,20 @@ export default {
     dialog: {
       create: '添加角色',
       edit: '修改角色',
-      assignPermission: '分配权限'
+      assignPermission: '分配权限',
+      batchSetOwnedDept: '批量设置归属部门'
     },
     action: {
       assignPermission: '分配权限',
-      assignUser: '分配用户'
+      assignUser: '分配用户',
+      batchSetOwnedDept: '批量设置归属部门'
     },
     field: {
       roleName: '角色名称',
       roleKey: '权限字符',
       roleSort: '角色顺序',
       dept: '可见部门',
+      ownedDept: '归属部门',
       displayOrder: '显示顺序',
       status: '状态',
       createTime: '创建时间',
@@ -1178,6 +1216,7 @@ export default {
       roleName: '请输入角色名称',
       roleKey: '请输入权限字符',
       dept: '请选择可见部门',
+      ownedDept: '请选择归属部门',
       status: '角色状态',
       startDate: '开始日期',
       endDate: '结束日期',
@@ -1186,7 +1225,8 @@ export default {
     rule: {
       roleName: '角色名称不能为空',
       roleKey: '权限字符不能为空',
-      roleSort: '角色顺序不能为空'
+      roleSort: '角色顺序不能为空',
+      ownedDeptRequired: '请选择归属部门'
     },
     tooltip: {
       roleKey: "控制器中定义的权限字符，如 SaCheckRole('admin')"
@@ -1196,8 +1236,10 @@ export default {
       disable: '超级管理员角色不允许停用',
       assignUser: '超级管理员角色不允许分配用户',
       edit: '超级管理员角色不允许修改',
-      assignPermission: '超级管理员角色不允许分配权限'
+      assignPermission: '超级管理员角色不允许分配权限',
+      batchSetOwnedDept: '超级管理员角色不允许设置归属部门'
     },
+    selectRoleForBatchOwnedDept: '请先选择要设置归属部门的角色',
     statusAction: {
       enable: '启用',
       disable: '停用'
@@ -1607,6 +1649,20 @@ export default {
         email: '账号邮箱',
         bindTime: '绑定时间',
         lastLoginTime: '最近登录'
+      }
+    },
+    loginAudit: {
+      tab: '登录审计日志',
+      title: '近期登录活动',
+      summary: '查看当前账号的登录记录，及时识别异常访问。',
+      total: '{total} 条记录',
+      refresh: '刷新登录审计日志',
+      empty: '暂无登录审计记录',
+      loadFailed: '登录审计日志加载失败',
+      field: {
+        ipaddr: '登录 IP',
+        loginLocation: '登录地点',
+        device: '设备信息'
       }
     }
   }

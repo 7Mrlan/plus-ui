@@ -52,7 +52,7 @@
                   class="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-blue-600 text-[13px] font-semibold text-white shadow-[0_8px_18px_rgba(37,99,235,0.20)]"
                   aria-hidden="true"
                 >
-                  <img class="h-full w-full object-cover" :src="userAvatar" alt="" />
+                  <img class="h-full w-full object-cover" :src="userAvatar" alt="" @error="handleAvatarLoadError" />
                 </span>
                 <span class="max-w-[130px] truncate">{{ displayName }}</span>
                 <ChevronDown class="h-4 w-4 text-slate-400 transition group-data-[state=open]:rotate-180" aria-hidden="true" />
@@ -397,8 +397,17 @@ const userMenuOpen = ref(false);
 const categoryMenuOpen = ref(false);
 const logoutConfirmOpen = ref(false);
 const navigationState = ref<'home' | 'logout'>();
+const failedAvatarUrl = ref<string>();
 const displayName = computed(() => userStore.nickname || userStore.currentUser?.userName || t('app.navbar.admin'));
-const userAvatar = computed(() => userStore.avatar || defaultProfileAvatar);
+const userAvatar = computed(() => {
+  const avatar = userStore.avatar;
+  return avatar && avatar !== failedAvatarUrl.value ? avatar : defaultProfileAvatar;
+});
+
+/** 远程头像资源加载失败时，改为显示随前端构建发布的默认头像。 */
+function handleAvatarLoadError(): void {
+  failedAvatarUrl.value = userStore.avatar;
+}
 const {
   loading,
   launchingKey,

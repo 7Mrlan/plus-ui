@@ -63,6 +63,36 @@ export default {
     privacyPolicy: 'Privacy Policy',
     agreementJoiner: 'and',
     requiredWarning: 'Please complete the required fields',
+    smsVerification: {
+      aria: 'Mobile verification',
+      title: 'Mobile verification',
+      phoneNumberLabel: 'Mobile number',
+      phoneNumberPlaceholder: 'Enter the number to receive the code',
+      smsCodeLabel: 'SMS code',
+      smsCodePlaceholder: 'Enter SMS code',
+      sendCode: 'Send code',
+      resendCode: 'Resend ({seconds}s)',
+      sendingCode: 'Sending',
+      codeSent: 'SMS code sent. Please check your messages.',
+      submit: 'Verify and sign in',
+      verifyingLogin: 'Verifying',
+      rules: {
+        phoneNumberRequired: 'Enter a mobile number',
+        smsCodeRequired: 'Enter the SMS code'
+      }
+    },
+    captchaVerification: {
+      label: 'Captcha',
+      placeholder: 'Enter captcha',
+      loading: 'Loading',
+      refresh: 'Refresh',
+      submit: 'Confirm and send',
+      sending: 'Sending',
+      unavailable: 'Captcha service is unavailable. Please try again later.',
+      rules: {
+        codeRequired: 'Enter the captcha'
+      }
+    },
     scan: {
       aria: 'DingTalk scan login',
       kicker: 'Scan Login',
@@ -670,7 +700,8 @@ export default {
     filterTitle: 'Filters',
     listKicker: 'User Dataset',
     listTitle: 'Users',
-    listSummary: '{total} records. Supports department filtering, status changes, import/export, and role assignment.',
+    listSummary:
+      '{total} records. Supports department filtering, employment status visibility, import/export, and role assignment.',
     emptyText: 'No user data',
     downloadTemplate: 'Download Template',
     importData: 'Import Data',
@@ -696,6 +727,10 @@ export default {
     statusSuccess: '{action} successful',
     enable: 'Enable',
     disable: 'Disable',
+    employmentStatus: {
+      employed: 'Employed',
+      departed: 'Departed'
+    },
     userType: {
       system: 'System User',
       domain: 'Domain Account'
@@ -715,6 +750,7 @@ export default {
       loginAccount: 'Login Account',
       userType: 'User Type',
       status: 'Status',
+      employmentStatus: 'Employment Status',
       userStatus: 'User Status',
       createTime: 'Created At',
       updateTime: 'Updated At',
@@ -1150,7 +1186,8 @@ export default {
     filterTitle: 'Filters',
     listKicker: 'Role Dataset',
     listTitle: 'Roles',
-    listSummary: '{total} records. Supports menu permissions, data permissions, and user assignment workflows.',
+    listSummary:
+      '{total} records. Supports menu permissions, data permissions, owned departments, and user assignment workflows.',
     emptyText: 'No role data',
     deleteConfirm: 'Are you sure you want to delete role item "{ids}"?',
     deleteSuccess: 'Deleted successfully',
@@ -1167,17 +1204,20 @@ export default {
     dialog: {
       create: 'Add Role',
       edit: 'Edit Role',
-      assignPermission: 'Assign Permissions'
+      assignPermission: 'Assign Permissions',
+      batchSetOwnedDept: 'Batch Set Owned Departments'
     },
     action: {
       assignPermission: 'Assign Permissions',
-      assignUser: 'Assign Users'
+      assignUser: 'Assign Users',
+      batchSetOwnedDept: 'Batch Set Owned Departments'
     },
     field: {
       roleName: 'Role Name',
       roleKey: 'Permission Key',
       roleSort: 'Role Order',
       dept: 'Visible Departments',
+      ownedDept: 'Owned Departments',
       displayOrder: 'Display Order',
       status: 'Status',
       createTime: 'Created At',
@@ -1187,6 +1227,7 @@ export default {
       roleName: 'Enter role name',
       roleKey: 'Enter permission key',
       dept: 'Select visible departments',
+      ownedDept: 'Select owned departments',
       status: 'Role status',
       startDate: 'Start date',
       endDate: 'End date',
@@ -1195,7 +1236,8 @@ export default {
     rule: {
       roleName: 'Role name is required',
       roleKey: 'Permission key is required',
-      roleSort: 'Role order is required'
+      roleSort: 'Role order is required',
+      ownedDeptRequired: 'Select owned departments'
     },
     tooltip: {
       roleKey: "Permission key defined in the controller, for example SaCheckRole('admin')"
@@ -1205,8 +1247,10 @@ export default {
       disable: 'The super administrator role cannot be disabled',
       assignUser: 'Users cannot be assigned to the super administrator role',
       edit: 'The super administrator role cannot be edited',
-      assignPermission: 'Permissions cannot be assigned to the super administrator role'
+      assignPermission: 'Permissions cannot be assigned to the super administrator role',
+      batchSetOwnedDept: 'Owned departments cannot be set for the super administrator role'
     },
+    selectRoleForBatchOwnedDept: 'Select roles to set owned departments',
     statusAction: {
       enable: 'enable',
       disable: 'disable'
@@ -1617,6 +1661,20 @@ export default {
         email: 'Account Email',
         bindTime: 'Linked At',
         lastLoginTime: 'Last Login'
+      }
+    },
+    loginAudit: {
+      tab: 'Login Audit Log',
+      title: 'Recent Login Activity',
+      summary: 'Review the sign-in history for the current account and identify unexpected access promptly.',
+      total: '{total} records',
+      refresh: 'Refresh login audit log',
+      empty: 'No login audit records',
+      loadFailed: 'Failed to load login audit logs',
+      field: {
+        ipaddr: 'IP Address',
+        loginLocation: 'Login Location',
+        device: 'Device'
       }
     }
   }

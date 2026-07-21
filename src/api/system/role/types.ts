@@ -192,6 +192,18 @@ export interface RoleForm {
  */
 export interface RoleSubmitForm extends Omit<RoleForm, 'deptIds'> {}
 /**
+ * 批量设置角色归属部门请求体。
+ *
+ * @remarks
+ * `PUT /system/role/ownedDept/batch` 会将同一份部门主键集合写入全部目标角色。
+ */
+export interface RoleOwnedDeptBatchPayload {
+  /** 需要设置归属部门的角色主键集合。 */
+  roleIds: Array<string | number>;
+  /** 写入到每个目标角色的归属部门主键集合。 */
+  deptIds: Array<string | number>;
+}
+/**
  * AuthUserCancelPayload接口类型。
  *
  * @remarks
