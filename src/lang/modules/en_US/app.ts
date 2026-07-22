@@ -1681,6 +1681,11 @@ export default {
       refresh: 'Refresh login audit log',
       empty: 'No login audit records',
       loadFailed: 'Failed to load login audit logs',
+      online: 'Online',
+      offline: 'Offline',
+      forceLogout: 'Force offline',
+      forceLogoutConfirm: 'Are you sure you want to force this online session offline?',
+      forceLogoutSuccess: 'Forced offline successfully',
       field: {
         ipaddr: 'IP Address',
         loginLocation: 'Login Location',

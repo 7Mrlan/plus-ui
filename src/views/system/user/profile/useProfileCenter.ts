@@ -14,7 +14,7 @@ import {
 import { to } from 'await-to-js';
 import type { LoginInfoVO } from '@/api/monitor/logininfor/types';
 import type { UserSocialAccountVO, UserSocialSourceType, UserVO } from '@/api/system/user/types';
-import { listMyLoginInfo } from '@/api/monitor/logininfor';
+import { forceLogout as forceLogoutLoginInfo, listMyLoginInfo } from '@/api/monitor/logininfor';
 import { getUserProfile, listUserSocialAccounts, unbindUserSocialAccount } from '@/api/system/user';
 import dingtalkIcon from '@/assets/login/dingtalk.svg';
 import wecomIcon from '@/assets/login/wecom.svg';
@@ -62,9 +62,11 @@ interface SocialAccountCard {
 interface UseProfileCenterReturn {
   activeTab: Ref<ProfileTab>;
   displayName: ComputedRef<string>;
+  handleLoginAuditForceLogout: (record: LoginInfoVO) => Promise<void>;
   handleLoginAuditPagination: () => Promise<void>;
   handleUnbindSocialAccount: (account: SocialAccountCard) => Promise<void>;
   loginAuditError: Ref<string>;
+  loginAuditForceLogoutInfoId: Ref<LoginInfoVO['infoId'] | undefined>;
   loginAuditLoaded: Ref<boolean>;
   loginAuditLoading: Ref<boolean>;
   loginAuditQuery: Ref<PageQuery>;
@@ -188,6 +190,7 @@ export const useProfileCenter = (): UseProfileCenterReturn => {
   const loginAuditLoading = ref(false);
   const loginAuditLoaded = ref(false);
   const loginAuditError = ref('');
+  const loginAuditForceLogoutInfoId = ref<LoginInfoVO['infoId']>();
   const loginAuditRows = ref<LoginInfoVO[]>([]);
   const loginAuditTotal = ref(0);
   const loginAuditQuery = ref<PageQuery>({
@@ -330,6 +333,25 @@ export const useProfileCenter = (): UseProfileCenterReturn => {
     await loadLoginAudit();
   };
 
+  /** 强退仍处于在线状态的登录会话，成功后刷新登录审计记录以同步在线状态。 */
+  const handleLoginAuditForceLogout = async (record: LoginInfoVO): Promise<void> => {
+    if (!record.online) {
+      return;
+    }
+    const [confirmError] = await to(modal.confirm(t('app.profile.loginAudit.forceLogoutConfirm')) as Promise<unknown>);
+    if (confirmError) {
+      return;
+    }
+    loginAuditForceLogoutInfoId.value = record.infoId;
+    try {
+      await forceLogoutLoginInfo(record.infoId);
+      modal.msgSuccess(t('app.profile.loginAudit.forceLogoutSuccess'));
+      await loadLoginAudit();
+    } finally {
+      loginAuditForceLogoutInfoId.value = undefined;
+    }
+  };
+
   /** 切换资料页签，并按需加载第三方账号或登录审计记录。 */
   const switchTab = (tab: ProfileTab): void => {
     activeTab.value = tab;
@@ -369,9 +391,11 @@ export const useProfileCenter = (): UseProfileCenterReturn => {
   return {
     activeTab,
     displayName,
+    handleLoginAuditForceLogout,
     handleLoginAuditPagination,
     handleUnbindSocialAccount,
     loginAuditError,
+    loginAuditForceLogoutInfoId,
     loginAuditLoaded,
     loginAuditLoading,
     loginAuditQuery,

@@ -37,13 +37,6 @@
           <ShieldCheck :size="16" />
           <span>{{ t('app.profile.avatarOnlyNotice') }}</span>
         </p>
-
-        <div class="profile-nav-actions">
-          <el-button type="danger" plain class="profile-logout-button" @click="logout">
-            <LogOut :size="16" />
-            <span>{{ t('navbar.logout') }}</span>
-          </el-button>
-        </div>
       </aside>
 
       <main class="profile-content">
@@ -200,10 +193,30 @@
                   <div class="login-audit-item__body">
                     <div class="login-audit-item__heading">
                       <div>
-                        <dict-tag :options="statusOptions" :value="record.status" />
+                        <div class="login-audit-item__status">
+                          <dict-tag :options="statusOptions" :value="record.status" />
+                          <el-tag :type="record.online ? 'success' : 'info'" effect="light" round>
+                            {{
+                              record.online ? t('app.profile.loginAudit.online') : t('app.profile.loginAudit.offline')
+                            }}
+                          </el-tag>
+                        </div>
                         <p>{{ record.msg }}</p>
                       </div>
-                      <time>{{ record.loginTime }}</time>
+                      <div class="login-audit-item__actions">
+                        <time>{{ record.loginTime }}</time>
+                        <el-button
+                          type="danger"
+                          text
+                          bg
+                          :disabled="!record.online"
+                          :loading="loginAuditForceLogoutInfoId === record.infoId"
+                          @click="handleLoginAuditForceLogout(record)"
+                        >
+                          <LogOut :size="15" />
+                          <span>{{ t('app.profile.loginAudit.forceLogout') }}</span>
+                        </el-button>
+                      </div>
                     </div>
                     <dl class="login-audit-item__meta">
                       <div>
@@ -249,16 +262,17 @@
 
 <script setup name="Profile" lang="ts">
 import { Clock3, Laptop, LogOut, MapPin, RefreshCw, ShieldCheck, Unlink } from '@lucide/vue';
-import { useLogout } from '@/hooks/useLogout';
 import { useProfileCenter } from './useProfileCenter';
 import UserAvatar from './userAvatar.vue';
 
 const {
   activeTab,
   displayName,
+  handleLoginAuditForceLogout,
   handleLoginAuditPagination,
   handleUnbindSocialAccount,
   loginAuditError,
+  loginAuditForceLogoutInfoId,
   loginAuditLoaded,
   loginAuditLoading,
   loginAuditQuery,
@@ -277,8 +291,6 @@ const {
   t,
   unbindingSourceType
 } = useProfileCenter();
-
-const { logout } = useLogout();
 </script>
 
 <style lang="scss" scoped>
@@ -476,17 +488,6 @@ const { logout } = useLogout();
   flex: 0 0 auto;
   margin-top: 1px;
   color: var(--profile-accent);
-}
-
-.profile-nav-actions {
-  margin-top: auto;
-  padding-top: 16px;
-  border-top: 1px solid rgba(148, 163, 184, 0.18);
-}
-
-.profile-logout-button {
-  width: 100%;
-  border-radius: 999px;
 }
 
 .profile-content {
@@ -852,6 +853,21 @@ const { logout } = useLogout();
   min-width: 0;
 }
 
+.login-audit-item__status,
+.login-audit-item__actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.login-audit-item__actions {
+  flex: 0 0 auto;
+}
+
+.login-audit-item__actions :deep(.el-button) {
+  border-radius: 999px;
+}
+
 .login-audit-item__heading p {
   margin: 7px 0 0;
   overflow: hidden;
@@ -988,15 +1004,9 @@ const { logout } = useLogout();
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .profile-nav-note,
-  .profile-nav-actions {
+  .profile-nav-note {
     grid-column: 1 / -1;
     margin-top: 0;
-  }
-
-  .profile-nav-actions {
-    padding-top: 0;
-    border-top: 0;
   }
 
   .profile-content {
@@ -1044,6 +1054,10 @@ const { logout } = useLogout();
   .login-audit-item__heading {
     display: grid;
     gap: 8px;
+  }
+
+  .login-audit-item__actions {
+    justify-content: space-between;
   }
 
   .login-audit-item__heading time {

@@ -1669,6 +1669,11 @@ export default {
       refresh: '刷新登录审计日志',
       empty: '暂无登录审计记录',
       loadFailed: '登录审计日志加载失败',
+      online: '在线',
+      offline: '离线',
+      forceLogout: '强退',
+      forceLogoutConfirm: '是否确认强退此在线会话？',
+      forceLogoutSuccess: '强退成功',
       field: {
         ipaddr: '登录 IP',
         loginLocation: '登录地点',

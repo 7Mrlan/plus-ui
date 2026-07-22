@@ -32,6 +32,19 @@ export function listMyLoginInfo(query: PageQuery): AxiosPromise<PageResult<Login
   });
 }
 
+/**
+ * 强制指定登录记录对应的在线会话下线。
+ *
+ * @remarks
+ * 仅当登录记录处于在线状态时调用；接口按登录日志主键定位要强退的会话。
+ */
+export function forceLogout(infoId: string | number): AxiosPromise<void> {
+  return request({
+    url: '/monitor/logininfor/forceLogout/' + infoId,
+    method: 'delete'
+  });
+}
+
 // 删除登录日志
 /**
  * 删除登录日志。

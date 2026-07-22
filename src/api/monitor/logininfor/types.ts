@@ -38,6 +38,10 @@ export interface LoginInfoVO {
    */
   msg: string;
   /**
+   * 当前登录记录对应的会话是否仍在线。
+   */
+  online: boolean;
+  /**
    * 登录时间。
    */
   loginTime: string;
