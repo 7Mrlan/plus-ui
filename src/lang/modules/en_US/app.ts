@@ -20,7 +20,6 @@ export default {
     metricSSO: 'Unified Entry',
     metricSecurityTitle: 'Security',
     metricSecurity: 'Trusted Auth',
-    accountPanelKicker: 'Enterprise Identity',
     accountPanelTitle: 'Domain Account Login',
     accountPanelDescription: 'Use your enterprise domain account to enter the unified identity platform',
     accountLabel: 'Domain account',
@@ -32,9 +31,6 @@ export default {
     captchaLabel: 'Captcha',
     puzzleVerify: {
       aria: 'Sliding puzzle verification',
-      label: 'Security verification',
-      pending: 'Complete verification to enable sign in',
-      passed: 'Verification complete',
       sliderText: 'Drag the slider to complete the puzzle',
       successText: 'Verification complete',
       failText: 'Incorrect position. Please try again',

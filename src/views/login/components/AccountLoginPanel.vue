@@ -57,7 +57,6 @@
           @submit.prevent="submit"
         >
           <div class="panel-heading">
-            <span>{{ $t('app.auth.accountPanelKicker') }}</span>
             <h2>{{ $t('app.auth.accountPanelTitle') }}</h2>
             <p>{{ $t('app.auth.accountPanelDescription') }}</p>
           </div>
@@ -107,12 +106,6 @@
             :class="{ 'is-verified': puzzleVerified }"
             :aria-label="$t('app.auth.puzzleVerify.aria')"
           >
-            <div class="puzzle-verification__header">
-              <span class="puzzle-verification__label">{{ $t('app.auth.puzzleVerify.label') }}</span>
-              <span class="puzzle-verification__status" aria-live="polite">
-                {{ puzzleVerified ? $t('app.auth.puzzleVerify.passed') : $t('app.auth.puzzleVerify.pending') }}
-              </span>
-            </div>
             <Vcode
               :key="puzzleVerifyKey"
               type="inside"
@@ -141,7 +134,7 @@
           </div>
 
           <el-button
-            :disabled="loading || !puzzleVerified"
+            :disabled="loading"
             :loading="loading"
             size="large"
             type="primary"
@@ -338,14 +331,14 @@ watch([username, password], () => {
 const submit = async (): Promise<void> => {
   synchronizeBrowserCredentialValues();
   await nextTick();
+  if (!puzzleVerified.value) {
+    ElMessage.warning(t('app.auth.puzzleVerify.requiredWarning'));
+    return;
+  }
   // v-model 同步发生在 nextTick 后，表单校验必须等待父级 modelValue 更新完成。
   const valid = await formRef.value?.validate().catch(() => false);
   if (!valid) {
     ElMessage.warning(t('app.auth.requiredWarning'));
-    return;
-  }
-  if (!puzzleVerified.value) {
-    ElMessage.warning(t('app.auth.puzzleVerify.requiredWarning'));
     return;
   }
   emit('submit');
@@ -515,21 +508,8 @@ const submit = async (): Promise<void> => {
   margin-bottom: 30px;
 }
 
-.panel-heading span {
-  display: block;
-  height: auto;
-  padding: 0;
-  color: var(--login-accent);
-  font-size: var(--login-text-xs);
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-}
-
 .panel-heading h2 {
-  margin: 8px 0 0;
+  margin: 0;
   color: var(--login-ink);
   font-size: var(--login-title);
   line-height: 1.22;
@@ -562,52 +542,56 @@ const submit = async (): Promise<void> => {
 @include auth.auth-form-controls('.account-form');
 
 .puzzle-verification {
+  position: relative;
+  z-index: 2;
   margin: -2px 0 24px;
-}
-
-.puzzle-verification__header {
-  margin-bottom: 8px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  font-size: var(--login-text-sm);
-  line-height: 1.2;
-}
-
-.puzzle-verification__label {
-  color: var(--login-ink-soft);
-  font-weight: 700;
-}
-
-.puzzle-verification__status {
-  color: var(--login-muted);
-  text-align: right;
-}
-
-.puzzle-verification.is-verified .puzzle-verification__status {
-  color: #1a9c72;
-  font-weight: 700;
 }
 
 .puzzle-verification :deep(.login-puzzle-vcode) {
   width: 100%;
-  height: auto;
+  height: 44px;
 }
 
 .puzzle-verification :deep(.vue-auth-box_) {
-  width: fit-content;
+  position: relative;
+  width: 100%;
   max-width: 100%;
 }
 
 .puzzle-verification :deep(.auth-body_) {
+  position: absolute;
+  z-index: 2;
+  bottom: calc(100% + 10px);
+  left: 0;
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(8px);
+  transition:
+    visibility 0s linear var(--login-duration),
+    opacity var(--login-duration) var(--login-ease),
+    transform var(--login-duration) var(--login-ease);
   border: 1px solid rgba(23, 109, 230, 0.12);
   border-radius: 12px;
   box-shadow: 0 8px 24px rgba(25, 66, 122, 0.08);
 }
 
+.puzzle-verification :deep(.vue-auth-box_:hover .auth-body_),
+.puzzle-verification :deep(.vue-auth-box_:focus-within .auth-body_) {
+  visibility: visible;
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateY(0);
+  transition-delay: 0s;
+}
+
+.puzzle-verification :deep(.auth-control_) {
+  position: relative;
+  z-index: 3;
+}
+
 .puzzle-verification :deep(.auth-control_ .range-box) {
-  margin-top: 10px;
+  margin-top: 0;
   overflow: hidden;
   border: 1px solid var(--login-border);
   border-radius: 10px;
@@ -636,6 +620,24 @@ const submit = async (): Promise<void> => {
 
 .puzzle-verification.is-verified :deep(.auth-control_ .range-box .range-slider) {
   background: rgba(26, 156, 114, 0.22);
+}
+
+@media (hover: none), (pointer: coarse) {
+  .puzzle-verification :deep(.login-puzzle-vcode) {
+    height: auto;
+  }
+
+  .puzzle-verification :deep(.auth-body_) {
+    position: relative;
+    z-index: auto;
+    bottom: auto;
+    left: auto;
+    margin-bottom: 10px;
+    visibility: visible;
+    opacity: 1;
+    pointer-events: auto;
+    transform: none;
+  }
 }
 
 .input-icon {

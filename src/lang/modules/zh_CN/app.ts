@@ -20,7 +20,6 @@ export default {
     metricSSO: '统一入口',
     metricSecurityTitle: 'Security',
     metricSecurity: '可信认证',
-    accountPanelKicker: '企业身份认证',
     accountPanelTitle: '域账户登录',
     accountPanelDescription: '使用企业域账号进入统一身份认证平台',
     accountLabel: '域账号',
@@ -32,9 +31,6 @@ export default {
     captchaLabel: '验证码',
     puzzleVerify: {
       aria: '滑块拼图验证',
-      label: '安全验证',
-      pending: '完成验证后可登录',
-      passed: '验证通过',
       sliderText: '拖动滑块完成拼图',
       successText: '验证通过',
       failText: '位置不正确，请重试',
