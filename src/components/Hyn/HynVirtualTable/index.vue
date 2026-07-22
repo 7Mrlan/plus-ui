@@ -25,12 +25,15 @@
           />
         </div>
         <div
-          v-for="column in columns"
+          v-for="(column, columnIndex) in columns"
           :key="column.key"
           class="hyn-table__header-cell"
           :class="getCellClasses(column)"
           :style="getColumnStyle(column)"
           role="columnheader"
+          @pointermove="handleHeaderPointerMove($event, getColumnResizePayload(column, columnIndex))"
+          @pointerdown="handleHeaderPointerDown($event, getColumnResizePayload(column, columnIndex))"
+          @pointerleave="handleHeaderPointerLeave()"
         >
           <HynOverflowText
             v-if="isEllipsisColumn(column)"
@@ -180,6 +183,7 @@ import { useAppI18n } from '@/utils/i18n';
 import HynTableActionCell from '../HynTable/internal/HynTableActionCell.vue';
 import HynTableOverflowCell from '../HynTable/internal/HynTableOverflowCell.vue';
 import HynOverflowText from '../internal/HynOverflowText.vue';
+import { useHynVirtualColumnResize, type HynVirtualColumnResizePayload } from '../internal/useHynVirtualColumnResize';
 import { useHynTableTooltipProvider } from '../internal/tableTooltip';
 import { useHynGlobalConfig } from '../config';
 import { measureHynTextWidth, resolveHynMeasureFont, resolveHynTextOverflowMode, type HynTextOverflowMode } from '../shared/overflow';
@@ -279,6 +283,14 @@ const minimumVisibleRowCount = 1;
 const skeletonRows = [0, 1, 2, 3, 4, 5, 6, 7];
 // 虚拟滚动容器实例，TanStack Virtualizer 和横向溢出检测都依赖它。
 const scrollElement = ref<HTMLDivElement | null>(null);
+// 拖拽宽度只覆盖当前组件实例，保留父页面 columns 配置的只读边界。
+const {
+  columnWidthOverrides,
+  handleHeaderPointerMove,
+  handleHeaderPointerDown,
+  handleHeaderPointerLeave,
+  disposeColumnResize
+} = useHynVirtualColumnResize();
 const { t } = useAppI18n();
 const hynConfig = useHynGlobalConfig();
 // 是否出现横向滚动，只有溢出时右侧 sticky 列才启用固定表现。
@@ -312,7 +324,7 @@ const totalSize = computed(() => `${rowVirtualizer.value.getTotalSize()}px`);
 const defaultTableHeight = computed(() => `${props.headerHeight + normalizeVisibleRowCount(props.visibleRowCount) * props.rowHeight}px`);
 // 固定表格总宽度用于横向滚动和最小宽度计算。
 const fixedTableWidth = computed(() => {
-  const columnWidth = props.columns.reduce((total, column) => total + getColumnBaseWidth(column), 0);
+  const columnWidth = props.columns.reduce((total, column) => total + getResolvedColumnWidth(column), 0);
   return columnWidth + (props.selection ? props.selectionWidth : 0);
 });
 // 表格最小宽度是横向溢出判断和骨架屏宽度的共同基准。
@@ -336,7 +348,7 @@ const bodySpacerStyle = computed<CSSProperties>(() => ({
 }));
 // 只有一个可填充列时让它吸收剩余空间，多列时按最小宽度均衡伸缩。
 const flexFillColumnCount = computed(() => {
-  return props.columns.filter(column => column.width === undefined && getActionButtonCount(column) === undefined && column.sticky !== 'right').length;
+  return props.columns.filter(column => column.width === undefined && columnWidthOverrides.value[column.key] === undefined && getActionButtonCount(column) === undefined && column.sticky !== 'right').length;
 });
 // 表头和 body 使用同一最小宽度协议，保证列边界在横向滚动下对齐。
 const headerStyle = computed<CSSProperties>(() => ({
@@ -467,15 +479,29 @@ function getColumnBaseWidth(column: HynVirtualTableColumn<TRow>): number {
   return Math.ceil(Math.max(defaultColumnWidth, headerWidth));
 }
 
+/** 读取配置推导宽度与本次拖拽覆盖值合并后的真实列宽。 */
+function getResolvedColumnWidth(column: HynVirtualTableColumn<TRow>): number {
+  return columnWidthOverrides.value[column.key] ?? getColumnBaseWidth(column);
+}
+
+/** 生成表头拖拽所需的列级约束，最后一列沿用标准表格不提供右侧拖拽边界的规则。 */
+function getColumnResizePayload(column: HynVirtualTableColumn<TRow>, columnIndex: number): HynVirtualColumnResizePayload {
+  return {
+    columnKey: column.key,
+    minimumWidth: getColumnBaseWidth(column),
+    isLastColumn: columnIndex === props.columns.length - 1
+  };
+}
+
 const getColumnStyle = (column: HynVirtualTableColumn<TRow>): HynVirtualTableColumnStyle => {
-  const baseWidth = getColumnBaseWidth(column);
+  const baseWidth = getResolvedColumnWidth(column);
   const actionButtonCount = getActionButtonCount(column);
-  const canFill = props.fit && column.width === undefined && actionButtonCount === undefined && column.sticky !== 'right';
+  const canFill = props.fit && column.width === undefined && columnWidthOverrides.value[column.key] === undefined && actionButtonCount === undefined && column.sticky !== 'right';
   const style: HynVirtualTableColumnStyle = {
     minWidth: `${baseWidth}px`,
     textAlign: column.align ?? 'left'
   };
-  if (column.width !== undefined || actionButtonCount !== undefined || column.sticky === 'right') {
+  if (columnWidthOverrides.value[column.key] !== undefined || column.width !== undefined || actionButtonCount !== undefined || column.sticky === 'right') {
     style.width = `${baseWidth}px`;
     style.flex = `0 0 ${baseWidth}px`;
     return style;
@@ -695,11 +721,13 @@ onActivated(() => {
 onDeactivated(() => {
   tableActive = false;
   disconnectScrollResizeObserver();
+  disposeColumnResize();
 });
 
 onBeforeUnmount(() => {
   tableActive = false;
   disconnectScrollResizeObserver();
+  disposeColumnResize();
 });
 
 defineExpose({
@@ -791,6 +819,11 @@ defineExpose({
   font-size: var(--app-font-size-base);
   line-height: var(--app-line-height-base);
   box-sizing: border-box;
+}
+
+// 表头悬浮时显示列分隔线，让所有 HYN 表格与标准表格保持一致的列宽调整提示。
+.hyn-table__header:hover .hyn-table__header-cell:not(:last-child) {
+  box-shadow: inset -1px 0 0 var(--app-surface-border);
 }
 
 .hyn-table__header-cell.is-center,

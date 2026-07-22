@@ -89,7 +89,7 @@
     }
 
     .svg-icon {
-      margin-right: 4px;
+      margin-right: var(--app-sidebar-menu-icon-gap);
       width: var(--app-sidebar-menu-icon-size);
       height: var(--app-sidebar-menu-icon-size);
       min-width: var(--app-sidebar-menu-icon-size);

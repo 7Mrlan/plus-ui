@@ -10,7 +10,7 @@
           @pointerdown="cancelScheduledMenuPreload"
           @focus="schedulePreloadMenuRoute(singleMenuChild)"
         >
-          <svg-icon v-if="!isNest" :icon-class="resolveMenuIcon(singleMenuChild, item)" />
+          <svg-icon :icon-class="resolveMenuIcon(singleMenuChild, item)" />
           <template #title>
             <span class="menu-title" :title="resolveMenuTitleAttribute(singleMenuChild)">
               {{ resolveMenuTitle(singleMenuChild) }}
@@ -29,7 +29,7 @@
       teleported
     >
       <template v-if="item.meta" #title>
-        <svg-icon v-if="!isNest" :icon-class="resolveMenuIcon(item, undefined)" />
+        <svg-icon :icon-class="resolveMenuIcon(item, undefined)" />
         <span class="menu-title" :title="resolveMenuTitleAttribute(item)">
           {{ resolveMenuTitle(item) }}
         </span>

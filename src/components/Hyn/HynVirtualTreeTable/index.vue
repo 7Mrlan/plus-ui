@@ -16,12 +16,15 @@
     <div ref="scrollElement" class="hyn-virtual-tree-table__scroll" @scroll="handleScroll">
       <div class="hyn-virtual-tree-table__header" role="row" :style="headerStyle">
         <div
-          v-for="column in columns"
+          v-for="(column, columnIndex) in columns"
           :key="column.key"
           class="hyn-virtual-tree-table__header-cell"
           :class="getCellClasses(column)"
           :style="getColumnStyle(column)"
           role="columnheader"
+          @pointermove="handleHeaderPointerMove($event, getColumnResizePayload(column, columnIndex))"
+          @pointerdown="handleHeaderPointerDown($event, getColumnResizePayload(column, columnIndex))"
+          @pointerleave="handleHeaderPointerLeave()"
         >
           <template v-if="isTreeSelectionColumn(column)">
             <el-checkbox
@@ -236,6 +239,7 @@ import { useVirtualizer, type VirtualItem } from '@tanstack/vue-virtual';
 import { useAppI18n } from '@/utils/i18n';
 import HynTableActionCell from '../HynTable/internal/HynTableActionCell.vue';
 import HynOverflowText from '../internal/HynOverflowText.vue';
+import { useHynVirtualColumnResize, type HynVirtualColumnResizePayload } from '../internal/useHynVirtualColumnResize';
 import { useHynTableTooltipProvider } from '../internal/tableTooltip';
 import { useHynGlobalConfig } from '../config';
 import {
@@ -343,6 +347,14 @@ const minimumVisibleRowCount = 1;
 const skeletonRows = [0, 1, 2, 3, 4, 5, 6, 7];
 // 虚拟树表滚动容器，虚拟行计算、横向溢出判断和 ResizeObserver 都依赖它。
 const scrollElement = ref<HTMLDivElement | null>(null);
+// 拖拽宽度只覆盖当前组件实例，保留父页面 columns 配置的只读边界。
+const {
+  columnWidthOverrides,
+  handleHeaderPointerMove,
+  handleHeaderPointerDown,
+  handleHeaderPointerLeave,
+  disposeColumnResize
+} = useHynVirtualColumnResize();
 const { t } = useAppI18n();
 const hynConfig = useHynGlobalConfig();
 // 是否出现横向滚动，只有溢出时右侧 sticky 列才启用固定表现。
@@ -394,7 +406,7 @@ const totalSize = computed(() => `${rowVirtualizer.value.getTotalSize()}px`);
 // 未显式设置 height 时，按表头和默认可见行数推导稳定高度。
 const defaultTableHeight = computed(() => `${props.headerHeight + normalizeVisibleRowCount(props.visibleRowCount) * props.rowHeight}px`);
 // 树表最小宽度来自全部列宽汇总，是横向滚动和骨架屏宽度的共同基准。
-const tableMinWidth = computed(() => `${props.columns.reduce((total, column) => total + getColumnBaseWidth(column), 0)}px`);
+const tableMinWidth = computed(() => `${props.columns.reduce((total, column) => total + getResolvedColumnWidth(column), 0)}px`);
 // 表头和 body 使用同一最小宽度协议，保证列边界在横向滚动下对齐。
 const headerStyle = computed<CSSProperties>(() => ({
   minWidth: tableMinWidth.value,
@@ -530,14 +542,28 @@ function getColumnBaseWidth(column: HynVirtualTreeTableColumn<TRow>): number {
   return Math.ceil(Math.max(defaultColumnWidth, column.width ?? 0, column.minWidth ?? 0, headerWidth));
 }
 
+/** 读取配置推导宽度与本次拖拽覆盖值合并后的真实列宽。 */
+function getResolvedColumnWidth(column: HynVirtualTreeTableColumn<TRow>): number {
+  return columnWidthOverrides.value[column.key] ?? getColumnBaseWidth(column);
+}
+
+/** 生成表头拖拽所需的列级约束，最后一列沿用标准表格不提供右侧拖拽边界的规则。 */
+function getColumnResizePayload(column: HynVirtualTreeTableColumn<TRow>, columnIndex: number): HynVirtualColumnResizePayload {
+  return {
+    columnKey: column.key,
+    minimumWidth: getColumnBaseWidth(column),
+    isLastColumn: columnIndex === props.columns.length - 1
+  };
+}
+
 const getColumnStyle = (column: HynVirtualTreeTableColumn<TRow>): HynVirtualTreeTableColumnStyle => {
-  const baseWidth = getColumnBaseWidth(column);
+  const baseWidth = getResolvedColumnWidth(column);
   const actionButtonCount = getActionButtonCount(column);
   const style: HynVirtualTreeTableColumnStyle = {
     minWidth: `${baseWidth}px`,
     textAlign: column.align ?? 'left'
   };
-  if (column.width !== undefined || actionButtonCount !== undefined || column.sticky === 'right') {
+  if (columnWidthOverrides.value[column.key] !== undefined || column.width !== undefined || actionButtonCount !== undefined || column.sticky === 'right') {
     style.width = `${baseWidth}px`;
     style.flex = `0 0 ${baseWidth}px`;
     return style;
@@ -759,11 +785,13 @@ onActivated(() => {
 onDeactivated(() => {
   tableActive = false;
   disconnectScrollResizeObserver();
+  disposeColumnResize();
 });
 
 onBeforeUnmount(() => {
   tableActive = false;
   disconnectScrollResizeObserver();
+  disposeColumnResize();
 });
 
 defineExpose({
@@ -891,6 +919,11 @@ defineExpose({
   font-size: var(--app-font-size-base);
   line-height: var(--app-line-height-base);
   box-sizing: border-box;
+}
+
+// 表头悬浮时显示列分隔线，让所有 HYN 表格与标准表格保持一致的列宽调整提示。
+.hyn-virtual-tree-table__header:hover .hyn-virtual-tree-table__header-cell:not(:last-child) {
+  box-shadow: inset -1px 0 0 var(--app-surface-border);
 }
 
 .hyn-virtual-tree-table__header-cell.is-center,
