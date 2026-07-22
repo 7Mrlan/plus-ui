@@ -435,7 +435,6 @@ const applicationTableColumns = computed<HynTableColumn<ApplicationVO>[]>(() => 
   { key: 'applicationInfo', label: t('app.ssoApplication.field.appInfo'), minWidth: 260, align: 'left', slot: 'applicationInfo' },
   { key: 'appKey', label: t('app.ssoApplication.field.appKey'), prop: 'appKey', minWidth: 160 },
   { key: 'appCategory', label: t('app.ssoApplication.field.appCategory'), prop: 'appCategory', minWidth: 140, slot: 'appCategory' },
-  { key: 'grantType', label: t('app.ssoApplication.field.grantType'), prop: 'grantType', minWidth: 160 },
   { key: 'authSources', label: t('app.ssoApplication.field.authSources'), minWidth: 180, slot: 'authSources' },
   { key: 'callbackUrl', label: t('app.ssoApplication.field.callbackUrl'), prop: 'callbackUrl', minWidth: 220 },
   { key: 'status', label: t('app.ssoApplication.field.status'), prop: 'status', width: 110, slot: 'status' },

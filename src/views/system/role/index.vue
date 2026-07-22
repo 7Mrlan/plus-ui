@@ -27,6 +27,13 @@
               @keyup.enter="handleQuery"
             />
           </el-form-item>
+          <el-form-item :label="t('app.systemRole.field.dept')" prop="deptId">
+            <hyn-dept-select
+              v-model="queryParams.deptId"
+              :placeholder="t('app.systemRole.placeholder.dept')"
+              clearable
+            />
+          </el-form-item>
           <el-form-item :label="t('app.systemRole.field.status')" prop="status">
             <el-select v-model="queryParams.status" :placeholder="t('app.systemRole.placeholder.status')" clearable>
               <el-option v-for="dict in sys_normal_disable" :key="dict.value" :label="dict.label" :value="dict.value" />
@@ -278,6 +285,7 @@ const data = reactive<PageData<RoleForm, RoleQuery>>({
     pageSize: 10,
     roleName: '',
     roleKey: '',
+    deptId: undefined,
     status: ''
   },
   rules: {}

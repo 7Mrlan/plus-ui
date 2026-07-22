@@ -59,6 +59,11 @@
   border-right: 0 !important;
 }
 
+// 进入表头时显式展示列分隔线，提示标准表格可在列右侧拖拽调整宽度。
+.el-table--border .el-table__header-wrapper:hover tr > th.el-table__cell:not(.gutter):not(:last-child) {
+  border-right: var(--el-table-border) !important;
+}
+
 // --- 表格内操作列：固定宽按钮、下拉链接色 ---
 .el-table .fixed-width .el-button--small {
   padding-left: 0;

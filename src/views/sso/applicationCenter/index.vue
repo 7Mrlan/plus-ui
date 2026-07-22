@@ -80,7 +80,7 @@
               <span v-else>{{ selectedLogoText }}</span>
             </span>
             <h2>{{ selectedApplication.appName || $t('app.workspace.unnamedApp') }}</h2>
-            <p>{{ selectedDescription }}</p>
+            <p>{{ selectedCategoryLabel }}</p>
             <div class="application-detail-actions">
               <el-button class="application-detail-enter" type="primary" :loading="launching" @click="confirmLaunch">
                 {{ $t('app.applicationCenter.enter') }}
@@ -117,6 +117,14 @@
             <div>
               <dt>{{ $t('app.ssoApplication.field.appId') }}</dt>
               <dd>{{ selectedApplication.appId }}</dd>
+            </div>
+            <div class="application-detail-meta__content">
+              <dt>{{ $t('app.ssoApplication.field.appDescription') }}</dt>
+              <dd>{{ selectedApplicationDescription }}</dd>
+            </div>
+            <div class="application-detail-meta__content">
+              <dt>{{ $t('app.ssoApplication.field.remark') }}</dt>
+              <dd>{{ selectedRemark }}</dd>
             </div>
           </dl>
         </aside>
@@ -211,9 +219,10 @@ const selectedCategoryLabel = computed(() => {
     ? getCategoryLabel(selectedApplication.value.appCategory, oauthAppCategory.value, t('app.workspace.uncategorized'))
     : '-';
 });
-const selectedDescription = computed(() => {
-  return selectedApplication.value ? resolveApplicationDescription(selectedApplication.value) : '';
+const selectedApplicationDescription = computed(() => {
+  return getApplicationDetailText(selectedApplication.value?.appDescription);
 });
+const selectedRemark = computed(() => getApplicationDetailText(selectedApplication.value?.remark));
 const selectedVisitTime = computed(() => {
   return selectedApplication.value ? formatVisitTime(selectedApplication.value.lastVisitTime, t('app.workspace.noVisitRecord')) : '-';
 });
@@ -252,6 +261,11 @@ function getApplicationPermissionText(app: UserOAuthAppVO): string {
     return t('app.applicationCenter.authorized');
   }
   return t('app.applicationCenter.unavailable');
+}
+
+/** 规范化应用详情字段，空值或纯空白内容统一展示占位符。 */
+function getApplicationDetailText(value: string | null | undefined): string {
+  return value?.trim() || '-';
 }
 
 /** 生成详情面板应用描述，后端未返回描述时使用分类作为说明。 */
@@ -615,6 +629,7 @@ onMounted(() => {
   width: min(380px, 100vw);
   height: 100%;
   flex-direction: column;
+  overflow-y: auto;
   border-left: 1px solid rgb(17 24 39 / 8%);
   background: #fff;
   box-shadow: -20px 0 44px rgb(15 23 42 / 10%);
@@ -774,6 +789,18 @@ onMounted(() => {
     text-align: right;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+
+  &__content {
+    align-items: start;
+
+    dd {
+      overflow: visible;
+      text-align: left;
+      text-overflow: clip;
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
   }
 
   .is-success {

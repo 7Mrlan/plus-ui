@@ -124,6 +124,10 @@ export interface RoleQuery extends PageQuery {
    */
   roleKey: string;
   /**
+   * 归属部门主键；为空时不按部门筛选角色。
+   */
+  deptId?: string | number;
+  /**
    * 状态值；具体枚举或字典以当前后端契约为准。
    */
   status: string;
