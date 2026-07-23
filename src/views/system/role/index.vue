@@ -514,7 +514,7 @@ const getRoleRowKey = (row: RoleVO): HynTableKey => row.roleId;
 
 /** 同步 HynTable 选择结果到批量按钮状态和受保护角色判断。 */
 const handleRoleSelectionChange = (payload: HynTableSelectionChange<RoleVO>): void => {
-  handleSelectionChange(payload.selectedRows);
+  handleSelectionChange(payload);
 };
 
 /** 获取当前行或表格选中的目标角色。 */

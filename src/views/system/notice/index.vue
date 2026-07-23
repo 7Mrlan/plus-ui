@@ -417,7 +417,7 @@ const getNoticeRowKey = (row: NoticeVO): HynTableKey => row.noticeId;
 
 /** 同步 HynTable 选择结果到批量按钮状态。 */
 const handleNoticeSelectionChange = (payload: HynTableSelectionChange<NoticeVO>): void => {
-  handleSelectionChange(payload.selectedRows);
+  handleSelectionChange(payload);
 };
 
 onMounted(() => {

@@ -282,7 +282,7 @@ const getPostRowKey = (row: PostVO): HynTableKey => row.postId;
 
 /** 同步 HynTable 选择结果到批量按钮状态。 */
 const handlePostSelectionChange = (payload: HynTableSelectionChange<PostVO>): void => {
-  handleSelectionChange(payload.selectedRows);
+  handleSelectionChange(payload);
 };
 
 const cancel = () => {

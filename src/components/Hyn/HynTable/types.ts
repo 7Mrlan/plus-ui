@@ -135,7 +135,7 @@ export interface HynTableColumn<TRow> {
  * HYN 表格选择变更事件载荷。
  */
 export interface HynTableSelectionChange<TRow> {
-  /** 当前已选中的完整行数据。 */
+  /** 当前已加载且已选中的完整行数据；跨页批量操作必须以 `selectedRowKeys` 为准。 */
   selectedRows: TRow[];
   /** 当前已选中的行主键，用于批量按钮和跨组件状态。 */
   selectedRowKeys: HynTableKey[];

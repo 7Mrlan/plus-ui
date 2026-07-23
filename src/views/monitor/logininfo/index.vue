@@ -248,7 +248,7 @@ const getLoginInfoRowKey = (row: LoginInfoVO): HynTableKey => row.infoId;
 
 /** 同步 HynTable 选择结果到批量删除和解锁按钮状态。 */
 const handleSelectionChange = (payload: HynTableSelectionChange<LoginInfoVO>): void => {
-  handleTableSelectionChange(payload.selectedRows);
+  handleTableSelectionChange(payload);
 };
 /**
  * 删除登录日志。

@@ -239,6 +239,8 @@ let layoutTimeoutId: ReturnType<typeof setTimeout> | null = null;
 let inactiveDomReleaseTimeoutId: ReturnType<typeof setTimeout> | null = null;
 // KeepAlive 切页只触发 deactivated，不会卸载组件；该标记用于阻断隐藏缓存页里的 observer 回调和排队 layout。
 let tableActive = false;
+// 受控主键回放时会清空 Element Plus 旧缓存，此标记防止内部事件反向改写父级选择。
+let selectionSynchronizing = false;
 const actionButtonSize = 28;
 const actionButtonGap = 8;
 const actionColumnPadding = 32;
@@ -457,16 +459,74 @@ function scheduleTableLayout(): void {
   layoutFrameId = requestAnimationFrame(runLayout);
 }
 
-/** 根据外部选中主键同步 Element Plus 表格选择态，并在同步后校准列宽。 */
+/** 根据外部选中主键重建 Element Plus 当前页选择状态，避免 reserve-selection 保留离开当前页的旧行导致表头误显示半选。 */
 function syncSelection(): void {
   const table = tableRef.value;
   if (!table || !selectionEnabled.value || !columnsReady.value) {
     return;
   }
-  props.rows.forEach(row => {
-    table.toggleRowSelection(row, selectedKeySet.value.has(String(props.rowKey(row))));
-  });
+
+  selectionSynchronizing = true;
+  try {
+    // Element Plus 仅会保留已经加载行的 reserve-selection 实例，必须清空后以受控 key 只回放当前页。
+    table.clearSelection();
+    props.rows.forEach(row => {
+      table.toggleRowSelection(row, selectedKeySet.value.has(String(props.rowKey(row))));
+    });
+  } finally {
+    selectionSynchronizing = false;
+  }
   scheduleTableLayout();
+}
+
+/** 将 HYN 对外支持的主键列表按稳定字符串去重，保留首次出现时的原始类型。 */
+function uniqueRowKeys(keys: HynTableKey[]): HynTableKey[] {
+  const normalizedKeySet = new Set<string>();
+  const uniqueKeys: HynTableKey[] = [];
+
+  keys.forEach(key => {
+    const normalizedKey = String(key);
+    if (normalizedKeySet.has(normalizedKey)) {
+      return;
+    }
+    normalizedKeySet.add(normalizedKey);
+    uniqueKeys.push(key);
+  });
+
+  return uniqueKeys;
+}
+
+/** 仅保留 Element Plus 当前事件中属于当前页的选中行，防止旧分页缓存行污染受控结果。 */
+function getSelectedCurrentRows(elementSelectedRows: TRow[]): TRow[] {
+  const selectedKeySet = new Set(elementSelectedRows.map(row => String(props.rowKey(row))));
+  return props.rows.filter(row => selectedKeySet.has(String(props.rowKey(row))));
+}
+
+/** 以父级受控主键为真相，只替换当前页的选中成员，保留其他分页已选的主键。 */
+function getNextSelectedRowKeys(selectedCurrentRows: TRow[]): HynTableKey[] {
+  const currentPageKeySet = new Set(props.rows.map(row => String(props.rowKey(row))));
+  const preservedKeys = props.selectedRowKeys.filter(key => !currentPageKeySet.has(String(key)));
+  const currentPageKeys = selectedCurrentRows.map(row => props.rowKey(row));
+  return uniqueRowKeys([...preservedKeys, ...currentPageKeys]);
+}
+
+/** 用当前页增量和父级已持有主键生成一次受控选择变更载荷。 */
+function resolveSelectionChange(elementSelectedRows: TRow[]): HynTableSelectionChange<TRow> {
+  const selectedRows = getSelectedCurrentRows(elementSelectedRows);
+  return {
+    selectedRows,
+    selectedRowKeys: getNextSelectedRowKeys(selectedRows)
+  };
+}
+
+/** 将 Element Plus 选择事件合并到受控主键，不再用内部缓存的选中数组覆盖未加载分页的选择。 */
+function handleSelectionChange(elementSelectedRows: TRow[]): void {
+  if (selectionSynchronizing) {
+    return;
+  }
+  const payload = resolveSelectionChange(elementSelectedRows);
+  emit('update:selectedRowKeys', payload.selectedRowKeys);
+  emit('selection-change', payload);
 }
 
 /** 将 HYN 对外支持的数字或字符串主键转换为 Element Plus Table 需要的稳定字符串主键。 */
@@ -635,17 +695,6 @@ function getRowClassName({ row }: { row: TRow }): string {
   return String(props.rowKey(row)) === String(props.currentRowKey) ? 'current-row' : '';
 }
 
-/** 将 Element Plus 选择数组转换成稳定主键和完整行，供列表页批量按钮复用。 */
-function handleSelectionChange(selectedRows: TRow[]): void {
-  const selectedRowKeys = selectedRows.map(row => props.rowKey(row));
-  emit('update:selectedRowKeys', selectedRowKeys);
-  emit('selection-change', {
-    selectedRows,
-    selectedRowKeys
-  });
-}
-
-/** 将 Element Plus 排序事件透出，业务页仍可沿用后端排序查询 hook。 */
 function handleSortChange(payload: HynElementTableSortChange<TRow>): void {
   emit('sort-change', {
     column: payload.column,

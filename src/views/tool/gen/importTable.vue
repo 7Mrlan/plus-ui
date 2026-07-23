@@ -1,6 +1,13 @@
 <template>
   <!-- 导入表 -->
-  <hyn-dialog v-model="visible" :title="t('app.toolGen.importTitle')" width="1100px" top="5vh" @confirm="handleImportTable" @cancel="closeDialog">
+  <hyn-dialog
+    v-model="visible"
+    :title="t('app.toolGen.importTitle')"
+    width="1100px"
+    top="5vh"
+    @confirm="handleImportTable"
+    @cancel="closeDialog"
+  >
     <el-form ref="queryFormRef" :model="queryParams" :inline="true">
       <el-form-item :label="t('app.toolGen.field.tableName')" prop="tableName">
         <el-input
@@ -48,25 +55,24 @@
 </template>
 
 <script setup lang="ts">
+import type { HynTableColumn, HynTableExpose, HynTableKey, HynTableSelectionChange } from '@/components/Hyn/types';
 import { listDbTable, importTable } from '@/api/tool/gen';
 import { DbTableQuery, DbTableVO } from '@/api/tool/gen/types';
-import type {
-  HynTableColumn,
-  HynTableExpose,
-  HynTableKey,
-  HynTableSelectionChange
-} from '@/components/Hyn/types';
+import { useTableSelection } from '@/hooks/table/useTableSelection';
 import modal from '@/plugins/modal';
 import { useAppI18n } from '@/utils/i18n';
 
 const { t } = useAppI18n();
 const total = ref(0);
 const visible = ref(false);
-const tables = ref<Array<string>>([]);
 // 数据库表列表是当前页表格数据快照，查询、分页和批量操作都以它作为展示基准。
 const dbTableList = ref<Array<DbTableVO>>([]);
 /** HynTable 的受控选中键，只服务当前导入弹窗，关闭后不跨会话保留。 */
 const selectedRowKeys = ref<HynTableKey[]>([]);
+const { selectedRows, handleSelectionChange: updateTableSelection } = useTableSelection<DbTableVO>(
+  item => item.tableName
+);
+const tables = computed<string[]>(() => selectedRows.value.map(item => item.tableName));
 
 const tableRef = ref<HynTableExpose>();
 /** 查询表单实例，仅用于重置导入弹窗筛选条件，不参与父级提交。 */
@@ -113,8 +119,8 @@ const clickRow = (row: DbTableVO) => {
   tableRef.value?.toggleRowSelection(row, false);
 };
 /** 多选框选中数据 */
-const handleSelectionChange = (payload: HynTableSelectionChange<DbTableVO>) => {
-  tables.value = payload.selectedRows.map(item => item.tableName);
+const handleSelectionChange = (payload: HynTableSelectionChange<DbTableVO>): void => {
+  updateTableSelection(payload);
 };
 /** 查询表数据 */
 const getList = async () => {

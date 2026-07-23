@@ -577,7 +577,9 @@ const submit = async (): Promise<void> => {
 }
 
 .puzzle-verification :deep(.vue-auth-box_:hover .auth-body_),
-.puzzle-verification :deep(.vue-auth-box_:focus-within .auth-body_) {
+.puzzle-verification :deep(.vue-auth-box_:focus-within .auth-body_),
+.puzzle-verification :deep(.vue-auth-box_:has(.range-btn.isDown) .auth-body_),
+.puzzle-verification :deep(.vue-auth-box_:has(.info-box_.show) .auth-body_) {
   visibility: visible;
   opacity: 1;
   pointer-events: auto;

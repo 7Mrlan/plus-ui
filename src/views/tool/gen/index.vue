@@ -172,7 +172,6 @@ const uniqueId = ref('');
 // 查询表单实例只用于重置筛选条件和触发查询，不参与新增/编辑表单提交。
 const queryFormRef = ref<ElFormInstance>();
 const importRef = ref<InstanceType<typeof ImportTable>>();
-const selectedRows = ref<TableVO[]>([]);
 /** HynTable 的受控选中键，批量生成、编辑和删除依赖它与 `ids` 同步。 */
 const selectedRowKeys = ref<HynTableKey[]>([]);
 
@@ -193,6 +192,7 @@ const preview = ref<{
 });
 const {
   ids,
+  selectedRows,
   single,
   multiple,
   handleSelectionChange: updateSelection
@@ -262,8 +262,7 @@ const getGenTableRowKey = (row: TableVO): HynTableKey => row.tableId;
 
 /** 同步 HynTable 选择结果到批量生成、修改、删除按钮状态。 */
 const handleTableSelectionChange = (payload: HynTableSelectionChange<TableVO>): void => {
-  selectedRows.value = payload.selectedRows;
-  updateSelection(payload.selectedRows);
+  updateSelection(payload);
 };
 
 /** 查询表集合 */

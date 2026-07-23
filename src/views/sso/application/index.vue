@@ -470,7 +470,7 @@ function getApplicationRowKey(row: ApplicationVO): HynTableKey {
 
 /** 同步 HynTable 选择结果到批量操作状态。 */
 function handleApplicationSelectionChange(payload: HynTableSelectionChange<ApplicationVO>): void {
-  handleSelectionChange(payload.selectedRows);
+  handleSelectionChange(payload);
 }
 const { resetQuery } = useSearchReset({
   queryFormRef,

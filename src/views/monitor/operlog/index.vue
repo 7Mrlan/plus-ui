@@ -312,7 +312,7 @@ const getOperLogRowKey = (row: OperLogVO): HynTableKey => row.operId;
 
 /** 同步 HynTable 选择结果到批量删除按钮状态。 */
 const handleSelectionChange = (payload: HynTableSelectionChange<OperLogVO>): void => {
-  handleTableSelectionChange(payload.selectedRows);
+  handleTableSelectionChange(payload);
 };
 
 /**

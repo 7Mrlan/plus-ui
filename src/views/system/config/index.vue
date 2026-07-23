@@ -371,7 +371,7 @@ const getConfigRowKey = (row: ConfigVO): HynTableKey => row.configId;
 
 /** 同步 HynTable 选择结果到批量按钮状态。 */
 const handleConfigSelectionChange = (payload: HynTableSelectionChange<ConfigVO>): void => {
-  handleSelectionChange(payload.selectedRows);
+  handleSelectionChange(payload);
 };
 
 onMounted(() => {

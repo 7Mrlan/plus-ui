@@ -678,7 +678,7 @@ const getUserRowKey = (row: UserVO): HynTableKey => row.userId;
 
 /** 同步 HynTable 选择结果到批量按钮状态。 */
 const handleUserSelectionChange = (payload: HynTableSelectionChange<UserVO>): void => {
-  handleSelectionChange(payload.selectedRows);
+  handleSelectionChange(payload);
 };
 
 /**

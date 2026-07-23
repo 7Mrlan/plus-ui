@@ -155,7 +155,7 @@ const getUserRowKey = (row: UserVO): HynTableKey => row.userId;
 
 /** 同步 HynTable 选择结果到批量取消授权按钮状态。 */
 const handleAuthUserSelectionChange = (payload: HynTableSelectionChange<UserVO>): void => {
-  handleSelectionChange(payload.selectedRows);
+  handleSelectionChange(payload);
 };
 
 /**

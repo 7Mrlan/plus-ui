@@ -27,6 +27,7 @@ HYN 不是 Element Plus 的替代品。普通按钮、输入框、表单项、�
 ## 当前组件
 
 - `HynTable` / `<hyn-table>`：普通分页 CRUD 默认表格，底层使用 Element Plus Table，统一列配置、溢出 tooltip、操作列、选择、后端排序和视觉协议。
+- 后端分页的 `HynTable` 以 `selectedRowKeys` 为跨页选择的唯一事实来源；组件每次只回放当前页选择态，不使用 Element Plus 离页缓存行判断表头半选。表头全选只切换当前页的可选行；已选主键会随分页持续保留，不请求未访问页面。
 - `HynForm` / `<hyn-form>`：项目标准表单协议，底层使用 Element Plus Form 和现有字段 renderer，统一 label 宽度、字段栅格、控件宽度、select 多选 tag、数字输入框右侧按钮、校验暴露和错误滚动。
 - `HynDialog` / `<hyn-dialog>`：普通新增、编辑、详情和确认类弹窗，底层使用 Element Plus Dialog；普通新增/编辑表单通过 `fields` 配置渲染，内部组合 `HynForm`，统一 footer、loading、关闭、定位和弹窗滚动。
 - `HynTableDialog` / `<hyn-table-dialog>`：日志、审计、授权、选择器等“筛选 + 批量操作 + 表格 + 分页”弹窗，直接组合 Element Plus Dialog，通过 `filters`、`summary`、`actions`、`table`、`pagination`、`footer` 具名插槽统一表格弹窗布局；后端分页和小页默认接 `HynTable`，前端驻留大列表才接 `HynVirtualTable`。

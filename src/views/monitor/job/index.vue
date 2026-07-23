@@ -530,7 +530,7 @@ const getJobLogRowKey = (row: JobLogVO): HynTableKey => row.jobLogId;
 
 /** 同步定时任务 HynTable 选择结果到批量按钮状态。 */
 const handleSelectionChange = (payload: HynTableSelectionChange<JobVO>): void => {
-  handleJobSelectionChange(payload.selectedRows);
+  handleJobSelectionChange(payload);
 };
 
 /** 判断任务是否处于启用状态，启用中的任务不允许进入编辑弹窗。 */
