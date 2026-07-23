@@ -24,6 +24,7 @@
       width="55"
       align="center"
       reserve-selection
+      :selectable="isRowSelectable"
     />
     <el-table-column
       v-for="column in visibleColumns"
@@ -121,6 +122,7 @@ import type {
   HynTableAction,
   HynTableKey,
   HynTableResolvedSortOrder,
+  HynTableRowDisabled,
   HynTableSelectionChange,
   HynTableSlotScope,
   HynTableSortChange,
@@ -156,6 +158,8 @@ const props = withDefaults(
     showSelection?: boolean;
     /** 是否展示选择列，选择结果通过 selectedRowKeys 受控回写。 */
     selection?: boolean;
+    /** 行级选择禁用规则；禁用行不参与表头全选，也不会写入受控主键。 */
+    rowDisabled?: HynTableRowDisabled<TRow>;
     /** 文本溢出显示策略；未传时继承 HYN 全局配置。 */
     overflowMode?: HynTextOverflowMode;
   }>(),
@@ -169,7 +173,8 @@ const props = withDefaults(
     maxHeight: undefined,
     defaultSort: undefined,
     showSelection: false,
-    selection: false
+    selection: false,
+    rowDisabled: undefined
   }
 );
 
@@ -254,7 +259,6 @@ const tableCellSafetyWidth = 12;
 const sortableHeaderExtraWidth = 28;
 const inactiveDomReleaseDelayMs = 2500;
 // 选中主键按字符串比较，兼容后端数字和字符串主键混用。
-const selectedKeySet = computed(() => new Set(props.selectedRowKeys.map(key => String(key))));
 // 兼容旧 showSelection 和新 selection 两个开关，模板只消费统一结果。
 const selectionEnabled = computed(() => props.showSelection || props.selection);
 // 空数据文案在表格层兜底，避免每个业务页重复读取 i18n。
@@ -459,6 +463,35 @@ function scheduleTableLayout(): void {
   layoutFrameId = requestAnimationFrame(runLayout);
 }
 
+/** 判断当前行是否被业务规则禁止选择。 */
+function isRowDisabled(row: TRow): boolean {
+  return props.rowDisabled?.(row) ?? false;
+}
+
+/** 只向 Element Plus 透出可选行，禁用行的多选框需按组件原生语义变为不可操作。 */
+function isRowSelectable(row: TRow): boolean {
+  return !isRowDisabled(row);
+}
+
+/** 从受控主键中移除当前页已被禁用选择的行，避免禁用 checkbox 仍被批量操作使用。 */
+function getSelectableSelectedRowKeys(): HynTableKey[] {
+  const disabledCurrentPageKeySet = new Set(
+    props.rows.filter(isRowDisabled).map(row => String(props.rowKey(row)))
+  );
+  return props.selectedRowKeys.filter(key => !disabledCurrentPageKeySet.has(String(key)));
+}
+
+/** 按稳定字符串比较两个选中主键列表，避免数字主键和字符串主键引起无效回写。 */
+function hasSameRowKeys(left: HynTableKey[], right: HynTableKey[]): boolean {
+  return left.length === right.length && left.every((key, index) => String(key) === String(right[index]));
+}
+
+/** 根据受控主键返回当前页已选且可选的完整行。 */
+function getSelectedCurrentRowsByKeys(selectedRowKeys: HynTableKey[]): TRow[] {
+  const selectedKeySet = new Set(selectedRowKeys.map(key => String(key)));
+  return props.rows.filter(row => isRowSelectable(row) && selectedKeySet.has(String(props.rowKey(row))));
+}
+
 /** 根据外部选中主键重建 Element Plus 当前页选择状态，避免 reserve-selection 保留离开当前页的旧行导致表头误显示半选。 */
 function syncSelection(): void {
   const table = tableRef.value;
@@ -466,12 +499,25 @@ function syncSelection(): void {
     return;
   }
 
+  const selectableSelectedRowKeys = getSelectableSelectedRowKeys();
+  if (!hasSameRowKeys(props.selectedRowKeys, selectableSelectedRowKeys)) {
+    emit('update:selectedRowKeys', selectableSelectedRowKeys);
+    emit('selection-change', {
+      selectedRows: getSelectedCurrentRowsByKeys(selectableSelectedRowKeys),
+      selectedRowKeys: selectableSelectedRowKeys
+    });
+  }
+
+  const selectedKeySet = new Set(selectableSelectedRowKeys.map(key => String(key)));
   selectionSynchronizing = true;
   try {
     // Element Plus 仅会保留已经加载行的 reserve-selection 实例，必须清空后以受控 key 只回放当前页。
     table.clearSelection();
     props.rows.forEach(row => {
-      table.toggleRowSelection(row, selectedKeySet.value.has(String(props.rowKey(row))));
+      if (isRowDisabled(row)) {
+        return;
+      }
+      table.toggleRowSelection(row, selectedKeySet.has(String(props.rowKey(row))));
     });
   } finally {
     selectionSynchronizing = false;
@@ -499,7 +545,7 @@ function uniqueRowKeys(keys: HynTableKey[]): HynTableKey[] {
 /** 仅保留 Element Plus 当前事件中属于当前页的选中行，防止旧分页缓存行污染受控结果。 */
 function getSelectedCurrentRows(elementSelectedRows: TRow[]): TRow[] {
   const selectedKeySet = new Set(elementSelectedRows.map(row => String(props.rowKey(row))));
-  return props.rows.filter(row => selectedKeySet.has(String(props.rowKey(row))));
+  return props.rows.filter(row => isRowSelectable(row) && selectedKeySet.has(String(props.rowKey(row))));
 }
 
 /** 以父级受控主键为真相，只替换当前页的选中成员，保留其他分页已选的主键。 */

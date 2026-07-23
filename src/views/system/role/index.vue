@@ -116,6 +116,7 @@
         :row-key="getRoleRowKey"
         :loading="loading"
         selection
+        :row-disabled="isProtectedAdminRole"
         :empty-text="t('app.systemRole.emptyText')"
         @selection-change="handleRoleSelectionChange"
       >

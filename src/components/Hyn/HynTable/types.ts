@@ -9,6 +9,9 @@ import type { HynTextOverflowMode } from '../shared/overflow';
  */
 export type HynTableKey = string | number;
 
+/** 表格行选择禁用判断；返回 true 时该行的多选框不可操作，且不参与表头全选。 */
+export type HynTableRowDisabled<TRow> = (row: TRow) => boolean;
+
 /**
  * HYN 表格列对齐方式，保持与 Element Plus table 的 align 语义一致。
  */
