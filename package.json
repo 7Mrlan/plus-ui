@@ -28,6 +28,7 @@
     "lint:hyn-form": "node tools/check-hyn-form-guards.mjs",
     "prepare": "node tools/install-git-hooks.mjs",
     "preview": "vite preview",
+    "test:e2e": "playwright test",
     "upstream:scan": "node tools/upstream-sync-check/index.mjs"
   },
   "dependencies": {

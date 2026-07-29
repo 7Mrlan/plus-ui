@@ -427,8 +427,12 @@ const continueAfterAccountAuthentication = async (): Promise<void> => {
 
 /** 拼图验证和表单校验通过后执行预登录；无需短信码时直接进入系统。 */
 const handleAccountLogin = async (): Promise<void> => {
-  const authenticated = await authenticateAccount();
-  if (authenticated) {
+  const authenticationOutcome = await authenticateAccount();
+  if (authenticationOutcome === 'failed') {
+    accountLoginPanelRef.value?.resetPuzzleVerification();
+    return;
+  }
+  if (authenticationOutcome === 'authenticated') {
     await continueAfterAccountAuthentication();
   }
 };

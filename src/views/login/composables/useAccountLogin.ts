@@ -12,6 +12,11 @@ import type { SmsVerificationForm } from '../types';
 /** 账号密码预登录阶段只读取当前表单中的必填凭据。 */
 type AccountCredentials = Pick<PreLoginRequest, 'username' | 'password'>;
 
+/**
+ * 账号预登录明确结束状态；短信验证是账号密码校验成功后的后续流程，不属于失败。
+ */
+type AccountAuthenticationOutcome = 'authenticated' | 'sms-required' | 'failed';
+
 /** 短信发送成功后的重发等待秒数，客户端只负责交互防抖，服务端仍必须限制真实频率。 */
 const smsCodeResendIntervalSeconds = 60;
 
@@ -213,9 +218,8 @@ export function useAccountLogin() {
   /**
    * 执行账号密码预登录；后端返回 token 时直接建立会话，需要短信码时再打开原验证弹窗。
    *
-   * @returns 已直接建立登录态时返回 `true`；弹出短信验证或请求失败时返回 `false`。
    */
-  const authenticateAccount = async (): Promise<boolean> => {
+  const authenticateAccount = async (): Promise<AccountAuthenticationOutcome> => {
     const request = buildPreLoginRequest();
     resetSmsVerification();
     smsVerificationVisible.value = false;
@@ -226,7 +230,7 @@ export function useAccountLogin() {
     checkingUser.value = false;
     loading.value = false;
     if (err || !response) {
-      return false;
+      return 'failed';
     }
 
     const result: PreLoginResult = response.data;
@@ -234,7 +238,7 @@ export function useAccountLogin() {
       const phoneNumber = result.phoneNumber?.trim();
       if (!phoneNumber) {
         ElMessage.error(t('app.auth.flow.preLoginMissingPhoneNumber'));
-        return false;
+        return 'failed';
       }
       phoneNumberReadonly.value = true;
       smsVerificationForm.value = {
@@ -242,17 +246,17 @@ export function useAccountLogin() {
         phoneNumber
       };
       smsVerificationVisible.value = true;
-      return false;
+      return 'sms-required';
     }
 
     const loginToken = result.token.trim();
     if (!loginToken) {
       ElMessage.error(t('app.auth.flow.preLoginMissingToken'));
-      return false;
+      return 'failed';
     }
     userStore.applyLoginToken(loginToken);
     persistRememberedAccount();
-    return true;
+    return 'authenticated';
   };
 
   /**
