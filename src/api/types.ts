@@ -64,6 +64,8 @@ export interface PreLoginResult {
   needSmsCode: boolean;
   /** 需要短信验证时由后端返回的已绑定手机号。 */
   phoneNumber: string | null;
+  /** 预登录要求短信验证时的安全提示；为空时验证弹窗不展示提示区域。 */
+  tip: string | null;
   /** 无需短信验证时由后端直接签发的登录 token。 */
   token: string;
 }

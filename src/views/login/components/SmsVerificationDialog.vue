@@ -30,6 +30,8 @@
         <h2>{{ t('app.auth.smsVerification.title') }}</h2>
       </header>
 
+      <el-alert v-if="tip" class="verification-tip" type="warning" show-icon :closable="false" :title="tip" />
+
       <el-form
         ref="formRef"
         :model="form"
@@ -146,6 +148,8 @@ const props = defineProps<{
   modelValue: boolean;
   /** 当前短信验证临时表单，图形验证码会话在用户请求发送短信后才创建。 */
   form: SmsVerificationForm;
+  /** `/preLogin` 要求短信验证时返回的安全提示；为空时不渲染提示区域。 */
+  tip: string;
   /** 是否在当前表单中显示图形验证码。 */
   captchaVisible: boolean;
   /** 当前图形验证码图片地址。 */
@@ -452,6 +456,26 @@ const submit = async (): Promise<void> => {
   font-weight: 800;
   letter-spacing: -0.025em;
   line-height: 1.2;
+}
+
+.verification-tip {
+  min-height: 44px;
+  margin: -12px 0 24px;
+  align-items: center;
+  border: 1px solid #f6d89b;
+  border-radius: 12px;
+}
+
+.verification-tip.el-alert--warning {
+  color: #946117;
+  background: #fff5dd;
+}
+
+.verification-tip.el-alert--warning :deep(.el-alert__title),
+.verification-tip.el-alert--warning :deep(.el-alert__icon) {
+  color: #946117;
+  font-size: 13px;
+  line-height: 1.5;
 }
 
 .verification-form {

@@ -43,6 +43,7 @@
     <SmsVerificationDialog
       :model-value="smsVerificationVisible"
       :form="smsVerificationForm"
+      :tip="smsVerificationTip"
       :captcha-visible="captchaVisible"
       :captcha-url="codeUrl"
       :checking="checkingUser"
@@ -146,6 +147,7 @@ const {
   smsCodeResendSeconds,
   smsVerificationForm,
   phoneNumberReadonly,
+  smsVerificationTip,
   redirectToTarget,
   authenticateAccount,
   closeSmsVerification,

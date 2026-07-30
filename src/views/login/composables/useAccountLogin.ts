@@ -45,6 +45,8 @@ export function useAccountLogin() {
   const captchaVisible = ref(false);
   const smsCodeResendSeconds = ref(0);
   const phoneNumberReadonly = ref(false);
+  /** 当前预登录返回的安全提示，仅在本次短信验证弹窗生命周期内展示。 */
+  const smsVerificationTip = ref('');
   const redirect = ref('/');
   const loginForm = ref<LoginData>({
     username: '',
@@ -201,6 +203,7 @@ export function useAccountLogin() {
     stopSmsCodeCountdown();
     smsVerificationForm.value = createEmptySmsVerificationForm();
     phoneNumberReadonly.value = false;
+    smsVerificationTip.value = '';
     codeUrl.value = '';
     captchaVisible.value = false;
   };
@@ -245,6 +248,7 @@ export function useAccountLogin() {
         ...smsVerificationForm.value,
         phoneNumber
       };
+      smsVerificationTip.value = result.tip?.trim() ?? '';
       smsVerificationVisible.value = true;
       return 'sms-required';
     }
@@ -403,6 +407,7 @@ export function useAccountLogin() {
     smsCodeResendSeconds,
     smsVerificationForm,
     phoneNumberReadonly,
+    smsVerificationTip,
     redirectToTarget,
     authenticateAccount,
     closeSmsVerification,
