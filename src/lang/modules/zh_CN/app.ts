@@ -163,6 +163,11 @@ export default {
       mobileLabel: '手机',
       privacyNote: '确认后仅跳转到应用指定地址，本页不会向地址追加用户资料或 token。'
     },
+    ssoAuthorize: {
+      invalidRequestTitle: '授权请求无效',
+      missingAppKey: '缺少 appKey，无法发起 SSO 授权。',
+      invalidResponse: '授权码接口返回的回调地址或授权码为空，无法跳转到应用。'
+    },
     flow: {
       preloading: '正在加载...',
       missingBoundToken: '钉钉账号已绑定，但后端未返回系统登录 token',

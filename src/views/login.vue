@@ -16,6 +16,7 @@
       :rules="loginRules"
       :loading="accountLoading"
       :right-panel-mode="stage === 'scan' || isAuthorizationStageReady ? 'custom' : 'account'"
+      :show-ding-talk-login="true"
       @update:model-value="updateLoginForm"
       @submit="handleAccountLogin"
       @dingtalk-click="showScanStage"

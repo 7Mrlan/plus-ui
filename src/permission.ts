@@ -24,8 +24,8 @@ const NProgress = ('default' in NProgressModule ? NProgressModule.default : NPro
 
 NProgress.configure({ showSpinner: false });
 /** 认证前允许访问的基础路由白名单，业务页面不得加入这里绕过权限守卫。 */
-const whiteList = ['/login', '/oauth2/callback', '/register', '/register*', '/register/*'];
-const authenticationEntryPaths = ['/login', '/oauth2/callback'];
+const whiteList = ['/login', '/oauth2/callback', '/sso/oauth/authorize', '/register', '/register*', '/register/*'];
+const authenticationEntryPaths = ['/login', '/oauth2/callback', '/sso/oauth/authorize'];
 // 本地文档可免登录访问，但该白名单必须被 DEV 限制住，避免生产环境出现未授权文档入口。
 const isWhiteList = (path: string): boolean => {
   return whiteList.some(pattern => isPathMatch(pattern, path));

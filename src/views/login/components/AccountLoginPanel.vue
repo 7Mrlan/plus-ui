@@ -145,7 +145,7 @@
             <span v-else>{{ $t('login.logging') }}</span>
           </el-button>
 
-          <div class="other-login">
+          <div v-if="showDingTalkLogin" class="other-login">
             <div class="divider">
               <span></span>
               <strong>{{ $t('app.auth.otherLogin') }}</strong>
@@ -197,6 +197,8 @@ const props = defineProps<{
   loading: boolean;
   /** 右侧面板模式，custom 用于钉钉扫码或授权确认接管默认账号表单区域。 */
   rightPanelMode?: 'account' | 'custom';
+  /** 是否展示钉钉扫码登录入口；SSO 授权页只承载账号密码与短信验证。 */
+  showDingTalkLogin: boolean;
 }>();
 
 const emit = defineEmits<{

@@ -48,6 +48,13 @@ export const constantRoutes: RouteRecordRaw[] = [
     hidden: true
   },
   {
+    path: '/sso/oauth/authorize',
+    component: () => import('@/views/sso/oauth/authorize/index.vue'),
+    name: 'SsoOAuthAuthorize',
+    hidden: true,
+    meta: { noCache: true }
+  },
+  {
     path: '/register',
     component: () => import('@/views/register.vue'),
     hidden: true

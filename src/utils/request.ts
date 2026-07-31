@@ -108,7 +108,7 @@ export const closeReloginDialog = (): void => {
  * 认证页已经处于重新登录流程，收到 401 时不再展示会话过期确认框。
  */
 function isAuthenticationRoute(): boolean {
-  return ['/login', '/oauth2/callback'].includes(router.currentRoute.value.path);
+  return ['/login', '/oauth2/callback', '/sso/oauth/authorize'].includes(router.currentRoute.value.path);
 }
 
 /**

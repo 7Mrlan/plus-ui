@@ -165,6 +165,11 @@ export default {
       privacyNote:
         'After confirmation, the browser only opens the app-provided URL. This page does not append user data or tokens.'
     },
+    ssoAuthorize: {
+      invalidRequestTitle: 'Invalid authorization request',
+      missingAppKey: 'The appKey is required to start SSO authorization.',
+      invalidResponse: 'The authorization code response is missing its callback URL or authorization code.'
+    },
     flow: {
       preloading: 'Loading...',
       missingBoundToken: 'The DingTalk account is bound, but the backend did not return a system login token',
