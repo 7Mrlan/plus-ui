@@ -65,6 +65,38 @@ function createAuthorizeCodeResponse(
   };
 }
 
+test('converts legacy application authorization URLs to the frontend authorization route', async ({ page }) => {
+  await page.goto('/login');
+
+  const convertedUrls = await page.evaluate(async () => {
+    const { resolveFrontendSsoAuthorizeUrl } = await import('/src/views/workspace/utils/applicationPresentation.ts');
+    return {
+      nestedQuery: resolveFrontendSsoAuthorizeUrl(
+        '/login?redirect=%2Fapi%2Fsso%2Foauth%2Fauthorize%2Flogin%3FappKey%3D1001%26silent%3Dtrue%26state%3Dcsrf-state%26callback%3Dhttps%253A%252F%252Fapp.example.com%252Fcallback%253Fsource%253Dsso'
+      ),
+      outerQuery: resolveFrontendSsoAuthorizeUrl(
+        '/login?redirect=/api/sso/oauth/authorize/login?appKey=1002&silent=false&state=login-state&callback=https%3A%2F%2Fapp.example.com%2Fcallback'
+      ),
+      externalUrl: resolveFrontendSsoAuthorizeUrl('https://external.example.com/oauth/authorize?client_id=1003')
+    };
+  });
+
+  const nestedQueryUrl = new URL(convertedUrls.nestedQuery);
+  expect(nestedQueryUrl.pathname).toBe('/sso/oauth/authorize');
+  expect(nestedQueryUrl.searchParams.get('appKey')).toBe('1001');
+  expect(nestedQueryUrl.searchParams.get('silent')).toBe('true');
+  expect(nestedQueryUrl.searchParams.get('state')).toBe('csrf-state');
+  expect(nestedQueryUrl.searchParams.get('callback')).toBe('https://app.example.com/callback?source=sso');
+
+  const outerQueryUrl = new URL(convertedUrls.outerQuery);
+  expect(outerQueryUrl.pathname).toBe('/sso/oauth/authorize');
+  expect(outerQueryUrl.searchParams.get('appKey')).toBe('1002');
+  expect(outerQueryUrl.searchParams.get('silent')).toBe('false');
+  expect(outerQueryUrl.searchParams.get('state')).toBe('login-state');
+  expect(outerQueryUrl.searchParams.get('callback')).toBe('https://app.example.com/callback');
+  expect(convertedUrls.externalUrl).toBe('https://external.example.com/oauth/authorize?client_id=1003');
+});
+
 test('uses the existing token for silent authorization and appends code and state to a hash callback route', async ({ page }) => {
   let requestCount = 0;
   await page.addInitScript(storageKey => {

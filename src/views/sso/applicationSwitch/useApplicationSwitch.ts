@@ -17,6 +17,7 @@ import {
   getApplicationLogoText,
   getCategoryLabel,
   normalizeCategory,
+  redirectToAuthorizeUrl,
   resolveApplicationAuthorizeUrl,
   toApplicationIconDisplayUrl
 } from '@/views/workspace/utils/applicationPresentation';
@@ -254,7 +255,7 @@ export function useApplicationSwitch(labels: ApplicationSwitchLabels, oauthAppCa
       const currentHref = router.resolve(router.currentRoute.value.fullPath).href;
       window.history.pushState(window.history.state, '', currentHref);
       await recordUserOAuthAppVisit(card.app.appId);
-      window.location.assign(authorizeUrl);
+      redirectToAuthorizeUrl(authorizeUrl);
     } catch (error: unknown) {
       launchingKey.value = undefined;
       pushToast('error', labels.launchFailed(normalizeErrorMessage(error)));
