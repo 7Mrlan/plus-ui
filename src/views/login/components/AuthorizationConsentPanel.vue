@@ -46,7 +46,7 @@
         :title="errorMessage"
       />
 
-      <button type="button" class="authorization-switch" @click="$emit('switch-account')">
+      <button type="button" class="authorization-switch" :disabled="loading" @click="$emit('switch-account')">
         <el-icon><User /></el-icon>
         <span>{{ $t('app.auth.authorization.useOtherAccount') }}</span>
       </button>
@@ -76,7 +76,7 @@ const props = defineProps<{
   avatar: string;
   /** 授权提交加载态，防止用户重复确认 consent。 */
   loading: boolean;
-  /** 授权入口错误文案，存在时禁用继续授权按钮。 */
+  /** 授权入口或换码失败文案；失败后保留当前账号，允许用户重试或切换账号。 */
   errorMessage: string;
 }>();
 
@@ -104,7 +104,7 @@ const avatarText = computed<string>(() => {
   const source = displayName.value || accountName.value || 'U';
   return source.slice(0, 1).toUpperCase();
 });
-const actionDisabled = computed<boolean>(() => props.loading || Boolean(props.errorMessage) || !props.user);
+const actionDisabled = computed<boolean>(() => props.loading || !props.user);
 const profileItems = computed<AuthorizationUserMeta[]>(() => {
   const items: AuthorizationUserMeta[] = [];
   if (accountName.value) {
@@ -487,6 +487,22 @@ const profileItems = computed<AuthorizationUserMeta[]>(() => {
     inset 0 1px 0 rgba(255, 255, 255, 0.9);
   outline: 0;
   transform: translateY(-2px);
+}
+
+.authorization-switch:disabled {
+  cursor: not-allowed;
+  opacity: 0.62;
+  transform: none;
+}
+
+.authorization-switch:disabled:hover,
+.authorization-switch:disabled:focus-visible {
+  color: var(--login-ink-soft);
+  border-color: rgba(184, 199, 218, 0.72);
+  box-shadow:
+    0 12px 26px rgba(15, 36, 68, 0.06),
+    inset 0 1px 0 rgba(255, 255, 255, 0.84);
+  transform: none;
 }
 
 .authorization-note {

@@ -11,6 +11,7 @@ import { getToken } from '@/utils/auth';
 import { finishInitialLoaderAfterPaint } from '@/utils/initialLoader';
 import { readLoginRedirectQuery, resolveLoginRedirectTarget } from '@/utils/loginRedirect';
 import { markNavigationIntent } from '@/utils/navigationIntent';
+import { resolveFrontendSsoAuthorizeUrl } from '@/utils/ssoAuthorizeRoute';
 import {
   closeReloginDialog,
   isHandledRequestError,
@@ -58,6 +59,27 @@ const isAuthorizationConsentLogin = (path: string, query: LocationQuery): boolea
   }
   const silent = readFirstQueryValue(query.silent);
   return silent === 'false' || (!silent && hasAuthorizationRedirectTarget(query));
+};
+
+/**
+ * 将浏览器已落到 `/login` 的历史 SSO 授权地址替换为前端授权路由。
+ *
+ * @remarks
+ * 此处是应用卡片跳转之外的兜底入口，确保旧链接、收藏链接或其他页面直接导航时也不会进入普通登录页。
+ */
+const resolveLegacySsoAuthorizeRoute = (fullPath: string): RouteLocationRaw | undefined => {
+  const currentUrl = new URL(fullPath, window.location.origin).toString();
+  const frontendAuthorizeUrl = resolveFrontendSsoAuthorizeUrl(currentUrl, window.location.origin);
+  if (frontendAuthorizeUrl === currentUrl) {
+    return undefined;
+  }
+
+  const targetUrl = new URL(frontendAuthorizeUrl);
+  return {
+    path: targetUrl.pathname,
+    query: Object.fromEntries(targetUrl.searchParams.entries()),
+    replace: true
+  };
 };
 
 /** 等真实页面完成一帧绘制后再收起路由 loading，避免刷新或重定向时先隐藏反馈后出现空白。 */
@@ -157,6 +179,10 @@ const redirectToLoginAfterSessionFailure = (userStore: UserStore, redirectFullPa
 };
 
 router.beforeEach(async to => {
+  const legacySsoAuthorizeRoute = resolveLegacySsoAuthorizeRoute(to.fullPath);
+  if (legacySsoAuthorizeRoute) {
+    return legacySsoAuthorizeRoute;
+  }
   NProgress.start();
   // 认证入口不保留业务页遗留的重新登录弹窗，否则刷新到登录页会先看到过期会话提示。
   if (isAuthenticationEntry(to.path)) {

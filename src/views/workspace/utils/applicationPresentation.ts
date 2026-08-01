@@ -1,13 +1,11 @@
 import type { UserOAuthAppVO } from '@/api/sso/userOauthApp/types';
 import { parseTime } from '@/utils/platform';
+import { resolveFrontendSsoAuthorizeUrl } from '@/utils/ssoAuthorizeRoute';
 import { toUploadDisplayUrl } from '@/utils/upload';
 import type { CardDelayStyle, LogoStyle } from '../types';
 
 const uncategorizedValue = '__uncategorized__';
 const applicationLogoColors = ['#0a84ff', '#00a3bf', '#30d158', '#ff9f0a', '#5e5ce6', '#bf5af2', '#ff375f'];
-const legacySsoAuthorizeLoginPathSuffix = '/sso/oauth/authorize/login';
-const frontendSsoAuthorizePath = '/sso/oauth/authorize';
-const legacySsoAuthorizeParameterNames = ['appKey', 'silent', 'state', 'callback'] as const;
 
 /**
  * 将固定十六进制品牌色转换为 rgba，供 CSS 变量表达透明层次。
@@ -115,61 +113,10 @@ export function resolveApplicationAuthorizeUrl(app: UserOAuthAppVO, missingUrlMe
 }
 
 /**
- * 将后端仍返回的旧登录授权地址转换为前端授权页地址。
- *
- * @remarks
- * 仅识别 `/login?redirect=.../sso/oauth/authorize/login` 这一已确认的历史 SSO 入口，
- * 其他外部授权地址保持不变。`silent` 等参数可能位于嵌套 redirect 或外层 login query，
- * 因此按嵌套地址优先、外层补充的规则读取。待后端直接返回 `/sso/oauth/authorize` 后删除此迁移。
- */
-export function resolveFrontendSsoAuthorizeUrl(authorizeUrl: string): string {
-  try {
-    const loginUrl = new URL(authorizeUrl, window.location.origin);
-    const redirectUrl = loginUrl.searchParams.get('redirect');
-    if (loginUrl.pathname !== '/login' || !redirectUrl) {
-      return authorizeUrl;
-    }
-
-    const legacyAuthorizeUrl = new URL(redirectUrl, loginUrl.origin);
-    if (!legacyAuthorizeUrl.pathname.endsWith(legacySsoAuthorizeLoginPathSuffix)) {
-      return authorizeUrl;
-    }
-
-    const appKey = readLegacySsoAuthorizeParameter('appKey', legacyAuthorizeUrl, loginUrl);
-    if (!appKey) {
-      return authorizeUrl;
-    }
-
-    const frontendAuthorizeUrl = new URL(frontendSsoAuthorizePath, loginUrl.origin);
-    for (const parameterName of legacySsoAuthorizeParameterNames) {
-      const parameterValue = readLegacySsoAuthorizeParameter(parameterName, legacyAuthorizeUrl, loginUrl);
-      if (parameterValue !== null) {
-        frontendAuthorizeUrl.searchParams.set(parameterName, parameterValue);
-      }
-    }
-    return frontendAuthorizeUrl.toString();
-  } catch {
-    // 授权地址不符合已确认的 URL 结构时，保留后端原始值，避免影响第三方应用入口。
-    return authorizeUrl;
-  }
-}
-
-/**
- * 读取旧 SSO 登录地址的参数，嵌套授权地址优先于外层 login query。
- */
-function readLegacySsoAuthorizeParameter(
-  parameterName: (typeof legacySsoAuthorizeParameterNames)[number],
-  legacyAuthorizeUrl: URL,
-  loginUrl: URL
-): string | null {
-  return legacyAuthorizeUrl.searchParams.get(parameterName) ?? loginUrl.searchParams.get(parameterName);
-}
-
-/**
  * 跳转到已校验的应用授权入口地址，并在命中已确认旧 SSO 格式时改由前端授权页处理。
  */
 export function redirectToAuthorizeUrl(authorizeUrl: string): void {
-  window.location.href = resolveFrontendSsoAuthorizeUrl(authorizeUrl);
+  window.location.href = resolveFrontendSsoAuthorizeUrl(authorizeUrl, window.location.origin);
 }
 
 /**

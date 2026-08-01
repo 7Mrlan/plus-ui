@@ -1,7 +1,13 @@
 <template>
-  <main v-if="authorizationError" class="sso-oauth-authorize-error" role="alert">
-    <el-result icon="error" :title="$t('app.auth.ssoAuthorize.invalidRequestTitle')" :sub-title="authorizationError" />
+  <main v-if="requestErrorMessage || isAuthorizationFailure" class="sso-oauth-authorize-error" role="alert">
+    <el-result
+      icon="error"
+      :title="$t(isAuthorizationFailure ? 'app.auth.ssoAuthorize.authorizeFailedTitle' : 'app.auth.ssoAuthorize.invalidRequestTitle')"
+      :sub-title="requestErrorMessage || authorizationFailureMessage"
+    />
   </main>
+
+  <main v-else-if="isAuthorizationPending" class="sso-oauth-authorize-pending" aria-busy="true"></main>
 
   <template v-else>
     <AccountLoginPanel
@@ -9,10 +15,22 @@
       :model-value="loginForm"
       :rules="loginRules"
       :loading="accountLoading || authorizing"
+      :right-panel-mode="isAuthorizationConfirmation ? 'custom' : 'account'"
       :show-ding-talk-login="false"
       @update:model-value="updateLoginForm"
       @submit="handleAccountLogin"
-    />
+    >
+      <template v-if="isAuthorizationConfirmation" #right-panel>
+        <AuthorizationConsentPanel
+          :user="userStore.currentUser"
+          :avatar="userStore.avatar"
+          :loading="authorizing"
+          :error-message="authorizationFailureMessage"
+          @confirm="handleAuthorizationConfirm"
+          @switch-account="handleAuthorizationSwitchAccount"
+        />
+      </template>
+    </AccountLoginPanel>
 
     <SmsVerificationDialog
       :model-value="smsVerificationVisible"
@@ -44,6 +62,7 @@ import { getToken } from '@/utils/auth';
 import { useAppI18n } from '@/utils/i18n';
 import { isUnauthorizedSessionError } from '@/utils/request';
 import AccountLoginPanel from '@/views/login/components/AccountLoginPanel.vue';
+import AuthorizationConsentPanel from '@/views/login/components/AuthorizationConsentPanel.vue';
 import SmsVerificationDialog from '@/views/login/components/SmsVerificationDialog.vue';
 import { useAccountLogin } from '@/views/login/composables/useAccountLogin';
 import { buildSsoAuthorizeRedirectUrl } from './redirectUrl';
@@ -65,11 +84,22 @@ interface SsoAuthorizeRouteRequest {
   appKey: string;
   /** 应用传入的 CSRF 状态值；未传时提交空字符串。 */
   state: string;
-  /** 是否执行静默授权。 */
+  /** 是否要求用户确认当前登录账号。 */
   silent: boolean;
   /** 应用可选的自定义回调地址。 */
   callback?: string;
 }
+
+/** 新授权页的账号登录、当前用户确认、自动换码和失败展示阶段。 */
+type SsoAuthorizeStage =
+  | 'account'
+  | 'preparing-confirmation'
+  | 'confirmation'
+  | 'automatic-authorization'
+  | 'failure';
+
+/** 当前 token 换码请求的可恢复结果，用于避免把业务失败误判为会话过期。 */
+type SsoAuthorizeOutcome = 'redirected' | 'unauthorized' | 'failed';
 
 const route = useRoute();
 const userStore = useUserStore();
@@ -131,37 +161,71 @@ function resolveAuthorizeRequest(query: LocationQuery): SsoAuthorizeRouteRequest
   };
 }
 
+/** 根据 silent 语义和本地会话决定授权页首帧，不把确认流程误判为自动跳转。 */
+function resolveInitialAuthorizeStage(requiresConfirmation: boolean, hasToken: boolean): SsoAuthorizeStage {
+  if (!hasToken) {
+    return 'account';
+  }
+  return requiresConfirmation ? 'preparing-confirmation' : 'automatic-authorization';
+}
+
 /** 当前路由解析出的换码参数；缺少 appKey 时为 undefined。 */
 const authorizeRequest = computed<SsoAuthorizeRouteRequest | undefined>(() => resolveAuthorizeRequest(route.query));
 /** 当前路由解析失败时展示的 i18n 错误，阻止无 appKey 的请求在认证成功后才暴露错误。 */
-const authorizationError = computed<string>(() => {
+const requestErrorMessage = computed<string>(() => {
   return authorizeRequest.value ? '' : t('app.auth.ssoAuthorize.missingAppKey');
 });
+/** 资料加载或换码失败的面向用户错误；明确 401 外不得借此清除有效本地会话。 */
+const authorizationFailureMessage = ref('');
+/** 当前授权阶段；`silent=true` 要求展示并等待当前用户确认。 */
+const authorizationStage = ref<SsoAuthorizeStage>(
+  resolveInitialAuthorizeStage(authorizeRequest.value?.silent === true, Boolean(getToken()))
+);
+/** 当前用户资料加载或非确认授权自动换码时使用空白跳板，防止闪现不应出现的账号表单。 */
+const isAuthorizationPending = computed<boolean>(() => {
+  return authorizationStage.value === 'preparing-confirmation' || authorizationStage.value === 'automatic-authorization';
+});
+/** 当前阶段是否应展示已登录用户并等待确认。 */
+const isAuthorizationConfirmation = computed<boolean>(() => authorizationStage.value === 'confirmation');
+/** 自动授权或用户资料加载失败时展示结果页，保留本地 token 供用户稍后重试。 */
+const isAuthorizationFailure = computed<boolean>(() => authorizationStage.value === 'failure');
 
 /**
  * 验证后端换码结果的跳转必填字段，并把授权码交还给应用回调地址。
  */
 function redirectToApplication(result: SsoAuthorizeCodeResult): boolean {
   if (!result.callbackUrl || !result.code) {
-    ElMessage.error(t('app.auth.ssoAuthorize.invalidResponse'));
+    authorizationFailureMessage.value = t('app.auth.ssoAuthorize.invalidResponse');
     return false;
   }
   window.location.assign(buildSsoAuthorizeRedirectUrl(result.callbackUrl, result.code, result.state));
   return true;
 }
 
+/** 从请求层异常读取可展示的失败原因；未知异常统一显示现有网络异常文案。 */
+function resolveAuthorizationFailureMessage(error: unknown): string {
+  if (error instanceof Error && error.message.trim()) {
+    return error.message;
+  }
+  return t('app.request.networkError');
+}
+
 /**
  * 用当前本地 token 换取授权码。
  *
- * @returns 换码并发起应用跳转时返回 true；未登录、token 过期或接口失败时返回 false。
+ * @returns 区分已跳转、明确会话失效和其他失败，调用方据此避免误清理有效会话。
  */
-async function authorizeWithCurrentToken(checkExpire: boolean): Promise<boolean> {
+async function authorizeWithCurrentToken(checkExpire: boolean): Promise<SsoAuthorizeOutcome> {
   const requestData = authorizeRequest.value;
   const token = getToken();
-  if (!requestData || !token) {
-    return false;
+  if (!requestData) {
+    return 'failed';
+  }
+  if (!token) {
+    return 'unauthorized';
   }
 
+  authorizationFailureMessage.value = '';
   authorizing.value = true;
   try {
     const response = await getSsoAuthorizeCode({
@@ -172,17 +236,74 @@ async function authorizeWithCurrentToken(checkExpire: boolean): Promise<boolean>
     if (checkExpire && response.data.tokenExpire === true) {
       // 探测接口明确告诉前端 token 已过期时才清理，避免任意业务错误误删用户会话。
       userStore.clearSession();
-      return false;
+      return 'unauthorized';
     }
-    return redirectToApplication(response.data);
+    return redirectToApplication(response.data) ? 'redirected' : 'failed';
   } catch (error) {
     // 500 等业务错误已由请求层展示 msg；静默 401 没有统一提示，需在授权页明确告知用户重新登录。
     if (isUnauthorizedSessionError(error)) {
       ElMessage.error(error instanceof Error ? error.message : t('app.request.unauthorized'));
+      return 'unauthorized';
     }
-    return false;
+    authorizationFailureMessage.value = resolveAuthorizationFailureMessage(error);
+    return 'failed';
   } finally {
     authorizing.value = false;
+  }
+}
+
+/** 校验已有会话并加载当前用户资料，成功后进入等待用户确认的授权面板。 */
+async function prepareAuthorizationConfirmation(): Promise<void> {
+  if (!getToken()) {
+    authorizationStage.value = 'account';
+    return;
+  }
+
+  authorizationFailureMessage.value = '';
+  authorizationStage.value = 'preparing-confirmation';
+  try {
+    await userStore.getInfoSilently();
+    if (!userStore.currentUser) {
+      throw new Error('Authorization user info is missing after /getInfo');
+    }
+    authorizationStage.value = 'confirmation';
+  } catch (error) {
+    if (isUnauthorizedSessionError(error)) {
+      // 仅在请求层明确标记会话失效时清理动态路由并回到账密登录。
+      userStore.clearSession();
+      authorizationStage.value = 'account';
+      return;
+    }
+    authorizationFailureMessage.value = resolveAuthorizationFailureMessage(error);
+    authorizationStage.value = 'failure';
+  }
+}
+
+/** 用户确认使用当前账号后才换取授权码。 */
+async function handleAuthorizationConfirm(): Promise<void> {
+  const outcome = await authorizeWithCurrentToken(true);
+  if (outcome === 'unauthorized') {
+    authorizationStage.value = 'account';
+  }
+}
+
+/** 用户选择其他账号时清理当前会话并返回账号密码登录。 */
+function handleAuthorizationSwitchAccount(): void {
+  userStore.clearSession();
+  authorizationFailureMessage.value = '';
+  authorizationStage.value = 'account';
+  accountLoginPanelRef.value?.resetPuzzleVerification();
+}
+
+/** 执行非确认模式的自动换码；只有明确失效的会话才返回登录页。 */
+async function handleAutomaticAuthorization(checkExpire: boolean): Promise<void> {
+  const outcome = await authorizeWithCurrentToken(checkExpire);
+  if (outcome === 'unauthorized') {
+    authorizationStage.value = 'account';
+    return;
+  }
+  if (outcome === 'failed') {
+    authorizationStage.value = 'failure';
   }
 }
 
@@ -194,7 +315,11 @@ async function handleAccountLogin(): Promise<void> {
     return;
   }
   if (outcome === 'authenticated') {
-    await authorizeWithCurrentToken(false);
+    if (authorizeRequest.value?.silent) {
+      await prepareAuthorizationConfirmation();
+      return;
+    }
+    await handleAutomaticAuthorization(false);
   }
 }
 
@@ -205,7 +330,11 @@ async function handleSmsVerificationSubmit(): Promise<void> {
     return;
   }
   closeSmsVerification();
-  await authorizeWithCurrentToken(false);
+  if (authorizeRequest.value?.silent) {
+    await prepareAuthorizationConfirmation();
+    return;
+  }
+  await handleAutomaticAuthorization(false);
 }
 
 /** 图形验证码通过后发送短信，成功时收起验证码输入避免重复提交。 */
@@ -226,9 +355,12 @@ function updateSmsVerificationVisibility(visible: boolean): void {
 
 onMounted(() => {
   initialize();
-  const requestData = authorizeRequest.value;
-  if (requestData?.silent && getToken()) {
-    void authorizeWithCurrentToken(true);
+  if (authorizationStage.value === 'preparing-confirmation') {
+    void prepareAuthorizationConfirmation();
+    return;
+  }
+  if (authorizationStage.value === 'automatic-authorization') {
+    void handleAutomaticAuthorization(true);
   }
 });
 </script>
@@ -240,6 +372,12 @@ onMounted(() => {
   display: grid;
   place-items: center;
   padding: 24px;
+  background: #f8fafc;
+}
+
+.sso-oauth-authorize-pending {
+  min-height: 100vh;
+  min-height: 100dvh;
   background: #f8fafc;
 }
 </style>
