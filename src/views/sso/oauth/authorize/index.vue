@@ -84,7 +84,7 @@ interface SsoAuthorizeRouteRequest {
   appKey: string;
   /** 应用传入的 CSRF 状态值；未传时提交空字符串。 */
   state: string;
-  /** 是否要求用户确认当前登录账号。 */
+  /** 是否跳过账号确认并直接换取授权码。 */
   silent: boolean;
   /** 应用可选的自定义回调地址。 */
   callback?: string;
@@ -161,12 +161,12 @@ function resolveAuthorizeRequest(query: LocationQuery): SsoAuthorizeRouteRequest
   };
 }
 
-/** 根据 silent 语义和本地会话决定授权页首帧，不把确认流程误判为自动跳转。 */
-function resolveInitialAuthorizeStage(requiresConfirmation: boolean, hasToken: boolean): SsoAuthorizeStage {
+/** 根据 silent 语义和本地会话决定授权页首帧，silent=true 时直接进入自动换码。 */
+function resolveInitialAuthorizeStage(silentAuthorization: boolean, hasToken: boolean): SsoAuthorizeStage {
   if (!hasToken) {
     return 'account';
   }
-  return requiresConfirmation ? 'preparing-confirmation' : 'automatic-authorization';
+  return silentAuthorization ? 'automatic-authorization' : 'preparing-confirmation';
 }
 
 /** 当前路由解析出的换码参数；缺少 appKey 时为 undefined。 */
@@ -177,11 +177,11 @@ const requestErrorMessage = computed<string>(() => {
 });
 /** 资料加载或换码失败的面向用户错误；明确 401 外不得借此清除有效本地会话。 */
 const authorizationFailureMessage = ref('');
-/** 当前授权阶段；`silent=true` 要求展示并等待当前用户确认。 */
+/** 当前授权阶段；未传 silent 或 `silent=false` 时要求展示并等待当前用户确认。 */
 const authorizationStage = ref<SsoAuthorizeStage>(
   resolveInitialAuthorizeStage(authorizeRequest.value?.silent === true, Boolean(getToken()))
 );
-/** 当前用户资料加载或非确认授权自动换码时使用空白跳板，防止闪现不应出现的账号表单。 */
+/** 当前用户资料加载或 silent 自动换码时使用空白跳板，防止闪现不应出现的账号表单。 */
 const isAuthorizationPending = computed<boolean>(() => {
   return authorizationStage.value === 'preparing-confirmation' || authorizationStage.value === 'automatic-authorization';
 });
@@ -295,7 +295,7 @@ function handleAuthorizationSwitchAccount(): void {
   accountLoginPanelRef.value?.resetPuzzleVerification();
 }
 
-/** 执行非确认模式的自动换码；只有明确失效的会话才返回登录页。 */
+/** 执行 silent 自动换码；只有明确失效的会话才返回登录页。 */
 async function handleAutomaticAuthorization(checkExpire: boolean): Promise<void> {
   const outcome = await authorizeWithCurrentToken(checkExpire);
   if (outcome === 'unauthorized') {
@@ -316,10 +316,10 @@ async function handleAccountLogin(): Promise<void> {
   }
   if (outcome === 'authenticated') {
     if (authorizeRequest.value?.silent) {
-      await prepareAuthorizationConfirmation();
+      await handleAutomaticAuthorization(false);
       return;
     }
-    await handleAutomaticAuthorization(false);
+    await prepareAuthorizationConfirmation();
   }
 }
 
@@ -331,10 +331,10 @@ async function handleSmsVerificationSubmit(): Promise<void> {
   }
   closeSmsVerification();
   if (authorizeRequest.value?.silent) {
-    await prepareAuthorizationConfirmation();
+    await handleAutomaticAuthorization(false);
     return;
   }
-  await handleAutomaticAuthorization(false);
+  await prepareAuthorizationConfirmation();
 }
 
 /** 图形验证码通过后发送短信，成功时收起验证码输入避免重复提交。 */
