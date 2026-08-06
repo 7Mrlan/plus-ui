@@ -697,7 +697,7 @@ const getTreeselect = async (appId: string | number | undefined) => {
     children: [],
   };
   menu.children = handleTree<MenuOptionsType>(response.data, "menuId");
-  menuOptions.value.push(menu);
+  menuOptions.value = [menu];
 };
 /** 加载应用下拉选项，用应用主键作为菜单查询的 appId。 */
 const getApplicationOptions = async () => {
