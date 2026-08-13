@@ -74,6 +74,10 @@ export interface RoleVO extends BaseEntity {
    */
   deptId?: string | number | Array<string | number> | null;
   /**
+   * 角色列表返回的归属部门名称，多个部门由后端按展示格式拼接。
+   */
+  deptName?: string;
+  /**
    * 数据权限范围，具体取值以后端权限契约为准。
    */
   dataScope: string;
