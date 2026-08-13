@@ -210,11 +210,13 @@
 import type { FormRules } from 'element-plus';
 import { CircleCheck, Delete, Edit, User as UserIcon } from '@element-plus/icons-vue';
 import { useRouter } from 'vue-router';
+import type { DeptTreeVO } from '@/api/system/dept/types';
 import type { RoleForm, RoleOwnedDeptBatchPayload, RoleQuery, RoleSubmitForm, RoleVO } from '@/api/system/role/types';
 import type {
   HynDialogExpose,
   HynDialogField,
   HynTableColumn,
+  HynTableFormatterContext,
   HynTableKey,
   HynTableSelectionChange
 } from '@/components/Hyn/types';
@@ -228,6 +230,7 @@ import {
   listRole,
   updateRole
 } from '@/api/system/role';
+import { deptTreeSelect as listDeptTree } from '@/api/system/user';
 import { useLoading } from '@/hooks/async/useLoading';
 import { useDialogState } from '@/hooks/dialog/useDialogState';
 import { useDateRangeQuery } from '@/hooks/form/useDateRangeQuery';
@@ -261,6 +264,8 @@ const { dateRange, applyDateRange, resetDateRange } = useDateRangeQuery();
 // 查询表单实例只用于重置筛选条件和触发查询，不参与新增/编辑表单提交。
 const queryFormRef = ref<ElFormInstance>();
 const roleDialogRef = ref<HynDialogExpose>();
+/** 归属部门列通过与角色表单一致的部门树接口，将列表返回的部门主键转为可读名称。 */
+const roleDeptNameMap = shallowRef<Map<string, string>>(new Map());
 
 /** 角色表单初始值，菜单权限和数据权限共用该模型但提交时会按接口拆分。 */
 const initForm: RoleForm = {
@@ -433,6 +438,39 @@ const roleFormFields = computed<HynDialogField<RoleForm>[]>(() => [
   }
 ]);
 
+/**
+ * 将部门树拍平为主键到名称的索引，列表行只返回部门主键时可复用添加角色的部门选项展示名称。
+ */
+const createDeptNameMap = (deptTree: DeptTreeVO[]): Map<string, string> => {
+  const deptNameMap = new Map<string, string>();
+  const pendingNodes = [...deptTree];
+  while (pendingNodes.length > 0) {
+    const dept = pendingNodes.pop();
+    if (!dept) {
+      continue;
+    }
+    deptNameMap.set(String(dept.id), dept.label);
+    pendingNodes.push(...dept.children);
+  }
+  return deptNameMap;
+};
+
+/** 将角色可能为单个或多个的归属部门主键归一化为列表展示所需的主键数组。 */
+const normalizeRoleDeptIds = (deptId: RoleVO['deptId']): Array<string | number> => {
+  if (Array.isArray(deptId)) {
+    return deptId;
+  }
+  return deptId === undefined || deptId === null ? [] : [deptId];
+};
+
+/** 为角色列表的归属部门列解析名称；没有归属部门或树中不存在的主键均不展示。 */
+const formatRoleOwnedDept = ({ row }: HynTableFormatterContext<RoleVO>): string => {
+  return normalizeRoleDeptIds(row.deptId)
+    .map(deptId => roleDeptNameMap.value.get(String(deptId)))
+    .filter((deptName): deptName is string => deptName !== undefined)
+    .join(', ');
+};
+
 // 角色表格列协议集中维护列宽、插槽、权限按钮和行级操作，避免模板重复拼列。
 const roleTableColumns = computed<HynTableColumn<RoleVO>[]>(() => [
   {
@@ -446,6 +484,14 @@ const roleTableColumns = computed<HynTableColumn<RoleVO>[]>(() => [
     label: t('app.systemRole.field.roleKey'),
     prop: 'roleKey',
     minWidth: 220
+  },
+  {
+    key: 'ownedDept',
+    label: t('app.systemRole.field.ownedDept'),
+    prop: 'deptId',
+    minWidth: 180,
+    formatter: formatRoleOwnedDept,
+    overflowMode: 'ellipsis'
   },
   {
     key: 'roleSort',
@@ -546,12 +592,18 @@ const hasSelectedProtectedAdminRole = computed((): boolean => {
  * @remarks
  * 列表查询包含日期范围和排序条件；这里只刷新 rows/total，权限弹窗状态由独立表单维护，避免列表刷新污染弹窗。
  */
-const getList = () => {
-  withLoading(async () => {
+const getList = (): Promise<void> => {
+  return withLoading(async () => {
     const res = await listRole(applyDateRange(queryParams.value));
     roleList.value = res.data.rows;
     total.value = res.data.total;
   });
+};
+
+/** 加载角色表单共用部门树并建立名称索引；请求失败时沿用请求层的错误提示和抛错语义。 */
+const loadRoleDeptNameMap = async (): Promise<void> => {
+  const response = await listDeptTree();
+  roleDeptNameMap.value = createDeptNameMap(response.data);
 };
 
 /**
@@ -750,7 +802,8 @@ const cancel = () => {
 };
 
 onMounted(() => {
-  getList();
+  void getList();
+  void loadRoleDeptNameMap();
 });
 </script>
 
