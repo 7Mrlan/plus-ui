@@ -8,7 +8,7 @@
     <section class="application-toolbar-panel">
       <div class="application-actions">
         <el-button :icon="Refresh" @click="getList">{{ $t('app.common.refresh') }}</el-button>
-        <el-button v-hasPermi="['sso:application:add']" type="primary" :icon="Plus" @click="handleAdd">
+        <el-button v-hasPermi="['sso:application:add','app:oauth:add']" type="primary" :icon="Plus" @click="handleAdd">
           {{ $t('app.ssoApplication.create') }}
         </el-button>
       </div>
