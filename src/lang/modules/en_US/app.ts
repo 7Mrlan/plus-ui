@@ -32,11 +32,14 @@ export default {
     puzzleVerify: {
       aria: 'Sliding puzzle verification',
       sliderText: 'Drag the slider to complete the puzzle',
+      disabledSliderText: 'Enter your domain account and password first',
+      disabledHint: 'Fill in your domain account and password to unlock the sliding puzzle',
+      disabledWarning: 'Enter your domain account and password before completing the sliding puzzle',
       successText: 'Verification complete',
       failText: 'Incorrect position. Please try again',
       requiredWarning: 'Please complete the sliding puzzle verification first'
     },
-    rememberMe: 'Remember me',
+    rememberMe: 'Remember account',
     forgotPassword: 'Forgot password?',
     passwordGuide: {
       title: 'Password Reset Guide',

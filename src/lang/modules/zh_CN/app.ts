@@ -32,11 +32,14 @@ export default {
     puzzleVerify: {
       aria: '滑块拼图验证',
       sliderText: '拖动滑块完成拼图',
+      disabledSliderText: '请先填写域账号和密码',
+      disabledHint: '填写域账号和密码后，即可拖动滑块完成验证',
+      disabledWarning: '请先填写域账号和密码后再完成滑块验证',
       successText: '验证通过',
       failText: '位置不正确，请重试',
       requiredWarning: '请先完成滑块验证'
     },
-    rememberMe: '记住我',
+    rememberMe: '记住账号',
     forgotPassword: '忘记密码?',
     passwordGuide: {
       title: '密码重置指引',
