@@ -228,9 +228,9 @@ const emit = defineEmits<{
 
 // 表单实例只用于校验、重置和滚动到错误项，不承载业务表单数据。
 const formRef = ref<ElFormInstance>();
-// 原生输入引用用于同步密码管理器未触发 v-model 的账号自动填充值。
+// 账号输入框引用，用于自动聚焦引导用户补全凭据。
 const usernameInputRef = ref<ElInputInstance>();
-// 原生输入引用用于同步密码管理器未触发 v-model 的密码自动填充值。
+// 密码输入框引用，用于自动聚焦引导用户补全凭据。
 const passwordInputRef = ref<ElInputInstance>();
 const { t } = useAppI18n();
 const { width: viewportWidth } = useWindowSize();
@@ -277,23 +277,14 @@ const rememberMe = computed<boolean>({
   set: value => emit('update:modelValue', { ...props.modelValue, rememberMe: value })
 });
 
-// 自动填充不会触发 Vue 响应式更新，用这个 tick 强制 credentialsReady 重新读取原生 DOM。
-const autofillTick = ref<number>(0);
-
 /**
- * 域账号与密码均已填写时才开放滑块验证，避免空凭据先完成拼图。
- * 判断依据优先取原生 input 的真实值：浏览器自动填充直接写入 DOM，不会触发 Vue 的 input 事件，
- * 若只依赖响应式的 modelValue，会出现“页面已显示账号密码但滑块仍被锁定”的脱节状态。
+ * 当且仅当账号与密码都已填写时开放滑块验证，避免空凭据先完成拼图。
+ * 仅依赖响应式 modelValue：浏览器自动填充在用户交互前不会触发 Vue 的 input 事件，
+ * 因此刷新后自动填入的凭据不会自动解锁滑块（需用户点一下输入框），这是已确认可接受的取舍，
+ * 换取零轮询、零 DOM 读取、零伪类检测的最简实现。
  */
 const credentialsReady = computed<boolean>(() => {
-  // 自动填充写入 DOM 后不会通知 Vue，tick 在轮询和交互事件里递增，强制这里重新读取原生值。
-  autofillTick.value;
-  const nativeUsername = readNativeInputValue('domain-login-username') || username.value;
-  const nativePassword = readNativeInputValue('domain-login-password') || password.value;
-  // Chrome 等浏览器在页面加载后、用户交互前不会让 JS 读取自动填充值；通过 :autofill 伪类兜底判断。
-  const usernameReady = Boolean(nativeUsername.trim()) || isAutofilled('domain-login-username');
-  const passwordReady = Boolean(nativePassword) || isAutofilled('domain-login-password');
-  return usernameReady && passwordReady;
+  return Boolean(username.value.trim() && password.value);
 });
 
 /** 打开 ITAD 自助重置密码指引弹窗。 */
@@ -301,146 +292,22 @@ const openPasswordGuideDialog = (): void => {
   passwordGuideVisible.value = true;
 };
 
-/**
- * 通过固定 id 读取原生 input 的真实值。
- * 不依赖 Element Plus 内部 ref 结构：不同构建/运行环境下 expose 的 `input` 可能是 ref 对象、
- * DOM 元素或已解包的值，直接读 document 最稳定，浏览器自动填充写入 DOM 后一定能拿到。
- */
-const readNativeInputValue = (inputId: string): string | undefined => {
-  const input = document.getElementById(inputId) as HTMLInputElement | null;
-  return input?.value;
-};
-
-/**
- * 检测 input 当前是否被浏览器自动填充。
- * Chrome/Edge/Safari 使用 :-webkit-autofill，Firefox 使用 :autofill；
- * 页面加载后、用户交互前，自动填充值对 JS 不可读，但伪类仍然匹配，可作为兜底判断依据。
- */
-const isAutofilled = (inputId: string): boolean => {
-  const input = document.getElementById(inputId);
-  if (!(input instanceof HTMLInputElement)) {
-    return false;
-  }
-  return input.matches(':-webkit-autofill') || input.matches(':autofill');
-};
-
-/** 同步浏览器密码管理器自动填充但未触发 input 事件的原生输入值到 modelValue。 */
-const synchronizeBrowserCredentialValues = (): void => {
-  // 读取 DOM 前先递增 tick，让 credentialsReady 这个 computed 在本次同步后必然重新评估。
-  autofillTick.value++;
-  const nativeUsername = readNativeInputValue('domain-login-username');
-  const nativePassword = readNativeInputValue('domain-login-password');
-  const nextValue: LoginData = { ...props.modelValue };
-  let changed = false;
-
-  if (nativeUsername !== undefined && nativeUsername !== nextValue.username) {
-    nextValue.username = nativeUsername;
-    changed = true;
-  }
-  if (nativePassword !== undefined && nativePassword !== nextValue.password) {
-    nextValue.password = nativePassword;
-    changed = true;
-  }
-  if (changed) {
-    emit('update:modelValue', nextValue);
-  }
-};
-
-/** 自动填充标记动画名称前缀；scoped 编译会给 keyframes 追加 scopeId，因此运行时只做前缀匹配。 */
-const autofillAnimationPrefix = 'login-autofill-pulse';
-/** 凭据未齐备时轮询原生输入值的间隔，兜底捕获任意时刻发生的浏览器自动填充。 */
-const autofillPollIntervalMs = 400;
-let autofillInputs: HTMLInputElement[] = [];
-let autofillPollTimer: number | undefined;
-
-/** 浏览器自动填充通常不派发 input 事件；自动填充动画启动时同步凭据，及时解锁滑块。 */
-const synchronizeOnAutofillAnimationStart = (event: AnimationEvent): void => {
-  if (event.animationName?.startsWith(autofillAnimationPrefix)) {
-    synchronizeBrowserCredentialValues();
-  }
-};
-
-/** 部分浏览器自动填充后只派发 change 事件，change 兜底再同步一次原生输入值。 */
-const synchronizeOnCredentialChange = (): void => {
-  synchronizeBrowserCredentialValues();
-};
-
-/** 用户聚焦或离开凭据输入框时同步一次，捕获交互后才真正写入 DOM 的自动填充值。 */
-const synchronizeOnCredentialFocus = (): void => {
-  synchronizeBrowserCredentialValues();
-};
-
-/** 停止自动填充轮询；凭据齐备或组件卸载后不再空转。 */
-const stopAutofillPolling = (): void => {
-  if (autofillPollTimer !== undefined) {
-    window.clearInterval(autofillPollTimer);
-    autofillPollTimer = undefined;
-  }
-};
-
-/**
- * 启动原生输入值轮询：凭据未齐备期间周期性同步，保证浏览器自动填充后滑块按真实值自动解锁；
- * 凭据齐备后由 credentialsReady 的 watch 停止轮询。
- */
-const startAutofillPolling = (): void => {
-  if (autofillPollTimer !== undefined) {
-    return;
-  }
-  // 先立即同步一次，避免首次轮询前 400ms 的窗口期内已经发生的自动填充无法被捕获。
-  synchronizeBrowserCredentialValues();
-  autofillPollTimer = window.setInterval(() => {
-    synchronizeBrowserCredentialValues();
-  }, autofillPollIntervalMs);
-};
-
-/** 在原生输入框上挂载自动填充同步监听；组件卸载时必须成对移除。 */
-const bindAutofillSync = (): void => {
-  const inputs = [
-    document.getElementById('domain-login-username'),
-    document.getElementById('domain-login-password')
-  ].filter((el): el is HTMLInputElement => el instanceof HTMLInputElement);
-  autofillInputs = inputs;
-  inputs.forEach(input => {
-    input.addEventListener('animationstart', synchronizeOnAutofillAnimationStart);
-    input.addEventListener('change', synchronizeOnCredentialChange);
-    input.addEventListener('focus', synchronizeOnCredentialFocus);
-    input.addEventListener('blur', synchronizeOnCredentialFocus);
-  });
-};
-
-/** 移除自动填充同步监听并停止轮询。 */
-const unbindAutofillSync = (): void => {
-  stopAutofillPolling();
-  autofillInputs.forEach(input => {
-    input.removeEventListener('animationstart', synchronizeOnAutofillAnimationStart);
-    input.removeEventListener('change', synchronizeOnCredentialChange);
-    input.removeEventListener('focus', synchronizeOnCredentialFocus);
-    input.removeEventListener('blur', synchronizeOnCredentialFocus);
-  });
-  autofillInputs = [];
-};
-
 /** 聚焦第一个未填写的凭据输入框，让用户能立即补全账号或密码。 */
 const focusFirstEmptyCredentialField = (): void => {
-  const nativeUsername = readNativeInputValue('domain-login-username') || username.value;
-  const nativePassword = readNativeInputValue('domain-login-password') || password.value;
-  if (!nativeUsername.trim()) {
+  if (!username.value.trim()) {
     usernameInputRef.value?.focus();
     return;
   }
-  if (!nativePassword) {
+  if (!password.value) {
     passwordInputRef.value?.focus();
   }
 };
 
 /**
- * 点击禁用占位条时同步密码管理器自动填充值并引导用户补全账号密码；
- * 自动填充已补全凭据时不再提示，占位条会随响应式状态切换为真实滑块。
+ * 点击禁用占位条时引导用户补全账号密码；
+ * 响应式凭据已就绪（例如用户刚手动输入）时无需重复提示，占位条会随状态切换为真实滑块。
  */
 const promptCredentialsBeforePuzzle = async (): Promise<void> => {
-  synchronizeBrowserCredentialValues();
-  await nextTick();
-  // 密码管理器自动填充可能不触发 v-model，同步后凭据已就绪时无需重复提示。
   if (credentialsReady.value) {
     return;
   }
@@ -458,8 +325,6 @@ const handlePuzzleSuccess = async (): Promise<void> => {
     await promptCredentialsBeforePuzzle();
     return;
   }
-  synchronizeBrowserCredentialValues();
-  await nextTick();
   const valid = await formRef.value?.validate().catch(() => false);
   if (!valid) {
     resetPuzzleVerification();
@@ -502,33 +367,10 @@ watch([username, password], () => {
   resetPuzzleVerification();
 });
 
-// 滑块解锁只取决于账号密码是否同时填齐：未齐备时轮询原生输入值，自动填充补全后立即解锁。
-watch(
-  credentialsReady,
-  ready => {
-    if (ready) {
-      stopAutofillPolling();
-    } else {
-      startAutofillPolling();
-    }
-  },
-  { immediate: true }
-);
-
-onMounted(() => {
-  synchronizeBrowserCredentialValues();
-  bindAutofillSync();
-});
-
-onBeforeUnmount(() => {
-  unbindAutofillSync();
-});
-
 /** 提交账号表单；先校验凭据再检查拼图，避免空表单与已通过拼图状态互相冲突。 */
 const submit = async (): Promise<void> => {
-  synchronizeBrowserCredentialValues();
-  await nextTick();
   // v-model 同步发生在 nextTick 后，表单校验必须等待父级 modelValue 更新完成。
+  await nextTick();
   const valid = await formRef.value?.validate().catch(() => false);
   if (!valid) {
     if (puzzleVerified.value) {
@@ -826,24 +668,6 @@ const submit = async (): Promise<void> => {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-
-/* 自动填充标记动画：Chrome/Safari 自动填充不派发 input 事件，动画启动时由脚本同步凭据解锁滑块。 */
-.account-form :deep(.el-input__inner:-webkit-autofill),
-.account-form :deep(.el-input__inner:autofill) {
-  animation-name: login-autofill-pulse;
-  animation-duration: 1ms;
-  animation-iteration-count: 1;
-  animation-fill-mode: forwards;
-}
-
-@keyframes login-autofill-pulse {
-  from {
-    opacity: 1;
-  }
-  to {
-    opacity: 1;
-  }
 }
 
 .account-form :deep(.password-field) {
