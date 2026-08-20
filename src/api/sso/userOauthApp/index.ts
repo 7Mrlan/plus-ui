@@ -1,7 +1,7 @@
 import type { PageResult } from '@/api/types';
 import type { AxiosPromise } from '@/utils/api-types';
 import request from '@/utils/request';
-import type { UserOAuthAppForm, UserOAuthAppQuery, UserOAuthAppVO } from './types';
+import type { UserOAuthAppForm, UserOAuthAppQuery, UserOAuthAppStatistics, UserOAuthAppVO } from './types';
 
 /** 用户应用关系接口端点集中表，路径来自当前 SSO 后端契约，页面层只调用封装函数。 */
 const userOAuthAppEndpoints = {
@@ -17,7 +17,8 @@ const userOAuthAppEndpoints = {
   favorites: '/app/user-oauth-app/favorites',
   relation: (appId: string | number): string => `/app/user-oauth-app/relation/${appId}`,
   removeByUser: (userId: string | number): string => `/app/user-oauth-app/by-user/${userId}`,
-  removeByApp: (appId: string | number): string => `/app/user-oauth-app/by-app/${appId}`
+  removeByApp: (appId: string | number): string => `/app/user-oauth-app/by-app/${appId}`,
+  statistics: '/app/user-oauth-app/statistics'
 };
 
 /** 判断响应 data 是否为可读取字段的普通对象；列表接口不能把 null 或数组元素外的结构当作应用关系。 */
@@ -189,5 +190,15 @@ export function delUserOAuthAppsByApp(appId: string | number): AxiosPromise<Reco
   return request({
     url: userOAuthAppEndpoints.removeByApp(appId),
     method: 'delete'
+  });
+}
+
+/**
+ * 查询当前用户的应用汇总统计数据。
+ */
+export function getUserOAuthAppStatistics(): AxiosPromise<UserOAuthAppStatistics> {
+  return request({
+    url: userOAuthAppEndpoints.statistics,
+    method: 'get'
   });
 }

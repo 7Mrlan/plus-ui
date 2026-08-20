@@ -286,6 +286,18 @@ export interface UserOAuthAppQuery extends PageQuery {
  * 当前前端按后端契约使用该类型，不在类型层推断未确认语义。
  */
 export type UserOAuthAppListResult = PageResult<UserOAuthAppVO>;
+
+/**
+ * 应用汇总统计响应对象。
+ *
+ * @remarks
+ * 字段来源于后端 `/app/user-oauth-app/statistics` 接口，提供首页仪表盘三大指标数据。
+ */
+export interface UserOAuthAppStatistics {
+  totalCount: number;
+  onlineCount: number;
+  todayVisitCount: number;
+}
 /**
  * UserOAuthAppListLike接口类型。
  *

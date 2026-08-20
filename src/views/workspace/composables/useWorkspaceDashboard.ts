@@ -1,8 +1,9 @@
 import { ElMessage } from 'element-plus';
 import { computed, ref, toRefs, type Ref } from 'vue';
-import type { UserOAuthAppQuery, UserOAuthAppVO } from '@/api/sso/userOauthApp/types';
+import type { UserOAuthAppQuery, UserOAuthAppStatistics, UserOAuthAppVO } from '@/api/sso/userOauthApp/types';
 import { useAppI18n } from '@/utils/i18n';
 import {
+  getUserOAuthAppStatistics,
   listFavoriteUserOAuthApps,
   listRecentUserOAuthApps,
   listUserOAuthApps,
@@ -48,36 +49,6 @@ const normalizeErrorMessage = (error: unknown): string => {
   return String(error);
 };
 
-/** 判断后端访问时间是否落在浏览器本地今天，用于工作台今日访问的前端口径。 */
-const isToday = (value: string | null | undefined): boolean => {
-  if (!value) {
-    return false;
-  }
-  const visitDate = new Date(value);
-  if (Number.isNaN(visitDate.getTime())) {
-    return false;
-  }
-  const currentDate = new Date();
-  return (
-    visitDate.getFullYear() === currentDate.getFullYear() &&
-    visitDate.getMonth() === currentDate.getMonth() &&
-    visitDate.getDate() === currentDate.getDate()
-  );
-};
-
-/**
- * AppOAuthUser 暂未提供今日访问独立字段，只能用今日最近访问记录上的 visitCount 做可用口径。
- */
-const countTodayVisits = (apps: UserOAuthAppVO[]): number => {
-  return apps.reduce((total, app) => {
-    if (!isToday(app.lastVisitTime)) {
-      return total;
-    }
-    // 当前接口没有独立今日访问汇总，只能累计今日最近访问记录上的 visitCount。
-    return total + (app.visitCount ?? 0);
-  }, 0);
-};
-
 /**
  * 首页工作台状态入口，负责用户应用数据加载、访问记录和收藏切换。
  */
@@ -91,6 +62,7 @@ export function useWorkspaceDashboard() {
   const recentApps = ref<UserOAuthAppVO[]>([]);
   const favoriteApps = ref<UserOAuthAppVO[]>([]);
   const applicationTotal = ref(0);
+  const statistics = ref<UserOAuthAppStatistics | null>(null);
   const activeCategory = ref(allCategoryValue);
   const recentExpanded = ref(false);
   const favoriteEditMode = ref(false);
@@ -103,9 +75,9 @@ export function useWorkspaceDashboard() {
   const metrics = computed(() =>
     buildWorkspaceMetrics(
       {
-        applicationTotal: applicationTotal.value,
-        loadedApplicationCount: allApplications.value.length,
-        todayVisitCount: countTodayVisits(recentApps.value)
+        applicationTotal: statistics.value?.totalCount ?? 0,
+        loadedApplicationCount: statistics.value?.onlineCount ?? 0,
+        todayVisitCount: statistics.value?.todayVisitCount ?? 0
       },
       t
     )
@@ -126,16 +98,17 @@ export function useWorkspaceDashboard() {
     loading.value = true;
     errorMessage.value = '';
     try {
-      const [applicationResponse, recentRows, favoriteRows] = await Promise.all([
+      const [applicationResponse, recentRows, favoriteRows, statsResponse] = await Promise.all([
         listUserOAuthApps(createDashboardQuery()),
         listRecentUserOAuthApps(expandedRecentLimit),
-        listFavoriteUserOAuthApps()
+        listFavoriteUserOAuthApps(),
+        getUserOAuthAppStatistics()
       ]);
-      // 多接口可能返回同一应用的不同快照，进入 UI 前统一按 appId 去重。
       allApplications.value = dedupeApplications(applicationResponse.data.rows);
       applicationTotal.value = applicationResponse.data.total;
       recentApps.value = dedupeApplications(recentRows).slice(0, expandedRecentLimit);
       favoriteApps.value = dedupeApplications(favoriteRows);
+      statistics.value = statsResponse.data;
       playMetricAnimation();
     } catch (error: unknown) {
       const message = normalizeErrorMessage(error);
@@ -203,14 +176,15 @@ export function useWorkspaceDashboard() {
     setFavoriteChanging(app, true);
     try {
       await setUserOAuthAppFavorite(app.appId, !isFavoriteApp(app));
-      // 后端可能调整排序或返回聚合字段，收藏变更后重新查询比本地拼补更可靠。
-      const [applicationResponse, favoriteRows] = await Promise.all([
+      const [applicationResponse, favoriteRows, statsResponse] = await Promise.all([
         listUserOAuthApps(createDashboardQuery()),
-        listFavoriteUserOAuthApps()
+        listFavoriteUserOAuthApps(),
+        getUserOAuthAppStatistics()
       ]);
       allApplications.value = dedupeApplications(applicationResponse.data.rows);
       applicationTotal.value = applicationResponse.data.total;
       favoriteApps.value = dedupeApplications(favoriteRows);
+      statistics.value = statsResponse.data;
       playMetricAnimation();
     } finally {
       setFavoriteChanging(app, false);
