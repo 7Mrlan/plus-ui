@@ -113,10 +113,11 @@ export function resolveApplicationAuthorizeUrl(app: UserOAuthAppVO, missingUrlMe
 }
 
 /**
- * 跳转到已校验的应用授权入口地址，并在命中已确认旧 SSO 格式时改由前端授权页处理。
+ * 在新标签页打开已校验的应用授权入口地址，并在命中已确认旧 SSO 格式时改由前端授权页处理。
  */
 export function redirectToAuthorizeUrl(authorizeUrl: string): void {
-  window.location.href = resolveFrontendSsoAuthorizeUrl(authorizeUrl, window.location.origin);
+  const url = resolveFrontendSsoAuthorizeUrl(authorizeUrl, window.location.origin);
+  window.open(url, '_blank', 'noopener,noreferrer');
 }
 
 /**
