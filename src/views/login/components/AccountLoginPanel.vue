@@ -161,17 +161,15 @@
             <span v-else>{{ $t('login.logging') }}</span>
           </el-button>
 
-          <div v-if="showDingTalkLogin" class="other-login">
-            <div class="divider">
-              <span></span>
-              <strong>{{ $t('app.auth.otherLogin') }}</strong>
-              <span></span>
-            </div>
-            <button type="button" class="dingtalk-entry" @click="$emit('dingtalk-click')">
-              <span class="entry-icon"><img :src="dingtalkIcon" alt="" /></span>
-              <span>{{ $t('app.auth.dingtalkLogin') }}</span>
-            </button>
-          </div>
+          <button
+            v-if="showDingTalkLogin"
+            type="button"
+            class="switch-login-button"
+            @click="$emit('dingtalk-click')"
+          >
+            <span class="entry-icon"><img :src="dingtalkIcon" alt="" /></span>
+            <span>{{ $t('app.auth.accountPanelSwitchToScan') }}</span>
+          </button>
 
           <p class="agreement">
             {{ $t('app.auth.agreementPrefix') }}
@@ -823,30 +821,10 @@ const submit = async (): Promise<void> => {
   box-shadow: none;
 }
 
-.other-login {
-  margin-top: 26px;
-  text-align: center;
-}
-
-.divider {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  color: var(--login-muted);
-  font-size: var(--login-text-sm);
-}
-
-.divider span {
-  width: 64px;
-  height: 1px;
-  background: var(--login-border);
-}
-
-.dingtalk-entry {
+.switch-login-button {
   width: 100%;
-  min-height: 46px;
-  margin-top: 14px;
+  min-height: 44px;
+  margin-top: 22px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -864,8 +842,8 @@ const submit = async (): Promise<void> => {
     color var(--login-duration) var(--login-ease);
 }
 
-.dingtalk-entry:hover,
-.dingtalk-entry:focus-visible {
+.switch-login-button:hover,
+.switch-login-button:focus-visible {
   color: var(--login-accent);
   border-color: rgba(23, 109, 230, 0.42);
   box-shadow: 0 10px 24px rgba(23, 109, 230, 0.1);
@@ -1026,10 +1004,6 @@ const submit = async (): Promise<void> => {
     align-items: flex-start;
     margin-bottom: 20px;
   }
-
-  .divider span {
-    width: 48px;
-  }
 }
 
 @media (max-height: 760px) and (min-width: 961px) {
@@ -1040,10 +1014,6 @@ const submit = async (): Promise<void> => {
 
   .panel-heading {
     margin-bottom: 22px;
-  }
-
-  .other-login {
-    margin-top: 20px;
   }
 
   .agreement {

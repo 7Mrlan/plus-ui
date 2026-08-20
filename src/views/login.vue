@@ -163,7 +163,7 @@ const {
 const { status: scanStatus } = scan;
 const { loading: bindingLoading, errorMessage: bindingErrorMessage } = binding;
 // 登录流程阶段控制当前展示面板，账号登录、扫码和绑定不能互相复用临时状态。
-const stage = ref<LoginStage>('account');
+const stage = ref<LoginStage>('scan');
 // 扫码返回身份只在绑定阶段使用，避免未完成绑定时误写入账号登录表单。
 const scannedIdentity = ref<DingTalkIdentity>();
 /** 绑定成功页是否已经拿到系统 token；没有 token 时只展示绑定完成，不执行登录跳转。 */
@@ -276,33 +276,6 @@ const clearDingTalkCallbackQuery = async (): Promise<void> => {
     path: '/login',
     query: nextQuery
   });
-};
-
-type CancelIdleTask = () => void;
-
-let idlePrewarmCancel: CancelIdleTask | undefined;
-
-/** 在浏览器空闲时预热钉钉 SDK；不支持 requestIdleCallback 时用短延迟兜底。 */
-const runWhenBrowserIdle = (task: () => void): CancelIdleTask => {
-  let cancelled = false;
-  const runTask = (): void => {
-    if (!cancelled) {
-      task();
-    }
-  };
-  if (typeof window.requestIdleCallback === 'function') {
-    // idle 任务必须可取消，组件卸载后不能继续拉 SDK 或写入 DOM。
-    const idleId = window.requestIdleCallback(runTask, { timeout: 1600 });
-    return () => {
-      cancelled = true;
-      window.cancelIdleCallback?.(idleId);
-    };
-  }
-  const timeoutId = window.setTimeout(runTask, 600);
-  return () => {
-    cancelled = true;
-    window.clearTimeout(timeoutId);
-  };
 };
 
 /** 切回账号登录阶段，并清理扫码 iframe，避免隐藏扫码流程继续回调。 */
@@ -540,28 +513,24 @@ watch(
 
 onMounted(() => {
   const callbackRequest = resolveDingTalkCallbackRequest(route.query);
-  // 账号登录初始化只恢复本地记住账号；图形验证码在短信验证弹窗打开后按需获取。
   account.initialize();
   if (callbackRequest) {
-    // 钉钉 OAuth2 回调只能消费一次，进入回调处理后不再预热普通扫码流程。
     void handleDingTalkCallback(callbackRequest);
     return;
   }
-  // 静态资源预加载不阻塞账号表单可用性，但能避免切换绑定/成功页时出现空白。
   void preload.preloadAll();
   if (authorizationFlowRequested.value) {
-    // 授权确认入口优先恢复当前登录态，不能先启动扫码预热污染右侧自定义面板。
     void prepareAuthorizationStage();
     return;
   }
-  // 普通账号登录页只在浏览器空闲时预热扫码 SDK，减少首屏主线程竞争。
-  idlePrewarmCancel = runWhenBrowserIdle(() => {
-    void scan.prewarmScan().catch(() => undefined);
+  void nextTick().then(() => {
+    if (stage.value === 'scan') {
+      void handleRealScan();
+    }
   });
 });
 
 onBeforeUnmount(() => {
-  idlePrewarmCancel?.();
   scan.resetScan();
 });
 </script>

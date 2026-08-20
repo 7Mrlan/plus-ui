@@ -69,6 +69,7 @@ export default {
     login: 'Login',
     otherLogin: 'Other Login Methods',
     dingtalkLogin: 'DingTalk Scan Login',
+    accountPanelSwitchToScan: 'Use DingTalk Scan Login',
     agreementPrefix: 'By logging in, you agree to',
     userAgreement: 'User Agreement',
     privacyPolicy: 'Privacy Policy',
@@ -116,7 +117,7 @@ export default {
       errorTitle: 'QR code failed to load',
       errorTip: 'Check the scan configuration API, SDK URL, and console errors',
       reload: 'Reload QR Code',
-      backAccount: 'Back to domain account login',
+      switchToAccount: 'Use Domain Account Login',
       registerAccount: 'Register account'
     },
     binding: {

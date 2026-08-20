@@ -38,7 +38,7 @@
         </div>
 
         <button type="button" class="scan-back-button" @click="$emit('account-click')">
-          {{ $t('app.auth.scan.backAccount') }}
+          {{ $t('app.auth.scan.switchToAccount') }}
         </button>
 
         <div class="scan-links">
