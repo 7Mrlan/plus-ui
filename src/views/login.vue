@@ -297,14 +297,14 @@ const showScanStage = (): void => {
 };
 
 /**
- * 授权确认入口只复用已有登录态和 `/getInfo` 用户资料；token 不可用时回到账号登录。
+ * 授权确认入口只复用已有登录态和 `/getInfo` 用户资料；token 不可用时回到扫码登录。
  */
 const prepareAuthorizationStage = async (): Promise<void> => {
   if (!authorizationFlowRequested.value) {
     return;
   }
   if (!userStore.token) {
-    await showAccountStage();
+    showScanStage();
     return;
   }
   authorizationLoading.value = true;
@@ -318,7 +318,7 @@ const prepareAuthorizationStage = async (): Promise<void> => {
     stage.value = 'authorization';
   } catch {
     userStore.clearSession();
-    await showAccountStage();
+    showScanStage();
   } finally {
     authorizationLoading.value = false;
   }
@@ -329,7 +329,7 @@ const redirectAuthorizationTarget = async (): Promise<void> => {
   const redirectUrl = authorizationRedirectUrl.value;
   if (!redirectUrl) {
     ElMessage.warning(t('app.auth.authorization.missingRedirectUrl'));
-    await showAccountStage();
+    showScanStage();
     return;
   }
   await redirectAfterLogin(router, redirectUrl);
@@ -351,7 +351,7 @@ const handleAuthorizationConfirm = async (): Promise<void> => {
 /** 切换账号会清理当前 token，避免授权确认页继续沿用旧登录态。 */
 const handleAuthorizationSwitchAccount = async (): Promise<void> => {
   userStore.clearSession();
-  await showAccountStage();
+  showScanStage();
 };
 
 /** 应用后端返回的系统 token，并复用账号登录的 redirect 处理流程。 */
@@ -506,7 +506,7 @@ watch(
       return;
     }
     if (stage.value === 'authorization') {
-      void showAccountStage();
+      showScanStage();
     }
   }
 );
