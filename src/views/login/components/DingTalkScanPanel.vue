@@ -160,6 +160,15 @@ defineEmits<{
   box-shadow: var(--login-shadow-soft);
 }
 
+.qr-shell.is-waiting,
+.qr-shell.is-success,
+.qr-shell.is-authorizing {
+  border: none;
+  background: transparent;
+  box-shadow: none;
+  border-radius: 0;
+}
+
 .qr-container {
   width: 100%;
   height: 100%;
@@ -245,11 +254,6 @@ defineEmits<{
 .qr-status-authorizing {
   border: 1px solid rgba(23, 109, 230, 0.18);
   background: linear-gradient(180deg, #f8fbff 0%, #eef6ff 100%);
-}
-
-.qr-shell.is-waiting,
-.qr-shell.is-success {
-  border-color: var(--login-border);
 }
 
 .qr-shell.is-waiting .qr-container,
