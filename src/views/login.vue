@@ -91,6 +91,7 @@ import type {
 import { useUserStore } from '@/store/modules/user';
 import { useAppI18n } from '@/utils/i18n';
 import { redirectAfterLogin } from '@/utils/loginRedirect';
+import { redirectToExternalBrowserIfInDingTalk } from '@/utils/dingtalkExternalBrowser';
 import type { DomainBindingForm, LoginStage } from './login/types';
 import AccountLoginPanel from './login/components/AccountLoginPanel.vue';
 import AuthorizationConsentPanel from './login/components/AuthorizationConsentPanel.vue';
@@ -512,6 +513,11 @@ watch(
 );
 
 onMounted(() => {
+  // 最优先判断：若在钉钉内置浏览器中，则立刻通过协议跳转到系统默认浏览器。
+  // 跳转后立即 return，阻止扫码 iframe、图片预加载等后续初始化，避免闪烁。
+  if (redirectToExternalBrowserIfInDingTalk()) {
+    return;
+  }
   const callbackRequest = resolveDingTalkCallbackRequest(route.query);
   account.initialize();
   if (callbackRequest) {

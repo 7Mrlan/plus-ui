@@ -8,7 +8,8 @@ import { usePermissionStore } from '@/store/modules/permission';
 import { useSettingsStore } from '@/store/modules/settings';
 import { useUserStore } from '@/store/modules/user';
 import { getToken } from '@/utils/auth';
-import { finishInitialLoaderAfterPaint } from '@/utils/initialLoader';
+import { redirectToExternalBrowserIfInDingTalk } from '@/utils/dingtalkExternalBrowser';
+import { finishInitialLoader, finishInitialLoaderAfterPaint } from '@/utils/initialLoader';
 import { readLoginRedirectQuery, resolveLoginRedirectTarget } from '@/utils/loginRedirect';
 import { markNavigationIntent } from '@/utils/navigationIntent';
 import { resolveFrontendSsoAuthorizeUrl } from '@/utils/ssoAuthorizeRoute';
@@ -179,6 +180,17 @@ const redirectToLoginAfterSessionFailure = (userStore: UserStore, redirectFullPa
 };
 
 router.beforeEach(async to => {
+  // 全局级最优先判断：若在钉钉内置浏览器中，则跳转到系统默认浏览器。
+  // 在路由守卫首段判断，覆盖「直接访问首页、登录页、授权页、业务页」等所有入口，
+  // 无论是否有登录态都先跳外部浏览器，避免用户在钉钉内置 WebView 中使用系统。
+  // 跳转返回 true 时说明已经改了 location，此时返回 false 中止 Vue Router 本次导航。
+  if (redirectToExternalBrowserIfInDingTalk()) {
+    // 兜底移除首屏 loading 覆盖层：万一钉钉内置的关闭/回退策略都没生效，
+    // 至少不会让用户一直看到彩色圆点转圈。
+    finishInitialLoader();
+    NProgress.done();
+    return false;
+  }
   const legacySsoAuthorizeRoute = resolveLegacySsoAuthorizeRoute(to.fullPath);
   if (legacySsoAuthorizeRoute) {
     return legacySsoAuthorizeRoute;
