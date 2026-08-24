@@ -4,8 +4,7 @@ import { useDebounceFn } from '@vueuse/core';
 import type { UserOAuthAppQuery, UserOAuthAppVO } from '@/api/sso/userOauthApp/types';
 import {
   listRecentUserOAuthApps,
-  listUserOAuthApps,
-  recordUserOAuthAppVisit
+  listUserOAuthApps
 } from '@/api/sso/userOauthApp';
 import router from '@/router';
 import { getUploadDisplayBaseUrl } from '@/utils/upload';
@@ -244,17 +243,20 @@ export function useApplicationSwitch(labels: ApplicationSwitchLabels, oauthAppCa
     }
   }
 
-  /** 记录访问并跳转到后端返回的授权入口，跳转成功后保持启动态直到页面离开。 */
-  async function launchApplication(card: ApplicationSwitchCardView): Promise<void> {
+  /**
+   * 应用卡片兜底启动逻辑。
+   * 正常情况下卡片通过 a 标签 target="_blank" 原生跳转，本函数仅在以下场景被调用：
+   * - authorizeUrl 缺失 / 无效；
+   * - 卡片处于 disabled / launching 状态的重复点击。
+   * 访问记录已由后端授权跳转接口内部处理，前端不再单独调用 visit 接口。
+   */
+  function launchApplication(card: ApplicationSwitchCardView): void {
     if (launchingKey.value) {
       return;
     }
     launchingKey.value = card.key;
     try {
       const authorizeUrl = resolveApplicationAuthorizeUrl(card.app, labels.authorizeUrlMissing(card.name));
-      const currentHref = router.resolve(router.currentRoute.value.fullPath).href;
-      window.history.pushState(window.history.state, '', currentHref);
-      await recordUserOAuthAppVisit(card.app.appId);
       redirectToAuthorizeUrl(authorizeUrl);
     } catch (error: unknown) {
       launchingKey.value = undefined;

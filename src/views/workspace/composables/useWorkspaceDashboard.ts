@@ -7,7 +7,6 @@ import {
   listFavoriteUserOAuthApps,
   listRecentUserOAuthApps,
   listUserOAuthApps,
-  recordUserOAuthAppVisit,
   setUserOAuthAppFavorite
 } from '@/api/sso/userOauthApp';
 import { useDict } from '@/utils/dict';
@@ -153,15 +152,17 @@ export function useWorkspaceDashboard() {
     favoriteChangingIds.value = nextIds;
   };
 
-  /** 打开应用授权入口；先记录访问再跳转，失败时不离开当前工作台。 */
-  const launchApplication = async (app: UserOAuthAppVO): Promise<void> => {
+  /**
+   * 应用卡片兜底启动逻辑。
+   * 正常情况下卡片用 a 标签原生跳转，本函数仅在 authorizeUrl 缺失等异常场景被调用，用于错误提示。
+   * 访问记录已改为由后端授权跳转接口处理，前端不再单独调用 visit 接口。
+   */
+  const launchApplication = (app: UserOAuthAppVO): void => {
     try {
       const authorizeUrl = resolveApplicationAuthorizeUrl(
         app,
         t('app.workspace.authorizeUrlMissing', { name: app.appName || app.appId })
       );
-      // 访问记录是后端统计来源，必须在浏览器离开当前页前完成。
-      await recordUserOAuthAppVisit(app.appId);
       redirectToAuthorizeUrl(authorizeUrl);
     } catch (error: unknown) {
       ElMessage.error(t('app.workspace.launchFailed', { message: normalizeErrorMessage(error) }));

@@ -1,6 +1,13 @@
 <template>
   <article class="workspace-app-card" :class="`workspace-app-card--${variant}`" :style="cardDelayStyle">
-    <button type="button" class="workspace-app-card__main" @click="$emit('launch', app)">
+    <a
+      class="workspace-app-card__main"
+      :href="launchHref || undefined"
+      :target="launchHref ? '_blank' : undefined"
+      :rel="launchHref ? 'noopener noreferrer' : undefined"
+      :aria-disabled="!launchHref"
+      @click="handleMainClick"
+    >
       <span class="workspace-app-card__logo" :style="logoStyle">
         <img v-if="iconUrl" :src="iconUrl" alt="" />
         <span v-else>{{ logoText }}</span>
@@ -10,7 +17,7 @@
         <span class="workspace-app-card__meta">{{ metaText }}</span>
       </span>
       <el-icon v-if="variant === 'recent'" class="workspace-app-card__arrow" aria-hidden="true"><ArrowRight /></el-icon>
-    </button>
+    </a>
     <button
       v-if="variant !== 'recent'"
       type="button"
@@ -37,7 +44,8 @@ import {
   getApplicationLogoText,
   getCardDelayStyle,
   getCategoryLabel,
-  toApplicationIconDisplayUrl
+  toApplicationIconDisplayUrl,
+  tryResolveApplicationLaunchHref
 } from '../utils/applicationPresentation';
 import type { WorkspaceAppCardVariant } from '../types';
 import { useAppI18n } from '@/utils/i18n';
@@ -62,8 +70,8 @@ const props = defineProps<{
 }>();
 const { t } = useAppI18n();
 
-defineEmits<{
-  /** 点击卡片主体时触发应用启动，父级负责跳转或打开新窗口。 */
+const emit = defineEmits<{
+  /** 应用授权地址缺失时触发，父级负责给出兜底错误提示。 */
   launch: [app: UserOAuthAppVO];
   /** 点击收藏按钮时触发，父级负责调用收藏接口并更新状态。 */
   'toggle-favorite': [app: UserOAuthAppVO];
@@ -89,6 +97,20 @@ const favoriteAriaLabel = computed(() => {
     name: appName
   });
 });
+// 跳转 href：包含 authorizeUrl 校验与前端 SSO 路由转换。
+const launchHref = computed(() => tryResolveApplicationLaunchHref(props.app));
+
+/**
+ * 卡片主体点击处理：
+ * - 存在合法 href 时，交由浏览器原生 a 标签行为（新标签页打开、支持复制链接等）；
+ * - authorizeUrl 缺失时，阻止默认跳转并通知父级兜底报错。
+ */
+function handleMainClick(event: MouseEvent): void {
+  if (!launchHref.value) {
+    event.preventDefault();
+    emit('launch', props.app);
+  }
+}
 </script>
 
 <style scoped lang="scss">
@@ -163,6 +185,15 @@ const favoriteAriaLabel = computed(() => {
   color: inherit;
   cursor: pointer;
   text-align: left;
+  text-decoration: none;
+
+  &:link,
+  &:visited,
+  &:hover,
+  &:active {
+    color: inherit;
+    text-decoration: none;
+  }
 
   &:focus-visible {
     outline: 2px solid rgb(10 132 255 / 32%);

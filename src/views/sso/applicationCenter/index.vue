@@ -82,7 +82,16 @@
             <h2>{{ selectedApplication.appName || $t('app.workspace.unnamedApp') }}</h2>
             <p>{{ selectedCategoryLabel }}</p>
             <div class="application-detail-actions">
-              <el-button class="application-detail-enter" type="primary" :loading="launching" @click="confirmLaunch">
+              <el-button
+                class="application-detail-enter"
+                type="primary"
+                tag="a"
+                :href="selectedLaunchHref || undefined"
+                :target="selectedLaunchHref ? '_blank' : undefined"
+                :rel="selectedLaunchHref ? 'noopener noreferrer' : undefined"
+                :loading="!selectedLaunchHref && launching"
+                @click="confirmLaunch"
+              >
                 {{ $t('app.applicationCenter.enter') }}
               </el-button>
               <button
@@ -142,7 +151,6 @@ import type { CardDelayStyle, LogoStyle } from '@/views/workspace/types';
 import {
   listFavoriteUserOAuthApps,
   listUserOAuthApps,
-  recordUserOAuthAppVisit,
   setUserOAuthAppFavorite
 } from '@/api/sso/userOauthApp';
 import { useAppI18n } from '@/utils/i18n';
@@ -159,7 +167,8 @@ import {
   getCategoryLabel,
   redirectToAuthorizeUrl,
   resolveApplicationAuthorizeUrl,
-  toApplicationIconDisplayUrl
+  toApplicationIconDisplayUrl,
+  tryResolveApplicationLaunchHref
 } from '@/views/workspace/utils/applicationPresentation';
 import {
   createFavoriteAppIds,
@@ -235,6 +244,10 @@ const selectedFavoriteAriaLabel = computed(() => {
     name: appName
   });
 });
+// 当前选中应用的跳转 href：包含 authorizeUrl 校验与前端 SSO 路由转换。
+const selectedLaunchHref = computed(() =>
+  selectedApplication.value ? tryResolveApplicationLaunchHref(selectedApplication.value) : ''
+);
 
 /** 应用卡片样式由入场延迟和品牌色 CSS 变量组合而成。 */
 interface ApplicationCardStyle extends LogoStyle, CardDelayStyle {}
@@ -397,8 +410,17 @@ function getSelectedApplication(): UserOAuthAppVO {
   return selectedApplication.value;
 }
 
-/** 用户确认进入应用后，记录访问并跳转到后端返回的 authorizeUrl。 */
-async function confirmLaunch(): Promise<void> {
+/**
+ * 进入应用按钮点击处理。
+ * 正常情况下已通过 el-button(tag="a") 的 target="_blank" 原生跳转；
+ * 本函数仅在 authorizeUrl 缺失等异常场景阻止默认跳转并给出兜底错误提示。
+ * 访问记录已改由后端授权跳转接口内部处理，前端不再单独调用 visit 接口。
+ */
+function confirmLaunch(event: MouseEvent): void {
+  if (selectedLaunchHref.value) {
+    return;
+  }
+  event.preventDefault();
   launching.value = true;
   try {
     const app = getSelectedApplication();
@@ -406,8 +428,6 @@ async function confirmLaunch(): Promise<void> {
       app,
       t('app.workspace.authorizeUrlMissing', { name: app.appName || app.appId })
     );
-    // 先记录访问再跳转授权地址，跳转离开当前页后就没有机会补写访问记录。
-    await recordUserOAuthAppVisit(app.appId);
     redirectToAuthorizeUrl(authorizeUrl);
   } catch (error: unknown) {
     ElMessage.error(t('app.applicationCenter.launchFailed', { message: normalizeErrorMessage(error) }));

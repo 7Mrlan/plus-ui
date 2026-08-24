@@ -121,6 +121,21 @@ export function redirectToAuthorizeUrl(authorizeUrl: string): void {
 }
 
 /**
+ * 计算应用卡片的跳转 href（用于 a 标签绑定）。
+ * - 存在有效 authorizeUrl 时返回 SSO 转换后的完整地址；
+ * - 缺失时返回空字符串，由调用方决定是禁用跳转还是兜底报错。
+ */
+export function tryResolveApplicationLaunchHref(
+  app: UserOAuthAppVO
+): string {
+  const authorizeUrl = app.authorizeUrl?.trim();
+  if (!authorizeUrl) {
+    return '';
+  }
+  return resolveFrontendSsoAuthorizeUrl(authorizeUrl, window.location.origin);
+}
+
+/**
  * 格式化最近访问时间，空值展示业务友好的占位。
  */
 export function formatVisitTime(value: string | null | undefined, emptyText: string): string {

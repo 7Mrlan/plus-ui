@@ -53,19 +53,34 @@
               <span>{{ t('app.search.recommendationCount', { count: quickOptions.length }) }}</span>
             </div>
             <div class="quick-list">
-              <button
-                v-for="(item, index) in quickOptions"
-                :key="item.key"
-                type="button"
-                class="quick-item"
-                :class="{ 'is-active': index === state.activeIndex }"
-                @mouseenter="state.activeIndex = index"
-                @click="handleSelect(item)"
-              >
-                <span class="quick-rank">{{ index + 1 }}</span>
-                <span class="quick-title">{{ item.title }}</span>
-                <span class="quick-type">{{ getSearchKindLabel(item.kind) }}</span>
-              </button>
+              <template v-for="(item, index) in quickOptions" :key="item.key">
+                <a
+                  v-if="item.kind === 'app' && item.launchHref"
+                  class="quick-item"
+                  :class="{ 'is-active': index === state.activeIndex }"
+                  :href="item.launchHref"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  @mouseenter="state.activeIndex = index"
+                  @click="handleAppOptionClick(item)"
+                >
+                  <span class="quick-rank">{{ index + 1 }}</span>
+                  <span class="quick-title">{{ item.title }}</span>
+                  <span class="quick-type">{{ getSearchKindLabel(item.kind) }}</span>
+                </a>
+                <button
+                  v-else
+                  type="button"
+                  class="quick-item"
+                  :class="{ 'is-active': index === state.activeIndex }"
+                  @mouseenter="state.activeIndex = index"
+                  @click="handleSelect(item)"
+                >
+                  <span class="quick-rank">{{ index + 1 }}</span>
+                  <span class="quick-title">{{ item.title }}</span>
+                  <span class="quick-type">{{ getSearchKindLabel(item.kind) }}</span>
+                </button>
+              </template>
             </div>
           </section>
         </template>
@@ -76,27 +91,48 @@
           </div>
           <el-scrollbar max-height="390px" wrap-class="layout-search-scrollbar">
             <div class="result-wrap">
-              <button
-                v-for="(item, index) in state.options"
-                :key="item.key"
-                type="button"
-                class="search-item"
-                :class="{ 'is-active': index === state.activeIndex }"
-                @mouseenter="state.activeIndex = index"
-                @click="handleSelect(item)"
-              >
-                <span class="search-item__icon" :class="`search-item__icon--${item.kind}`" :style="getOptionIconStyle(item)">
-                  <img v-if="item.kind === 'app' && item.iconUrl" :src="item.iconUrl" alt="" />
-                  <template v-else-if="item.kind === 'app'">{{ item.initials }}</template>
-                  <svg-icon v-else-if="item.icon" :icon-class="item.icon" class-name="menu-icon" />
-                  <el-icon v-else><MenuIcon /></el-icon>
-                </span>
-                <span class="search-item__info">
-                  <span class="menu-title" v-html="highlightText(item.title)"></span>
-                  <span class="menu-path" v-html="highlightText(item.subtitle)"></span>
-                </span>
-                <span class="search-item__badge">{{ getSearchKindLabel(item.kind) }}</span>
-              </button>
+              <template v-for="(item, index) in state.options" :key="item.key">
+                <a
+                  v-if="item.kind === 'app' && item.launchHref"
+                  class="search-item"
+                  :class="{ 'is-active': index === state.activeIndex }"
+                  :href="item.launchHref"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  @mouseenter="state.activeIndex = index"
+                  @click="handleAppOptionClick(item)"
+                >
+                  <span class="search-item__icon" :class="`search-item__icon--${item.kind}`" :style="getOptionIconStyle(item)">
+                    <img v-if="item.iconUrl" :src="item.iconUrl" alt="" />
+                    <template v-else>{{ item.initials }}</template>
+                  </span>
+                  <span class="search-item__info">
+                    <span class="menu-title" v-html="highlightText(item.title)"></span>
+                    <span class="menu-path" v-html="highlightText(item.subtitle)"></span>
+                  </span>
+                  <span class="search-item__badge">{{ getSearchKindLabel(item.kind) }}</span>
+                </a>
+                <button
+                  v-else
+                  type="button"
+                  class="search-item"
+                  :class="{ 'is-active': index === state.activeIndex }"
+                  @mouseenter="state.activeIndex = index"
+                  @click="handleSelect(item)"
+                >
+                  <span class="search-item__icon" :class="`search-item__icon--${item.kind}`" :style="getOptionIconStyle(item)">
+                    <img v-if="item.kind === 'app' && item.iconUrl" :src="item.iconUrl" alt="" />
+                    <template v-else-if="item.kind === 'app'">{{ item.initials }}</template>
+                    <svg-icon v-else-if="item.icon" :icon-class="item.icon" class-name="menu-icon" />
+                    <el-icon v-else><MenuIcon /></el-icon>
+                  </span>
+                  <span class="search-item__info">
+                    <span class="menu-title" v-html="highlightText(item.title)"></span>
+                    <span class="menu-path" v-html="highlightText(item.subtitle)"></span>
+                  </span>
+                  <span class="search-item__badge">{{ getSearchKindLabel(item.kind) }}</span>
+                </button>
+              </template>
 
               <div v-if="state.options.length === 0" class="empty-state">
                 <el-icon class="empty-icon"><Search /></el-icon>
@@ -133,8 +169,7 @@ import { Close, Menu as MenuIcon, Search } from '@element-plus/icons-vue';
 import { ElMessage } from 'element-plus';
 import {
   listRecentUserOAuthApps,
-  listUserOAuthApps,
-  recordUserOAuthAppVisit
+  listUserOAuthApps
 } from '@/api/sso/userOauthApp';
 import type { UserOAuthAppQuery, UserOAuthAppVO } from '@/api/sso/userOauthApp/types';
 import { usePermissionStore } from '@/store/modules/permission';
@@ -142,6 +177,11 @@ import { useAppI18n } from '@/utils/i18n';
 import { getNormalPath } from '@/utils/platform';
 import { getUploadDisplayBaseUrl, toUploadDisplayUrl } from '@/utils/upload';
 import { isHttp } from '@/utils/validate';
+import {
+  redirectToAuthorizeUrl,
+  resolveApplicationAuthorizeUrl,
+  tryResolveApplicationLaunchHref
+} from '@/views/workspace/utils/applicationPresentation';
 
 interface FocusableInput {
   focus: () => void;
@@ -162,6 +202,8 @@ interface SearchOption {
   iconUrl?: string;
   initials?: string;
   color?: string;
+  /** kind==='app' 时预计算的授权跳转 href；缺失时回退到 JS 兜底跳转。 */
+  launchHref?: string;
 }
 
 interface SearchState {
@@ -377,7 +419,8 @@ const createAppOption = (app: UserOAuthAppVO): SearchOption => ({
   app,
   iconUrl: toApplicationIconDisplayUrl(app.appIcon),
   initials: getApplicationLogoText(app),
-  color: getApplicationLogoColor(app)
+  color: getApplicationLogoColor(app),
+  launchHref: tryResolveApplicationLaunchHref(app)
 });
 
 const getOptionIconStyle = (item: SearchOption): OptionIconStyle => ({
@@ -483,21 +526,51 @@ const navigateMenu = async (item: SearchOption): Promise<void> => {
   await router.push(item.path);
 };
 
-const launchApplication = async (item: SearchOption): Promise<void> => {
+/**
+ * 搜索结果中应用的兜底跳转。
+ * 正常情况下通过 a 标签原生 target="_blank" 跳转（鼠标点击）；
+ * 本函数用于键盘 Enter 选中或 href 缺失的兜底场景。
+ * 访问记录已改由后端授权跳转接口内部处理，前端不再单独调用 visit 接口。
+ */
+const launchApplication = (item: SearchOption): void => {
   if (!item.app) {
     throw new Error(`应用搜索结果缺少 app: title=${item.title}`);
   }
-  await recordUserOAuthAppVisit(item.app.appId);
-  ElMessage.info(t('app.search.authorizationPending'));
+  if (item.launchHref) {
+    window.open(item.launchHref, '_blank', 'noopener,noreferrer');
+    return;
+  }
+  const authorizeUrl = resolveApplicationAuthorizeUrl(
+    item.app,
+    t('app.workspace.authorizeUrlMissing', { name: item.app.appName || item.app.appId })
+  );
+  redirectToAuthorizeUrl(authorizeUrl);
 };
 
-const handleSelect = async (item: SearchOption): Promise<void> => {
+/**
+ * 搜索结果点击处理（鼠标点击或键盘选中）。
+ * kind === 'app' 的结果在鼠标点击 a 标签时已原生跳转，这里只处理键盘 Enter 兜底和错误提示。
+ */
+const handleSelect = (item: SearchOption): void => {
   rememberSearch(item.title);
-  if (item.kind === 'app') {
-    await launchApplication(item);
-  } else {
-    await navigateMenu(item);
+  try {
+    if (item.kind === 'app') {
+      launchApplication(item);
+    } else {
+      void navigateMenu(item);
+    }
+  } catch (error: unknown) {
+    ElMessage.error(String(error instanceof Error ? error.message : error));
   }
+  handleClose();
+};
+
+/**
+ * 应用搜索项的 a 标签点击专用处理：不做跳转（a 标签原生已处理），仅记录搜索 + 关闭弹窗。
+ * 防止与 a 标签原生跳转重复打开新标签页。
+ */
+const handleAppOptionClick = (item: SearchOption): void => {
+  rememberSearch(item.title);
   handleClose();
 };
 
@@ -710,6 +783,15 @@ defineExpose({
   color: var(--app-text-title);
   cursor: pointer;
   text-align: left;
+  text-decoration: none;
+
+  &:link,
+  &:visited,
+  &:hover,
+  &:active {
+    color: var(--app-text-title);
+    text-decoration: none;
+  }
 
   &:hover,
   &:focus-visible,
@@ -769,10 +851,19 @@ defineExpose({
   color: inherit;
   cursor: pointer;
   text-align: left;
+  text-decoration: none;
   transition:
     background-color 0.18s ease,
     border-color 0.18s ease,
     transform 0.18s ease;
+
+  &:link,
+  &:visited,
+  &:hover,
+  &:active {
+    color: inherit;
+    text-decoration: none;
+  }
 
   &:hover,
   &:focus-visible,

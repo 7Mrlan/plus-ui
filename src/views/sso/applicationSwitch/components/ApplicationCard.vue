@@ -1,11 +1,14 @@
 <template>
-  <button
-    type="button"
-    class="switch-app-card group relative isolate h-[88px] w-full shrink-0 border-0 bg-transparent p-0 text-left outline-none disabled:pointer-events-none disabled:cursor-wait disabled:opacity-80 sm:w-[198px]"
-    :disabled="disabled"
+  <a
+    class="switch-app-card group relative isolate h-[88px] w-full shrink-0 border-0 bg-transparent p-0 text-left outline-none sm:w-[198px]"
+    :class="{ 'pointer-events-none cursor-wait opacity-80': disabled || (launching && !launchHref) }"
+    :href="launchHref || undefined"
+    :target="launchHref ? '_blank' : undefined"
+    :rel="launchHref ? 'noopener noreferrer' : undefined"
+    :aria-disabled="disabled || !launchHref"
     :aria-busy="launching"
     :aria-label="card.name"
-    @click="emit('launch', card)"
+    @click="handleLaunchClick"
   >
     <span
       class="pointer-events-none relative flex h-full w-full transform-gpu items-center gap-3 rounded-2xl border border-slate-200/70 bg-white px-3 shadow-none transition-[transform,box-shadow,border-color,background-color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:border-blue-300 group-hover:bg-[#f1f7ff] group-hover:shadow-[inset_0_0_0_1px_rgba(37,99,235,0.28),inset_0_0_22px_rgba(37,99,235,0.06)] group-focus-visible:border-blue-400 group-focus-visible:shadow-[inset_0_0_0_1px_rgba(37,99,235,0.34),inset_0_0_22px_rgba(37,99,235,0.08)] group-active:scale-[0.99] motion-safe:group-hover:-translate-y-1 motion-safe:group-hover:scale-[1.01] motion-safe:group-active:translate-y-0 motion-reduce:transition-none motion-reduce:group-hover:transform-none"
@@ -31,12 +34,13 @@
         aria-hidden="true"
       />
     </span>
-  </button>
+  </a>
 </template>
 
 <script setup lang="ts">
 import { LoaderCircle } from '@lucide/vue';
 import type { ApplicationSwitchCardView } from '../types';
+import { tryResolveApplicationLaunchHref } from '@/views/workspace/utils/applicationPresentation';
 
 /** 应用卡片只承载启动器列表的统一视觉协议，最近访问和全部应用共享同一套尺寸与交互。 */
 interface ApplicationCardProps {
@@ -50,9 +54,42 @@ interface ApplicationCardProps {
   disabled: boolean;
 }
 
-const { card, subtitle, launching, disabled } = defineProps<ApplicationCardProps>();
+const props = defineProps<ApplicationCardProps>();
 const emit = defineEmits<{
-  /** 请求父级启动当前卡片对应的应用。 */
+  /**
+   * 以下情况触发，交由父级兜底处理：
+   * - authorizeUrl 缺失 / 不合法；
+   * - 全局处于 disabled 禁用状态或当前卡片仍在 launching。
+   */
   launch: [card: ApplicationSwitchCardView];
 }>();
+
+// 跳转 href：包含 authorizeUrl 校验与前端 SSO 路由转换。
+const launchHref = computed(() => tryResolveApplicationLaunchHref(props.card.app));
+
+/**
+ * 卡片点击处理：
+ * - 有合法 href 且未禁用/未 launching 时，交由 a 标签原生跳转；
+ * - 其余情况阻止默认跳转并 emit，父级负责错误提示或重复点击处理。
+ */
+function handleLaunchClick(event: MouseEvent): void {
+  if (!launchHref.value || props.disabled || props.launching) {
+    event.preventDefault();
+    emit('launch', props.card);
+  }
+}
 </script>
+
+<style scoped lang="css">
+.switch-app-card {
+  color: inherit;
+  text-decoration: none;
+}
+.switch-app-card:link,
+.switch-app-card:visited,
+.switch-app-card:hover,
+.switch-app-card:active {
+  color: inherit;
+  text-decoration: none;
+}
+</style>
