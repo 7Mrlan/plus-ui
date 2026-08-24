@@ -140,6 +140,26 @@ const clearContainer = (containerId: string): void => {
   }
 };
 
+/** 等待指定 DOM 容器元素出现，确保 SDK 调用时容器已就绪。 */
+const waitForContainer = (containerId: string, timeoutMs = 3000): Promise<HTMLElement> => {
+  return new Promise((resolve, reject) => {
+    const startAt = Date.now();
+    const tryResolve = (): void => {
+      const element = document.getElementById(containerId);
+      if (element) {
+        resolve(element);
+        return;
+      }
+      if (Date.now() - startAt >= timeoutMs) {
+        reject(new Error(t('dingTalkScan.containerNotFound', { id: containerId })));
+        return;
+      }
+      window.requestAnimationFrame(tryResolve);
+    };
+    tryResolve();
+  });
+};
+
 /** 为钉钉脚本和登录域名添加 preconnect，重复调用时复用已有 link。 */
 const addPreconnectLink = (origin: string): void => {
   const selector = `link[rel="preconnect"][href="${origin}"]`;
@@ -231,6 +251,7 @@ export function useDingTalkScan(containerId: string, frameSize: DingTalkFrameSiz
     frameRenderVersion += 1;
     const renderVersion = frameRenderVersion;
     clearContainer(containerId);
+    await waitForContainer(containerId);
     return new Promise<DingTalkFrameLoginResult>((resolve, reject) => {
       let settled = false;
       let cancelCurrentFrameLogin: (() => void) | undefined;

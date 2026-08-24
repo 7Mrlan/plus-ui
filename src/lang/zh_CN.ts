@@ -170,7 +170,8 @@ export default {
     sdkUnavailable: '钉钉 SDK 已加载，但 window.DTFrameLogin 不存在',
     scanFailed: '钉钉扫码失败: {message}',
     missingResultAuthCode: '钉钉扫码结果缺少 authCode',
-    missingCallbackAuthCode: '钉钉扫码回调缺少 authCode'
+    missingCallbackAuthCode: '钉钉扫码回调缺少 authCode',
+    containerNotFound: '钉钉扫码容器元素不存在，请刷新页面重试'
   },
   dingTalkApi: {
     qrConfig: '获取钉钉扫码配置'

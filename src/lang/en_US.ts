@@ -170,7 +170,8 @@ export default {
     sdkUnavailable: 'The DingTalk SDK was loaded, but window.DTFrameLogin is unavailable',
     scanFailed: 'DingTalk scan failed: {message}',
     missingResultAuthCode: 'DingTalk scan result is missing authCode',
-    missingCallbackAuthCode: 'DingTalk scan callback is missing authCode'
+    missingCallbackAuthCode: 'DingTalk scan callback is missing authCode',
+    containerNotFound: 'DingTalk scan container element not found, please refresh the page'
   },
   dingTalkApi: {
     qrConfig: 'Fetch DingTalk scan configuration'

@@ -529,11 +529,17 @@ onMounted(() => {
     void prepareAuthorizationStage();
     return;
   }
-  void nextTick().then(() => {
-    if (stage.value === 'scan') {
-      void handleRealScan();
-    }
-  });
+});
+
+/** 等待 preloadReady 后再触发初始扫码，确保 DingTalkScanPanel DOM 已渲染。 */
+watch(preloadReady, (ready) => {
+  if (ready && stage.value === 'scan') {
+    void nextTick().then(() => {
+      if (stage.value === 'scan') {
+        void handleRealScan();
+      }
+    });
+  }
 });
 
 onBeforeUnmount(() => {
