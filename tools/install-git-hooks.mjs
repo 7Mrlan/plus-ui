@@ -18,6 +18,17 @@ fi
 pnpm exec commitlint --edit "$1"
 `;
 
+const preCommitHook = `#!/bin/sh
+${hookMarker}
+
+if ! command -v pnpm >/dev/null 2>&1; then
+  echo "Blocked: pnpm is required to run lint-staged." >&2
+  exit 1
+fi
+
+pnpm run lint:lint-staged
+`;
+
 /**
  * 判断当前是否运行在 CI 环境，CI 构建只需要校验代码，不应该安装本地 Git 钩子。
  */
@@ -77,3 +88,4 @@ if (isCiEnvironment()) {
 }
 
 installManagedHook(resolveHookPath('commit-msg'), commitMsgHook);
+installManagedHook(resolveHookPath('pre-commit'), preCommitHook);

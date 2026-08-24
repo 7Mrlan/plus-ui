@@ -26,6 +26,7 @@
     "lint": "oxlint src && pnpm run lint:hyn-form",
     "lint:fix": "oxlint --fix src",
     "lint:hyn-form": "node tools/check-hyn-form-guards.mjs",
+    "lint:lint-staged": "lint-staged",
     "prepare": "node tools/install-git-hooks.mjs",
     "preview": "vite preview",
     "test:e2e": "playwright test",
@@ -68,6 +69,8 @@
     "@vitejs/plugin-vue": "^6.0.7",
     "@vue/compiler-sfc": "3.5.35",
     "autoprefixer": "10.5.0",
+    "cz-customizable": "^7.0.0",
+    "lint-staged": "^17.3.0",
     "oxfmt": "^0.53.0",
     "oxlint": "^1.68.0",
     "playwright": "^1.61.0",
@@ -91,6 +94,11 @@
   "engines": {
     "node": ">=22.13.0",
     "pnpm": ">=10.0.0"
+  },
+  "lint-staged": {
+    "*.{ts,tsx,vue,js,jsx}": [
+      "oxlint --fix"
+    ]
   },
   "pnpm": {
     "onlyBuiltDependencies": [
