@@ -2,6 +2,15 @@
   <div class="login-page account-login-page">
     <div class="account-shell">
       <section class="account-hero" :aria-label="$t('app.auth.accountHeroAria')">
+        <button
+          type="button"
+          class="back-home-btn"
+          @click="handleBackHome"
+        >
+          <el-icon class="back-home-icon"><ArrowLeft /></el-icon>
+          <el-icon class="back-home-icon"><House /></el-icon>
+          <span>{{ $t('app.auth.ssoAuthorize.backHome') }}</span>
+        </button>
         <picture>
           <source :srcset="loginHeroArtworkWebp" type="image/webp" />
           <img
@@ -186,6 +195,7 @@
 
 <script setup lang="ts">
 import Vcode from 'vue3-puzzle-vcode';
+import { ArrowLeft, House } from '@element-plus/icons-vue';
 import type { LoginData } from '@/api/types';
 import dingtalkIcon from '@/assets/login/dingtalk.svg';
 import loginHeroArtworkPng from '@/assets/login/login.png';
@@ -198,9 +208,12 @@ import verifyImage5 from '@/assets/verify/v5.png';
 import verifyImage6 from '@/assets/verify/v6.png';
 import verifyImage7 from '@/assets/verify/v7.png';
 import verifyImage8 from '@/assets/verify/v8.png';
+import { useRouter } from 'vue-router';
 import { useAppI18n } from '@/utils/i18n';
 import LoginLanguageSelect from './LoginLanguageSelect.vue';
 import PasswordResetGuideDialog from './PasswordResetGuideDialog.vue';
+
+const router = useRouter();
 
 const props = defineProps<{
   /** 账号登录表单值，由父级持有，组件只通过 update:modelValue 回写输入变化。 */
@@ -288,6 +301,11 @@ const credentialsReady = computed<boolean>(() => {
 /** 打开 ITAD 自助重置密码指引弹窗。 */
 const openPasswordGuideDialog = (): void => {
   passwordGuideVisible.value = true;
+};
+
+/** 返回系统首页。 */
+const handleBackHome = (): void => {
+  router.push('/index');
 };
 
 /** 聚焦第一个未填写的凭据输入框，让用户能立即补全账号或密码。 */
@@ -435,6 +453,50 @@ const submit = async (): Promise<void> => {
   color: #fff;
   border-radius: 34px 0 0 34px;
   @include auth.artwork-background;
+}
+
+.back-home-btn {
+  position: absolute;
+  top: clamp(20px, 2.5vw, 32px);
+  left: clamp(20px, 2.5vw, 32px);
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 18px;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  border-radius: 24px;
+  background: rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(10px);
+  transition:
+    background 0.2s ease,
+    border-color 0.2s ease,
+    box-shadow 0.2s ease,
+    transform 0.2s ease;
+}
+
+.back-home-btn:hover,
+.back-home-btn:focus-visible {
+  background: rgba(255, 255, 255, 0.22);
+  border-color: rgba(255, 255, 255, 0.6);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15);
+  outline: 0;
+}
+
+.back-home-btn:active {
+  transform: scale(0.97);
+}
+
+.back-home-icon {
+  width: 16px;
+  height: 16px;
+  color: #fff;
+  font-size: 16px;
 }
 
 .hero-background {

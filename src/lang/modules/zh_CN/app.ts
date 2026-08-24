@@ -171,7 +171,8 @@ export default {
       invalidRequestTitle: '授权请求无效',
       authorizeFailedTitle: '授权失败',
       missingAppKey: '缺少 appKey，无法发起 SSO 授权。',
-      invalidResponse: '授权码接口返回的回调地址或授权码为空，无法跳转到应用。'
+      invalidResponse: '授权码接口返回的回调地址或授权码为空，无法跳转到应用。',
+      backHome: '返回首页'
     },
     flow: {
       preloading: '正在加载...',

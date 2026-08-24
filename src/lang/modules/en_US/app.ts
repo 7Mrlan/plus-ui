@@ -173,7 +173,8 @@ export default {
       invalidRequestTitle: 'Invalid authorization request',
       authorizeFailedTitle: 'Authorization failed',
       missingAppKey: 'The appKey is required to start SSO authorization.',
-      invalidResponse: 'The authorization code response is missing its callback URL or authorization code.'
+      invalidResponse: 'The authorization code response is missing its callback URL or authorization code.',
+      backHome: 'Back to Home'
     },
     flow: {
       preloading: 'Loading...',
