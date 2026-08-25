@@ -7,12 +7,12 @@ import { useAppStore } from '@/store/modules/app';
 import { usePermissionStore } from '@/store/modules/permission';
 import { useSettingsStore } from '@/store/modules/settings';
 import { useUserStore } from '@/store/modules/user';
-import { resolveFrontendAuthorizeUrl } from '@/utils/authorizeUrl';
 import { getToken } from '@/utils/auth';
 import { redirectToExternalBrowserIfInDingTalk } from '@/utils/dingtalkExternalBrowser';
 import { finishInitialLoader, finishInitialLoaderAfterPaint } from '@/utils/initialLoader';
 import { readLoginRedirectQuery, resolveLoginRedirectTarget } from '@/utils/loginRedirect';
 import { markNavigationIntent } from '@/utils/navigationIntent';
+import { resolveFrontendSsoAuthorizeUrl } from '@/utils/ssoAuthorizeRoute';
 import {
   closeReloginDialog,
   isHandledRequestError,
@@ -63,20 +63,19 @@ const isAuthorizationConsentLogin = (path: string, query: LocationQuery): boolea
 };
 
 /**
- * 将浏览器直接访问的旧 SSO 授权地址替换为前端授权路由。
+ * 将浏览器已落到 `/login` 的历史 SSO 授权地址替换为前端授权路由。
  *
  * @remarks
- * 兜底入口：确保用户通过书签、外部链接等方式直接打开旧格式 URL 时，
- * 也能被前端授权页接管，而不是落到后端已废弃的接口。
+ * 此处是应用卡片跳转之外的兜底入口，确保旧链接、收藏链接或其他页面直接导航时也不会进入普通登录页。
  */
 const resolveLegacySsoAuthorizeRoute = (fullPath: string): RouteLocationRaw | undefined => {
   const currentUrl = new URL(fullPath, window.location.origin).toString();
-  const frontendUrl = resolveFrontendAuthorizeUrl(currentUrl, window.location.origin);
-  if (frontendUrl === currentUrl) {
+  const frontendAuthorizeUrl = resolveFrontendSsoAuthorizeUrl(currentUrl, window.location.origin);
+  if (frontendAuthorizeUrl === currentUrl) {
     return undefined;
   }
 
-  const targetUrl = new URL(frontendUrl, window.location.origin);
+  const targetUrl = new URL(frontendAuthorizeUrl);
   return {
     path: targetUrl.pathname,
     query: Object.fromEntries(targetUrl.searchParams.entries()),
@@ -192,12 +191,10 @@ router.beforeEach(async to => {
     NProgress.done();
     return false;
   }
-
   const legacySsoAuthorizeRoute = resolveLegacySsoAuthorizeRoute(to.fullPath);
   if (legacySsoAuthorizeRoute) {
     return legacySsoAuthorizeRoute;
   }
-
   NProgress.start();
   // 认证入口不保留业务页遗留的重新登录弹窗，否则刷新到登录页会先看到过期会话提示。
   if (isAuthenticationEntry(to.path)) {
