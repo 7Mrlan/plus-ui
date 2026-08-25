@@ -8,6 +8,7 @@ interface VueComponentInstance {
 }
 
 interface VueComponentElement extends HTMLElement {
+  // oxlint-disable-next-line no-underscore-dangle
   __vueParentComponent?: VueComponentInstance;
 }
 
@@ -28,12 +29,75 @@ const preLoginRequestPath = '**/dev-api/preLogin';
 const userInfoRequestPath = '**/dev-api/getInfo';
 const ssoTokenStorageKey = 'Admin-Token';
 
+test('converts legacy application authorization URLs to the frontend authorization route', async ({ page }) => {
+  await page.goto('/login');
+
+  const convertedUrls = await page.evaluate(async () => {
+    const { resolveFrontendAuthorizeUrl } = await import('/src/utils/authorizeUrl.ts');
+    return {
+      nestedQuery: resolveFrontendAuthorizeUrl(
+        '/login?redirect=%2Fapi%2Fsso%2Foauth%2Fauthorize%2Flogin%3FappKey%3D1001%26silent%3Dtrue%26state%3Dcsrf-state%26callback%3Dhttps%253A%252F%252Fapp.example.com%252Fcallback%253Fsource%253Dsso',
+        window.location.origin
+      ),
+      outerQuery: resolveFrontendAuthorizeUrl(
+        '/login?redirect=/api/sso/oauth/authorize/login?appKey=1002&silent=false&state=login-state&callback=https%3A%2F%2Fapp.example.com%2Fcallback',
+        window.location.origin
+      ),
+      absoluteSameOrigin: resolveFrontendAuthorizeUrl(
+        `${window.location.origin}/sso/oauth/authorize?appKey=1003&silent=true&state=csrf-state`,
+        window.location.origin
+      ),
+      externalUrl: resolveFrontendAuthorizeUrl(
+        'https://external.example.com/oauth/authorize?client_id=1004',
+        window.location.origin
+      ),
+      unsupportedLegacyPath: resolveFrontendAuthorizeUrl(
+        '/login?redirect=%2Fcustom%2Fsso%2Foauth%2Fauthorize%2Flogin%3FappKey%3D1005',
+        window.location.origin
+      )
+    };
+  });
+
+  const nestedQueryUrl = new URL(convertedUrls.nestedQuery, page.url());
+  expect(nestedQueryUrl.pathname).toBe('/sso/oauth/authorize');
+  expect(nestedQueryUrl.searchParams.get('appKey')).toBe('1001');
+  expect(nestedQueryUrl.searchParams.get('silent')).toBe('true');
+  expect(nestedQueryUrl.searchParams.get('state')).toBe('csrf-state');
+  expect(nestedQueryUrl.searchParams.get('callback')).toBe('https://app.example.com/callback?source=sso');
+
+  const outerQueryUrl = new URL(convertedUrls.outerQuery, page.url());
+  expect(outerQueryUrl.pathname).toBe('/sso/oauth/authorize');
+  expect(outerQueryUrl.searchParams.get('appKey')).toBe('1002');
+  expect(outerQueryUrl.searchParams.get('silent')).toBe('false');
+  expect(outerQueryUrl.searchParams.get('state')).toBe('login-state');
+  expect(outerQueryUrl.searchParams.get('callback')).toBe('https://app.example.com/callback');
+
+  expect(convertedUrls.absoluteSameOrigin.startsWith('/sso/oauth/authorize')).toBe(true);
+  const absoluteUrl = new URL(convertedUrls.absoluteSameOrigin, page.url());
+  expect(absoluteUrl.pathname).toBe('/sso/oauth/authorize');
+  expect(absoluteUrl.searchParams.get('appKey')).toBe('1003');
+
+  expect(convertedUrls.externalUrl).toBe('https://external.example.com/oauth/authorize?client_id=1004');
+  expect(convertedUrls.unsupportedLegacyPath).toBe(
+    '/login?redirect=%2Fcustom%2Fsso%2Foauth%2Fauthorize%2Flogin%3FappKey%3D1005'
+  );
+
+  const sameOriginLegacyUrl = new URL('/api/sso/oauth/authorize/login', page.url());
+  sameOriginLegacyUrl.searchParams.set('appKey', '1002');
+  sameOriginLegacyUrl.searchParams.set('silent', 'true');
+  sameOriginLegacyUrl.searchParams.set('state', 'e71afb971c2547f7a0f4d59053db9c85');
+  await page.goto(`/login?silent=true&redirect=${encodeURIComponent(sameOriginLegacyUrl.toString())}`);
+  await expect(page).toHaveURL(
+    /\/sso\/oauth\/authorize\?appKey=1002&silent=true&state=e71afb971c2547f7a0f4d59053db9c85/
+  );
+});
+
 /** 通过组件公开的 success 事件完成拼图，避免将第三方拼图随机坐标作为授权页测试前置条件。 */
 async function completePuzzleVerification(page: Page): Promise<void> {
   const puzzle = page.locator('.login-puzzle-vcode');
   await expect(puzzle).toBeVisible();
   await puzzle.evaluate(element => {
-    const component = (element as VueComponentElement).__vueParentComponent;
+    const component = (element as VueComponentElement)['__vueParentComponent'];
     if (!component) {
       throw new Error('Unable to access the puzzle verification component.');
     }
@@ -96,66 +160,6 @@ function createCurrentUserInfoResponse(): ApiResult<UserInfo> {
     }
   };
 }
-
-test('converts legacy application authorization URLs to the frontend authorization route', async ({ page }) => {
-  await page.goto('/login');
-
-  const convertedUrls = await page.evaluate(async () => {
-    const { resolveFrontendSsoAuthorizeUrl } = await import('/src/utils/ssoAuthorizeRoute.ts');
-    return {
-      nestedQuery: resolveFrontendSsoAuthorizeUrl(
-        '/login?redirect=%2Fapi%2Fsso%2Foauth%2Fauthorize%2Flogin%3FappKey%3D1001%26silent%3Dtrue%26state%3Dcsrf-state%26callback%3Dhttps%253A%252F%252Fapp.example.com%252Fcallback%253Fsource%253Dsso',
-        window.location.origin
-      ),
-      outerQuery: resolveFrontendSsoAuthorizeUrl(
-        '/login?redirect=/api/sso/oauth/authorize/login?appKey=1002&silent=false&state=login-state&callback=https%3A%2F%2Fapp.example.com%2Fcallback',
-        window.location.origin
-      ),
-      externalUrl: resolveFrontendSsoAuthorizeUrl(
-        'https://external.example.com/oauth/authorize?client_id=1003',
-        window.location.origin
-      ),
-      externalLegacyLogin: resolveFrontendSsoAuthorizeUrl(
-        'https://external.example.com/login?redirect=%2Fapi%2Fsso%2Foauth%2Fauthorize%2Flogin%3FappKey%3D1004',
-        window.location.origin
-      ),
-      unsupportedLegacyPath: resolveFrontendSsoAuthorizeUrl(
-        '/login?redirect=%2Fcustom%2Fsso%2Foauth%2Fauthorize%2Flogin%3FappKey%3D1005',
-        window.location.origin
-      )
-    };
-  });
-
-  const nestedQueryUrl = new URL(convertedUrls.nestedQuery);
-  expect(nestedQueryUrl.pathname).toBe('/sso/oauth/authorize');
-  expect(nestedQueryUrl.searchParams.get('appKey')).toBe('1001');
-  expect(nestedQueryUrl.searchParams.get('silent')).toBe('true');
-  expect(nestedQueryUrl.searchParams.get('state')).toBe('csrf-state');
-  expect(nestedQueryUrl.searchParams.get('callback')).toBe('https://app.example.com/callback?source=sso');
-
-  const outerQueryUrl = new URL(convertedUrls.outerQuery);
-  expect(outerQueryUrl.pathname).toBe('/sso/oauth/authorize');
-  expect(outerQueryUrl.searchParams.get('appKey')).toBe('1002');
-  expect(outerQueryUrl.searchParams.get('silent')).toBe('false');
-  expect(outerQueryUrl.searchParams.get('state')).toBe('login-state');
-  expect(outerQueryUrl.searchParams.get('callback')).toBe('https://app.example.com/callback');
-  expect(convertedUrls.externalUrl).toBe('https://external.example.com/oauth/authorize?client_id=1003');
-  expect(convertedUrls.externalLegacyLogin).toBe(
-    'https://external.example.com/login?redirect=%2Fapi%2Fsso%2Foauth%2Fauthorize%2Flogin%3FappKey%3D1004'
-  );
-  expect(convertedUrls.unsupportedLegacyPath).toBe(
-    '/login?redirect=%2Fcustom%2Fsso%2Foauth%2Fauthorize%2Flogin%3FappKey%3D1005'
-  );
-
-  const sameOriginLegacyUrl = new URL('/api/sso/oauth/authorize/login', page.url());
-  sameOriginLegacyUrl.searchParams.set('appKey', '1002');
-  sameOriginLegacyUrl.searchParams.set('silent', 'true');
-  sameOriginLegacyUrl.searchParams.set('state', 'e71afb971c2547f7a0f4d59053db9c85');
-  await page.goto(`/login?silent=true&redirect=${encodeURIComponent(sameOriginLegacyUrl.toString())}`);
-  await expect(page).toHaveURL(
-    /\/sso\/oauth\/authorize\?appKey=1002&silent=true&state=e71afb971c2547f7a0f4d59053db9c85/
-  );
-});
 
 test('automatically authorizes an existing token when silent is not true and appends code and state to a hash callback route', async ({
   page
@@ -271,7 +275,7 @@ test('shows the current user and waits for confirmation when silent is true', as
     resolveAuthorizeRequest = resolve;
   });
   const callbackUrl = 'https://app.example.com/#/callback?source=sso&subject=alpha+beta%20value';
-  const legacyAuthorizeRedirect = `/api/sso/oauth/authorize/login?${new URLSearchParams({
+  const authorizeUrl = `/sso/oauth/authorize?${new URLSearchParams({
     appKey: '1001',
     silent: 'true',
     state: 'csrf-state',
@@ -310,7 +314,7 @@ test('shows the current user and waits for confirmation when silent is true', as
     });
   });
 
-  await page.goto(`/login?redirect=${encodeURIComponent(legacyAuthorizeRedirect)}`);
+  await page.goto(authorizeUrl);
 
   await expect(page.locator('.authorization-account')).toBeVisible();
   await expect(page.locator('.authorization-account strong')).toHaveText('测试用户');

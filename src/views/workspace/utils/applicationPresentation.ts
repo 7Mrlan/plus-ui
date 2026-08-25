@@ -1,6 +1,6 @@
 import type { UserOAuthAppVO } from '@/api/sso/userOauthApp/types';
 import { parseTime } from '@/utils/platform';
-import { resolveFrontendSsoAuthorizeUrl } from '@/utils/ssoAuthorizeRoute';
+import { resolveFrontendAuthorizeUrl } from '@/utils/authorizeUrl';
 import { toUploadDisplayUrl } from '@/utils/upload';
 import type { CardDelayStyle, LogoStyle } from '../types';
 
@@ -113,16 +113,16 @@ export function resolveApplicationAuthorizeUrl(app: UserOAuthAppVO, missingUrlMe
 }
 
 /**
- * 在新标签页打开已校验的应用授权入口地址，并在命中已确认旧 SSO 格式时改由前端授权页处理。
+ * 在新标签页打开已校验的应用授权入口地址，将同域 URL 转为前端路由。
  */
 export function redirectToAuthorizeUrl(authorizeUrl: string): void {
-  const url = resolveFrontendSsoAuthorizeUrl(authorizeUrl, window.location.origin);
+  const url = resolveFrontendAuthorizeUrl(authorizeUrl, window.location.origin);
   window.open(url, '_blank', 'noopener,noreferrer');
 }
 
 /**
  * 计算应用卡片的跳转 href（用于 a 标签绑定）。
- * - 存在有效 authorizeUrl 时返回 SSO 转换后的完整地址；
+ * - 存在有效 authorizeUrl 时，将同域绝对 URL 转为前端路由相对路径；
  * - 缺失时返回空字符串，由调用方决定是禁用跳转还是兜底报错。
  */
 export function tryResolveApplicationLaunchHref(
@@ -132,7 +132,7 @@ export function tryResolveApplicationLaunchHref(
   if (!authorizeUrl) {
     return '';
   }
-  return resolveFrontendSsoAuthorizeUrl(authorizeUrl, window.location.origin);
+  return resolveFrontendAuthorizeUrl(authorizeUrl, window.location.origin);
 }
 
 /**
