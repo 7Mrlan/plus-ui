@@ -94,7 +94,7 @@ export default {
     },
     captchaVerification: {
       label: '验证码',
-      placeholder: '请输入图形验证码',
+      placeholder: '请输入右侧图形计算结果',
       loading: '加载中',
       refresh: '换一张',
       submit: '确认发送',

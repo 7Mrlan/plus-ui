@@ -95,7 +95,7 @@ export default {
     },
     captchaVerification: {
       label: 'Captcha',
-      placeholder: 'Enter captcha',
+      placeholder: 'Enter the calculation result on the right',
       loading: 'Loading',
       refresh: 'Refresh',
       submit: 'Confirm and send',
