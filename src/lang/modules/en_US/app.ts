@@ -740,6 +740,7 @@ export default {
     protectedDisableWarning: 'The super administrator account cannot be disabled',
     protectedAssignRoleWarning: 'The super administrator account cannot be assigned roles',
     protectedResetPasswordWarning: 'The super administrator password cannot be reset',
+    domainResetPasswordWarning: 'Domain accounts do not support password changes',
     protectedEditWarning: 'The super administrator account cannot be edited',
     selectAssignRoleUser: 'Select a user to assign roles',
     selectEditUser: 'Select a user to edit',
@@ -753,7 +754,7 @@ export default {
       departed: 'Departed'
     },
     userType: {
-      system: 'System User',
+      system: 'System Account',
       domain: 'Domain Account'
     },
     dialog: {

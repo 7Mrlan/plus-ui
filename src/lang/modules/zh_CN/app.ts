@@ -733,6 +733,7 @@ export default {
     protectedDisableWarning: '超级管理员账号不允许停用',
     protectedAssignRoleWarning: '超级管理员账号不允许分配角色',
     protectedResetPasswordWarning: '超级管理员账号不允许重置密码',
+    domainResetPasswordWarning: '域账户不支持修改密码',
     protectedEditWarning: '超级管理员账号不允许修改',
     selectAssignRoleUser: '请选择要分配角色的用户',
     selectEditUser: '请选择要修改的用户',
@@ -746,8 +747,8 @@ export default {
       departed: '离职'
     },
     userType: {
-      system: '系统用户',
-      domain: '域账号'
+      system: '系统账户',
+      domain: '域账户'
     },
     dialog: {
       create: '新增用户',

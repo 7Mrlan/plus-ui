@@ -169,6 +169,11 @@
                 }}
               </el-tag>
             </template>
+            <template #userType="{ row }">
+              <el-tag :type="row.userType === SYSTEM_USER_TYPE ? 'primary' : 'warning'">
+                {{ getUserTypeLabel(row.userType) }}
+              </el-tag>
+            </template>
           </hyn-table>
 
           <pagination
@@ -327,7 +332,8 @@ const columns = ref<FieldOption[]>([
   { key: 3, label: '', visible: true, children: [] },
   { key: 4, label: '', visible: true, children: [] },
   { key: 5, label: '', visible: true, children: [] },
-  { key: 6, label: '', visible: true, children: [] }
+  { key: 6, label: '', visible: true, children: [] },
+  { key: 7, label: '', visible: true, children: [] }
 ]);
 /** 列显隐面板的标题 i18n key，与 `columns` 索引一一对应，语言切换时由 watcher 回填真实文案。 */
 const columnLabelKeys = [
@@ -337,7 +343,8 @@ const columnLabelKeys = [
   'app.systemUser.field.deptName',
   'app.systemUser.field.phonenumber',
   'app.systemUser.field.employmentStatus',
-  'app.systemUser.field.createTime'
+  'app.systemUser.field.createTime',
+  'app.systemUser.field.userType'
 ] as const;
 
 watchEffect(() => {
@@ -452,6 +459,11 @@ const isUserProfileFieldDisabled = (model: UserForm): boolean => !canEditUserPro
 /** 从后端返回的部门对象中读取部门名称，用户列表不再依赖顶层 deptName 字段。 */
 const formatUserDeptName = ({ row }: HynTableFormatterContext<UserVO>): string => {
   return row.dept?.deptName ?? '';
+};
+
+/** 将后端用户类型值转换为标签可读文案。 */
+const getUserTypeLabel = (userType: UserVO['userType']): string => {
+  return userTypeOptions.value.find(option => option.value === userType)?.label ?? '';
 };
 
 // 用户表单字段协议集中维护 label、prop、控件类型和选项来源，HYN 渲染器只消费这份配置。
@@ -629,6 +641,15 @@ const userTableColumns = computed<HynTableColumn<UserVO>[]>(() => {
       width: 180
     });
   }
+  if (columns.value[7].visible) {
+    result.push({
+      key: 'userType',
+      label: t('app.systemUser.field.userType'),
+      prop: 'userType',
+      width: 110,
+      slot: 'userType'
+    });
+  }
   result.push({
     key: 'action',
     label: t('app.common.action'),
@@ -649,7 +670,7 @@ const userTableColumns = computed<HynTableColumn<UserVO>[]>(() => {
         icon: Delete,
         type: 'danger',
         permissions: ['system:user:remove'],
-        visible: row => !isProtectedAdminUser(row),
+        visible: row => row.userType === SYSTEM_USER_TYPE && !isProtectedAdminUser(row),
         onClick: handleDelete
       },
       {
@@ -657,7 +678,7 @@ const userTableColumns = computed<HynTableColumn<UserVO>[]>(() => {
         label: t('app.systemUser.action.resetPassword'),
         icon: KeyIcon,
         permissions: ['system:user:resetPwd'],
-        visible: row => !isProtectedAdminUser(row),
+        visible: row => row.userType === SYSTEM_USER_TYPE && !isProtectedAdminUser(row),
         onClick: handleResetPwd
       },
       {
@@ -775,6 +796,10 @@ const handleAuthRole = (row: Partial<UserVO>) => {
 const handleResetPwd = async (row: Partial<UserVO>) => {
   if (isProtectedAdminUser(row)) {
     modal.msgWarning(t('app.systemUser.protectedResetPasswordWarning'));
+    return;
+  }
+  if (row.userType !== SYSTEM_USER_TYPE) {
+    modal.msgWarning(t('app.systemUser.domainResetPasswordWarning'));
     return;
   }
   const [err, res] = await to(
