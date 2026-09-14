@@ -208,6 +208,8 @@ import verifyImage5 from '@/assets/verify/v5.png';
 import verifyImage6 from '@/assets/verify/v6.png';
 import verifyImage7 from '@/assets/verify/v7.png';
 import verifyImage8 from '@/assets/verify/v8.png';
+import verifyImage9 from '@/assets/verify/v9.png';
+import verifyImage10 from '@/assets/verify/v10.png';
 import { useRouter } from 'vue-router';
 import { useAppI18n } from '@/utils/i18n';
 import LoginLanguageSelect from './LoginLanguageSelect.vue';
@@ -260,7 +262,9 @@ const puzzleImages: string[] = [
   verifyImage5,
   verifyImage6,
   verifyImage7,
-  verifyImage8
+  verifyImage8,
+  verifyImage9,
+  verifyImage10
 ];
 /** 使用验证区域的实际内容宽度绘制拼图，确保与账号和密码输入框左右边界一致。 */
 const puzzleCanvasWidth = computed<number>(() => {
