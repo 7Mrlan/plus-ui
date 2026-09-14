@@ -117,8 +117,7 @@ export default {
       errorTitle: 'QR code failed to load',
       errorTip: 'Check the scan configuration API, SDK URL, and console errors',
       reload: 'Reload QR Code',
-      switchToAccount: 'Use Domain Account Login',
-      registerAccount: 'Register account'
+      switchToAccount: 'Use Domain Account Login'
     },
     binding: {
       artAria: 'Binding security illustration',

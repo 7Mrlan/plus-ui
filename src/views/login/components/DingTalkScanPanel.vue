@@ -41,9 +41,6 @@
           {{ $t('app.auth.scan.switchToAccount') }}
         </button>
 
-        <div class="scan-links">
-          <span>{{ $t('app.auth.scan.registerAccount') }}</span>
-        </div>
       </div>
     </section>
   </div>
@@ -309,22 +306,6 @@ defineEmits<{
   transform: translateY(-1px);
 }
 
-.scan-links {
-  margin-top: 16px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 28px;
-  color: var(--login-muted);
-  font-size: var(--login-text-sm);
-}
-
-.scan-links span {
-  color: var(--login-muted);
-  font: inherit;
-  line-height: inherit;
-}
-
 @media (max-width: 640px) {
   .scan-page {
     width: 100%;
@@ -368,9 +349,6 @@ defineEmits<{
     flex-basis: 260px;
   }
 
-  .scan-links {
-    margin-top: 12px;
-  }
 }
 
 @include auth.reduced-motion;

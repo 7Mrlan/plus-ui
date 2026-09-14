@@ -116,8 +116,7 @@ export default {
       errorTitle: '二维码加载失败',
       errorTip: '请检查扫码配置接口、SDK 地址和控制台错误信息',
       reload: '重新加载二维码',
-      switchToAccount: '使用域账号登录',
-      registerAccount: '注册账号'
+      switchToAccount: '使用域账号登录'
     },
     binding: {
       artAria: '绑定安全插画',
