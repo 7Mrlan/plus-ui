@@ -60,12 +60,36 @@
         </el-form-item>
 
         <transition name="captcha-expand">
-          <el-form-item v-if="captchaVisible" class="captcha-form-item">
-            <label class="field-label">
+          <el-form-item v-if="captchaVisible" prop="code" class="captcha-form-item">
+            <label class="field-label" for="sms-verification-captcha">
               {{ t('app.auth.captchaVerification.label') }}
             </label>
-            <!-- tianai-captcha 滑块挂载点：由父级 useAccountLogin 在展开后挂载，token 通过后回写表单 -->
-            <div :id="smsCaptchaContainerId" class="tac-captcha-mount dialog-tac-mount"></div>
+            <div class="captcha-row">
+              <el-input
+                id="sms-verification-captcha"
+                ref="captchaInputRef"
+                v-model="captchaCode"
+                size="large"
+                autocomplete="off"
+                name="smsVerificationCaptcha"
+                :disabled="checking || loading || sending || !captchaUrl"
+                :placeholder="t('app.auth.captchaVerification.placeholder')"
+                @keyup.enter="sendSmsCode"
+              >
+                <template #prefix><svg-icon icon-class="validCode" class="field-icon" /></template>
+              </el-input>
+              <button
+                type="button"
+                class="captcha-image-button"
+                :disabled="checking || loading || sending"
+                :title="t('app.auth.captchaVerification.refresh')"
+                :aria-label="t('app.auth.captchaVerification.refresh')"
+                @click="refreshCaptcha"
+              >
+                <img v-if="captchaUrl" :src="captchaUrl" class="captcha-image" alt="" />
+                <span v-else class="captcha-loading">{{ t('app.auth.captchaVerification.loading') }}</span>
+              </button>
+            </div>
           </el-form-item>
         </transition>
 
@@ -88,7 +112,7 @@
             </el-input>
             <el-button
               class="send-code-button"
-              :disabled="checking || loading || sending || resendSeconds > 0 || (captchaVisible && !captchaVerified)"
+              :disabled="checking || loading || sending || resendSeconds > 0 || (captchaVisible && !captchaUrl)"
               :loading="sending"
               native-type="button"
               @click="handleSendCode"
@@ -115,25 +139,21 @@
 
 <script setup lang="ts">
 import { Close } from '@element-plus/icons-vue';
-import { computed, ref } from 'vue';
+import { computed, nextTick, ref, watch } from 'vue';
 import { useAppI18n } from '@/utils/i18n';
 import type { SmsVerificationForm } from '../types';
-import { SMS_CAPTCHA_CONTAINER_ID } from '../composables/useAccountLogin';
-
-/** 滑块挂载容器 DOM id，与父级 useAccountLogin 的挂载目标保持一致。 */
-const smsCaptchaContainerId = SMS_CAPTCHA_CONTAINER_ID;
 
 const props = defineProps<{
   /** 短信验证弹窗可见状态，由账号登录流程统一控制。 */
   modelValue: boolean;
-  /** 当前短信验证临时表单，滑块 token 在用户完成验证后写入。 */
+  /** 当前短信验证临时表单，图形验证码会话在用户请求发送短信后才创建。 */
   form: SmsVerificationForm;
   /** `/preLogin` 要求短信验证时返回的安全提示；为空时不渲染提示区域。 */
   tip: string;
-  /** 是否在当前表单中显示滑块验证码。 */
+  /** 是否在当前表单中显示图形验证码。 */
   captchaVisible: boolean;
-  /** 滑块验证码是否已通过；展开未通过时禁用发送按钮。 */
-  captchaVerified: boolean;
+  /** 当前图形验证码图片地址。 */
+  captchaUrl: string;
   /** `/preLogin` 预登录请求中的加载状态。 */
   checking: boolean;
   /** `/sms/code` 请求中的加载状态。 */
@@ -149,11 +169,13 @@ const props = defineProps<{
 const emit = defineEmits<{
   /** 更新弹窗可见状态；父级关闭时会清理一次性验证码会话。 */
   (e: 'update:modelValue', value: boolean): void;
-  /** 回写短信验证临时表单，保持手机号、滑块 token 和短信验证码为同一份状态。 */
+  /** 回写短信验证临时表单，保持手机号、图形验证码和短信验证码为同一份状态。 */
   (e: 'update:form', value: SmsVerificationForm): void;
-  /** 手机号校验通过后请求展开表单内滑块验证码。 */
+  /** 手机号校验通过后请求加载并显示表单内图形验证码。 */
   (e: 'request-captcha'): void;
-  /** 手机号校验且滑块通过后发送短信验证码。 */
+  /** 用户点击验证码图片时请求父级刷新图片和 UUID。 */
+  (e: 'refresh-captcha'): void;
+  /** 手机号和图形验证码校验通过后发送短信验证码。 */
   (e: 'send-sms-code'): void;
   /** 完成手机号和短信验证码校验后提交最终登录。 */
   (e: 'submit'): void;
@@ -161,6 +183,8 @@ const emit = defineEmits<{
 
 /** Element Plus 表单实例，仅用于校验发送短信和最终登录所需字段。 */
 const formRef = ref<ElFormInstance>();
+/** 图形验证码输入框实例；组件展开后自动接收键盘焦点。 */
+const captchaInputRef = ref<ElInputInstance>();
 const { t } = useAppI18n();
 
 /** 将弹窗显隐统一回写给父级，父级关闭时负责清理一次性验证码状态。 */
@@ -177,19 +201,46 @@ const phoneNumber = computed<string>({
   set: value => emit('update:form', { ...props.form, phoneNumber: value })
 });
 
+/** 图形验证码输入只在用户主动发送短信后展示，UUID 始终由父级验证码接口维护。 */
+const captchaCode = computed<string>({
+  get: () => props.form.code,
+  set: value => emit('update:form', { ...props.form, code: value })
+});
+
 /** 用户接收后输入的短信验证码。 */
 const smsCode = computed<string>({
   get: () => props.form.smsCode,
   set: value => emit('update:form', { ...props.form, smsCode: value })
 });
 
-/** 滑块可见时手机号和短信码必填；滑块本身由后端校验 token，无本地输入规则。 */
+/** 图形验证码展示时清除短信验证码的旧错误并自动聚焦，保证用户先完成当前步骤。 */
+watch(
+  () => props.captchaVisible,
+  async visible => {
+    if (!visible) {
+      return;
+    }
+    await nextTick();
+    formRef.value?.clearValidate(['code', 'smsCode']);
+    captchaInputRef.value?.focus();
+  },
+  { flush: 'post' }
+);
+
+/** 图形验证码可见时同步启用其必填校验，避免用户仅展开组件却绕过图形验证发送短信。 */
 const rules = computed<ElFormRules>(() => ({
   phoneNumber: [
     {
       required: true,
       trigger: 'blur',
       message: t('app.auth.smsVerification.rules.phoneNumberRequired')
+    }
+  ],
+  code: [
+    {
+      required: true,
+      trigger: 'blur',
+      message: t('app.auth.captchaVerification.rules.codeRequired')
     }
   ],
   smsCode: [
@@ -201,7 +252,7 @@ const rules = computed<ElFormRules>(() => ({
   ]
 }));
 
-/** 根据滑块展示状态、发送状态和剩余时间输出唯一的按钮文案。 */
+/** 根据图形验证码展示状态、发送状态和剩余时间输出唯一的按钮文案。 */
 const sendCodeText = computed<string>(() => {
   if (props.sending) {
     return t('app.auth.smsVerification.sendingCode');
@@ -216,7 +267,7 @@ const sendCodeText = computed<string>(() => {
 });
 
 /**
- * 首次发送仅校验手机号并展开滑块；滑块通过后（按钮文案变为确认发送）再次点击发送短信。
+ * 首次发送仅校验手机号并展开图形验证码；用户确认图形验证码后才发送短信。
  */
 const handleSendCode = async (): Promise<void> => {
   if (props.captchaVisible) {
@@ -227,7 +278,7 @@ const handleSendCode = async (): Promise<void> => {
 };
 
 /**
- * 仅校验手机号后请求展开当前表单内的滑块验证码，短信验证码必须等服务端发送成功后再填写。
+ * 仅校验手机号后请求加载并显示当前表单内的图形验证码，短信验证码必须等服务端发送成功后再填写。
  */
 const requestCaptcha = async (): Promise<void> => {
   // 发送前只验证手机号，避免用户尚未收到短信时被短信验证码规则阻塞。
@@ -242,12 +293,19 @@ const requestCaptcha = async (): Promise<void> => {
   emit('request-captcha');
 };
 
+/** 刷新图形验证码时同步清除当前步骤的显式错误，避免新验证码沿用旧输入的失败状态。 */
+const refreshCaptcha = (): void => {
+  formRef.value?.clearValidate('code');
+  emit('refresh-captcha');
+};
+
 /**
- * 校验手机号后请求发送短信；滑块是否通过由按钮禁用状态约束，倒计时和收起行为由父级统一维护。
+ * 校验手机号和图形验证码后请求发送短信；发送成功后的倒计时和收起行为由父级统一维护。
  */
 const sendSmsCode = async (): Promise<void> => {
+  // 图形验证码的原生 form-item 校验只在用户确认发送时触发，组件刚展开时保持静默。
   const valid = await formRef.value
-    ?.validateField('phoneNumber')
+    ?.validateField(['phoneNumber', 'code'])
     .then(() => true)
     .catch(() => false);
   if (!valid) {
@@ -261,6 +319,19 @@ const sendSmsCode = async (): Promise<void> => {
  * 校验手机号和短信验证码后交由父级执行最终登录请求。
  */
 const submit = async (): Promise<void> => {
+  // 图形验证码步骤未完成时不校验短信验证码，避免出现误导性的“请输入短信验证码”红色提示。
+  if (props.captchaVisible && !props.form.code.trim()) {
+    const captchaValid = await formRef.value
+      ?.validateField('code')
+      .then(() => true)
+      .catch(() => false);
+    if (!captchaValid) {
+      await nextTick();
+      captchaInputRef.value?.focus();
+    }
+    return;
+  }
+
   // 最终登录必须通过完整表单校验，保证 `/login` 不会收到缺失的手机号或短信验证码。
   const valid = await formRef.value
     ?.validate()
@@ -345,7 +416,8 @@ const submit = async (): Promise<void> => {
   transform: rotate(90deg);
 }
 
-.dialog-close:focus-visible {
+.dialog-close:focus-visible,
+.captcha-image-button:focus-visible {
   outline: 3px solid rgba(31, 112, 232, 0.22);
   outline-offset: 2px;
 }
@@ -461,26 +533,52 @@ const submit = async (): Promise<void> => {
   transform-origin: top center;
 }
 
-/* tianai-captcha 滑块面板居中（面板固定 318x318，不可缩放） */
-.dialog-tac-mount {
-  display: flex;
-  justify-content: center;
-}
-
-.dialog-tac-mount :deep(#tianai-captcha-parent) {
-  position: relative;
-  border-radius: 12px;
-  box-shadow: 0 8px 24px rgba(25, 66, 122, 0.12);
-}
-
+.captcha-row,
 .sms-code-row {
   display: flex;
   gap: 10px;
 }
 
+.captcha-row :deep(.el-input),
 .sms-code-row :deep(.el-input) {
   min-width: 0;
   flex: 1 1 auto;
+}
+
+.captcha-image-button {
+  width: 122px;
+  min-height: 48px;
+  padding: 0;
+  overflow: hidden;
+  cursor: pointer;
+  border: 1px solid #d9e4f2;
+  border-radius: 12px;
+  background: #fff;
+  transition:
+    border-color 0.18s ease,
+    transform 0.18s ease;
+}
+
+.captcha-image-button:hover:not(:disabled) {
+  border-color: #90baef;
+  transform: translateY(-1px);
+}
+
+.captcha-image-button:disabled {
+  cursor: wait;
+}
+
+.captcha-image {
+  width: 100%;
+  height: 48px;
+  display: block;
+  object-fit: contain;
+}
+
+.captcha-loading {
+  display: inline-block;
+  color: #718198;
+  font-size: 12px;
 }
 
 .send-code-button {
@@ -546,6 +644,7 @@ const submit = async (): Promise<void> => {
     font-size: 23px;
   }
 
+  .captcha-image-button,
   .send-code-button {
     width: 116px;
   }

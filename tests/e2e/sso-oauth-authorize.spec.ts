@@ -3,6 +3,14 @@ import type { Page, Route } from 'playwright/test';
 import type { UserInfo } from '@/api/system/user/types';
 import type { ApiResult } from '@/utils/api-types';
 
+interface VueComponentInstance {
+  emit: (eventName: string) => void;
+}
+
+interface VueComponentElement extends HTMLElement {
+  __vueParentComponent?: VueComponentInstance;
+}
+
 interface AuthorizeCodeResponse {
   code: number;
   msg: string;
@@ -18,67 +26,19 @@ interface AuthorizeCodeResponse {
 const authorizeCodeRequestPath = '**/dev-api/sso/oauth/authorize/code**';
 const preLoginRequestPath = '**/dev-api/preLogin';
 const userInfoRequestPath = '**/dev-api/getInfo';
-const captchaGenPath = '**/dev-api/captchaBehavior/gen**';
-const captchaCheckPath = '**/dev-api/captchaBehavior/check';
 const ssoTokenStorageKey = 'Admin-Token';
 
-/** 1x1 透明 PNG；SDK 仅把它作为 img src 渲染，不参与拖动坐标计算。 */
-const tinyPng = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
-
-/**
- * 拦截滑块验证码生成/校验接口：生成返回固定素材，校验固定成功并签发一次性 token，
- * 避免将随机缺口位置作为授权页测试前置条件。
- */
-async function mockBehaviorCaptcha(page: Page): Promise<void> {
-  await page.route(captchaGenPath, async route => {
-    await route.fulfill({
-      status: 200,
-      contentType: 'application/json',
-      body: JSON.stringify({
-        code: 200,
-        msg: 'OK',
-        data: {
-          id: 'SLIDER_e2e',
-          type: 'SLIDER',
-          backgroundImage: tinyPng,
-          templateImage: tinyPng,
-          backgroundImageTag: 'e2e',
-          templateImageTag: 'e2e',
-          backgroundImageWidth: 600,
-          backgroundImageHeight: 360,
-          templateImageWidth: 110,
-          templateImageHeight: 360,
-          data: null
-        }
-      })
-    });
+/** 通过组件公开的 success 事件完成拼图，避免将第三方拼图随机坐标作为授权页测试前置条件。 */
+async function completePuzzleVerification(page: Page): Promise<void> {
+  const puzzle = page.locator('.login-puzzle-vcode');
+  await expect(puzzle).toBeVisible();
+  await puzzle.evaluate(element => {
+    const component = (element as VueComponentElement).__vueParentComponent;
+    if (!component) {
+      throw new Error('Unable to access the puzzle verification component.');
+    }
+    component.emit('success');
   });
-  await page.route(captchaCheckPath, async route => {
-    await route.fulfill({
-      status: 200,
-      contentType: 'application/json',
-      body: JSON.stringify({ code: 200, msg: 'OK', data: { token: 'e2e-token' } })
-    });
-  });
-}
-
-/** 按分段轨迹真实拖动 TAC 滑块手柄完成验证，位置判定由 mock 的 /check 直接放行。 */
-async function completeSliderVerification(page: Page): Promise<void> {
-  const handle = page.locator('#tianai-captcha-slider-move-btn');
-  await expect(handle).toBeVisible();
-  const box = await handle.boundingBox();
-  if (!box) {
-    throw new Error('Unable to measure the slider handle.');
-  }
-  const startX = box.x + box.width / 2;
-  const startY = box.y + box.height / 2;
-  await page.mouse.move(startX, startY);
-  await page.mouse.down();
-  for (let step = 1; step <= 10; step += 1) {
-    const progress = step / 10;
-    await page.mouse.move(startX + 200 * progress, startY + (step % 3) - 1, { steps: 2 });
-  }
-  await page.mouse.up();
 }
 
 /** 拦截应用回调地址，确保授权页测试不访问真实第三方应用。 */
@@ -402,11 +362,10 @@ test('exchanges the token returned by pre-login and redirects to the confirmed c
     });
   });
 
-  await mockBehaviorCaptcha(page);
   await page.goto('/sso/oauth/authorize?appKey=1001&state=login-state&silent=false');
   await page.locator('#domain-login-username').fill('test-user');
   await page.locator('#domain-login-password').fill('test-password');
-  await completeSliderVerification(page);
+  await completePuzzleVerification(page);
 
   await expect.poll(() => authorizeRequestCount).toBe(1);
   await expect(page).toHaveURL('https://app.example.com/callback?source=sso&code=login-code&state=login-state');
@@ -452,11 +411,10 @@ test('requires confirmation after account login when silent is true', async ({ p
     });
   });
 
-  await mockBehaviorCaptcha(page);
   await page.goto('/sso/oauth/authorize?appKey=1001&silent=true');
   await page.locator('#domain-login-username').fill('test-user');
   await page.locator('#domain-login-password').fill('test-password');
-  await completeSliderVerification(page);
+  await completePuzzleVerification(page);
 
   await expect(page.locator('.authorization-account')).toBeVisible();
   await expect.poll(() => authorizeRequestCount).toBe(0);

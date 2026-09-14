@@ -37,8 +37,7 @@ export default {
       disabledWarning: '请先填写域账号和密码后再完成滑块验证',
       successText: '验证通过',
       failText: '位置不正确，请重试',
-      requiredWarning: '请先完成滑块验证',
-      retryText: '验证码加载失败，点击重试'
+      requiredWarning: '请先完成滑块验证'
     },
     rememberMe: '记住账号',
     forgotPassword: '忘记密码?',
@@ -100,7 +99,7 @@ export default {
       refresh: '换一张',
       submit: '确认发送',
       sending: '发送中',
-      unavailable: '验证码服务不可用，请稍后重试',
+      unavailable: '图形验证码服务不可用，请稍后重试',
       rules: {
         codeRequired: '请输入图形验证码'
       }

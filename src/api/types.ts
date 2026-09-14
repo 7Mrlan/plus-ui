@@ -74,16 +74,17 @@ export interface PreLoginResult {
  * 短信验证码发送请求。
  *
  * @remarks
- * Swagger 将 `/sms/code` 的 query 参数声明为 `PhoneNumber`、`Username`、`Token`；前端适配器必须按该名称序列化。
- * Token 为滑块验证码（/captchaBehavior/check）通过后签发的一次性凭证。
+ * Swagger 将 `/sms/code` 的 query 参数声明为 `PhoneNumber`、`Username`、`Code`、`Uuid`；前端适配器必须按该名称序列化。
  */
 export interface SmsCodeRequest {
   /** 接收短信验证码的手机号码。 */
   phoneNumber: string;
   /** 已通过 AD 校验的企业域账号。 */
   username: string;
-  /** 滑块验证码一次性 token。 */
-  token: string;
+  /** 当前图形验证码输入值。 */
+  code: string;
+  /** 当前图形验证码会话标识。 */
+  uuid: string;
 }
 
 /**

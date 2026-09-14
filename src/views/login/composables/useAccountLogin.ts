@@ -1,6 +1,6 @@
 ﻿import type { RouteLocationNormalizedLoaded } from 'vue-router';
 import { to } from 'await-to-js';
-import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 import type { LoginData, PreLoginRequest, PreLoginResult, SmsCodeRequest, VerifyCodeResult } from '@/api/types';
@@ -8,7 +8,6 @@ import { getCodeImg, preLogin, sendSmsCode } from '@/api/login';
 import { useUserStore } from '@/store/modules/user';
 import { readLoginRedirectQuery, redirectAfterLogin } from '@/utils/loginRedirect';
 import type { SmsVerificationForm } from '../types';
-import { useTianaiCaptcha } from './useTianaiCaptcha';
 
 /** 账号密码预登录阶段只读取当前表单中的必填凭据。 */
 type AccountCredentials = Pick<PreLoginRequest, 'username' | 'password'>;
@@ -21,15 +20,13 @@ type AccountAuthenticationOutcome = 'authenticated' | 'sms-required' | 'failed';
 /** 短信发送成功后的重发等待秒数，客户端只负责交互防抖，服务端仍必须限制真实频率。 */
 const smsCodeResendIntervalSeconds = 60;
 
-/** 短信弹窗内滑块验证码容器 DOM id；面板由 TAC SDK 按固定 id 注入，登录页与弹窗不能同时挂载。 */
-export const SMS_CAPTCHA_CONTAINER_ID = 'sms-slider-captcha-container';
-
 /**
  * 创建空的短信二次验证表单，避免一次性验证码跨登录尝试复用。
  */
 const createEmptySmsVerificationForm = (): SmsVerificationForm => ({
   phoneNumber: '',
-  captchaToken: '',
+  code: '',
+  uuid: '',
   smsCode: ''
 });
 
@@ -40,15 +37,12 @@ export function useAccountLogin() {
   const userStore = useUserStore();
   const router = useRouter();
   const { t } = useI18n();
+  const codeUrl = ref('');
   const loading = ref(false);
   const checkingUser = ref(false);
   const sendingSmsCode = ref(false);
   const smsVerificationVisible = ref(false);
   const captchaVisible = ref(false);
-  /** 当前环境是否要求滑块验证（后端 sys_config 开关，发送前实时查询）。 */
-  const sliderCaptchaRequired = ref(true);
-  /** 短信弹窗内的滑块验证码控制器；token 通过后写入 smsVerificationForm.captchaToken。 */
-  const smsSlider = useTianaiCaptcha();
   const smsCodeResendSeconds = ref(0);
   const phoneNumberReadonly = ref(false);
   /** 当前预登录返回的安全提示，仅在本次短信验证弹窗生命周期内展示。 */
@@ -115,95 +109,45 @@ export function useAccountLogin() {
   };
 
   /**
-   * 查询后端验证码开关并按需在弹窗内挂载滑块；开关关闭时直接发送短信（后端同样放行）。
-   * 复用图形验证码接口 /captchaImage 的 captchaEnabled 标志位，开关关闭时后端不生成图片，开销可忽略。
+   * 拉取发送短信时使用的图形验证码；刷新后必须丢弃旧 code/uuid，避免验证码会话错配。
    */
-  const showCaptcha = async (): Promise<void> => {
-    if (smsCodeResendSeconds.value > 0 || sendingSmsCode.value || loading.value) {
-      return;
-    }
+  const refreshCaptcha = async (): Promise<boolean> => {
     const [err, response] = await to(getCodeImg());
     if (err || !response) {
-      ElMessage.error(t('app.auth.captchaVerification.unavailable'));
-      return;
+      ElMessage.error(err instanceof Error ? err.message : t('login.captchaLoadFailed'));
+      return false;
     }
     const data: VerifyCodeResult = response.data;
     if (data.captchaEnabled === false) {
-      // 后端开关关闭：无需滑块，直接进入短信发送
-      sliderCaptchaRequired.value = false;
-      captchaVisible.value = false;
-      await sendVerificationSmsCode();
-      return;
-    }
-
-    sliderCaptchaRequired.value = true;
-    captchaVisible.value = true;
-    await nextTick();
-    smsSlider.mount(SMS_CAPTCHA_CONTAINER_ID, () => {
+      codeUrl.value = '';
       smsVerificationForm.value = {
         ...smsVerificationForm.value,
-        captchaToken: smsSlider.token.value
+        code: '',
+        uuid: ''
       };
-    });
-  };
+      ElMessage.error(t('app.auth.captchaVerification.unavailable'));
+      return false;
+    }
 
-  /**
-   * 短信发送成功后收起弹窗内滑块；token 已被后端一次性核销，重发时重新挂载获取新 token。
-   */
-  const hideCaptcha = (): void => {
-    captchaVisible.value = false;
-  };
+    const captchaUrl = data.img ? `data:image/gif;base64,${data.img}` : '';
+    const uuid = data.uuid ?? '';
+    if (!captchaUrl || !uuid) {
+      codeUrl.value = '';
+      smsVerificationForm.value = {
+        ...smsVerificationForm.value,
+        code: '',
+        uuid: ''
+      };
+      ElMessage.error(t('login.captchaLoadFailed'));
+      return false;
+    }
 
-  /**
-   * 发送失败后重新挂载滑块并丢弃旧 token，等待用户重新完成滑块验证。
-   */
-  const rearmCaptcha = async (): Promise<void> => {
+    codeUrl.value = captchaUrl;
     smsVerificationForm.value = {
       ...smsVerificationForm.value,
-      captchaToken: ''
+      code: '',
+      uuid
     };
-    captchaVisible.value = true;
-    await nextTick();
-    smsSlider.mount(SMS_CAPTCHA_CONTAINER_ID, () => {
-      smsVerificationForm.value = {
-        ...smsVerificationForm.value,
-        captchaToken: smsSlider.token.value
-      };
-    });
-  };
-
-  /**
-   * 向当前账号的手机号发送短信验证码。
-   *
-   * @remarks
-   * 携带滑块验证码 token，参数在 API 适配器中被严格序列化为 Swagger 定义的 PascalCase query 名称。
-   */
-  const sendVerificationSmsCode = async (): Promise<boolean> => {
-    const credentials = readAccountCredentials();
-    const form = smsVerificationForm.value;
-    if (sliderCaptchaRequired.value && !form.captchaToken) {
-      ElMessage.warning(t('app.auth.puzzleVerify.requiredWarning'));
-      return false;
-    }
-
-    const request: SmsCodeRequest = {
-      phoneNumber: form.phoneNumber.trim(),
-      username: credentials.username,
-      token: form.captchaToken
-    };
-    sendingSmsCode.value = true;
-    const [err] = await to(sendSmsCode(request));
-    sendingSmsCode.value = false;
-    if (err) {
-      // token 可能已被后端核销或过期，重新展开滑块让用户再次验证
-      if (sliderCaptchaRequired.value) {
-        await rearmCaptcha();
-      }
-      return false;
-    }
-
-    startSmsCodeCountdown();
-    ElMessage.success(t('app.auth.smsVerification.codeSent'));
     return true;
   };
 
@@ -253,15 +197,15 @@ export function useAccountLogin() {
   };
 
   /**
-   * 清空弹窗一次性状态；关闭或重新打开时不允许继续使用旧手机号、短信码和滑块 token。
+   * 清空弹窗一次性状态；关闭或重新打开时不允许继续使用旧手机号、短信码和图形验证码会话。
    */
   const resetSmsVerification = (): void => {
     stopSmsCodeCountdown();
     smsVerificationForm.value = createEmptySmsVerificationForm();
     phoneNumberReadonly.value = false;
     smsVerificationTip.value = '';
+    codeUrl.value = '';
     captchaVisible.value = false;
-    smsSlider.destroy();
   };
 
   /**
@@ -320,16 +264,72 @@ export function useAccountLogin() {
   };
 
   /**
-   * 生成最终登录请求；手机号和短信验证码来自本次验证弹窗，不能混用历史值。
-   * `/login` 不校验图形/滑块验证码（滑块 token 已在 `/sms/code` 一次性核销），不再回传验证码字段。
+   * 点击“发送验证码”后按需加载图形验证码并在当前短信表单内展开；未加载成功时不发送短信请求。
+   */
+  const showCaptcha = async (): Promise<void> => {
+    if (smsCodeResendSeconds.value > 0 || sendingSmsCode.value || loading.value) {
+      return;
+    }
+    const loaded = await refreshCaptcha();
+    if (!loaded) {
+      return;
+    }
+    captchaVisible.value = true;
+  };
+
+  /**
+   * 短信发送成功后收起当前表单内的图形验证码，同时保留 code/uuid 供最终 `/login` 原样提交。
+   */
+  const hideCaptcha = (): void => {
+    captchaVisible.value = false;
+  };
+
+  /**
+   * 向当前账号的手机号发送短信验证码。
+   *
+   * @remarks
+   * 参数在 API 适配器中被严格序列化为 Swagger 定义的 PascalCase query 名称；成功后保留 code/uuid 供最终 `/login` 再次提交。
+   */
+  const sendVerificationSmsCode = async (): Promise<boolean> => {
+    const credentials = readAccountCredentials();
+    const form = smsVerificationForm.value;
+    if (!form.code.trim() || !form.uuid) {
+      ElMessage.warning(t('app.auth.captchaVerification.rules.codeRequired'));
+      return false;
+    }
+
+    const request: SmsCodeRequest = {
+      phoneNumber: form.phoneNumber.trim(),
+      username: credentials.username,
+      code: form.code.trim(),
+      uuid: form.uuid
+    };
+    sendingSmsCode.value = true;
+    const [err] = await to(sendSmsCode(request));
+    sendingSmsCode.value = false;
+    if (err) {
+      await refreshCaptcha();
+      return false;
+    }
+
+    startSmsCodeCountdown();
+    ElMessage.success(t('app.auth.smsVerification.codeSent'));
+    return true;
+  };
+
+  /**
+   * 生成最终登录请求；图形验证码、UUID、手机号和短信验证码均来自本次验证弹窗，不能混用历史值。
    */
   const buildLoginPayload = (): LoginData => {
+    // 短信只有经图形验证成功才会发送，因此最终登录必须带回同一组 code/uuid，而不是重新生成验证码会话。
     const credentials = readAccountCredentials();
     const form = smsVerificationForm.value;
     return {
       username: credentials.username,
       password: credentials.password,
       rememberMe: loginForm.value.rememberMe,
+      code: form.code.trim(),
+      uuid: form.uuid,
       phoneNumber: form.phoneNumber.trim(),
       smsCode: form.smsCode.trim()
     };
@@ -398,12 +398,12 @@ export function useAccountLogin() {
   return {
     loginForm,
     loginRules,
+    codeUrl,
     loading,
     checkingUser,
     sendingSmsCode,
     smsVerificationVisible,
     captchaVisible,
-    smsSliderVerified: smsSlider.verified,
     smsCodeResendSeconds,
     smsVerificationForm,
     phoneNumberReadonly,
@@ -413,6 +413,7 @@ export function useAccountLogin() {
     closeSmsVerification,
     showCaptcha,
     hideCaptcha,
+    refreshCaptcha,
     sendVerificationSmsCode,
     authenticateWithSmsVerification,
     updateLoginForm,
