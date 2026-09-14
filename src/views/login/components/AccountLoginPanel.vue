@@ -110,30 +110,35 @@
           </el-form-item>
 
           <section
-            ref="puzzleContainerRef"
             class="puzzle-verification"
             :class="{ 'is-verified': puzzleVerified }"
             :aria-label="$t('app.auth.puzzleVerify.aria')"
           >
-            <Vcode
-              v-if="credentialsReady"
-              :key="puzzleVerifyKey"
-              type="inside"
-              :show="true"
-              :canvas-width="puzzleCanvasWidth"
-              :canvas-height="puzzleCanvasHeight"
-              :puzzle-scale="0.86"
-              :slider-size="44"
-              :range="8"
-              :imgs="puzzleImages"
-              :success-text="$t('app.auth.puzzleVerify.successText')"
-              :fail-text="$t('app.auth.puzzleVerify.failText')"
-              :slider-text="$t('app.auth.puzzleVerify.sliderText')"
-              class-name="login-puzzle-vcode"
-              @fail="handlePuzzleFail"
-              @reset="handlePuzzleReset"
-              @success="handlePuzzleSuccess"
-            />
+            <template v-if="credentialsReady">
+              <div v-if="puzzleVerified" class="puzzle-verified-bar">
+                <span class="puzzle-verified-icon" aria-hidden="true">
+                  <el-icon><CircleCheckFilled /></el-icon>
+                </span>
+                <span>{{ $t('app.auth.puzzleVerify.successText') }}</span>
+              </div>
+              <button
+                v-else-if="puzzleLoadFailed"
+                type="button"
+                class="puzzle-disabled"
+                :aria-label="$t('app.auth.captchaVerification.unavailable')"
+                @click="remountSlider"
+              >
+                <span class="puzzle-disabled-hint">{{ $t('app.auth.captchaVerification.unavailable') }}</span>
+                <span class="puzzle-disabled-bar">
+                  <span class="puzzle-disabled-thumb" aria-hidden="true">
+                    <svg-icon icon-class="lock" />
+                  </span>
+                  <span class="puzzle-disabled-text">{{ $t('app.auth.puzzleVerify.retryText') }}</span>
+                </span>
+              </button>
+              <!-- tianai-captcha 滑块挂载点：SDK 通过固定 DOM id 注入面板 -->
+              <div v-else id="login-slider-captcha-container" class="tac-captcha-mount"></div>
+            </template>
             <button
               v-else
               type="button"
@@ -194,24 +199,19 @@
 </template>
 
 <script setup lang="ts">
-import Vcode from 'vue3-puzzle-vcode';
-import { ArrowLeft, House } from '@element-plus/icons-vue';
+import { ArrowLeft, CircleCheckFilled, House } from '@element-plus/icons-vue';
 import type { LoginData } from '@/api/types';
 import dingtalkIcon from '@/assets/login/dingtalk.svg';
 import loginHeroArtworkPng from '@/assets/login/login.png';
 import loginHeroArtworkWebp from '@/assets/login/login.webp';
-import verifyImage1 from '@/assets/verify/v1.png';
-import verifyImage2 from '@/assets/verify/v2.png';
-import verifyImage3 from '@/assets/verify/v3.png';
-import verifyImage4 from '@/assets/verify/v4.png';
-import verifyImage5 from '@/assets/verify/v5.png';
-import verifyImage6 from '@/assets/verify/v6.png';
-import verifyImage7 from '@/assets/verify/v7.png';
-import verifyImage8 from '@/assets/verify/v8.png';
 import { useRouter } from 'vue-router';
 import { useAppI18n } from '@/utils/i18n';
+import { useTianaiCaptcha } from '../composables/useTianaiCaptcha';
 import LoginLanguageSelect from './LoginLanguageSelect.vue';
 import PasswordResetGuideDialog from './PasswordResetGuideDialog.vue';
+
+/** 登录表单滑块验证码容器 DOM id；TAC SDK 面板按固定 id 注入，需与短信弹窗容器区分。 */
+const LOGIN_CAPTCHA_CONTAINER_ID = 'login-slider-captcha-container';
 
 const router = useRouter();
 
@@ -226,6 +226,8 @@ const props = defineProps<{
   rightPanelMode?: 'account' | 'custom';
   /** 是否展示钉钉扫码登录入口；SSO 授权页只承载账号密码与短信验证。 */
   showDingTalkLogin: boolean;
+  /** 短信验证弹窗打开时挂起登录滑块；TAC 面板固定 DOM id 全页仅允许一个实例。 */
+  captchaSuspended?: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -244,34 +246,13 @@ const usernameInputRef = ref<ElInputInstance>();
 // 密码输入框引用，用于自动聚焦引导用户补全凭据。
 const passwordInputRef = ref<ElInputInstance>();
 const { t } = useAppI18n();
-const { width: viewportWidth } = useWindowSize();
 // 忘记密码弹窗只承载本地图文指引，不影响账号登录表单数据。
 const passwordGuideVisible = ref<boolean>(false);
-// 验证区域元素尺寸用于让拼图图片和表单输入框保持同宽。
-const puzzleContainerRef = ref<HTMLElement>();
-const { width: puzzleContainerWidth } = useElementSize(puzzleContainerRef);
-const puzzleVerified = ref<boolean>(false);
+// 滑块验证码控制器：verified 复用原 puzzleVerified 语义，loadFailed 用于降级提示与重试。
+const slider = useTianaiCaptcha();
+const { verified: puzzleVerified, loadFailed: puzzleLoadFailed, mount: mountSlider, destroy: destroySlider } = slider;
+// 重置版本号每次递增，配合 watcher 销毁并重新挂载全新滑块。
 const puzzleResetVersion = ref<number>(0);
-const puzzleImages: string[] = [
-  verifyImage1,
-  verifyImage2,
-  verifyImage3,
-  verifyImage4,
-  verifyImage5,
-  verifyImage6,
-  verifyImage7,
-  verifyImage8
-];
-/** 使用验证区域的实际内容宽度绘制拼图，确保与账号和密码输入框左右边界一致。 */
-const puzzleCanvasWidth = computed<number>(() => {
-  const viewportFallback = Math.min(432, Math.max(270, viewportWidth.value - 42));
-  return Math.round(puzzleContainerWidth.value || viewportFallback);
-});
-/** 桌面端限制画布高度，移动端按组件默认比例缩放。 */
-const puzzleCanvasHeight = computed<number>(() => Math.min(180, Math.round(puzzleCanvasWidth.value * 0.46)));
-const puzzleVerifyKey = computed<string>(() =>
-  [puzzleCanvasWidth.value, puzzleCanvasHeight.value, puzzleResetVersion.value].join('-')
-);
 
 const username = computed<string>({
   get: () => props.modelValue.username ?? '',
@@ -333,7 +314,7 @@ const promptCredentialsBeforePuzzle = async (): Promise<void> => {
 };
 
 /**
- * 拼图吻合后先校验账号密码；凭据未填时撤销通过状态并刷新拼图，避免停留在“验证通过但无法登录”的卡住态。
+ * 滑块验证通过后先校验账号密码；凭据未填时撤销通过状态并重置滑块，避免停留在“验证通过但无法登录”的卡住态。
  */
 const handlePuzzleSuccess = async (): Promise<void> => {
   if (!credentialsReady.value) {
@@ -351,31 +332,36 @@ const handlePuzzleSuccess = async (): Promise<void> => {
   emit('submit');
 };
 
-/** 拼图位置不匹配时保持登录按钮不可用，等待组件自动刷新。 */
-const handlePuzzleFail = (): void => {
-  puzzleVerified.value = false;
-};
-
-/** 用户刷新拼图时撤销已经通过的本地交互状态。 */
-const handlePuzzleReset = (): void => {
-  puzzleVerified.value = false;
-};
-
-/** 结束当前登录尝试并重新创建拼图，确保下次预登录必须完成新的安全验证。 */
+/** 结束当前登录尝试并销毁滑块，确保下次预登录必须完成新的安全验证。 */
 const resetPuzzleVerification = (): void => {
-  puzzleVerified.value = false;
   puzzleResetVersion.value += 1;
+  destroySlider();
 };
 
 defineExpose({ resetPuzzleVerification });
 
-// 组件按挂载尺寸绘制 Canvas，视口宽度变化后重新创建拼图并撤销通过状态。
-watch([puzzleCanvasWidth, puzzleCanvasHeight], () => {
-  puzzleVerified.value = false;
-  puzzleResetVersion.value += 1;
+/**
+ * 凭据就绪、挂起解除或验证被重置后（重新）挂载滑块验证码。
+ * 短信弹窗打开（captchaSuspended）时销毁登录滑块，避免与弹窗滑块的固定 DOM id 冲突。
+ */
+watch([credentialsReady, () => props.captchaSuspended, puzzleResetVersion], async ([ready, suspended]) => {
+  if (!ready || suspended) {
+    destroySlider();
+    return;
+  }
+  if (puzzleVerified.value) {
+    return;
+  }
+  await nextTick();
+  mountSlider(LOGIN_CAPTCHA_CONTAINER_ID, handlePuzzleSuccess);
 });
 
-// 账号或密码变化后刷新拼图，防止旧的通过状态继续解锁新凭据。
+/** 滑块加载失败后的手动重试入口。 */
+const remountSlider = (): void => {
+  mountSlider(LOGIN_CAPTCHA_CONTAINER_ID, handlePuzzleSuccess);
+};
+
+// 账号或密码变化后重置滑块，防止旧的通过状态继续解锁新凭据。
 watch([username, password], () => {
   if (!puzzleVerified.value) {
     return;
@@ -734,99 +720,39 @@ const submit = async (): Promise<void> => {
   margin-bottom: 22px;
 }
 
-.puzzle-verification :deep(.login-puzzle-vcode) {
+/* tianai-captcha 滑块面板居中（面板固定 318x318，不可缩放：SDK 拖动距离按固定渲染宽度计算） */
+.tac-captcha-mount {
+  display: flex;
+  justify-content: center;
+}
+
+.puzzle-verification :deep(#tianai-captcha-parent) {
+  position: relative;
+  z-index: 0;
+  border-radius: 12px;
+  box-shadow: 0 8px 24px rgba(25, 66, 122, 0.12);
+}
+
+.puzzle-verified-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   width: 100%;
   height: 44px;
-}
-
-.puzzle-verification :deep(.vue-auth-box_) {
-  position: relative;
-  width: 100%;
-  max-width: 100%;
-}
-
-.puzzle-verification :deep(.auth-body_) {
-  position: absolute;
-  z-index: 2;
-  bottom: calc(100% + 10px);
-  left: 0;
-  visibility: hidden;
-  opacity: 0;
-  pointer-events: none;
-  transform: translateY(8px);
-  transition:
-    visibility 0s linear var(--login-duration),
-    opacity var(--login-duration) var(--login-ease),
-    transform var(--login-duration) var(--login-ease);
-  border: 1px solid rgba(23, 109, 230, 0.12);
-  border-radius: 12px;
-  box-shadow: 0 8px 24px rgba(25, 66, 122, 0.08);
-}
-
-.puzzle-verification :deep(.vue-auth-box_:hover .auth-body_),
-.puzzle-verification :deep(.vue-auth-box_:focus-within .auth-body_),
-.puzzle-verification :deep(.vue-auth-box_:has(.range-btn.isDown) .auth-body_),
-.puzzle-verification :deep(.vue-auth-box_:has(.info-box_.show) .auth-body_) {
-  visibility: visible;
-  opacity: 1;
-  pointer-events: auto;
-  transform: translateY(0);
-  transition-delay: 0s;
-}
-
-.puzzle-verification :deep(.auth-control_) {
-  position: relative;
-  z-index: 3;
-}
-
-.puzzle-verification :deep(.auth-control_ .range-box) {
-  margin-top: 0;
-  overflow: hidden;
-  border: 1px solid var(--login-border);
+  padding: 0 14px;
+  color: #1a9c72;
+  font-size: var(--login-text-sm);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  border: 1px solid rgba(26, 156, 114, 0.42);
   border-radius: 10px;
-  background: #f8fbff;
-  box-shadow: none;
-}
-
-.puzzle-verification :deep(.auth-control_ .range-box .range-text) {
-  color: var(--login-muted);
-}
-
-.puzzle-verification :deep(.auth-control_ .range-box .range-slider) {
-  border-radius: 9px;
-  background: rgba(23, 109, 230, 0.16);
-}
-
-.puzzle-verification :deep(.auth-control_ .range-box .range-slider .range-btn) {
-  border-radius: 9px;
-  box-shadow: 0 3px 12px rgba(23, 109, 230, 0.18);
-}
-
-.puzzle-verification.is-verified :deep(.auth-control_ .range-box) {
-  border-color: rgba(26, 156, 114, 0.42);
   background: #f2fbf7;
 }
 
-.puzzle-verification.is-verified :deep(.auth-control_ .range-box .range-slider) {
-  background: rgba(26, 156, 114, 0.22);
-}
-
-@media (hover: none), (pointer: coarse) {
-  .puzzle-verification :deep(.login-puzzle-vcode) {
-    height: auto;
-  }
-
-  .puzzle-verification :deep(.auth-body_) {
-    position: relative;
-    z-index: auto;
-    bottom: auto;
-    left: auto;
-    margin-bottom: 10px;
-    visibility: visible;
-    opacity: 1;
-    pointer-events: auto;
-    transform: none;
-  }
+.puzzle-verified-icon {
+  display: flex;
+  align-items: center;
+  font-size: 18px;
 }
 
 .input-icon {

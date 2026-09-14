@@ -17,6 +17,7 @@
       :loading="accountLoading || authorizing"
       :right-panel-mode="isAuthorizationConfirmation ? 'custom' : 'account'"
       :show-ding-talk-login="false"
+      :captcha-suspended="smsVerificationVisible"
       @update:model-value="updateLoginForm"
       @submit="handleAccountLogin"
     >
@@ -37,7 +38,7 @@
       :form="smsVerificationForm"
       :tip="smsVerificationTip"
       :captcha-visible="captchaVisible"
-      :captcha-url="codeUrl"
+      :captcha-verified="smsSliderVerified"
       :checking="checkingUser"
       :sending="sendingSmsCode"
       :loading="accountLoading || authorizing"
@@ -46,7 +47,6 @@
       @update:model-value="updateSmsVerificationVisibility"
       @update:form="updateSmsVerificationForm"
       @request-captcha="showCaptcha"
-      @refresh-captcha="refreshCaptcha"
       @send-sms-code="handleSendSmsCode"
       @submit="handleSmsVerificationSubmit"
     />
@@ -111,12 +111,12 @@ const authorizing = ref(false);
 const {
   loginForm,
   loginRules,
-  codeUrl,
   loading: accountLoading,
   checkingUser,
   sendingSmsCode,
   smsVerificationVisible,
   captchaVisible,
+  smsSliderVerified,
   smsCodeResendSeconds,
   smsVerificationForm,
   phoneNumberReadonly,
@@ -125,7 +125,6 @@ const {
   closeSmsVerification,
   showCaptcha,
   hideCaptcha,
-  refreshCaptcha,
   sendVerificationSmsCode,
   authenticateWithSmsVerification,
   updateLoginForm,

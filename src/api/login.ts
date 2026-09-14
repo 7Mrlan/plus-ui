@@ -45,7 +45,7 @@ export function preLogin(data: PreLoginRequest): AxiosPromise<PreLoginResult> {
 }
 
 /**
- * 使用图形验证码向指定账号的手机号码发送短信验证码。
+ * 凭滑块验证码 token 向指定账号的手机号码发送短信验证码。
  *
  * @remarks
  * Swagger 明确将参数定义为 query string 且使用 PascalCase 名称；此处在 API 边界完成映射，页面状态保持 TypeScript 的 camelCase 约定。
@@ -61,8 +61,7 @@ export function sendSmsCode(data: SmsCodeRequest): AxiosPromise<unknown> {
     params: {
       PhoneNumber: data.phoneNumber,
       Username: data.username,
-      Code: data.code,
-      Uuid: data.uuid
+      Token: data.token
     }
   });
 }

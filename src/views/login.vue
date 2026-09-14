@@ -17,6 +17,7 @@
       :loading="accountLoading"
       :right-panel-mode="stage === 'scan' || isAuthorizationStageReady ? 'custom' : 'account'"
       :show-ding-talk-login="true"
+      :captcha-suspended="smsVerificationVisible"
       @update:model-value="updateLoginForm"
       @submit="handleAccountLogin"
       @dingtalk-click="showScanStage"
@@ -46,7 +47,7 @@
       :form="smsVerificationForm"
       :tip="smsVerificationTip"
       :captcha-visible="captchaVisible"
-      :captcha-url="codeUrl"
+      :captcha-verified="smsSliderVerified"
       :checking="checkingUser"
       :sending="sendingSmsCode"
       :loading="accountLoading"
@@ -55,7 +56,6 @@
       @update:model-value="updateSmsVerificationVisibility"
       @update:form="updateSmsVerificationForm"
       @request-captcha="showCaptcha"
-      @refresh-captcha="refreshCaptcha"
       @send-sms-code="handleSendSmsCode"
       @submit="handleSmsVerificationSubmit"
     />
@@ -140,12 +140,12 @@ const accountLoginPanelRef = ref<AccountLoginPanelInstance>();
 const {
   loginForm,
   loginRules,
-  codeUrl,
   loading: accountLoading,
   checkingUser,
   sendingSmsCode,
   smsVerificationVisible,
   captchaVisible,
+  smsSliderVerified,
   smsCodeResendSeconds,
   smsVerificationForm,
   phoneNumberReadonly,
@@ -155,7 +155,6 @@ const {
   closeSmsVerification,
   showCaptcha,
   hideCaptcha,
-  refreshCaptcha,
   sendVerificationSmsCode,
   authenticateWithSmsVerification,
   updateLoginForm,

@@ -15,15 +15,14 @@ export interface DomainBindingForm {
  * 短信二次验证弹窗的临时表单状态。
  *
  * @remarks
- * `uuid` 不直接展示给用户，但必须与当前图形验证码输入一起保留，供 `/sms/code` 和最终 `/login` 原样提交。
+ * `captchaToken` 为滑块验证码（/captchaBehavior/check）通过后签发的一次性 token，
+ * 供 `/sms/code` 发送短信时核销；后端图形验证码开关关闭时后端直接放行。
  */
 export interface SmsVerificationForm {
   /** 用户确认或手动录入的手机号码。 */
   phoneNumber: string;
-  /** 当前图形验证码输入。 */
-  code: string;
-  /** 当前图形验证码会话标识。 */
-  uuid: string;
+  /** 当前滑块验证码一次性 token。 */
+  captchaToken: string;
   /** 用户收到后输入的短信验证码。 */
   smsCode: string;
 }

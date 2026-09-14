@@ -37,7 +37,8 @@ export default {
       disabledWarning: 'Enter your domain account and password before completing the sliding puzzle',
       successText: 'Verification complete',
       failText: 'Incorrect position. Please try again',
-      requiredWarning: 'Please complete the sliding puzzle verification first'
+      requiredWarning: 'Please complete the sliding puzzle verification first',
+      retryText: 'Captcha failed to load. Click to retry'
     },
     rememberMe: 'Remember account',
     forgotPassword: 'Forgot password?',
