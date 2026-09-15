@@ -69,6 +69,7 @@ const runCommentAudit = files => {
     return;
   }
 
+  // 严格模式会让任一变更 TS/Vue 文件的缺失注释阻断推送，确保本地门禁与远端检查使用同一规则。
   const auditArgs = [join(scriptDir, 'comment-audit.mjs'), '--strict'];
   files.forEach(filePath => {
     auditArgs.push('--scope', filePath);

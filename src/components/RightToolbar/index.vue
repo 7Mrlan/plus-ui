@@ -94,6 +94,7 @@ function columnChange(...args: any[]) {
   saveStorage();
 }
 
+// 弹层重建后只能从业务列状态恢复勾选 key，不能复用已销毁的 el-tree 内部状态。
 const getVisibleColumnKeys = (): number[] => {
   return props.columns?.filter(item => item.visible).map(item => item.key) ?? [];
 };
