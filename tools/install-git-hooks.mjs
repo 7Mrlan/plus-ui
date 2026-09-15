@@ -29,6 +29,18 @@ fi
 pnpm run lint:lint-staged
 `;
 
+// pre-push 必须审计本次提交的变更文件，避免把仓库历史遗留问题混入每次推送检查。
+const prePushHook = `#!/bin/sh
+${hookMarker}
+
+if ! command -v node >/dev/null 2>&1; then
+  echo "Blocked: node is required to run the pre-push comment audit." >&2
+  exit 1
+fi
+
+node tools/pre-push-comment-audit.mjs
+`;
+
 /**
  * 判断当前是否运行在 CI 环境，CI 构建只需要校验代码，不应该安装本地 Git 钩子。
  */
@@ -89,3 +101,4 @@ if (isCiEnvironment()) {
 
 installManagedHook(resolveHookPath('commit-msg'), commitMsgHook);
 installManagedHook(resolveHookPath('pre-commit'), preCommitHook);
+installManagedHook(resolveHookPath('pre-push'), prePushHook);
