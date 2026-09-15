@@ -1,24 +1,18 @@
 import type { Ref } from 'vue';
-import { computed, ref, shallowRef, watch } from 'vue';
 import { useDebounceFn } from '@vueuse/core';
+import { computed, ref, shallowRef, watch } from 'vue';
 import type { UserOAuthAppQuery, UserOAuthAppVO } from '@/api/sso/userOauthApp/types';
-import {
-  listRecentUserOAuthApps,
-  listUserOAuthApps
-} from '@/api/sso/userOauthApp';
+import { listRecentUserOAuthApps, listUserOAuthApps } from '@/api/sso/userOauthApp';
 import router from '@/router';
-import { getUploadDisplayBaseUrl } from '@/utils/upload';
+import { getApplicationLogoStyle } from '@/utils/applicationLogo';
 import {
   dedupeApplications,
   formatVisitTime,
   getAppIdKey,
-  getApplicationLogoStyle,
-  getApplicationLogoText,
   getCategoryLabel,
   normalizeCategory,
   redirectToAuthorizeUrl,
-  resolveApplicationAuthorizeUrl,
-  toApplicationIconDisplayUrl
+  resolveApplicationAuthorizeUrl
 } from '@/views/workspace/utils/applicationPresentation';
 import { createWorkspaceCategories } from '@/views/workspace/utils/workspaceFilters';
 import type {
@@ -44,7 +38,6 @@ export const applicationSwitchMetrics: ApplicationSwitchLayoutMetrics = {
 const applicationSwitchPageSize = 5000;
 const applicationSwitchRecentLimit = 6;
 const applicationSwitchPrimaryCategoryLimit = 4;
-const applicationIconBaseUrl = getUploadDisplayBaseUrl();
 
 /** 独立应用切换页文案依赖，避免组合式函数直接绑定全局 i18n 实例。 */
 interface ApplicationSwitchLabels {
@@ -114,8 +107,6 @@ function createApplicationCardView(
     recentCaption: formatVisitTime(app.lastVisitTime, labels.noVisitRecord),
     categoryValue,
     categoryLabel,
-    iconUrl: toApplicationIconDisplayUrl(applicationIconBaseUrl, app.appIcon),
-    logoText: getApplicationLogoText(app),
     logoStyle: getApplicationLogoStyle(app),
     searchText: [name, description, categoryLabel, appKey].join(' ').toLowerCase()
   };
@@ -177,9 +168,11 @@ export function useApplicationSwitch(labels: ApplicationSwitchLabels, oauthAppCa
   );
   const filteredApplications = computed(() => {
     const keyword = searchKeyword.value;
-    return allCards.value.filter(card => matchesCategory(card, activeCategory.value)).filter(card => {
-      return !keyword || card.searchText.includes(keyword);
-    });
+    return allCards.value
+      .filter(card => matchesCategory(card, activeCategory.value))
+      .filter(card => {
+        return !keyword || card.searchText.includes(keyword);
+      });
   });
   const visibleRecentApplications = computed(() => {
     const keyword = searchKeyword.value;

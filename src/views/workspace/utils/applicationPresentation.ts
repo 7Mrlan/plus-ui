@@ -1,21 +1,9 @@
 import type { UserOAuthAppVO } from '@/api/sso/userOauthApp/types';
 import { parseTime } from '@/utils/platform';
 import { resolveFrontendSsoAuthorizeUrl } from '@/utils/ssoAuthorizeRoute';
-import { toUploadDisplayUrl } from '@/utils/upload';
-import type { CardDelayStyle, LogoStyle } from '../types';
+import type { CardDelayStyle } from '../types';
 
 const uncategorizedValue = '__uncategorized__';
-const applicationLogoColors = ['#0a84ff', '#00a3bf', '#30d158', '#ff9f0a', '#5e5ce6', '#bf5af2', '#ff375f'];
-
-/**
- * 将固定十六进制品牌色转换为 rgba，供 CSS 变量表达透明层次。
- */
-const toRgba = (hexColor: string, alpha: number): string => {
-  const red = Number.parseInt(hexColor.slice(1, 3), 16);
-  const green = Number.parseInt(hexColor.slice(3, 5), 16);
-  const blue = Number.parseInt(hexColor.slice(5, 7), 16);
-  return `rgba(${red}, ${green}, ${blue}, ${alpha})`;
-};
 
 /**
  * 生成应用唯一键，避免数字和字符串 ID 在不同接口返回时重复。
@@ -63,45 +51,6 @@ export function getCategoryLabel(
 }
 
 /**
- * 生成无图标应用的短文本标识。
- */
-export function getApplicationLogoText(app: UserOAuthAppVO): string {
-  const name = (app.appName || String(app.appId) || 'APP').trim();
-  const asciiLetters = name.match(/[a-zA-Z]/g);
-  if (asciiLetters && asciiLetters.length >= 2) {
-    return asciiLetters.slice(0, 2).join('').toUpperCase();
-  }
-  return name.slice(0, 1).toUpperCase();
-}
-
-/**
- * 根据应用信息生成稳定的品牌色，不依赖后端额外字段。
- */
-export function getApplicationLogoStyle(app: UserOAuthAppVO): LogoStyle {
-  const seed = `${app.appId}-${app.appName}-${app.appCategory}`;
-  // 用稳定业务字段生成颜色种子，避免列表刷新后无图标应用的品牌色跳变。
-  const colorIndex =
-    seed.split('').reduce((total, char) => total + char.charCodeAt(0), 0) % applicationLogoColors.length;
-  const logoColor = applicationLogoColors[colorIndex];
-  return {
-    '--app-logo-color': logoColor,
-    '--app-logo-soft': toRgba(logoColor, 0.1),
-    '--app-logo-ring': toRgba(logoColor, 0.28),
-    '--app-logo-shadow': toRgba(logoColor, 0.3)
-  };
-}
-
-/**
- * 将后端应用图标路径转换为可展示地址。
- */
-export function toApplicationIconDisplayUrl(baseUrl: string, appIcon: string | null | undefined): string | undefined {
-  if (!appIcon) {
-    return undefined;
-  }
-  return toUploadDisplayUrl(baseUrl, appIcon);
-}
-
-/**
  * 读取应用授权入口地址，缺失时抛出带应用上下文的明确错误。
  */
 export function resolveApplicationAuthorizeUrl(app: UserOAuthAppVO, missingUrlMessage: string): string {
@@ -125,9 +74,7 @@ export function redirectToAuthorizeUrl(authorizeUrl: string): void {
  * - 存在有效 authorizeUrl 时返回 SSO 转换后的完整地址；
  * - 缺失时返回空字符串，由调用方决定是禁用跳转还是兜底报错。
  */
-export function tryResolveApplicationLaunchHref(
-  app: UserOAuthAppVO
-): string {
+export function tryResolveApplicationLaunchHref(app: UserOAuthAppVO): string {
   const authorizeUrl = app.authorizeUrl?.trim();
   if (!authorizeUrl) {
     return '';

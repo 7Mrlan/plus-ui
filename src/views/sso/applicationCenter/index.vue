@@ -35,12 +35,12 @@
             :style="getApplicationCardStyle(app, index)"
             @click="openApplicationDetail(app)"
           >
-            <span class="application-center-card__logo" :style="getApplicationLogoStyle(app)">
-              <img v-if="getApplicationIconUrl(app)" :src="getApplicationIconUrl(app)" alt="" />
-              <span v-else>{{ getApplicationLogoText(app) }}</span>
+            <application-logo :app="app" size="standard" />
+            <span class="application-center-card__content">
+              <span class="application-center-card__name">{{ app.appName || $t('app.workspace.unnamedApp') }}</span>
+              <span class="application-center-card__desc">{{ getApplicationCardDescription(app) }}</span>
             </span>
-            <span class="application-center-card__name">{{ app.appName || $t('app.workspace.unnamedApp') }}</span>
-            <span class="application-center-card__desc">{{ getApplicationCardDescription(app) }}</span>
+            <el-icon class="application-center-card__arrow" aria-hidden="true"><ArrowRight /></el-icon>
           </button>
           <workspace-empty-state
             v-if="!loading && filteredApplications.length === 0"
@@ -75,10 +75,7 @@
           </header>
 
           <section class="application-detail-hero">
-            <span class="application-detail-logo" :style="selectedLogoStyle">
-              <img v-if="selectedIconUrl" :src="selectedIconUrl" alt="" />
-              <span v-else>{{ selectedLogoText }}</span>
-            </span>
+            <application-logo :app="selectedApplication" size="standard" />
             <h2>{{ selectedApplication.appName || $t('app.workspace.unnamedApp') }}</h2>
             <p>{{ selectedCategoryLabel }}</p>
             <div class="application-detail-actions">
@@ -144,30 +141,24 @@
 
 <script setup name="SsoApplicationCenter" lang="ts">
 import type { Ref } from 'vue';
-import { Close, Star, StarFilled } from '@element-plus/icons-vue';
+import { ArrowRight, Close, Star, StarFilled } from '@element-plus/icons-vue';
 import { ElMessage } from 'element-plus';
 import type { UserOAuthAppQuery, UserOAuthAppVO } from '@/api/sso/userOauthApp/types';
 import type { CardDelayStyle, LogoStyle } from '@/views/workspace/types';
-import {
-  listFavoriteUserOAuthApps,
-  listUserOAuthApps,
-  setUserOAuthAppFavorite
-} from '@/api/sso/userOauthApp';
-import { useAppI18n } from '@/utils/i18n';
+import { listFavoriteUserOAuthApps, listUserOAuthApps, setUserOAuthAppFavorite } from '@/api/sso/userOauthApp';
+import ApplicationLogo from '@/components/ApplicationLogo/index.vue';
+import { getApplicationLogoStyle } from '@/utils/applicationLogo';
 import { useDict } from '@/utils/dict';
-import { getUploadDisplayBaseUrl } from '@/utils/upload';
+import { useAppI18n } from '@/utils/i18n';
 import WorkspaceEmptyState from '@/views/workspace/components/WorkspaceEmptyState.vue';
 import {
   dedupeApplications,
   formatVisitTime,
   getCardDelayStyle,
   getAppIdKey,
-  getApplicationLogoStyle,
-  getApplicationLogoText,
   getCategoryLabel,
   redirectToAuthorizeUrl,
   resolveApplicationAuthorizeUrl,
-  toApplicationIconDisplayUrl,
   tryResolveApplicationLaunchHref
 } from '@/views/workspace/utils/applicationPresentation';
 import {
@@ -186,7 +177,6 @@ const allCategoryValue = '__all__';
 
 const { oauth_app_category: oauthAppCategory } = toRefs(useDict('oauth_app_category')) as unknown as DictRefs;
 const { t } = useAppI18n();
-const applicationIconBaseUrl = getUploadDisplayBaseUrl();
 const loading = ref(false);
 const launching = ref(false);
 const errorMessage = ref('');
@@ -212,17 +202,6 @@ const isSelectedFavorite = computed(() => {
   }
   return isFavoriteApp(selectedApplication.value);
 });
-const selectedLogoStyle = computed(() => {
-  return selectedApplication.value ? getApplicationLogoStyle(selectedApplication.value) : {};
-});
-const selectedIconUrl = computed(() => {
-  return selectedApplication.value
-    ? toApplicationIconDisplayUrl(applicationIconBaseUrl, selectedApplication.value.appIcon)
-    : undefined;
-});
-const selectedLogoText = computed(() => {
-  return selectedApplication.value ? getApplicationLogoText(selectedApplication.value) : '';
-});
 const selectedCategoryLabel = computed(() => {
   return selectedApplication.value
     ? getCategoryLabel(selectedApplication.value.appCategory, oauthAppCategory.value, t('app.workspace.uncategorized'))
@@ -232,8 +211,11 @@ const selectedApplicationDescription = computed(() => {
   return getApplicationDetailText(selectedApplication.value?.appDescription);
 });
 const selectedRemark = computed(() => getApplicationDetailText(selectedApplication.value?.remark));
+/** 将选中应用的最后访问时间统一格式化，并为空记录提供展示占位。 */
 const selectedVisitTime = computed(() => {
-  return selectedApplication.value ? formatVisitTime(selectedApplication.value.lastVisitTime, t('app.workspace.noVisitRecord')) : '-';
+  return selectedApplication.value
+    ? formatVisitTime(selectedApplication.value.lastVisitTime, t('app.workspace.noVisitRecord'))
+    : '-';
 });
 const selectedPermissionText = computed(() => {
   return selectedApplication.value ? getApplicationPermissionText(selectedApplication.value) : '-';
@@ -295,16 +277,11 @@ function getApplicationCardDescription(app: UserOAuthAppVO): string {
   return resolveApplicationDescription(app);
 }
 
-/** 返回应用中心宫格卡片图标地址，兼容后端相对上传路径。 */
-function getApplicationIconUrl(app: UserOAuthAppVO): string | undefined {
-  return toApplicationIconDisplayUrl(applicationIconBaseUrl, app.appIcon);
-}
-
 /** 合并卡片入场动效和应用品牌色变量。 */
 function getApplicationCardStyle(app: UserOAuthAppVO, index: number): ApplicationCardStyle {
   return {
     ...getCardDelayStyle(index),
-    ...(getApplicationLogoStyle(app) as LogoStyle)
+    ...getApplicationLogoStyle(app)
   };
 }
 
@@ -420,6 +397,7 @@ function confirmLaunch(event: MouseEvent): void {
   if (selectedLaunchHref.value) {
     return;
   }
+  // 只有缺少可直接跳转地址时才阻止原生链接行为，并交给统一授权入口兜底。
   event.preventDefault();
   launching.value = true;
   try {
@@ -529,7 +507,7 @@ onMounted(() => {
 
 .application-center-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(132px, 142px));
+  grid-template-columns: repeat(auto-fill, minmax(180px, 196px));
   align-items: start;
   justify-content: start;
   gap: 12px;
@@ -537,31 +515,59 @@ onMounted(() => {
 }
 
 .application-center-card {
+  --application-center-card-surface: rgb(255 255 255 / 94%);
+  --application-center-card-hover-surface: #fff;
+  --application-center-card-border: rgb(15 23 42 / 6%);
+  --application-center-card-shadow: 0 2px 5px rgb(15 23 42 / 4%), 0 12px 18px -18px var(--app-logo-shadow);
+  --application-center-card-hover-shadow: 0 12px 22px -14px var(--app-logo-shadow), 0 0 0 3px var(--app-logo-soft);
+  --application-center-card-name: #1f2a44;
+  --application-center-card-muted: #8793a8;
+  --application-center-card-arrow: #9aa5b1;
+
+  position: relative;
   display: grid;
-  align-content: center;
-  justify-items: center;
-  width: 142px;
-  min-height: 126px;
-  padding: 18px 12px 16px;
-  border: 1px solid rgb(15 23 42 / 6%);
-  border-radius: 8px;
-  background: #fff;
-  box-shadow:
-    0 8px 20px rgb(15 23 42 / 5%),
-    inset 0 1px 0 rgb(255 255 255 / 80%);
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 12px;
+  width: 196px;
+  min-height: 96px;
+  padding: 14px 12px;
+  border: 1px solid var(--application-center-card-border);
+  border-radius: 16px;
+  background: var(--application-center-card-surface);
+  box-shadow: var(--application-center-card-shadow);
   cursor: pointer;
   opacity: 0;
-  text-align: center;
+  text-align: left;
   transform: translateY(6px);
   animation: app-center-card-rise 0.24s var(--workspace-ease) forwards;
   animation-delay: var(--card-delay);
-  transition: transform 0.18s var(--workspace-ease);
+  transition:
+    transform 0.18s var(--workspace-ease),
+    border-color 0.18s var(--workspace-ease),
+    box-shadow 0.18s var(--workspace-ease),
+    background-color 0.18s var(--workspace-ease);
+
+  &::before {
+    position: absolute;
+    top: 0;
+    right: 16px;
+    left: 16px;
+    height: 3px;
+    border-radius: 0 0 999px 999px;
+    background: var(--app-logo-color);
+    content: '';
+    opacity: 0.72;
+    transform: scaleX(0.72);
+    transform-origin: center;
+    transition:
+      transform 0.18s var(--workspace-ease),
+      opacity 0.18s var(--workspace-ease);
+  }
 
   &:focus-visible {
     border-color: var(--app-logo-ring);
-    box-shadow:
-      0 16px 34px rgb(15 23 42 / 10%),
-      0 0 0 3px var(--app-logo-soft);
+    box-shadow: var(--application-center-card-hover-shadow);
     outline: none;
   }
 }
@@ -575,33 +581,29 @@ onMounted(() => {
 
   .application-center-card:hover {
     border-color: var(--app-logo-ring);
-    box-shadow:
-      0 16px 34px rgb(15 23 42 / 10%),
-      0 0 0 3px var(--app-logo-soft);
+    box-shadow: var(--application-center-card-hover-shadow);
+    background: var(--application-center-card-hover-surface);
     transform: translateY(-3px);
+  }
+
+  .application-center-card:hover::before,
+  .application-center-card:focus-visible::before {
+    opacity: 1;
+    transform: scaleX(1);
+  }
+
+  .application-center-card:hover .application-center-card__arrow,
+  .application-center-card:focus-visible .application-center-card__arrow {
+    opacity: 1;
+    color: var(--app-logo-color);
+    transform: translateX(2px);
   }
 }
 
-.application-center-card__logo {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 42px;
-  height: 42px;
-  margin-bottom: 10px;
-  overflow: hidden;
-  border-radius: 10px;
-  background: linear-gradient(135deg, rgb(255 255 255 / 16%), transparent), var(--app-logo-color);
-  color: #fff;
-  font-size: 13px;
-  font-weight: 760;
-  box-shadow: 0 10px 18px var(--app-logo-shadow);
-
-  img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-  }
+.application-center-card__content {
+  display: grid;
+  min-width: 0;
+  gap: 5px;
 }
 
 .application-center-card__name,
@@ -614,17 +616,26 @@ onMounted(() => {
 }
 
 .application-center-card__name {
-  color: #16357c;
-  font-size: 13px;
-  font-weight: 760;
+  color: var(--application-center-card-name);
+  font-size: 14px;
+  font-weight: 700;
   line-height: 1.35;
 }
 
 .application-center-card__desc {
-  margin-top: 5px;
-  color: #8793a8;
+  margin-top: 0;
+  color: var(--application-center-card-muted);
   font-size: 11px;
   line-height: 1.35;
+}
+
+.application-center-card__arrow {
+  color: var(--application-center-card-arrow);
+  opacity: 0.55;
+  transform: translateX(0);
+  transition:
+    opacity 0.18s var(--workspace-ease),
+    transform 0.18s var(--workspace-ease);
 }
 
 .application-center-empty {
@@ -725,29 +736,6 @@ onMounted(() => {
     line-height: 1.5;
     text-overflow: ellipsis;
     white-space: nowrap;
-  }
-}
-
-.application-detail-logo {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 40px;
-  height: 40px;
-  overflow: hidden;
-  border-radius: 8px;
-  background: linear-gradient(135deg, rgb(255 255 255 / 18%), transparent), var(--app-logo-color);
-  color: #fff;
-  font-size: 14px;
-  font-weight: 760;
-  box-shadow:
-    0 10px 22px var(--app-logo-shadow),
-    inset 0 1px 0 rgb(255 255 255 / 28%);
-
-  img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
   }
 }
 
@@ -863,7 +851,7 @@ onMounted(() => {
   }
 
   .application-center-grid {
-    grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .application-center-card {
@@ -891,6 +879,17 @@ onMounted(() => {
   --workspace-accent: #0a84ff;
 
   background: #0f172a;
+}
+
+:global(html.dark) .application-center-card {
+  --application-center-card-surface: #172033;
+  --application-center-card-hover-surface: #1e293b;
+  --application-center-card-border: rgb(148 163 184 / 16%);
+  --application-center-card-shadow: 0 1px 2px rgb(0 0 0 / 18%);
+  --application-center-card-hover-shadow: 0 8px 20px rgb(0 0 0 / 22%), 0 0 0 3px rgb(148 163 184 / 12%);
+  --application-center-card-name: #f8fafc;
+  --application-center-card-muted: #a6b1c2;
+  --application-center-card-arrow: #94a3b8;
 }
 
 :global(html.dark) .application-detail-panel {

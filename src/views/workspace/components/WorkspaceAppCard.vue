@@ -1,5 +1,5 @@
 <template>
-  <article class="workspace-app-card" :class="`workspace-app-card--${variant}`" :style="cardDelayStyle">
+  <article class="workspace-app-card" :class="`workspace-app-card--${variant}`" :style="[cardDelayStyle, logoStyle]">
     <a
       class="workspace-app-card__main"
       :href="launchHref || undefined"
@@ -8,10 +8,7 @@
       :aria-disabled="!launchHref"
       @click="handleMainClick"
     >
-      <span class="workspace-app-card__logo" :style="logoStyle">
-        <img v-if="iconUrl" :src="iconUrl" alt="" />
-        <span v-else>{{ logoText }}</span>
-      </span>
+      <application-logo :app="app" size="standard" />
       <span class="workspace-app-card__content">
         <span class="workspace-app-card__name">{{ app.appName || t('app.workspace.unnamedApp') }}</span>
         <span class="workspace-app-card__meta">{{ metaText }}</span>
@@ -38,17 +35,16 @@
 <script setup lang="ts">
 import { ArrowRight, Star, StarFilled } from '@element-plus/icons-vue';
 import type { UserOAuthAppVO } from '@/api/sso/userOauthApp/types';
+import ApplicationLogo from '@/components/ApplicationLogo/index.vue';
+import { getApplicationLogoStyle } from '@/utils/applicationLogo';
+import { useAppI18n } from '@/utils/i18n';
+import type { WorkspaceAppCardVariant } from '../types';
 import {
   formatVisitTime,
-  getApplicationLogoStyle,
-  getApplicationLogoText,
   getCardDelayStyle,
   getCategoryLabel,
-  toApplicationIconDisplayUrl,
   tryResolveApplicationLaunchHref
 } from '../utils/applicationPresentation';
-import type { WorkspaceAppCardVariant } from '../types';
-import { useAppI18n } from '@/utils/i18n';
 
 const props = defineProps<{
   /** 工作台应用数据，来自当前用户可访问应用列表。 */
@@ -57,8 +53,6 @@ const props = defineProps<{
   variant: WorkspaceAppCardVariant;
   /** 当前卡片序号，用于生成轻量入场延迟。 */
   index: number;
-  /** 应用图标资源基础地址，组件只负责拼接展示 URL，不发起业务请求。 */
-  iconBaseUrl: string;
   /** 应用分类字典选项，用于把后端分类值转成当前语言标签。 */
   dictOptions: DictDataOption[];
   /** 当前应用是否已收藏，父级持有最终状态。 */
@@ -79,16 +73,17 @@ const emit = defineEmits<{
 
 // 工作台卡片延迟只用于入场动效错峰，不能影响应用真实排序。
 const cardDelayStyle = computed(() => getCardDelayStyle(props.index));
-// 应用 Logo 背景色由应用配置推导，缺失时提供稳定占位色避免视觉跳变。
+// 身份色同时挂到卡片根节点，悬浮态的边框与背景才能和 Logo 保持一致。
 const logoStyle = computed(() => getApplicationLogoStyle(props.app));
-const iconUrl = computed(() => toApplicationIconDisplayUrl(props.iconBaseUrl, props.app.appIcon));
-const logoText = computed(() => getApplicationLogoText(props.app));
 // 分类文案在卡片边界归一化，避免父级列表同时处理空分类和默认分类。
 const categoryLabel = computed(() =>
   getCategoryLabel(props.app.appCategory, props.dictOptions, t('app.workspace.uncategorized'))
 );
+/** 按卡片场景选择最近访问时间或应用分类，统一卡片的辅助信息文案。 */
 const metaText = computed(() =>
-  props.variant === 'recent' ? formatVisitTime(props.app.lastVisitTime, t('app.workspace.noVisitRecord')) : categoryLabel.value
+  props.variant === 'recent'
+    ? formatVisitTime(props.app.lastVisitTime, t('app.workspace.noVisitRecord'))
+    : categoryLabel.value
 );
 // 收藏按钮的可访问名称随状态变化，屏幕阅读器才能区分添加和取消收藏。
 const favoriteAriaLabel = computed(() => {
@@ -208,32 +203,6 @@ function handleMainClick(event: MouseEvent): void {
   .workspace-app-card__main {
     min-height: 88px;
     padding-right: 48px;
-  }
-}
-
-.workspace-app-card__logo {
-  display: inline-flex;
-  flex: 0 0 auto;
-  align-items: center;
-  justify-content: center;
-  width: 40px;
-  height: 40px;
-  overflow: hidden;
-  border-radius: 12px;
-  background:
-    linear-gradient(135deg, rgb(255 255 255 / 18%), transparent),
-    var(--app-logo-color);
-  color: #fff;
-  font-size: 13px;
-  font-weight: 760;
-  box-shadow:
-    0 10px 22px var(--app-logo-shadow),
-    inset 0 1px 0 rgb(255 255 255 / 28%);
-
-  img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
   }
 }
 

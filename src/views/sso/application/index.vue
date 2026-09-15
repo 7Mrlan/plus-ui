@@ -8,13 +8,17 @@
     <section class="application-toolbar-panel">
       <div class="application-actions">
         <el-button :icon="Refresh" @click="getList">{{ $t('app.common.refresh') }}</el-button>
-        <el-button v-hasPermi="['sso:application:add','app:oauth:add']" type="primary" :icon="Plus" @click="handleAdd">
+        <el-button v-hasPermi="['sso:application:add', 'app:oauth:add']" type="primary" :icon="Plus" @click="handleAdd">
           {{ $t('app.ssoApplication.create') }}
         </el-button>
       </div>
 
       <el-form ref="queryFormRef" :model="queryParams" :inline="true" class="application-query-form">
-        <el-form-item class="application-query-form__item" :label="$t('app.ssoApplication.field.appName')" prop="AppName">
+        <el-form-item
+          class="application-query-form__item"
+          :label="$t('app.ssoApplication.field.appName')"
+          prop="AppName"
+        >
           <el-input
             v-model="queryParams.AppName"
             class="application-query-form__control"
@@ -32,7 +36,11 @@
             @keyup.enter="handleQuery"
           />
         </el-form-item>
-        <el-form-item class="application-query-form__item" :label="$t('app.ssoApplication.field.appCategory')" prop="AppCategory">
+        <el-form-item
+          class="application-query-form__item"
+          :label="$t('app.ssoApplication.field.appCategory')"
+          prop="AppCategory"
+        >
           <el-select
             v-model="queryParams.AppCategory"
             class="application-query-form__control"
@@ -42,7 +50,11 @@
             <el-option v-for="dict in oauth_app_category" :key="dict.value" :label="dict.label" :value="dict.value" />
           </el-select>
         </el-form-item>
-        <el-form-item class="application-query-form__item" :label="$t('app.ssoApplication.field.grantType')" prop="GrantType">
+        <el-form-item
+          class="application-query-form__item"
+          :label="$t('app.ssoApplication.field.grantType')"
+          prop="GrantType"
+        >
           <el-select
             v-model="queryParams.GrantType"
             class="application-query-form__control"
@@ -89,15 +101,7 @@
         >
           <template #applicationInfo="{ row }">
             <div class="application-info">
-              <img
-                v-if="row.appIcon"
-                class="application-logo is-image"
-                :src="toApplicationIconDisplayUrl(row.appIcon)"
-                alt=""
-              />
-              <span v-else class="application-logo" :style="{ backgroundColor: getApplicationLogoColor(row) }">
-                {{ getApplicationLogoText(row) }}
-              </span>
+              <application-logo :app="row" size="compact" />
               <span class="application-name-wrap">
                 <span class="application-name">{{ row.appName || '-' }}</span>
                 <span class="application-code">{{ $t('app.ssoApplication.field.appId') }}: {{ row.appId }}</span>
@@ -180,14 +184,9 @@
 </template>
 
 <script setup name="SsoApplication" lang="ts">
-import { Delete, DocumentCopy, Edit, Plus, Refresh, Search } from '@element-plus/icons-vue';
 import type { Ref } from 'vue';
-import type {
-  ApplicationForm,
-  ApplicationQuery,
-  ApplicationStatus,
-  ApplicationVO
-} from '@/api/sso/application/types';
+import { Delete, DocumentCopy, Edit, Plus, Refresh, Search } from '@element-plus/icons-vue';
+import type { ApplicationForm, ApplicationQuery, ApplicationStatus, ApplicationVO } from '@/api/sso/application/types';
 import type {
   HynDialogExpose,
   HynDialogField,
@@ -203,6 +202,7 @@ import {
   listApplication,
   updateApplication
 } from '@/api/sso/application';
+import ApplicationLogo from '@/components/ApplicationLogo/index.vue';
 import { useLoading } from '@/hooks/async/useLoading';
 import { useFormDialog } from '@/hooks/dialog/useFormDialog';
 import { useSearchReset } from '@/hooks/form/useSearchReset';
@@ -210,7 +210,6 @@ import { useTableSelection } from '@/hooks/table/useTableSelection';
 import modal from '@/plugins/modal';
 import { useDict } from '@/utils/dict';
 import { useAppI18n } from '@/utils/i18n';
-import { getUploadDisplayBaseUrl, toUploadDisplayUrl } from '@/utils/upload';
 
 /** OAuth 授权模式选项，取值直接提交给后端应用配置。 */
 interface GrantTypeOption {
@@ -240,7 +239,6 @@ const grantTypeOptions: GrantTypeOption[] = [
   { label: 'implicit', value: 'implicit' }
 ];
 const applicationIconFileTypes: string[] = ['png', 'jpg', 'jpeg', 'webp', 'svg', 'ico'];
-const applicationIconBaseUrl = getUploadDisplayBaseUrl();
 
 const { oauth_app_category } = toRefs(useDict('oauth_app_category')) as unknown as DictRefs;
 const { t } = useAppI18n();
@@ -432,9 +430,21 @@ const applicationFormFields = computed<HynDialogField<ApplicationForm>[]>(() => 
 ]);
 // SSO 应用表格列协议集中维护列宽、插槽、权限按钮和行级操作，避免模板重复拼列。
 const applicationTableColumns = computed<HynTableColumn<ApplicationVO>[]>(() => [
-  { key: 'applicationInfo', label: t('app.ssoApplication.field.appInfo'), minWidth: 260, align: 'left', slot: 'applicationInfo' },
+  {
+    key: 'applicationInfo',
+    label: t('app.ssoApplication.field.appInfo'),
+    minWidth: 260,
+    align: 'left',
+    slot: 'applicationInfo'
+  },
   { key: 'appKey', label: t('app.ssoApplication.field.appKey'), prop: 'appKey', minWidth: 160 },
-  { key: 'appCategory', label: t('app.ssoApplication.field.appCategory'), prop: 'appCategory', minWidth: 140, slot: 'appCategory' },
+  {
+    key: 'appCategory',
+    label: t('app.ssoApplication.field.appCategory'),
+    prop: 'appCategory',
+    minWidth: 140,
+    slot: 'appCategory'
+  },
   { key: 'authSources', label: t('app.ssoApplication.field.authSources'), minWidth: 180, slot: 'authSources' },
   { key: 'callbackUrl', label: t('app.ssoApplication.field.callbackUrl'), prop: 'callbackUrl', minWidth: 220 },
   { key: 'status', label: t('app.ssoApplication.field.status'), prop: 'status', width: 110, slot: 'status' },
@@ -500,11 +510,13 @@ function splitAuthSources(authSources: string | undefined): string[] {
   if (!authSources) {
     return [];
   }
-  return authSources
-    .split(',')
-    // 后端历史字段用逗号字符串保存，前端控件只消费去空格后的非空来源。
-    .map(item => item.trim())
-    .filter(Boolean);
+  return (
+    authSources
+      .split(',')
+      // 后端历史字段用逗号字符串保存，前端控件只消费去空格后的非空来源。
+      .map(item => item.trim())
+      .filter(Boolean)
+  );
 }
 
 /** 从应用记录中解析授权来源列表，优先使用后端数组字段。 */
@@ -560,32 +572,6 @@ async function copyApplicationSecret(): Promise<void> {
   } catch (error) {
     modal.msgError(t('app.ssoApplication.copyFailed', { message: String(error) }));
   }
-}
-
-/** 生成无图标应用的头像文字。 */
-function getApplicationLogoText(row: ApplicationVO): string {
-  const name = (row.appName || String(row.appKey || '') || 'APP').trim();
-  const asciiLetters = name.match(/[a-zA-Z]/g);
-  if (asciiLetters && asciiLetters.length >= 2) {
-    return asciiLetters.slice(0, 2).join('').toUpperCase();
-  }
-  return name.slice(0, 1).toUpperCase();
-}
-
-/** 根据应用标识生成稳定的头像底色。 */
-function getApplicationLogoColor(row: ApplicationVO): string {
-  const seed = `${row.appId}-${row.appKey}-${row.appName}`;
-  const colors = ['#1769e8', '#12a8d8', '#18a058', '#f59e0b', '#7c3aed', '#d946ef'];
-  const index = seed.split('').reduce((sum, char) => sum + char.charCodeAt(0), 0) % colors.length;
-  return colors[index];
-}
-
-/** 将应用图标路径转换为表格可预览地址，兼容上传接口返回的相对路径。 */
-function toApplicationIconDisplayUrl(appIcon: string | undefined): string {
-  if (!appIcon) {
-    return '';
-  }
-  return toUploadDisplayUrl(applicationIconBaseUrl, appIcon);
 }
 
 /** 将详情接口数据转换成表单数据，并同步授权来源数组字段。 */
@@ -794,24 +780,6 @@ onMounted(() => {
   gap: 10px;
   width: 100%;
   text-align: left;
-}
-
-.application-logo {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 4px;
-  color: #fff;
-  font-size: 16px;
-  font-weight: 700;
-
-  &.is-image {
-    object-fit: cover;
-    background: #f1f2f3;
-  }
 }
 
 .application-name-wrap {

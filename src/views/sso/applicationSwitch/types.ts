@@ -1,4 +1,3 @@
-import type { CSSProperties } from 'vue';
 import type { UserOAuthAppVO } from '@/api/sso/userOauthApp/types';
 import type { LogoStyle, WorkspaceCategoryOption } from '@/views/workspace/types';
 
@@ -11,8 +10,8 @@ export interface ApplicationSwitchCategory extends WorkspaceCategoryOption {
   icon: ApplicationSwitchCategoryIcon;
 }
 
-/** 应用卡片内联 CSS 变量，集中承载品牌色。 */
-export interface ApplicationSwitchCardStyle extends LogoStyle, CSSProperties {}
+/** 应用切换卡片沿用公共 Logo 品牌色变量，避免为启动器重新声明一套颜色协议。 */
+export type ApplicationSwitchCardStyle = LogoStyle;
 
 /** 应用切换页卡片视图模型，模板只消费预计算后的稳定字段。 */
 export interface ApplicationSwitchCardView {
@@ -30,10 +29,6 @@ export interface ApplicationSwitchCardView {
   categoryValue: string;
   /** 分类展示名称。 */
   categoryLabel: string;
-  /** 应用图标展示地址。 */
-  iconUrl?: string;
-  /** 无图标时使用的短文本标识。 */
-  logoText: string;
   /** 卡片品牌色 CSS 变量。 */
   logoStyle: ApplicationSwitchCardStyle;
   /** 搜索预计算文本，避免输入时重复拼接字段。 */

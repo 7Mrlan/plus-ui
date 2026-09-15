@@ -102,10 +102,7 @@
                   @mouseenter="state.activeIndex = index"
                   @click="handleAppOptionClick(item)"
                 >
-                  <span class="search-item__icon" :class="`search-item__icon--${item.kind}`" :style="getOptionIconStyle(item)">
-                    <img v-if="item.iconUrl" :src="item.iconUrl" alt="" />
-                    <template v-else>{{ item.initials }}</template>
-                  </span>
+                  <application-logo v-if="item.kind === 'app'" :app="item.app" size="search" />
                   <span class="search-item__info">
                     <span class="menu-title" v-html="highlightText(item.title)"></span>
                     <span class="menu-path" v-html="highlightText(item.subtitle)"></span>
@@ -120,10 +117,9 @@
                   @mouseenter="state.activeIndex = index"
                   @click="handleSelect(item)"
                 >
-                  <span class="search-item__icon" :class="`search-item__icon--${item.kind}`" :style="getOptionIconStyle(item)">
-                    <img v-if="item.kind === 'app' && item.iconUrl" :src="item.iconUrl" alt="" />
-                    <template v-else-if="item.kind === 'app'">{{ item.initials }}</template>
-                    <svg-icon v-else-if="item.icon" :icon-class="item.icon" class-name="menu-icon" />
+                  <application-logo v-if="item.kind === 'app'" :app="item.app" size="search" />
+                  <span v-else class="search-item__icon">
+                    <svg-icon v-if="item.icon" :icon-class="item.icon" class-name="menu-icon" />
                     <el-icon v-else><MenuIcon /></el-icon>
                   </span>
                   <span class="search-item__info">
@@ -167,15 +163,12 @@
 import type { RouteRecordRaw } from 'vue-router';
 import { Close, Menu as MenuIcon, Search } from '@element-plus/icons-vue';
 import { ElMessage } from 'element-plus';
-import {
-  listRecentUserOAuthApps,
-  listUserOAuthApps
-} from '@/api/sso/userOauthApp';
 import type { UserOAuthAppQuery, UserOAuthAppVO } from '@/api/sso/userOauthApp/types';
+import { listRecentUserOAuthApps, listUserOAuthApps } from '@/api/sso/userOauthApp';
+import ApplicationLogo from '@/components/ApplicationLogo/index.vue';
 import { usePermissionStore } from '@/store/modules/permission';
 import { useAppI18n } from '@/utils/i18n';
 import { getNormalPath } from '@/utils/platform';
-import { getUploadDisplayBaseUrl, toUploadDisplayUrl } from '@/utils/upload';
 import { isHttp } from '@/utils/validate';
 import {
   redirectToAuthorizeUrl,
@@ -190,18 +183,16 @@ interface FocusableInput {
 
 type SearchKind = 'menu' | 'app';
 
+/** 搜索结果的统一展示模型，保证菜单项和应用项能被同一列表处理。 */
 interface SearchOption {
   key: string;
   kind: SearchKind;
   title: string;
   subtitle: string;
-  icon: string;
+  icon?: string;
   path?: string;
   query?: string;
   app?: UserOAuthAppVO;
-  iconUrl?: string;
-  initials?: string;
-  color?: string;
   /** kind==='app' 时预计算的授权跳转 href；缺失时回退到 JS 兜底跳转。 */
   launchHref?: string;
 }
@@ -222,8 +213,6 @@ type RouteWithSearchMeta = RouteRecordRaw & {
   hidden?: boolean;
   query?: string;
 };
-
-type OptionIconStyle = Record<'--search-icon-color', string>;
 
 const router = useRouter();
 const permissionStore = usePermissionStore();
@@ -387,44 +376,13 @@ const generateRoutes = (routeList: RouteRecordRaw[], basePath: string, prefixTit
   return result;
 };
 
-const getApplicationLogoText = (app: UserOAuthAppVO): string => {
-  const name = (app.appName || String(app.appId) || 'APP').trim();
-  const asciiLetters = name.match(/[a-zA-Z]/g);
-  if (asciiLetters && asciiLetters.length >= 2) {
-    return asciiLetters.slice(0, 2).join('').toUpperCase();
-  }
-  return name.slice(0, 1).toUpperCase();
-};
-
-const getApplicationLogoColor = (app: UserOAuthAppVO): string => {
-  const seed = `${app.appId}-${app.appName}-${app.appCategory}`;
-  const colors = ['#1769e8', '#0f8aa8', '#07875d', '#c86a05', '#3454d1', '#b4235c'];
-  const colorIndex = seed.split('').reduce((total, char) => total + char.charCodeAt(0), 0) % colors.length;
-  return colors[colorIndex];
-};
-
-const toApplicationIconDisplayUrl = (appIcon: string | null | undefined): string | undefined => {
-  if (!appIcon) {
-    return undefined;
-  }
-  return toUploadDisplayUrl(getUploadDisplayBaseUrl(), appIcon);
-};
-
 const createAppOption = (app: UserOAuthAppVO): SearchOption => ({
   key: `app:${app.appId}`,
   kind: 'app',
   title: app.appName || t('app.search.unnamedApp'),
   subtitle: app.appCategory || t('app.search.applicationCenter'),
-  icon: '',
   app,
-  iconUrl: toApplicationIconDisplayUrl(app.appIcon),
-  initials: getApplicationLogoText(app),
-  color: getApplicationLogoColor(app),
   launchHref: tryResolveApplicationLaunchHref(app)
-});
-
-const getOptionIconStyle = (item: SearchOption): OptionIconStyle => ({
-  '--search-icon-color': item.color || '#1769e8'
 });
 
 const getSearchKindLabel = (kind: SearchKind): string => {
@@ -899,13 +857,6 @@ defineExpose({
     height: 20px;
     font-size: 20px;
   }
-}
-
-.search-item__icon--app {
-  background: var(--search-icon-color);
-  color: #fff;
-  font-size: 13px;
-  font-weight: 760;
 }
 
 .search-item__info {

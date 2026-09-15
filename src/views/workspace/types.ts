@@ -1,5 +1,6 @@
-import type { Component, CSSProperties } from 'vue';
+import type { Component } from 'vue';
 import type { UserOAuthAppVO } from '@/api/sso/userOauthApp/types';
+import type { ApplicationLogoStyle } from '@/utils/applicationLogo';
 
 /** 工作台指标卡的视觉语义色，不承载业务状态判断。 */
 export type WorkspaceMetricTone = 'blue' | 'green' | 'orange' | 'violet';
@@ -58,14 +59,5 @@ export type WorkspaceMetricValues = Record<WorkspaceMetricKey, number>;
 /** 应用卡片进入动画延迟的 CSS 变量类型。 */
 export type CardDelayStyle = Record<'--card-delay', string>;
 
-/** 应用 Logo 渐变和阴影使用的 CSS 变量集合。 */
-export interface LogoStyle extends CSSProperties {
-  /** 应用标识图形的主色变量。 */
-  '--app-logo-color': string;
-  /** Logo 柔和背景色。 */
-  '--app-logo-soft': string;
-  /** Logo 外圈描边色。 */
-  '--app-logo-ring': string;
-  /** Logo 阴影颜色。 */
-  '--app-logo-shadow': string;
-}
+/** 工作台卡片继续使用应用 Logo 公共样式类型，避免页面重新声明 CSS 变量契约。 */
+export type LogoStyle = ApplicationLogoStyle;

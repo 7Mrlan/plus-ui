@@ -20,11 +20,7 @@
       />
 
       <workspace-section title-id="allAppsTitle" :title="$t('app.workspace.allApps')">
-        <workspace-category-tabs
-          :categories="categories"
-          :active-category="activeCategory"
-          @select="selectCategory"
-        />
+        <workspace-category-tabs :categories="categories" :active-category="activeCategory" @select="selectCategory" />
 
         <div v-loading="loading" class="workspace-card-grid workspace-card-grid--catalog">
           <workspace-app-card
@@ -33,7 +29,6 @@
             :app="app"
             variant="catalog"
             :index="index"
-            :icon-base-url="applicationIconBaseUrl"
             :dict-options="oauthAppCategory"
             :favorite="isFavoriteApp(app)"
             :favorite-changing="isFavoriteChanging(app)"
@@ -68,7 +63,6 @@
             :app="app"
             variant="favorite"
             :index="index"
-            :icon-base-url="applicationIconBaseUrl"
             :dict-options="oauthAppCategory"
             :favorite="isFavoriteApp(app)"
             :favorite-changing="isFavoriteChanging(app)"
@@ -103,7 +97,6 @@
             :app="app"
             variant="recent"
             :index="index"
-            :icon-base-url="applicationIconBaseUrl"
             :dict-options="oauthAppCategory"
             :favorite="isFavoriteApp(app)"
             :favorite-changing="isFavoriteChanging(app)"
@@ -130,9 +123,6 @@ import WorkspaceEmptyState from './workspace/components/WorkspaceEmptyState.vue'
 import WorkspaceMetricCard from './workspace/components/WorkspaceMetricCard.vue';
 import WorkspaceSection from './workspace/components/WorkspaceSection.vue';
 import { useWorkspaceDashboard } from './workspace/composables/useWorkspaceDashboard';
-import { getUploadDisplayBaseUrl } from '@/utils/upload';
-
-const applicationIconBaseUrl = getUploadDisplayBaseUrl();
 const {
   loading,
   errorMessage,
