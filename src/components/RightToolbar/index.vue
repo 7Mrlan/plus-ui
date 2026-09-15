@@ -16,7 +16,7 @@
       </el-tooltip>
       <el-tooltip v-if="columns" class="item" effect="dark" :content="t('app.common.showColumns')" placement="top" :persistent="false">
         <div class="show-btn">
-          <el-popover placement="bottom" trigger="click" :persistent="false">
+          <el-popover placement="bottom" trigger="click" :persistent="false" @show="syncColumnTree">
             <div class="tree-header">{{ t('app.common.showColumns') }}</div>
             <el-tree
               ref="columnRef"
@@ -94,6 +94,15 @@ function columnChange(...args: any[]) {
   saveStorage();
 }
 
+const getVisibleColumnKeys = (): number[] => {
+  return props.columns?.filter(item => item.visible).map(item => item.key) ?? [];
+};
+
+// persistent=false 会销毁弹层内容，必须在每次显示完成后把业务列状态同步到新建的树实例。
+function syncColumnTree(): void {
+  columnRef.value?.setCheckedKeys(getVisibleColumnKeys());
+}
+
 // 显隐列初始默认隐藏列
 onMounted(() => {
   // 如果传入了 storageKey，从 localStorage 恢复列显隐状态
@@ -107,11 +116,7 @@ onMounted(() => {
       }
     } catch (e) {}
   }
-  props.columns?.forEach(item => {
-    if (item.visible) {
-      columnRef.value?.setChecked(item.key, true, false);
-    }
-  });
+  syncColumnTree();
 });
 </script>
 
