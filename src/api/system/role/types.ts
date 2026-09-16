@@ -183,6 +183,8 @@ export interface RoleForm {
    * 角色主键。
    */
   roleId: string | number | undefined;
+  /** 当前角色已选中的应用主键集合，应用级授权与菜单权限分开提交。 */
+  appIds: Array<string | number>;
   /**
    * 按应用分组提交的菜单和按钮权限主键。
    */
@@ -196,7 +198,7 @@ export interface RoleForm {
  * 角色保存请求体。
  *
  * @remarks
- * 当前后端使用 menuAppMap 接收菜单权限，deptIds 保留给数据权限接口。
+ * 当前后端使用 appIds 接收应用权限、menuAppMap 接收菜单权限，deptIds 保留给数据权限接口。
  */
 export interface RoleSubmitForm extends Omit<RoleForm, 'deptIds'> {}
 /**

@@ -43,7 +43,7 @@ export const getRole = (roleId: string | number): AxiosPromise<RoleVO> => {
  * 新增系统角色。
  *
  * @remarks
- * 请求体使用角色保存对象，菜单权限按后端契约通过 menuAppMap 分应用提交。
+ * 请求体使用角色保存对象，应用权限通过 appIds 提交，菜单权限通过 menuAppMap 分应用提交。
  */
 export const addRole = (data: RoleSubmitForm) => {
   return request({
@@ -71,7 +71,7 @@ export const updateRole = (data: RoleSubmitForm) => {
  * 授权角色菜单权限。
  *
  * @remarks
- * 分配权限弹窗保存时调用 PUT /system/role/authMenu，请求体沿用角色菜单权限提交对象。
+ * 分配权限弹窗保存时调用 PUT /system/role/authMenu，请求体同时提交 appIds 和 menuAppMap。
  */
 export const authMenu = (data: RoleSubmitForm) => {
   return request({

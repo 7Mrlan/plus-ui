@@ -266,6 +266,8 @@ const roleDialogRef = ref<HynDialogExpose>();
 const initForm: RoleForm = {
   roleId: undefined,
   deptId: [],
+  // 分配权限弹窗提交的应用主键集合；没有菜单的应用也必须通过该字段保存选择。
+  appIds: [],
   roleSort: 1,
   status: '0',
   roleName: '',
@@ -731,6 +733,7 @@ const handleUpdate = async (row?: Partial<RoleVO>) => {
     const [roleResponse, menuResponse] = await Promise.all([getRole(roleId), roleAppMenuTreeselect(roleId)]);
     Object.assign(form.value, roleResponse.data);
     form.value.roleSort = Number(form.value.roleSort);
+    form.value.appIds = menuResponse.data.appIds;
     // 菜单分配已迁移到“分配权限”弹窗，这里预置已有权限，避免基础信息保存时误清空菜单权限。
     form.value.menuAppMap = buildRoleMenuAppMapFromTree(menuResponse.data);
   });

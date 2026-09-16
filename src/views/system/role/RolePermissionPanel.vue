@@ -173,8 +173,8 @@ const props = defineProps<{
   isMenuPermissionHidden: (menu: MenuTreeOption) => boolean;
   /** 判断按钮权限是否已被勾选，按钮权限不走 Element Plus 树内置半选状态。 */
   isPermissionChecked: (permissionId: string | number) => boolean;
-  /** 菜单树勾选事件，父组件负责同步菜单节点和按钮权限的提交集合。 */
-  handleMenuTreeCheck: () => void;
+  /** 菜单权限树勾选事件，父组件按应用节点或菜单节点分别同步对应权限集合。 */
+  handleMenuTreeCheck: (node: RoleMenuPermissionOption) => void;
   /** 按钮权限勾选事件，入参同时带父菜单和按钮菜单 id 以维护后端权限关系。 */
   handleButtonPermissionChange: (
     parentMenuId: string | number,

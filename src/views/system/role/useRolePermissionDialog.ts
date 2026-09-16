@@ -14,13 +14,15 @@ import {
   createEmptyMenuPermissionMeta,
   getDerivedMenuIdsFromButtons,
   getDisplayCheckedMenuKeys,
+  getAppPermissionNodeId,
   isAppPermissionKey,
   isButtonPermission,
   isButtonPermissionDisabled,
   isMenuPermissionHidden,
   isProtectedAdminRole,
   normalizePermissionIds,
-  type RoleMenuPermissionMeta
+  type RoleMenuPermissionMeta,
+  type RoleMenuPermissionOption
 } from './permission';
 import RolePermissionPanel from './RolePermissionPanel.vue';
 
@@ -41,7 +43,7 @@ interface UseRolePermissionDialogOptions {
  * 管理角色“分配权限”弹窗的菜单权限、数据权限和树组件同步流程。
  *
  * @remarks
- * 该组合式函数只服务角色管理页面，不承担角色基础信息新增/编辑；菜单权限和数据权限接口在这里集中提交，避免 `index.vue` 同时维护列表、表单和两棵权限树。
+ * 该组合式函数只服务角色管理页面，不承担角色基础信息新增/编辑；应用权限、菜单权限和数据权限接口在这里集中提交，避免 `index.vue` 同时维护列表、表单和两棵权限树。
  */
 export function useRolePermissionDialog(options: UseRolePermissionDialogOptions) {
   const { t } = useAppI18n();
@@ -61,6 +63,7 @@ export function useRolePermissionDialog(options: UseRolePermissionDialogOptions)
   const permissionTab = ref<'data' | 'menu'>('menu');
   const selectedMenuPermissionIds = ref<Array<string | number>>([]);
   const selectedButtonPermissionIds = ref<Array<string | number>>([]);
+  const selectedAppIds = ref<Array<string | number>>([]);
   const lastCheckedMenuKeys = ref<string[]>([]);
   const syncingMenuTree = ref(false);
   let deptPermissionLoadPromise: Promise<void> | undefined;
@@ -92,6 +95,7 @@ export function useRolePermissionDialog(options: UseRolePermissionDialogOptions)
     menuPermissionMeta.value = createEmptyMenuPermissionMeta();
     selectedMenuPermissionIds.value = [];
     selectedButtonPermissionIds.value = [];
+    selectedAppIds.value = [];
     deptOptions.value = [];
     deptPermissionLoaded.value = false;
     deptPermissionLoading.value = false;
@@ -127,23 +131,59 @@ export function useRolePermissionDialog(options: UseRolePermissionDialogOptions)
     };
   }
 
-  /** 合并菜单和按钮两类权限，供树回显与保存前构建 `menuAppMap` 使用。 */
+  /** 合并应用虚拟节点、菜单和按钮三类状态，供树回显与菜单权限同步使用。 */
   function getPermissionStateIds(): Array<string | number> {
-    return normalizePermissionIds([...selectedMenuPermissionIds.value, ...selectedButtonPermissionIds.value]);
+    return normalizePermissionIds([
+      ...selectedAppIds.value.map(getAppPermissionNodeId),
+      ...selectedMenuPermissionIds.value,
+      ...selectedButtonPermissionIds.value
+    ]);
   }
 
   /**
-   * 把当前选择同步到表单的 `menuAppMap`。
+   * 把当前应用选择和菜单选择同步到角色权限请求体。
    *
    * @remarks
-   * 菜单和按钮状态分开维护，但后端菜单保存接口只接收按应用分组的 `menuAppMap`。
+   * 应用选择通过 `appIds` 独立提交；菜单和按钮状态分开维护，`menuAppMap` 仍只接收按应用分组的真实权限 ID。
    */
   function syncFormMenuAppMap(): void {
+    form.value.appIds = [...selectedAppIds.value];
     form.value.menuAppMap = buildRoleMenuAppMap(
       getMenuAllCheckedKeys(),
       menuPermissionMeta.value.appIds,
       menuPermissionMeta.value.permissionAppIdMap
     );
+  }
+
+  /** 根据应用虚拟节点主键定位后端应用主键，避免把树节点 ID直接提交给接口。 */
+  function getAppIdByPermissionNodeId(permissionNodeId: string): string | number {
+    const appNodeIndex = menuPermissionMeta.value.appPermissionNodeIds.indexOf(permissionNodeId);
+    if (appNodeIndex === -1) {
+      throw new Error(`应用权限节点无法映射到应用主键: ${permissionNodeId}`);
+    }
+    return menuPermissionMeta.value.appIds[appNodeIndex];
+  }
+
+  /** 只在点击应用行时同步 appIds，菜单行变化不能影响独立的应用授权。 */
+  function syncAppPermissionStateFromTree(node: RoleMenuPermissionOption): void {
+    if (node.nodeType !== 'app') {
+      return;
+    }
+
+    const selectedNodeIds = new Set(
+      (permissionPanelRef.value?.getMenuCheckedKeys(false) ?? [])
+        .filter(isAppPermissionKey)
+        .map(permissionId => String(permissionId))
+    );
+    const appId = getAppIdByPermissionNodeId(String(node.id));
+    const nextAppIds = new Set(selectedAppIds.value);
+    if (selectedNodeIds.has(String(node.id))) {
+      nextAppIds.add(appId);
+    } else {
+      nextAppIds.delete(appId);
+    }
+    selectedAppIds.value = normalizePermissionIds(nextAppIds);
+    form.value.appIds = [...selectedAppIds.value];
   }
 
   /** 判断当前数据权限 Tab 是否需要部门树。 */
@@ -160,11 +200,15 @@ export function useRolePermissionDialog(options: UseRolePermissionDialogOptions)
    * 使用后端已授权权限初始化页面内部选择状态。
    *
    * @remarks
-   * 后端返回的是菜单与按钮混合集合，页面必须拆成两份状态，否则按钮权限会被树组件过滤掉。
+   * 应用节点是前端虚拟键，菜单和按钮是后端真实权限，三类状态必须分开维护才能同时支持应用勾选和按钮回显。
    */
-  function initPermissionState(permissionIds: Array<string | number>): void {
+  function initPermissionState(permissionIds: Array<string | number>, appIds: Array<string | number>): void {
+    selectedAppIds.value = normalizePermissionIds(appIds);
+    form.value.appIds = [...selectedAppIds.value];
     selectedMenuPermissionIds.value = normalizePermissionIds(
-      permissionIds.filter(permissionId => !isButtonPermission(menuPermissionMeta.value, permissionId))
+      permissionIds.filter(
+        permissionId => !isAppPermissionKey(permissionId) && !isButtonPermission(menuPermissionMeta.value, permissionId)
+      )
     );
     selectedButtonPermissionIds.value = normalizePermissionIds(
       permissionIds.filter(permissionId => isButtonPermission(menuPermissionMeta.value, permissionId))
@@ -246,10 +290,12 @@ export function useRolePermissionDialog(options: UseRolePermissionDialogOptions)
    * @remarks
    * 页面要区分“用户手动选中的菜单”和“由按钮推导出的菜单”，否则取消按钮后可能错误清掉用户手动选择的菜单权限。
    */
-  function handleMenuTreeCheck(): void {
+  function handleMenuTreeCheck(node: RoleMenuPermissionOption): void {
     if (syncingMenuTree.value) {
       return;
     }
+
+    syncAppPermissionStateFromTree(node);
 
     const previousEffectiveMenuIds = new Set([
       ...selectedMenuPermissionIds.value.map(menuId => String(menuId)),
@@ -328,6 +374,7 @@ export function useRolePermissionDialog(options: UseRolePermissionDialogOptions)
     return roleAppMenuTreeselect(roleId).then((roleAppMenuResponse): RoleAppMenuTree => {
       const data = roleAppMenuResponse.data;
       menuPermissionMeta.value = buildMenuPermissionMeta(data.apps);
+      form.value.appIds = [...data.appIds];
       form.value.menuAppMap = buildRoleMenuAppMap(
         data.checkedKeys,
         menuPermissionMeta.value.appIds,
@@ -404,6 +451,8 @@ export function useRolePermissionDialog(options: UseRolePermissionDialogOptions)
   /** 批量全选或清空菜单权限树、数据权限部门树。 */
   function handleCheckedTreeNodeAll(value: unknown, type: string): void {
     if (type === 'menu') {
+      selectedAppIds.value = value ? [...menuPermissionMeta.value.appIds] : [];
+      form.value.appIds = [...selectedAppIds.value];
       selectedMenuPermissionIds.value = value ? collectMenuNodeIds(menuOptions.value, false) : [];
       selectedButtonPermissionIds.value = value ? collectButtonPermissionIds(menuPermissionMeta.value, false) : [];
       refreshMenuTreeCheckedState(getPermissionStateIds());
@@ -458,7 +507,7 @@ export function useRolePermissionDialog(options: UseRolePermissionDialogOptions)
       form.value.menuCheckStrictly = true;
       const menuRes = await getRoleAppMenuTreeselect(row.roleId);
       await nextTick(() => {
-        initPermissionState(menuRes.checkedKeys ?? []);
+        initPermissionState(menuRes.checkedKeys ?? [], menuRes.appIds);
         syncFormMenuAppMap();
         refreshMenuTreeCheckedState(getPermissionStateIds());
         handleCheckedTreeExpand(menuExpand.value, 'menu');
@@ -472,7 +521,7 @@ export function useRolePermissionDialog(options: UseRolePermissionDialogOptions)
    * 保存角色菜单权限和数据权限。
    *
    * @remarks
-   * 后端把菜单权限和数据权限拆成两个接口；数据权限只在用户加载或修改过该面板时提交，避免无意覆盖部门范围。
+   * 后端把应用/菜单权限和数据权限拆成两个接口；数据权限只在用户加载或修改过该面板时提交，避免无意覆盖部门范围。
    */
   async function submitDataScope(): Promise<void> {
     if (!form.value.roleId) {

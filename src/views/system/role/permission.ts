@@ -34,6 +34,8 @@ export interface RoleMenuPermissionOption extends MenuTreeOption {
 export interface RoleMenuPermissionMeta {
   /** 权限面板实际渲染的应用分组树。 */
   treeOptions: RoleMenuPermissionOption[];
+  /** 应用分组虚拟节点主键，供应用级勾选和全选状态维护使用。 */
+  appPermissionNodeIds: string[];
   /** 当前接口返回的应用主键集合，用于提交空权限应用。 */
   appIds: Array<string | number>;
   /** 所有按钮权限主键集合，用于把后端 checkedKeys 拆成菜单和按钮两类状态。 */
@@ -56,6 +58,7 @@ export interface RoleMenuPermissionMeta {
 export function createEmptyMenuPermissionMeta(): RoleMenuPermissionMeta {
   return {
     treeOptions: [],
+    appPermissionNodeIds: [],
     appIds: [],
     buttonIds: new Set<string>(),
     disabledButtonIds: new Set<string>(),
@@ -67,7 +70,7 @@ export function createEmptyMenuPermissionMeta(): RoleMenuPermissionMeta {
 }
 
 /** 生成权限树中的应用分组节点主键，避免与真实菜单主键冲突。 */
-function createAppPermissionNodeId(appId: string | number): string {
+export function getAppPermissionNodeId(appId: string | number): string {
   return `${APP_PERMISSION_NODE_PREFIX}${String(appId)}`;
 }
 
@@ -195,13 +198,13 @@ function buildRoleMenuPermissionOptions(
  * 后端按应用返回菜单，页面按树展示；保存时又要按应用提交，所以这里一次性生成菜单、按钮、祖先和应用映射。
  */
 export function buildMenuPermissionMeta(apps: RoleAppMenuGroup[]): RoleMenuPermissionMeta {
+  const appPermissionNodeIds = apps.map(app => getAppPermissionNodeId(app.appId));
   const appIds = apps.map(app => app.appId);
   const buttonIds = new Set<string>();
   const disabledButtonIds = new Set<string>();
   const buttonParentMap = new Map<string, string>();
   const permissionAppIdMap = new Map<string, string | number>();
   const treeOptions = apps.map((app, index): RoleMenuPermissionOption => {
-    const appNodeId = createAppPermissionNodeId(app.appId);
     const children = buildRoleMenuPermissionOptions(
       app.menus,
       disabledButtonIds,
@@ -213,13 +216,14 @@ export function buildMenuPermissionMeta(apps: RoleAppMenuGroup[]): RoleMenuPermi
     );
 
     return {
-      id: appNodeId,
+      id: appPermissionNodeIds[index],
       label: app.appName,
       parentId: 0,
       orderNum: index,
       nodeType: 'app',
       appId: app.appId,
-      disabled: children.length === 0,
+      // 应用节点承载应用级授权；即使当前没有菜单，也必须保持可勾选，供后续应用状态控制复用。
+      disabled: false,
       buttonPermissions: [],
       children: children.length ? children : undefined
     };
@@ -246,6 +250,7 @@ export function buildMenuPermissionMeta(apps: RoleAppMenuGroup[]): RoleMenuPermi
   collectMenuMeta(treeOptions, []);
   return {
     treeOptions,
+    appPermissionNodeIds,
     appIds,
     buttonIds,
     disabledButtonIds,

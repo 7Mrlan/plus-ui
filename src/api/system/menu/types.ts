@@ -76,9 +76,11 @@ export interface RoleAppMenuGroup {
 }
 
 /**
- * 角色菜单权限树接口类型。
+ * 角色应用和菜单权限树接口类型。
  */
 export interface RoleAppMenuTree {
+  /** 当前角色已选中的应用主键集合；应用没有菜单时仍通过该字段回显。 */
+  appIds: Array<string | number>;
   /**
    * 后端返回的已选菜单和按钮权限主键。
    */
