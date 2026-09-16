@@ -52,6 +52,7 @@ const appendExternalBrowserFlag = (href: string): string => {
     url.searchParams.set(EXTERNAL_BROWSER_FLAG, '1');
     return url.toString();
   } catch {
+    // URL 解析失败时仍保留原始链接，兼容协议型或其他非标准地址的防循环标记。
     const separator = href.includes('?') ? '&' : '?';
     return `${href}${separator}${EXTERNAL_BROWSER_FLAG}=1`;
   }
@@ -98,6 +99,7 @@ type DingTalkDdGlobal = {
   };
 };
 
+/** 读取钉钉注入的全局对象；普通浏览器未注入 SDK 时返回 undefined，由调用方选择降级路径。 */
 const getDdGlobal = (): DingTalkDdGlobal | undefined =>
   (window as unknown as { dd?: DingTalkDdGlobal }).dd;
 

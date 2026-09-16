@@ -448,6 +448,7 @@ const userDialogTitleKey = ref<'app.systemUser.dialog.create' | 'app.systemUser.
 );
 const userDialogTitle = computed(() => t(userDialogTitleKey.value));
 const selectedProtectedAdminUser = computed(() => includesProtectedAdminUser(ids.value));
+/** 用户类型选项同时服务于编辑表单和列表展示，值必须与后端用户类型契约保持一致。 */
 const userTypeOptions = computed(() => [
   { label: t('app.systemUser.userType.system'), value: SYSTEM_USER_TYPE },
   { label: t('app.systemUser.userType.domain'), value: DOMAIN_USER_TYPE }

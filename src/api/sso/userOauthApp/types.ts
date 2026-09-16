@@ -294,8 +294,11 @@ export type UserOAuthAppListResult = PageResult<UserOAuthAppVO>;
  * 字段来源于后端 `/app/user-oauth-app/statistics` 接口，提供首页仪表盘三大指标数据。
  */
 export interface UserOAuthAppStatistics {
+  /** 已配置的 OAuth 应用总数，用于首页应用总量指标。 */
   totalCount: number;
+  /** 当前可用的 OAuth 应用数量，用于首页在线应用指标。 */
   onlineCount: number;
+  /** 所有应用的当日访问次数，用于首页访问量指标。 */
   todayVisitCount: number;
 }
 /**

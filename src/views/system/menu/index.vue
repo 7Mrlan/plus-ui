@@ -702,6 +702,7 @@ const getTreeselect = async (appId: string | number | undefined) => {
 /** 加载应用下拉选项，用应用主键作为菜单查询的 appId。 */
 const getApplicationOptions = async () => {
   const response = await listAppOAuthAll();
+  // 下拉显示名称供用户选择，提交值必须保留后端应用主键，菜单树才能按应用过滤。
   applicationOptions.value = response.data.map(
     (application: AppOAuthAllOption) => ({
       label: application.appName,

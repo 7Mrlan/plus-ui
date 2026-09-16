@@ -331,6 +331,7 @@ const promptCredentialsBeforePuzzle = async (): Promise<void> => {
   if (credentialsReady.value) {
     return;
   }
+  // 先触发表单校验以显示缺失字段，再把焦点落到首个空输入框，提示后用户可以直接修正。
   await formRef.value?.validate().catch(() => false);
   focusFirstEmptyCredentialField();
   ElMessage.warning(t('app.auth.puzzleVerify.disabledWarning'));
@@ -341,6 +342,7 @@ const promptCredentialsBeforePuzzle = async (): Promise<void> => {
  */
 const handlePuzzleSuccess = async (): Promise<void> => {
   if (!credentialsReady.value) {
+    // 拼图先于账号校验完成时不能保留通过态，否则界面会显示已验证但登录仍无法提交。
     resetPuzzleVerification();
     await promptCredentialsBeforePuzzle();
     return;

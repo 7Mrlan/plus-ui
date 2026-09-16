@@ -97,6 +97,7 @@ export function useWorkspaceDashboard() {
     loading.value = true;
     errorMessage.value = '';
     try {
+      // 四组首页数据必须等待同一轮返回后再写入，避免指标与应用列表短暂来自不同快照。
       const [applicationResponse, recentRows, favoriteRows, statsResponse] = await Promise.all([
         listUserOAuthApps(createDashboardQuery()),
         listRecentUserOAuthApps(expandedRecentLimit),
@@ -159,6 +160,7 @@ export function useWorkspaceDashboard() {
    */
   const launchApplication = (app: UserOAuthAppVO): void => {
     try {
+      // 该函数只处理无法使用卡片原生链接的兜底路径，授权地址仍由统一解析器校验后跳转。
       const authorizeUrl = resolveApplicationAuthorizeUrl(
         app,
         t('app.workspace.authorizeUrlMissing', { name: app.appName || app.appId })
@@ -174,6 +176,7 @@ export function useWorkspaceDashboard() {
     if (isFavoriteChanging(app)) {
       return;
     }
+    // 先登记当前应用的提交状态，避免重复点击发出并发收藏请求。
     setFavoriteChanging(app, true);
     try {
       await setUserOAuthAppFavorite(app.appId, !isFavoriteApp(app));

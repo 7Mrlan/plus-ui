@@ -154,6 +154,7 @@ const waitForContainer = (containerId: string, timeoutMs = 3000): Promise<HTMLEl
         reject(new Error(t('dingTalkScan.containerNotFound', { id: containerId })));
         return;
       }
+      // SDK 可能在下一帧才注入容器，按帧轮询可同时兼容早到和慢到的初始化时序。
       window.requestAnimationFrame(tryResolve);
     };
     tryResolve();

@@ -28,7 +28,7 @@ NProgress.configure({ showSpinner: false });
 /** 认证前允许访问的基础路由白名单，业务页面不得加入这里绕过权限守卫。 */
 const whiteList = ['/login', '/oauth2/callback', '/sso/oauth/authorize', '/register', '/register*', '/register/*'];
 const authenticationEntryPaths = ['/login', '/oauth2/callback', '/sso/oauth/authorize'];
-// 本地文档可免登录访问，但该白名单必须被 DEV 限制住，避免生产环境出现未授权文档入口。
+/** 判断当前路径是否属于认证前白名单，只有登录、注册和授权入口可绕过业务会话校验。 */
 const isWhiteList = (path: string): boolean => {
   return whiteList.some(pattern => isPathMatch(pattern, path));
 };
@@ -69,6 +69,7 @@ const isAuthorizationConsentLogin = (path: string, query: LocationQuery): boolea
  * 此处是应用卡片跳转之外的兜底入口，确保旧链接、收藏链接或其他页面直接导航时也不会进入普通登录页。
  */
 const resolveLegacySsoAuthorizeRoute = (fullPath: string): RouteLocationRaw | undefined => {
+  // 统一为绝对地址后再转换，确保旧的登录回调链接和完整授权地址都能复用同一套解析逻辑。
   const currentUrl = new URL(fullPath, window.location.origin).toString();
   const frontendAuthorizeUrl = resolveFrontendSsoAuthorizeUrl(currentUrl, window.location.origin);
   if (frontendAuthorizeUrl === currentUrl) {
@@ -76,6 +77,7 @@ const resolveLegacySsoAuthorizeRoute = (fullPath: string): RouteLocationRaw | un
   }
 
   const targetUrl = new URL(frontendAuthorizeUrl);
+  // 将转换后的地址拆成路由字段并替换当前入口，避免历史登录地址继续指向旧流程。
   return {
     path: targetUrl.pathname,
     query: Object.fromEntries(targetUrl.searchParams.entries()),

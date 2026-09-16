@@ -250,6 +250,7 @@ const uploadImg = async (): Promise<void> => {
   }
   uploading.value = true;
   try {
+    // 无论裁剪或上传是否失败，都要释放 uploading，否则弹窗会永久阻止用户再次提交。
     const data = await getCroppedAvatarBlob();
     await uploadCroppedAvatar(data);
   } finally {
