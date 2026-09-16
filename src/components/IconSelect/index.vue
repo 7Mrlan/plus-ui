@@ -6,11 +6,11 @@
       </template>
     </el-input>
 
-    <el-popover shadow="none" :visible="visible" placement="bottom-end" trigger="click" :width="450">
+    <!-- 双向同步可见状态，确保 Element Plus 的点击外部关闭事件能回写本地状态。 -->
+    <el-popover v-model:visible="visible" shadow="none" placement="bottom-end" trigger="click" :width="450">
       <template #reference>
         <div
           class="cursor-pointer text-[#999] absolute right-[10px] top-0 height-[32px] leading-[32px]"
-          @click="visible = !visible"
         >
           <CaretTop v-show="visible" />
           <CaretBottom v-show="!visible" />
