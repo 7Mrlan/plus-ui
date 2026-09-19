@@ -63,6 +63,7 @@ export function useRolePermissionDialog(options: UseRolePermissionDialogOptions)
   const permissionTab = ref<'data' | 'menu'>('menu');
   const selectedMenuPermissionIds = ref<Array<string | number>>([]);
   const selectedButtonPermissionIds = ref<Array<string | number>>([]);
+  /** 当前角色独立勾选的应用主键集合，与菜单和按钮权限分开提交。 */
   const selectedAppIds = ref<Array<string | number>>([]);
   const lastCheckedMenuKeys = ref<string[]>([]);
   const syncingMenuTree = ref(false);
@@ -157,6 +158,7 @@ export function useRolePermissionDialog(options: UseRolePermissionDialogOptions)
 
   /** 根据应用虚拟节点主键定位后端应用主键，避免把树节点 ID直接提交给接口。 */
   function getAppIdByPermissionNodeId(permissionNodeId: string): string | number {
+    /** 应用虚拟节点在运行期索引中的位置，用于取回接口需要的真实应用主键。 */
     const appNodeIndex = menuPermissionMeta.value.appPermissionNodeIds.indexOf(permissionNodeId);
     if (appNodeIndex === -1) {
       throw new Error(`应用权限节点无法映射到应用主键: ${permissionNodeId}`);
@@ -170,12 +172,15 @@ export function useRolePermissionDialog(options: UseRolePermissionDialogOptions)
       return;
     }
 
+    /** 当前树中被选中的应用虚拟节点，只保留应用级勾选结果。 */
     const selectedNodeIds = new Set(
       (permissionPanelRef.value?.getMenuCheckedKeys(false) ?? [])
         .filter(isAppPermissionKey)
         .map(permissionId => String(permissionId))
     );
+    /** 将树节点主键转换为后端应用主键后再更新表单。 */
     const appId = getAppIdByPermissionNodeId(String(node.id));
+    /** 以当前已选集合为基础计算本次应用节点变更后的结果。 */
     const nextAppIds = new Set(selectedAppIds.value);
     if (selectedNodeIds.has(String(node.id))) {
       nextAppIds.add(appId);

@@ -37,7 +37,9 @@ const props = defineProps<{
   size: ApplicationLogoSize;
 }>();
 
+/** 图片请求失败时显示占位文字，避免保留破损图片状态。 */
 const iconLoadFailed = ref(false);
+/** 图片加载完成后才允许真实图标覆盖占位文字。 */
 const iconLoaded = ref(false);
 /** 应用图标地址由公共解析函数统一处理，确保不同页面共享同一套空值和协议规则。 */
 const iconUrl = computed(() => getApplicationIconDisplayUrl(props.app.appIcon));

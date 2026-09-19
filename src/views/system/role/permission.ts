@@ -58,6 +58,7 @@ export interface RoleMenuPermissionMeta {
 export function createEmptyMenuPermissionMeta(): RoleMenuPermissionMeta {
   return {
     treeOptions: [],
+    /** 空权限状态不包含任何应用虚拟节点，供弹窗重置时建立明确的初始索引。 */
     appPermissionNodeIds: [],
     appIds: [],
     buttonIds: new Set<string>(),
@@ -198,6 +199,7 @@ function buildRoleMenuPermissionOptions(
  * 后端按应用返回菜单，页面按树展示；保存时又要按应用提交，所以这里一次性生成菜单、按钮、祖先和应用映射。
  */
 export function buildMenuPermissionMeta(apps: RoleAppMenuGroup[]): RoleMenuPermissionMeta {
+  /** 按应用顺序缓存虚拟节点主键，用于构建权限树和回收应用勾选状态。 */
   const appPermissionNodeIds = apps.map(app => getAppPermissionNodeId(app.appId));
   const appIds = apps.map(app => app.appId);
   const buttonIds = new Set<string>();
@@ -216,6 +218,7 @@ export function buildMenuPermissionMeta(apps: RoleAppMenuGroup[]): RoleMenuPermi
     );
 
     return {
+      /** 使用预先生成的应用虚拟节点主键，避免把真实菜单主键误当成应用授权节点。 */
       id: appPermissionNodeIds[index],
       label: app.appName,
       parentId: 0,
@@ -250,6 +253,7 @@ export function buildMenuPermissionMeta(apps: RoleAppMenuGroup[]): RoleMenuPermi
   collectMenuMeta(treeOptions, []);
   return {
     treeOptions,
+    /** 返回应用虚拟节点索引，供弹窗同步应用级授权状态。 */
     appPermissionNodeIds,
     appIds,
     buttonIds,

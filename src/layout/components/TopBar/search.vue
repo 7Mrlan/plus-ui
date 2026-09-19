@@ -189,6 +189,7 @@ interface SearchOption {
   kind: SearchKind;
   title: string;
   subtitle: string;
+  /** 菜单项使用的图标类名；应用项由 ApplicationLogo 负责渲染，因此该字段可为空。 */
   icon?: string;
   path?: string;
   query?: string;
