@@ -14,9 +14,6 @@
         <el-checkbox v-model="menuNodeAllModel" @change="value => handleCheckedTreeNodeAll(value, 'menu')">
           {{ t('app.systemRolePermission.toggle.selectAll') }}
         </el-checkbox>
-        <el-checkbox v-model="form.menuCheckStrictly" @change="value => handleCheckedTreeConnect(value, 'menu')">
-          {{ t('app.systemRolePermission.toggle.parentChild') }}
-        </el-checkbox>
         <div class="menu-tree-permission-wrap tree-border">
           <div class="menu-tree-header" role="row">
             <span class="menu-tree-header-name">{{ t('app.systemRolePermission.header.menuName') }}</span>

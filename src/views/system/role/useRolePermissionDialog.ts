@@ -491,7 +491,7 @@ export function useRolePermissionDialog(options: UseRolePermissionDialogOptions)
    * 打开角色权限分配弹窗。
    *
    * @remarks
-   * 先读取角色基础信息，再加载菜单权限；树组件渲染完成后回填勾选，避免 Element Plus 首帧丢失 checkedKeys。
+   * 菜单授权固定采用父子联动模式，覆盖历史角色保存的严格勾选值；树组件渲染完成后再回填权限，避免 Element Plus 首帧丢失 checkedKeys。
    */
   async function handleDataScope(row: Partial<RoleVO>): Promise<void> {
     if (isProtectedAdminRole(row)) {
