@@ -1,4 +1,5 @@
 import type { CSSProperties } from 'vue';
+import type { ApplicationLogoColorStops, ApplicationLogoColors } from '@/api/sso/application/types';
 import { getUploadDisplayBaseUrl, toUploadDisplayUrl } from './upload';
 
 /** 应用 Logo 只依赖跨接口都存在的身份字段，避免页面使用不同的业务扩展字段。 */
@@ -9,6 +10,8 @@ export interface ApplicationLogoSource {
   appName?: string | null;
   /** 后端上传后保存的图标路径，缺失时使用占位 Logo。 */
   appIcon?: string | null;
+  /** 后端返回的四色数组；空数组表示使用系统默认，非空时按高光、主色、深色端和字标文字排序。 */
+  appIconColors?: ApplicationLogoColors | null;
 }
 
 /** 应用 Logo 在不同密度布局中的受控尺寸。 */
@@ -53,6 +56,14 @@ const applicationLogoPalettes: ApplicationLogoPalette[] = [
   { color: '#1bb56f', highlight: '#79e5aa', deep: '#129455' }
 ];
 
+/** Element Plus 取色器共享的推荐色；用户仍可从取色面板选择列表之外的颜色。 */
+export const applicationLogoPredefinedColors: string[] = Array.from(
+  new Set([...applicationLogoPalettes.flatMap(palette => [palette.highlight, palette.color, palette.deep]), '#FFFFFF'])
+);
+
+/** 默认字标色沿用现有白色视觉；自定义时改由四色数组的最后一项控制。 */
+const defaultApplicationLogoTextColor = '#FFFFFF';
+
 /** 将固定十六进制品牌色转换为 rgba，供 CSS 变量表达透明层次。 */
 const toRgba = (hexColor: string, alpha: number): string => {
   /** 十六进制颜色中的红色通道，用于生成对应透明度的 CSS 颜色。 */
@@ -81,37 +92,81 @@ export function getApplicationLogoText(app: ApplicationLogoSource): string {
   return name.slice(0, 1).toUpperCase();
 }
 
-/**
- * 根据应用主键生成稳定的品牌色。
- *
- * @remarks
- * 只使用 appId，因为它是应用管理接口和用户应用接口共同的稳定身份键；AppKey、分类和名称都可能变更或缺失。
- */
-export function getApplicationLogoStyle(app: ApplicationLogoSource): ApplicationLogoStyle {
-  // 只按 appId 计算颜色，保证应用在不同接口和页面中保持同一视觉身份。
-  const seed = String(app.appId);
-  /** 将稳定应用主键映射到固定色池中的位置，保持不同页面的身份色一致。 */
+/** 获取 Logo 当前使用的四色值；缺少自定义数组时按稳定 appId 返回默认值。 */
+export function getApplicationLogoColors(
+  appId: string | number,
+  appIconColors: ApplicationLogoColors | null | undefined
+): ApplicationLogoColorStops {
+  const customColors = normalizeApplicationLogoColors(appIconColors);
+  if (customColors !== null) {
+    return customColors;
+  }
+
+  /** appId 是应用管理与用户应用接口共同的稳定键，作为默认调色板索引。 */
+  const seed = String(appId);
+  /** 将应用主键稳定映射到当前默认色池中的渐变组合。 */
   const colorIndex =
     Array.from(seed).reduce((total, char) => (total * 31 + char.charCodeAt(0)) >>> 0, 17) %
     applicationLogoPalettes.length;
-  /** 当前应用选中的渐变色定义，供 Logo 的背景、文字和阴影变量共同使用。 */
+  /** 默认渐变组合及白色字标，供色盘初值和共享 Logo 样式复用。 */
   const palette = applicationLogoPalettes[colorIndex];
-  // 字标固定为白色，颜色池通过渐变深色端和阴影增强亮色背景上的层次。
+  return [palette.highlight, palette.color, palette.deep, defaultApplicationLogoTextColor];
+}
+
+/** 将后端默认空数组归一为未自定义，非空响应必须符合当前四色契约。 */
+export function normalizeApplicationLogoColors(
+  appIconColors: ApplicationLogoColors | null | undefined
+): ApplicationLogoColorStops | null {
+  if (appIconColors === null || appIconColors === undefined) {
+    return null;
+  }
+  if (!Array.isArray(appIconColors)) {
+    throw new Error('应用 appIconColors 必须是颜色数组');
+  }
+  // 后端以空数组表示未配置，必须继续使用 appId 默认色而非中断列表渲染。
+  if (appIconColors.length === 0) {
+    return null;
+  }
+  // 非空数组是用户自定义值，需满足完整四色契约才能参与所有页面的统一渲染。
+  if (appIconColors.length !== 4 || appIconColors.some(color => typeof color !== 'string' || !isHexColor(color))) {
+    throw new Error('应用 appIconColors 必须是四项 #RRGGBB 颜色数组，实际长度为 ' + appIconColors.length);
+  }
+  return [appIconColors[0], appIconColors[1], appIconColors[2], appIconColors[3]];
+}
+
+/** 判断色值是否符合 API 要求的六位十六进制格式。 */
+function isHexColor(color: string): boolean {
+  return /^#[\da-fA-F]{6}$/.test(color);
+}
+
+/**
+ * 按自定义四色数组或应用主键生成共享 Logo 的 CSS 变量。
+ *
+ * @remarks
+ * 自定义数组中的三段渐变色和字标色在所有页面共用；未配置时保留原有 appId 默认渐变和半透明白字。
+ */
+export function getApplicationLogoStyle(app: ApplicationLogoSource): ApplicationLogoStyle {
+  /** 空数组和 null 都是后端的未配置状态，必须沿用 appId 默认字色。 */
+  const customColors = normalizeApplicationLogoColors(app.appIconColors);
+  /** 解析出该应用在徽章、卡片强调态和占位字标中共享的实际四色。 */
+  const colors = getApplicationLogoColors(app.appId, customColors);
+  /** 未设置自定义数组时保留原视觉使用的轻微透明白字。 */
+  const logoInk = customColors === null ? 'rgb(255 255 255 / 88%)' : colors[3];
   return {
     /** Logo 徽章的渐变中间色。 */
-    '--app-logo-color': palette.color,
+    '--app-logo-color': colors[1],
     /** Logo 徽章的渐变高光色。 */
-    '--app-logo-highlight': palette.highlight,
+    '--app-logo-highlight': colors[0],
     /** Logo 徽章的渐变深色端。 */
-    '--app-logo-deep': palette.deep,
+    '--app-logo-deep': colors[2],
     /** Logo 占位字标使用的前景色。 */
-    '--app-logo-ink': 'rgb(255 255 255 / 88%)',
+    '--app-logo-ink': logoInk,
     /** Logo 主色的低透明度背景变量。 */
-    '--app-logo-soft': toRgba(palette.color, 0.12),
+    '--app-logo-soft': toRgba(colors[1], 0.12),
     /** Logo 主色的描边或焦点环变量。 */
-    '--app-logo-ring': toRgba(palette.color, 0.24),
+    '--app-logo-ring': toRgba(colors[1], 0.24),
     /** Logo 立体投影使用的颜色变量。 */
-    '--app-logo-shadow': toRgba(palette.deep, 0.34)
+    '--app-logo-shadow': toRgba(colors[2], 0.34)
   };
 }
 

@@ -674,11 +674,37 @@ export default {
       callbackUrl: '回调地址',
       resignationCallbackUrl: '离职回调地址',
       appIcon: '应用图标',
+      /** 标识一个字段中包含渐变色阶和字标色的应用图标配色。 */
+      appIconColors: '图标配色',
       appDescription: '应用描述',
       remark: '备注',
       authSources: '授权来源',
       appInfo: '应用信息',
       createTime: '创建时间'
+    },
+    /** 应用图标四色取色器在表单中的标签和状态提示。 */
+    iconColors: {
+      /** 色盘区域标题。 */
+      title: '自定义图标四色',
+      /** 四色数组为空时展示的状态。 */
+      defaultStatus: '系统默认',
+      /** 四色数组已设置时展示的状态。 */
+      customStatus: '自定义配色',
+      /** 说明默认映射、图片优先级和自定义配置范围。 */
+      description:
+        '按高光、主色、深色端和字标文字顺序调色；未自定义时按 AppId 自动分配，上传图片正常显示时不应用这些颜色。',
+      /** 第一项渐变色位置。 */
+      highlight: '渐变高光',
+      /** 第二项渐变色位置。 */
+      base: '渐变主色',
+      /** 第三项渐变色位置。 */
+      deep: '渐变深色端',
+      /** 第四项渐变色位置。 */
+      text: '字标文字',
+      /** 预览组件展示的内容类型。 */
+      preview: '字标预览',
+      /** 将自定义数组清空以恢复系统默认映射。 */
+      restoreDefault: '恢复系统默认'
     },
     placeholder: {
       appName: '请输入应用名称',
@@ -1010,7 +1036,8 @@ export default {
     // 仅在首层强制删除警告中继续操作后显示第二次确认。
     forceDeleteConfirmTitle: '最后确认强制删除',
     // 第二次确认再次点明目标菜单和关联角色，避免误把首层警告当作最终删除。
-    forceDeleteConfirmMessage: '菜单「{name}」仍授权给 {count} 个角色，强制删除可能影响这些角色的菜单配置。确认继续吗？',
+    forceDeleteConfirmMessage:
+      '菜单「{name}」仍授权给 {count} 个角色，强制删除可能影响这些角色的菜单配置。确认继续吗？',
     // 只有第二次确认按钮会触发实际删除请求。
     forceDeleteConfirmButton: '确认强制删除',
     // 仅在预检查发现角色分配后显示危险操作按钮。

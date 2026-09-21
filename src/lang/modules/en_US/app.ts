@@ -680,11 +680,37 @@ export default {
       callbackUrl: 'Callback URL',
       resignationCallbackUrl: 'Resignation Callback URL',
       appIcon: 'App Icon',
+      /** Labels the application icon palette stored as one four-color field. */
+      appIconColors: 'Icon colors',
       appDescription: 'App Description',
       remark: 'Remark',
       authSources: 'Auth Sources',
       appInfo: 'App Info',
       createTime: 'Created At'
+    },
+    /** Labels and status text for the four-stop application icon editor. */
+    iconColors: {
+      /** Palette editor heading. */
+      title: 'Custom icon colors',
+      /** State shown while the app uses its appId-derived palette. */
+      defaultStatus: 'System default',
+      /** State shown after a custom four-color array is selected. */
+      customStatus: 'Custom palette',
+      /** Explains stop order, default mapping, and image priority. */
+      description:
+        'Choose highlight, base, deep, and text colors. Without a custom palette, colors follow AppId; loaded images are never tinted.',
+      /** First gradient stop. */
+      highlight: 'Gradient highlight',
+      /** Second gradient stop. */
+      base: 'Gradient base',
+      /** Third gradient stop. */
+      deep: 'Gradient deep end',
+      /** Fourth color used by the fallback wordmark. */
+      text: 'Wordmark text',
+      /** Describes the shared component shown beside the controls. */
+      preview: 'Wordmark preview',
+      /** Clears the custom array and restores automatic colors. */
+      restoreDefault: 'Use system defaults'
     },
     placeholder: {
       appName: 'Enter app name',

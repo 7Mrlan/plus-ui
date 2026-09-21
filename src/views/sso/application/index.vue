@@ -179,6 +179,72 @@
           </template>
         </el-input>
       </template>
+      <template #appIconColors>
+        <div class="application-logo-color-editor">
+          <div class="application-logo-color-editor__header">
+            <div class="application-logo-color-editor__title-group">
+              <span class="application-logo-color-editor__title">{{ $t('app.ssoApplication.iconColors.title') }}</span>
+              <el-tag size="small" effect="plain" :type="hasCustomApplicationLogoColors ? 'success' : 'info'">
+                {{
+                  $t(
+                    hasCustomApplicationLogoColors
+                      ? 'app.ssoApplication.iconColors.customStatus'
+                      : 'app.ssoApplication.iconColors.defaultStatus'
+                  )
+                }}
+              </el-tag>
+            </div>
+            <el-button
+              v-if="hasCustomApplicationLogoColors"
+              text
+              type="primary"
+              native-type="button"
+              :disabled="buttonLoading"
+              @click="restoreSystemApplicationLogoColors"
+            >
+              {{ $t('app.ssoApplication.iconColors.restoreDefault') }}
+            </el-button>
+          </div>
+          <p class="application-logo-color-editor__description">
+            {{ $t('app.ssoApplication.iconColors.description') }}
+          </p>
+          <div class="application-logo-color-editor__layout">
+            <div class="application-logo-color-editor__swatches">
+              <div
+                v-for="colorIndex in applicationLogoColorIndexes"
+                :key="colorIndex"
+                class="application-logo-color-control"
+              >
+                <span class="application-logo-color-control__label">
+                  {{ applicationLogoColorLabels[colorIndex] }}
+                </span>
+                <div class="application-logo-color-control__value-row">
+                  <code class="application-logo-color-control__value">
+                    {{ applicationLogoColorValues[colorIndex].toUpperCase() }}
+                  </code>
+                  <el-color-picker
+                    :model-value="applicationLogoColorValues[colorIndex]"
+                    :predefine="applicationLogoPredefinedColors"
+                    :aria-label="applicationLogoColorLabels[colorIndex]"
+                    :disabled="buttonLoading"
+                    :show-alpha="false"
+                    :clearable="false"
+                    color-format="hex"
+                    size="small"
+                    @change="value => updateApplicationLogoColor(colorIndex, value)"
+                  />
+                </div>
+              </div>
+            </div>
+            <aside class="application-logo-color-editor__preview">
+              <span class="application-logo-color-editor__preview-label">
+                {{ $t('app.ssoApplication.iconColors.preview') }}
+              </span>
+              <application-logo :app="applicationLogoPreviewApp" size="standard" />
+            </aside>
+          </div>
+        </div>
+      </template>
     </hyn-dialog>
   </div>
 </template>
@@ -186,7 +252,13 @@
 <script setup name="SsoApplication" lang="ts">
 import type { Ref } from 'vue';
 import { Delete, DocumentCopy, Edit, Plus, Refresh, Search } from '@element-plus/icons-vue';
-import type { ApplicationForm, ApplicationQuery, ApplicationStatus, ApplicationVO } from '@/api/sso/application/types';
+import type {
+  ApplicationForm,
+  ApplicationLogoColorStops,
+  ApplicationQuery,
+  ApplicationStatus,
+  ApplicationVO
+} from '@/api/sso/application/types';
 import type {
   HynDialogExpose,
   HynDialogField,
@@ -208,6 +280,12 @@ import { useFormDialog } from '@/hooks/dialog/useFormDialog';
 import { useSearchReset } from '@/hooks/form/useSearchReset';
 import { useTableSelection } from '@/hooks/table/useTableSelection';
 import modal from '@/plugins/modal';
+import {
+  applicationLogoPredefinedColors,
+  getApplicationLogoColors,
+  normalizeApplicationLogoColors,
+  type ApplicationLogoSource
+} from '@/utils/applicationLogo';
 import { useDict } from '@/utils/dict';
 import { useAppI18n } from '@/utils/i18n';
 
@@ -239,6 +317,8 @@ const grantTypeOptions: GrantTypeOption[] = [
   { label: 'implicit', value: 'implicit' }
 ];
 const applicationIconFileTypes: string[] = ['png', 'jpg', 'jpeg', 'webp', 'svg', 'ico'];
+/** 新建应用尚无 appId 时用于展示默认预览，不会写入业务表单或提交给后端。 */
+const applicationLogoPreviewId = 'new-application-preview';
 
 const { oauth_app_category } = toRefs(useDict('oauth_app_category')) as unknown as DictRefs;
 const { t } = useAppI18n();
@@ -271,6 +351,8 @@ function createInitialFormData(): ApplicationForm {
     appSecret: '',
     appName: '',
     appIcon: '',
+    /** 空数组与后端默认响应一致，保存时按 appId 自动分配系统配色。 */
+    appIconColors: [],
     appCategory: '',
     callbackUrl: '',
     resignationCallbackUrl: '',
@@ -305,6 +387,34 @@ const data = reactive<PageData<ApplicationForm, ApplicationQuery>>({
 });
 
 const { queryParams, form } = toRefs<PageData<ApplicationForm, ApplicationQuery>>(data);
+/** 四个取色器按共享组件的四色数组顺序展示，保证编辑位和渐变位置一一对应。 */
+const applicationLogoColorIndexes = [0, 1, 2, 3] as const;
+/** 色位名称由 i18n 提供，色盘、辅助文本和键盘可访问名称共用。 */
+const applicationLogoColorLabels = computed<string[]>(() => [
+  t('app.ssoApplication.iconColors.highlight'),
+  t('app.ssoApplication.iconColors.base'),
+  t('app.ssoApplication.iconColors.deep'),
+  t('app.ssoApplication.iconColors.text')
+]);
+/** 预览缺省值与真实 Logo 使用相同的 appId 默认色解析规则。 */
+const applicationLogoColorValues = computed(() =>
+  getApplicationLogoColors(form.value.appId ?? applicationLogoPreviewId, form.value.appIconColors)
+);
+/** 配色预览固定展示字标回退态，不让表单中的上传图片遮住色值效果。 */
+const applicationLogoPreviewApp = computed<ApplicationLogoSource>(() => ({
+  /** 编辑态沿用应用真实主键，新建态只用于稳定生成预览默认色。 */
+  appId: form.value.appId ?? applicationLogoPreviewId,
+  /** 预览字标复用应用名称，和各页面实际占位内容保持一致。 */
+  appName: form.value.appName,
+  /** 预览固定显示文字 Logo，上传图片由应用列表中的正式组件展示。 */
+  appIcon: null,
+  /** 空数组或 null 保留默认预览，完整数组则预览当前自定义四色。 */
+  appIconColors: form.value.appIconColors
+}));
+/** 只有完整四色数组才表示自定义模式；空数组或 null 继续按 appId 自动分配。 */
+const hasCustomApplicationLogoColors = computed(
+  () => normalizeApplicationLogoColors(form.value.appIconColors) !== null
+);
 // SSO 应用校验保护回调地址、状态和客户端标识，错误配置会影响授权跳转。
 const rules = computed<ElFormRules>(() => ({
   appName: [{ required: true, message: t('app.ssoApplication.rule.appName'), trigger: 'blur' }],
@@ -410,6 +520,18 @@ const applicationFormFields = computed<HynDialogField<ApplicationForm>[]>(() => 
     limit: 1,
     fileSize: 2,
     fileType: applicationIconFileTypes
+  },
+  {
+    /** slot 键与下方 HynDialog 模板名对应，避免把四色数组拆成四个 DTO 字段。 */
+    key: 'appIconColors',
+    /** 一个配色字段包含三段渐变和字标色，表单上仍作为单一配置项呈现。 */
+    label: t('app.ssoApplication.field.appIconColors'),
+    /** HynForm 通过该属性将完整四色数组纳入新增/编辑模型。 */
+    prop: 'appIconColors',
+    /** 四个 Element Plus 色盘和预览需要业务专属排版，因此复用现有 slot。 */
+    type: 'slot',
+    /** 配色编辑器与预览并排时需要使用表单的完整内容宽度。 */
+    span: 'full'
   },
   {
     key: 'appDescription',
@@ -579,6 +701,8 @@ function createApplicationForm(application: ApplicationVO): ApplicationForm {
   return {
     ...createInitialFormData(),
     ...application,
+    /** 将后端默认空数组归一后写回表单，避免保存旧记录时发送非标准状态。 */
+    appIconColors: normalizeApplicationLogoColors(application.appIconColors) ?? [],
     authSourceList: resolveAuthSources(application)
   };
 }
@@ -601,6 +725,40 @@ function createSubmitPayload(source: ApplicationForm): ApplicationForm {
   delete payload.appKey;
   delete payload.appSecret;
   return payload;
+}
+
+/** 更新单个渐变色位并保留其余颜色，保存前仍验证完整四色契约。 */
+function updateApplicationLogoColor(index: number, color: string | null): void {
+  if (color === null) {
+    throw new Error('图标色盘返回空值；恢复默认配色请使用“恢复系统默认”按钮');
+  }
+
+  const [highlight, base, deep, text] = applicationLogoColorValues.value;
+  let colors: ApplicationLogoColorStops;
+  // 数组索引有固定视觉含义，显式映射可避免只改一个色位时重排其他三色。
+  switch (index) {
+    case 0:
+      colors = [color, base, deep, text];
+      break;
+    case 1:
+      colors = [highlight, color, deep, text];
+      break;
+    case 2:
+      colors = [highlight, base, color, text];
+      break;
+    case 3:
+      colors = [highlight, base, deep, color];
+      break;
+    default:
+      throw new RangeError('未知的应用 Logo 色位索引：' + index);
+  }
+
+  form.value.appIconColors = getApplicationLogoColors(form.value.appId ?? applicationLogoPreviewId, colors);
+}
+
+/** 清除完整四色数组，让 Logo 恢复由 appId 决定的系统默认渐变。 */
+function restoreSystemApplicationLogoColors(): void {
+  form.value.appIconColors = [];
 }
 
 /** 查询 OAuth 应用列表并同步分页总数。 */
@@ -887,6 +1045,104 @@ onMounted(() => {
   }
 }
 
+.application-logo-color-editor {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--el-border-color-lighter);
+  border-radius: 12px;
+  background: var(--el-fill-color-lighter);
+}
+
+.application-logo-color-editor__header,
+.application-logo-color-editor__title-group,
+.application-logo-color-control__value-row {
+  display: flex;
+  align-items: center;
+}
+
+.application-logo-color-editor__header {
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.application-logo-color-editor__title-group {
+  min-width: 0;
+  gap: 8px;
+}
+
+.application-logo-color-editor__title {
+  color: var(--el-text-color-primary);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.application-logo-color-editor__description {
+  margin: 0;
+  color: var(--el-text-color-secondary);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.application-logo-color-editor__layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 104px;
+  align-items: stretch;
+  gap: 10px;
+}
+
+.application-logo-color-editor__swatches {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.application-logo-color-control,
+.application-logo-color-editor__preview {
+  border: 1px solid var(--el-border-color-lighter);
+  border-radius: 10px;
+  background: var(--el-bg-color);
+}
+
+.application-logo-color-control {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+  padding: 9px 10px;
+}
+
+.application-logo-color-control__label,
+.application-logo-color-editor__preview-label {
+  color: var(--el-text-color-secondary);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.application-logo-color-control__value-row {
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.application-logo-color-control__value {
+  overflow: hidden;
+  color: var(--el-text-color-primary);
+  font-size: 11px;
+  text-overflow: ellipsis;
+}
+
+.application-logo-color-editor__preview {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 9px;
+  padding: 10px 6px;
+}
+
 .application-row-actions {
   display: flex;
   align-items: center;
@@ -894,6 +1150,19 @@ onMounted(() => {
 
   :deep(.el-button + .el-button) {
     margin-left: 0;
+  }
+}
+
+@media (max-width: 640px) {
+  .application-logo-color-editor__layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .application-logo-color-editor__preview {
+    min-height: 76px;
+    flex-direction: row;
+    justify-content: flex-start;
+    padding: 10px 14px;
   }
 }
 

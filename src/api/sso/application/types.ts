@@ -5,6 +5,21 @@
  * 具体字典值以当前后端契约为准，前端只按类型约束传递。
  */
 export type ApplicationStatus = '0' | '1' | '2' | '3';
+
+/** OAuth 应用自定义配色的四项数组，顺序固定为高光、主色、深色端和字标文字色。 */
+export type ApplicationLogoColorStops = readonly [
+  /** 渐变顶部高光色。 */
+  highlight: string,
+  /** 渐变中间主色。 */
+  base: string,
+  /** 渐变底部深色端。 */
+  deep: string,
+  /** 占位 Logo 内部字标颜色。 */
+  text: string
+];
+
+/** 后端应用配色字段为空数组时表示未自定义；非空时必须使用完整四色数组。 */
+export type ApplicationLogoColors = readonly [] | ApplicationLogoColorStops;
 /**
  * OAuthGeneric接口响应结构。
  *
@@ -75,6 +90,8 @@ export interface ApplicationVO extends BaseEntity {
    * 应用图标资源路径。
    */
   appIcon?: string;
+  /** 应用 Logo 四色配置；null 或空数组表示未自定义并按 appId 使用系统默认配色。 */
+  appIconColors?: ApplicationLogoColors | null;
   /**
    * 应用分类字典值。
    */
@@ -151,6 +168,8 @@ export interface ApplicationForm extends BaseEntity {
    * 应用图标资源路径。
    */
   appIcon?: string;
+  /** 应用 Logo 四色配置；传空数组表示清除自定义配色并恢复系统默认。 */
+  appIconColors?: ApplicationLogoColors | null;
   /**
    * 应用分类字典值。
    */

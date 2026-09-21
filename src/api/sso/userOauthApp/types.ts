@@ -1,3 +1,4 @@
+import type { ApplicationLogoColors } from '@/api/sso/application/types';
 import type { PageResult } from '@/api/types';
 /**
  * 用户授权应用扩展查询参数。
@@ -58,6 +59,8 @@ export interface UserOAuthAppVO extends BaseEntity {
    * 应用图标资源路径。
    */
   appIcon?: string | null;
+  /** 应用 Logo 的四色配置；用户应用各展示接口需透传应用管理对象中的同一数组。 */
+  appIconColors?: ApplicationLogoColors | null;
   /**
    * 应用分类字典值。
    */
@@ -142,6 +145,8 @@ export interface UserOAuthAppForm extends BaseEntity {
    * 应用图标资源路径。
    */
   appIcon?: string | null;
+  /** 用户应用表单携带的应用 Logo 四色数组；清空时传空数组恢复系统默认。 */
+  appIconColors?: ApplicationLogoColors | null;
   /**
    * 应用分类字典值。
    */

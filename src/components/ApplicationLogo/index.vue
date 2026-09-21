@@ -1,7 +1,7 @@
 <template>
   <span
     class="application-logo"
-    :class="[`application-logo--${size}`, { 'is-fallback': !shouldRenderImage }]"
+    :class="[`application-logo--${size}`, { 'is-fallback': !shouldRenderImage, 'is-image': shouldRenderImage }]"
     :style="logoStyle"
     aria-hidden="true"
   >
@@ -73,7 +73,6 @@ function handleIconLoadError(): void {
   --application-logo-size: 40px;
   --application-logo-radius: 10px;
   --application-logo-font-size: 13px;
-  --application-logo-image-surface: rgb(255 255 255 / 82%);
 
   position: relative;
   display: inline-flex;
@@ -114,13 +113,18 @@ function handleIconLoadError(): void {
     pointer-events: none;
   }
 
+  &.is-image {
+    background: transparent;
+    box-shadow: none;
+  }
+
   img {
     display: block;
     box-sizing: border-box;
     width: 100%;
     height: 100%;
-    padding: 3px;
-    background: var(--application-logo-image-surface);
+    padding: 0;
+    background: transparent;
     object-fit: contain;
     position: absolute;
     inset: 0;
@@ -179,6 +183,10 @@ function handleIconLoadError(): void {
     0 3px 7px -5px rgb(0 0 0 / 44%),
     inset 0 1px 0 rgb(255 255 255 / 42%),
     inset 0 -2px 0 rgb(0 0 0 / 18%);
+}
+
+:global(html.dark) .application-logo.is-image {
+  box-shadow: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
