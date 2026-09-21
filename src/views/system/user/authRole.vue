@@ -1,28 +1,56 @@
 <template>
   <div class="p-2 app-container auth-role-page">
-    <el-card shadow="hover" class="search-panel auth-role-info">
-      <template #header>
-        <div class="panel-heading">
-          <div>
-            <h3>{{ t('app.systemUser.authRole.basicInfo') }}</h3>
+    <div class="search-wrap">
+      <el-card shadow="hover" class="search-panel auth-role-info">
+        <template #header>
+          <div class="panel-heading">
+            <div>
+              <h2 class="auth-role-heading">{{ t('app.systemUser.authRole.basicInfo') }}</h2>
+            </div>
           </div>
+        </template>
+        <div class="auth-role-info__content">
+          <div class="auth-role-info__tags" role="list" :aria-label="t('app.systemUser.authRole.basicInfo')">
+            <el-tag class="auth-role-info__tag" effect="plain" role="listitem">
+              <span class="auth-role-info__tag-label">{{ t('app.systemUser.field.nickName') }}</span>
+              <span class="auth-role-info__tag-value">{{ form.nickName }}</span>
+            </el-tag>
+            <el-tag class="auth-role-info__tag" effect="plain" role="listitem">
+              <span class="auth-role-info__tag-label">{{ t('app.systemUser.field.loginAccount') }}</span>
+              <span class="auth-role-info__tag-value">{{ form.userName }}</span>
+            </el-tag>
+          </div>
+          <el-form
+            :model="roleNameForm"
+            :inline="true"
+            class="query-form auth-role-search-form"
+            @submit.prevent="handleRoleNameSearch"
+          >
+            <el-form-item :label="t('app.systemRole.field.roleName')" prop="roleName">
+              <el-input
+                v-model="roleNameForm.roleName"
+                :placeholder="t('app.systemRole.placeholder.roleName')"
+                clearable
+              />
+            </el-form-item>
+            <el-form-item>
+              <el-button type="primary" icon="Search" native-type="button" @click="handleRoleNameSearch">
+                {{ t('app.common.search') }}
+              </el-button>
+              <el-button icon="Refresh" native-type="button" @click="resetRoleNameSearch">
+                {{ t('app.common.reset') }}
+              </el-button>
+            </el-form-item>
+          </el-form>
         </div>
-      </template>
-      <el-form :model="form" :inline="true" class="query-form auth-role-form">
-        <el-form-item :label="t('app.systemUser.field.nickName')" prop="nickName">
-          <el-input v-model="form.nickName" disabled />
-        </el-form-item>
-        <el-form-item :label="t('app.systemUser.field.loginAccount')" prop="userName">
-          <el-input v-model="form.userName" disabled />
-        </el-form-item>
-      </el-form>
-    </el-card>
+      </el-card>
+    </div>
 
     <el-card shadow="hover" class="table-panel">
       <template #header>
         <div class="toolbar-shell">
           <div class="table-heading">
-            <h3>{{ t('app.systemUser.authRole.roleInfo') }}</h3>
+            <h2 class="auth-role-heading">{{ t('app.systemUser.authRole.roleInfo') }}</h2>
           </div>
           <div class="toolbar-actions">
             <el-button type="primary" @click="submitForm()">{{ t('app.common.submit') }}</el-button>
@@ -72,6 +100,7 @@
         <span v-else class="auth-role-selected__empty">{{ t('app.systemUser.authRole.noSelectedRoles') }}</span>
       </div>
       <hyn-virtual-table
+        class="data-table"
         v-model:selected-row-keys="roleIds"
         :rows="pagedRoles"
         :columns="authRoleTableColumns"
@@ -134,7 +163,13 @@ const router = useRouter();
 const { t } = useAppI18n();
 
 const loading = ref(true);
-const total = ref(0);
+/** 角色名称表单只保存输入态，筛选结果在用户明确提交查询后更新。 */
+const roleNameForm = reactive({
+  /** 保留尚未提交的角色名称输入，允许用户编辑或重置搜索条件。 */
+  roleName: ''
+});
+/** 已提交的角色名称关键词，仅在接口返回的可授权候选角色中匹配。 */
+const roleNameFilter = ref('');
 const pageNum = ref(1);
 const pageSize = ref(10);
 const roleIds = ref<HynVirtualTableKey[]>([]);
@@ -155,8 +190,16 @@ let selectedTagsMeasureTimer: number | null = null;
 let selectedTagsMeasurementActive = false;
 let selectedTagsWindowResizeBound = false;
 
+/** 按已提交的名称关键词过滤候选角色；空角色名不匹配，且不会阻断搜索。 */
+const filteredRoles = computed(() => {
+  const keyword = roleNameFilter.value;
+  return keyword ? roles.value.filter(role => role.roleName?.toLowerCase().includes(keyword) ?? false) : roles.value;
+});
+/** 分页总数始终对应当前筛选结果，避免过滤后分页器仍显示未筛选数量。 */
+const total = computed(() => filteredRoles.value.length);
+/** 对筛选结果切片，确保角色名称查询与现有前端分页使用同一候选集合。 */
 const pagedRoles = computed(() =>
-  roles.value.slice((pageNum.value - 1) * pageSize.value, pageNum.value * pageSize.value)
+  filteredRoles.value.slice((pageNum.value - 1) * pageSize.value, pageNum.value * pageSize.value)
 );
 const roleMap = computed(() => {
   const nextMap = new Map<string, RoleVO>();
@@ -182,6 +225,19 @@ const authRoleTableColumns = computed<HynVirtualTableColumn<RoleVO>[]>(() => [
   { key: 'roleKey', title: t('app.systemUser.authRole.roleKey'), field: 'roleKey', minWidth: 160, align: 'center' },
   { key: 'createTime', title: t('app.systemUser.field.createTime'), field: 'createTime', width: 180, align: 'center' }
 ]);
+
+/** 应用角色名称筛选条件，并将结果分页重置到第一页。 */
+function handleRoleNameSearch(): void {
+  roleNameFilter.value = roleNameForm.roleName.trim().toLowerCase();
+  pageNum.value = 1;
+}
+
+/** 清除角色名称筛选并返回完整候选角色列表的第一页。 */
+function resetRoleNameSearch(): void {
+  roleNameForm.roleName = '';
+  roleNameFilter.value = '';
+  pageNum.value = 1;
+}
 
 /** 单击选中行数据 */
 const clickRow = (row: RoleVO) => {
@@ -238,10 +294,10 @@ const isAuthRoleDisabled = (row: RoleVO): boolean => {
   return !checkSelectable(row);
 };
 
-/** 返回角色标签文案，缺少详情时退回角色主键，避免已选集合没有可见回显。 */
+/** 返回角色标签文案；角色详情或名称为空时退回角色主键，避免已选集合没有可见回显。 */
 function resolveRoleLabel(roleId: HynVirtualTableKey): string {
   const role = roleMap.value.get(String(roleId));
-  return role ? role.roleName : String(roleId);
+  return role?.roleName?.trim() || String(roleId);
 }
 
 /** 保持标签关闭能力与表格行级禁用规则一致，停用角色不允许在前端直接变更授权。 */
@@ -441,7 +497,6 @@ const getList = async () => {
     Object.assign(form.value, data.user);
     roles.value = data.roles ?? [];
     selectedRoles.value = data.user.roles ?? [];
-    total.value = roles.value.length;
     roleIds.value = resolveAuthRoleIds(data);
     scheduleSelectedRoleOverflowUpdate();
     loading.value = false;
@@ -486,6 +541,55 @@ onBeforeUnmount(() => {
   padding-top: 14px !important;
 }
 
+.auth-role-info__content {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.auth-role-info__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.auth-role-info__tags :deep(.auth-role-info__tag) {
+  height: var(--app-control-height);
+  padding: 0 12px;
+  border-color: var(--app-surface-border);
+  background: var(--app-surface-bg);
+  color: var(--app-text-body);
+}
+
+.auth-role-info__tag-label {
+  color: var(--app-text-title);
+  font-size: var(--app-font-size-caption);
+}
+
+.auth-role-info__tag-value {
+  margin-left: 8px;
+  color: var(--app-text-title);
+  font-weight: 600;
+}
+
+.auth-role-heading {
+  margin: 0;
+  color: var(--app-text-title);
+  font-size: var(--app-font-size-title);
+  font-weight: 600;
+  line-height: var(--app-line-height-title);
+}
+
+.auth-role-search-form {
+  flex: 0 0 auto;
+  padding-top: 14px;
+  border-top: 1px solid var(--app-surface-border);
+}
+
+.auth-role-search-form :deep(.el-input) {
+  width: 320px;
+}
+
 .auth-role-selected {
   padding-bottom: 12px;
 }
@@ -513,6 +617,19 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: 8px;
   margin-left: auto;
+}
+
+.auth-role-selected__actions :deep(.el-button--primary.is-text) {
+  color: var(--app-accent-active);
+}
+
+:global(html.dark) .auth-role-selected__actions :deep(.el-button--primary.is-text) {
+  color: var(--app-text-title);
+}
+
+.auth-role-page :deep(.pagination-container .el-pagination__total),
+.auth-role-page :deep(.pagination-container .el-pagination__goto) {
+  color: var(--app-text-title);
 }
 
 .auth-role-selected__toggle :deep(.el-icon) {
@@ -548,6 +665,7 @@ onBeforeUnmount(() => {
   height: var(--auth-role-tag-height);
   max-width: min(180px, 100%);
   flex: 0 1 auto;
+  color: var(--app-text-title);
 }
 
 .auth-role-selected__tags :deep(.el-tag__content) {
