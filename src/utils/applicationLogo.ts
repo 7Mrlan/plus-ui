@@ -25,7 +25,7 @@ export interface ApplicationLogoStyle extends CSSProperties {
   '--app-logo-highlight': string;
   /** Logo 渐变深色端。 */
   '--app-logo-deep': string;
-  /** Logo 字标前景色，所有占位徽章统一使用白色。 */
+  /** Logo 字标前景色，由四色配置的最后一项统一控制。 */
   '--app-logo-ink': string;
   /** Logo 主色的低透明度背景。 */
   '--app-logo-soft': string;
@@ -35,7 +35,7 @@ export interface ApplicationLogoStyle extends CSSProperties {
   '--app-logo-shadow': string;
 }
 
-/** 参考图的高饱和蓝绿渐变组合，辅以少量珊瑚红区分应用，排除紫色、黄色和棕色。 */
+/** 默认身份色池保留产品确认的七组，并以青碧和青柠色填补较大的色相间隔。 */
 interface ApplicationLogoPalette {
   /** 渐变底色的中间色。 */
   color: string;
@@ -45,15 +45,17 @@ interface ApplicationLogoPalette {
   deep: string;
 }
 
-/** 固定的应用身份色池；每项按中间色、高光色和深色端组成统一渐变。 */
+/** 固定的应用身份色池；每组按高光、主色和深色端组成渐变。 */
 const applicationLogoPalettes: ApplicationLogoPalette[] = [
-  { color: '#33d29d', highlight: '#7ae9c2', deep: '#14b57d' },
-  { color: '#2f8ff4', highlight: '#75baff', deep: '#1a70dd' },
-  { color: '#18c6d4', highlight: '#61e5ec', deep: '#00a9bc' },
-  { color: '#0ea5a4', highlight: '#63ded5', deep: '#078b8a' },
-  { color: '#356ae6', highlight: '#78a5ff', deep: '#1d4fd0' },
-  { color: '#ff6b6b', highlight: '#ff9aa5', deep: '#e83c59' },
-  { color: '#1bb56f', highlight: '#79e5aa', deep: '#129455' }
+  { highlight: '#75BAFF', color: '#2F8FF4', deep: '#1A70DD' },
+  { highlight: '#759FFF', color: '#2F67F5', deep: '#1B1BDE' },
+  { highlight: '#9875FF', color: '#772FF5', deep: '#3E1BDE' },
+  { highlight: '#FF75E6', color: '#F52FD7', deep: '#DE1BB7' },
+  { highlight: '#FF7575', color: '#F52F2F', deep: '#DE1B1B' },
+  { highlight: '#FFC375', color: '#F5A92F', deep: '#DEA11B' },
+  { highlight: '#75FFA8', color: '#2FF57B', deep: '#1BDE7F' },
+  { highlight: '#66E7DD', color: '#0A7773', deep: '#04585C' },
+  { highlight: '#B8E957', color: '#4D7F12', deep: '#355D0C' }
 ];
 
 /** Element Plus 取色器共享的推荐色；用户仍可从取色面板选择列表之外的颜色。 */
@@ -61,7 +63,7 @@ export const applicationLogoPredefinedColors: string[] = Array.from(
   new Set([...applicationLogoPalettes.flatMap(palette => [palette.highlight, palette.color, palette.deep]), '#FFFFFF'])
 );
 
-/** 默认字标色沿用现有白色视觉；自定义时改由四色数组的最后一项控制。 */
+/** 默认字标使用白色；自定义色由四色数组的最后一项控制。 */
 const defaultApplicationLogoTextColor = '#FFFFFF';
 
 /** 将固定十六进制品牌色转换为 rgba，供 CSS 变量表达透明层次。 */
@@ -92,9 +94,9 @@ export function getApplicationLogoText(app: ApplicationLogoSource): string {
   return name.slice(0, 1).toUpperCase();
 }
 
-/** 获取 Logo 当前使用的四色值；缺少自定义数组时按稳定 appId 返回默认值。 */
+/** 获取 Logo 当前使用的四色值；缺少自定义数组时按身份种子返回默认值。 */
 export function getApplicationLogoColors(
-  appId: string | number,
+  identitySeed: string | number,
   appIconColors: ApplicationLogoColors | null | undefined
 ): ApplicationLogoColorStops {
   const customColors = normalizeApplicationLogoColors(appIconColors);
@@ -102,9 +104,9 @@ export function getApplicationLogoColors(
     return customColors;
   }
 
-  /** appId 是应用管理与用户应用接口共同的稳定键，作为默认调色板索引。 */
-  const seed = String(appId);
-  /** 将应用主键稳定映射到当前默认色池中的渐变组合。 */
+  /** 已有应用使用 appId，新建应用保存前使用名称作为稳定默认色索引。 */
+  const seed = String(identitySeed);
+  /** 将应用身份种子稳定映射到当前默认色池中的渐变组合。 */
   const colorIndex =
     Array.from(seed).reduce((total, char) => (total * 31 + char.charCodeAt(0)) >>> 0, 17) %
     applicationLogoPalettes.length;

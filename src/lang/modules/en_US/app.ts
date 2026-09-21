@@ -698,7 +698,7 @@ export default {
       customStatus: 'Custom palette',
       /** Explains stop order, default mapping, and image priority. */
       description:
-        'Choose highlight, base, deep, and text colors. Without a custom palette, colors follow AppId; loaded images are never tinted.',
+        'Choose highlight, base, deep, and text colors. Existing apps use AppId defaults; new apps seed defaults from the name and save them. Loaded images are never tinted.',
       /** First gradient stop. */
       highlight: 'Gradient highlight',
       /** Second gradient stop. */

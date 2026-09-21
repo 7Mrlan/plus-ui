@@ -320,6 +320,14 @@ const applicationIconFileTypes: string[] = ['png', 'jpg', 'jpeg', 'webp', 'svg',
 /** 新建应用尚无 appId 时用于展示默认预览，不会写入业务表单或提交给后端。 */
 const applicationLogoPreviewId = 'new-application-preview';
 
+/** 新建应用的 appId 由后端生成，保存前用应用名称选择默认组并保持预览一致。 */
+function getApplicationLogoColorSeed(source: Pick<ApplicationForm, 'appId' | 'appName'>): string | number {
+  if (source.appId !== undefined && source.appId !== '') {
+    return source.appId;
+  }
+  return source.appName?.trim() || applicationLogoPreviewId;
+}
+
 const { oauth_app_category } = toRefs(useDict('oauth_app_category')) as unknown as DictRefs;
 const { t } = useAppI18n();
 // 应用状态选项在页面边界归一化为 label/value，表单、筛选和展示组件共享同一口径。
@@ -396,14 +404,14 @@ const applicationLogoColorLabels = computed<string[]>(() => [
   t('app.ssoApplication.iconColors.deep'),
   t('app.ssoApplication.iconColors.text')
 ]);
-/** 预览缺省值与真实 Logo 使用相同的 appId 默认色解析规则。 */
+/** 色盘预览与提交共用身份种子，保证保存的默认四色与预览一致。 */
 const applicationLogoColorValues = computed(() =>
-  getApplicationLogoColors(form.value.appId ?? applicationLogoPreviewId, form.value.appIconColors)
+  getApplicationLogoColors(getApplicationLogoColorSeed(form.value), form.value.appIconColors)
 );
 /** 配色预览固定展示字标回退态，不让表单中的上传图片遮住色值效果。 */
 const applicationLogoPreviewApp = computed<ApplicationLogoSource>(() => ({
   /** 编辑态沿用应用真实主键，新建态只用于稳定生成预览默认色。 */
-  appId: form.value.appId ?? applicationLogoPreviewId,
+  appId: getApplicationLogoColorSeed(form.value),
   /** 预览字标复用应用名称，和各页面实际占位内容保持一致。 */
   appName: form.value.appName,
   /** 预览固定显示文字 Logo，上传图片由应用列表中的正式组件展示。 */
@@ -712,11 +720,16 @@ function assignApplicationForm(application: ApplicationVO): void {
   Object.assign(form.value, createApplicationForm(application));
 }
 
-/** 构造提交体，同步后端字符串字段和数组字段，且不修改表单原对象。 */
+/** 构造提交体并保留现有数组字段；默认四色在请求边界物化，且不修改表单原对象。 */
 function createSubmitPayload(source: ApplicationForm): ApplicationForm {
   const authSourceList = Array.isArray(source.authSourceList) ? source.authSourceList.filter(Boolean) : [];
+  const appIconColors =
+    normalizeApplicationLogoColors(source.appIconColors) ??
+    getApplicationLogoColors(getApplicationLogoColorSeed(source), []);
   const payload: ApplicationForm = {
     ...source,
+    /** 后端持久化完整四色；空表单值不会以空数组提交。 */
+    appIconColors,
     grantType: source.grantType || defaultApplicationGrantType,
     authSourceList,
     authSources: authSourceList.join(',')
@@ -753,10 +766,10 @@ function updateApplicationLogoColor(index: number, color: string | null): void {
       throw new RangeError('未知的应用 Logo 色位索引：' + index);
   }
 
-  form.value.appIconColors = getApplicationLogoColors(form.value.appId ?? applicationLogoPreviewId, colors);
+  form.value.appIconColors = getApplicationLogoColors(getApplicationLogoColorSeed(form.value), colors);
 }
 
-/** 清除完整四色数组，让 Logo 恢复由 appId 决定的系统默认渐变。 */
+/** 清除自定义四色，让预览恢复当前身份默认渐变，并由提交逻辑保存解析后的默认值。 */
 function restoreSystemApplicationLogoColors(): void {
   form.value.appIconColors = [];
 }
