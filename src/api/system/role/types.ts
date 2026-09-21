@@ -128,10 +128,6 @@ export interface RoleQuery extends PageQuery {
    */
   roleKey: string;
   /**
-   * 后端用于模糊筛选角色权限字符的查询参数。
-   */
-  perms?: string;
-  /**
    * 归属部门主键；为空时不按部门筛选角色。
    */
   deptId?: string | number;

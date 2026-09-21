@@ -1001,7 +1001,34 @@ export default {
     importFileTip: 'Only xls and xlsx files are allowed.',
     importSuccess: 'Imported successfully',
     topCategory: 'Root Category',
-    deleteConfirm: 'Are you sure you want to delete data item named "{name}"?',
+    // 删除确认标题用于菜单角色分配预检查的所有状态。
+    deleteDialogTitle: 'Delete Menu',
+    // 空角色列表用明确的状态标题区分于强制删除警告。
+    deleteUnassignedTitle: 'No roles are assigned',
+    // 已分配角色的名单标题帮助用户快速定位受影响对象。
+    assignedRoleListTitle: 'Roles with access',
+    // 普通删除确认只在预检查确认没有角色分配后显示。
+    deleteConfirm: 'Delete menu "{name}"?',
+    // 打开删除弹窗后展示预检查进度，检查完成前不允许执行删除。
+    deleteCheckLoading: 'Checking role assignments for menu "{name}"…',
+    // 检查失败时停止删除并提示重试，不能把未知状态当作未分配。
+    deleteCheckFailed:
+      'Could not verify assignments for menu "{name}". Nothing was deleted. Retry the check or cancel.',
+    // 有角色分配时说明影响范围并要求用户明确确认强制删除。
+    deleteAssignedConfirm: 'Menu "{name}" is still assigned to {count} roles',
+    // 角色名单旁说明删除后的配置影响，避免与二次确认按钮文案重复。
+    deleteAssignedImpact: 'Force deletion may affect the menu configuration for these roles.',
+    // 仅在首层强制删除警告中继续操作后显示第二次确认。
+    forceDeleteConfirmTitle: 'Confirm force deletion',
+    // 第二次确认再次点明目标菜单和关联角色，避免误把首层警告当作最终删除。
+    forceDeleteConfirmMessage:
+      'Menu "{name}" is still assigned to {count} roles. Force deletion may affect their menu configuration. Continue?',
+    // 只有第二次确认按钮会触发实际删除请求。
+    forceDeleteConfirmButton: 'Confirm force delete',
+    // 仅在预检查发现角色分配后显示危险操作按钮。
+    forceDelete: 'Force delete',
+    // 分配检查失败时用于重新查询当前菜单。
+    deleteCheckRetry: 'Retry check',
     deleteSuccess: 'Deleted successfully',
     dialog: {
       create: 'Add Menu',

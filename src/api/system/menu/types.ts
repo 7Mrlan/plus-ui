@@ -149,10 +149,27 @@ export interface MenuQuery {
    * 菜单名称。
    */
   menuName?: string;
+  /** 菜单管理按权限字符筛选时随列表请求传递的查询参数。 */
+  perms?: string;
   /**
    * 状态值；具体枚举或字典以当前后端契约为准。
    */
   status?: string;
+}
+
+/**
+ * 菜单分配角色接口返回的角色摘要。
+ *
+ * @remarks
+ * 字段来自 Swagger 的 `SysRole`；删除确认框只展示角色名称和权限字符。
+ */
+export interface MenuAssignedRole {
+  /** Swagger 的 SysRole 主键字段。 */
+  roleId: number;
+  /** 角色名称；后端响应允许为空。 */
+  roleName: string | null;
+  /** 角色权限字符；后端响应允许为空。 */
+  roleKey: string | null;
 }
 
 /**

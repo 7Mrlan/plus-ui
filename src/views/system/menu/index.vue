@@ -36,6 +36,17 @@
               @keyup.enter="handleQuery"
             />
           </el-form-item>
+          <el-form-item
+            :label="t('app.systemMenu.field.permission')"
+            prop="perms"
+          >
+            <el-input
+              v-model="queryParams.perms"
+              :placeholder="t('app.systemMenu.placeholder.permission')"
+              clearable
+              @keyup.enter="handleQuery"
+            />
+          </el-form-item>
           <el-form-item :label="t('app.systemMenu.field.app')" prop="appId">
             <el-select
               v-model="queryParams.appId"
@@ -177,12 +188,191 @@
       @cancel="closeMenuImport"
       @closed="resetMenuImport"
     />
+    <hyn-dialog
+      :model-value="menuDeleteDialog.visible"
+      :title="t('app.systemMenu.deleteDialogTitle')"
+      width="min(560px, calc(100vw - 32px))"
+      :close-on-click-modal="false"
+      @update:model-value="handleMenuDeleteDialogVisibility"
+    >
+      <div class="menu-delete-dialog__body">
+        <div
+          v-if="menuDeleteDialog.status === 'checking'"
+          class="menu-delete-dialog__state menu-delete-dialog__state--checking"
+          role="status"
+        >
+          <span class="menu-delete-dialog__icon menu-delete-dialog__icon--primary">
+            <el-icon class="is-loading"><Loading /></el-icon>
+          </span>
+          <p class="menu-delete-dialog__state-message">
+            {{
+              t('app.systemMenu.deleteCheckLoading', {
+                name: menuDeleteDialog.menuName
+              })
+            }}
+          </p>
+        </div>
+        <div
+          v-else-if="menuDeleteDialog.status === 'checkFailed'"
+          class="menu-delete-dialog__state menu-delete-dialog__state--danger"
+          role="alert"
+        >
+          <span class="menu-delete-dialog__icon menu-delete-dialog__icon--danger">
+            <el-icon><WarningFilled /></el-icon>
+          </span>
+          <p class="menu-delete-dialog__state-message">
+            {{
+              t('app.systemMenu.deleteCheckFailed', {
+                name: menuDeleteDialog.menuName
+              })
+            }}
+          </p>
+        </div>
+        <section
+          v-else-if="menuDeleteDialog.isAssigned"
+          class="menu-delete-dialog__assignment"
+          role="alert"
+        >
+          <div class="menu-delete-dialog__summary">
+            <span class="menu-delete-dialog__icon menu-delete-dialog__icon--warning">
+              <el-icon><WarningFilled /></el-icon>
+            </span>
+            <h3 class="menu-delete-dialog__title">
+              {{
+                t('app.systemMenu.deleteAssignedConfirm', {
+                  name: menuDeleteDialog.menuName,
+                  count: menuDeleteDialog.assignedRoles.length
+                })
+              }}
+            </h3>
+          </div>
+          <div class="menu-delete-dialog__role-panel">
+            <div class="menu-delete-dialog__role-heading">
+              <span>{{ t('app.systemMenu.assignedRoleListTitle') }}</span>
+              <span class="menu-delete-dialog__role-count">
+                {{ menuDeleteDialog.assignedRoles.length }}
+              </span>
+            </div>
+            <ul class="menu-delete-dialog__roles">
+              <li
+                v-for="(role, index) in menuDeleteDialog.assignedRoles"
+                :key="role.roleId"
+                class="menu-delete-dialog__role"
+              >
+                <span class="menu-delete-dialog__role-order">{{ index + 1 }}</span>
+                <span class="menu-delete-dialog__role-name">
+                  {{ role.roleName || String(role.roleId) }}
+                </span>
+              </li>
+            </ul>
+          </div>
+          <p class="menu-delete-dialog__impact">
+            {{ t('app.systemMenu.deleteAssignedImpact') }}
+          </p>
+        </section>
+        <div
+          v-else
+          class="menu-delete-dialog__state menu-delete-dialog__state--success"
+          role="status"
+        >
+          <span class="menu-delete-dialog__icon menu-delete-dialog__icon--success">
+            <el-icon><CircleCheckFilled /></el-icon>
+          </span>
+          <div class="menu-delete-dialog__state-copy">
+            <h3 class="menu-delete-dialog__title">
+              {{ t('app.systemMenu.deleteUnassignedTitle') }}
+            </h3>
+            <p class="menu-delete-dialog__state-description">
+              {{
+                t('app.systemMenu.deleteConfirm', {
+                  name: menuDeleteDialog.menuName
+                })
+              }}
+            </p>
+          </div>
+        </div>
+      </div>
+      <template #footer>
+        <el-button
+          :disabled="menuDeleteDialog.status === 'deleting'"
+          @click="closeMenuDeleteDialog"
+        >
+          {{ t('app.common.cancel') }}
+        </el-button>
+        <el-button
+          v-if="menuDeleteDialog.status === 'checkFailed'"
+          type="primary"
+          @click="retryMenuAssignmentCheck"
+        >
+          {{ t('app.systemMenu.deleteCheckRetry') }}
+        </el-button>
+        <el-button
+          v-else-if="
+            menuDeleteDialog.status === 'assigned' ||
+            menuDeleteDialog.status === 'unassigned' ||
+            menuDeleteDialog.status === 'deleting'
+          "
+          type="danger"
+          :loading="menuDeleteDialog.status === 'deleting'"
+          @click="confirmMenuDelete"
+        >
+          {{
+            menuDeleteDialog.isAssigned
+              ? t('app.systemMenu.forceDelete')
+              : t('app.common.delete')
+          }}
+        </el-button>
+      </template>
+    </hyn-dialog>
+    <hyn-dialog
+      :model-value="forceDeleteConfirmation.visible"
+      :title="t('app.systemMenu.forceDeleteConfirmTitle')"
+      width="min(420px, calc(100vw - 32px))"
+      :close-on-click-modal="false"
+      @update:model-value="handleForceDeleteDialogVisibility"
+    >
+      <div class="menu-delete-dialog__final-confirm" role="alert">
+        <span class="menu-delete-dialog__icon menu-delete-dialog__icon--danger">
+          <el-icon><WarningFilled /></el-icon>
+        </span>
+        <p class="menu-delete-dialog__final-message">
+          {{
+            t('app.systemMenu.forceDeleteConfirmMessage', {
+              name: menuDeleteDialog.menuName,
+              count: menuDeleteDialog.assignedRoles.length
+            })
+          }}
+        </p>
+      </div>
+      <template #footer>
+        <el-button
+          :disabled="forceDeleteConfirmation.isDeleting"
+          @click="closeForceDeleteDialog"
+        >
+          {{ t('app.common.cancel') }}
+        </el-button>
+        <el-button
+          type="danger"
+          :loading="forceDeleteConfirmation.isDeleting"
+          @click="confirmForceDelete"
+        >
+          {{ t('app.systemMenu.forceDeleteConfirmButton') }}
+        </el-button>
+      </template>
+    </hyn-dialog>
   </div>
 </template>
 
 <script setup name="Menu" lang="ts">
 import type { FormRules } from "element-plus";
-import { Delete, Edit, Plus } from "@element-plus/icons-vue";
+import {
+  CircleCheckFilled,
+  Delete,
+  Edit,
+  Loading,
+  Plus,
+  WarningFilled,
+} from "@element-plus/icons-vue";
 import type {
   HynDialogExpose,
   HynDialogField,
@@ -195,11 +385,12 @@ import {
   addMenu,
   delMenu,
   getMenu,
+  getMenuAssignedRoles,
   importMenu,
   listMenu,
   updateMenu,
 } from "@/api/system/menu";
-import { MenuForm, MenuQuery, MenuVO } from "@/api/system/menu/types";
+import type { MenuAssignedRole, MenuForm, MenuQuery, MenuVO } from "@/api/system/menu/types";
 import { MenuTypeEnum } from "@/enums/MenuTypeEnum";
 import { useLoading } from "@/hooks/async/useLoading";
 import { useDialogState } from "@/hooks/dialog/useDialogState";
@@ -207,6 +398,7 @@ import { useSearchReset } from "@/hooks/form/useSearchReset";
 import { useSearchToggle } from "@/hooks/form/useSearchToggle";
 import { useHynVirtualTreeTable } from "@/components/Hyn/composables/useHynVirtualTreeTable";
 import modal from "@/plugins/modal";
+import { isHandledRequestError } from "@/utils/request";
 import { useDict } from "@/utils/dict";
 import { useAppI18n } from "@/utils/i18n";
 import { handleTree } from "@/utils/platform";
@@ -233,6 +425,39 @@ interface ApplicationOption {
 interface MenuImportForm {
   appId: string | number | undefined;
   file: File | undefined;
+}
+
+/** 菜单删除弹窗的阶段决定确认文案和可用操作。 */
+type MenuDeleteDialogStatus =
+  | "closed"
+  | "checking"
+  | "unassigned"
+  | "assigned"
+  | "checkFailed"
+  | "deleting";
+
+/** 菜单删除预检查、用户确认和删除请求共用的弹窗状态。 */
+interface MenuDeleteDialogState {
+  /** 当前弹窗状态；检查失败时不允许执行删除。 */
+  status: MenuDeleteDialogStatus;
+  /** 控制删除确认弹窗显示。 */
+  visible: boolean;
+  /** 当前操作的菜单主键，传给预检查和既有删除接口。 */
+  menuId: string | number | undefined;
+  /** 当前操作菜单名称，用于确认文案。 */
+  menuName: string;
+  /** 删除前预检查返回的角色列表，用于展示实际受影响对象。 */
+  assignedRoles: MenuAssignedRole[];
+  /** 预检查是否发现至少一个角色分配。 */
+  isAssigned: boolean;
+}
+
+/** 强制删除的第二次确认只在已分配分支显示。 */
+interface ForceDeleteConfirmationState {
+  /** 控制第二层确认弹窗显示。 */
+  visible: boolean;
+  /** 删除请求期间锁住第二层确认，避免重复提交或提前关闭。 */
+  isDeleting: boolean;
 }
 
 const { t } = useAppI18n();
@@ -264,6 +489,30 @@ const menuImportForm = reactive<MenuImportForm>({
   appId: undefined,
   file: undefined,
 });
+/** 菜单删除弹窗状态仅用于当前行的预检查和确认，不改变菜单表单模型。 */
+const menuDeleteDialog = reactive<MenuDeleteDialogState>({
+  // 页面初始化时关闭弹窗，避免未触发删除操作就显示确认界面。
+  status: "closed",
+  // 用户点击某行删除后才显示弹窗。
+  visible: false,
+  // 目标菜单主键由行操作写入，作为预检查和原删除接口的参数。
+  menuId: undefined,
+  // 菜单名称只用于弹窗文案，避免用户确认错行。
+  menuName: "",
+  // 检查完成前不展示关联角色。
+  assignedRoles: [],
+  // 检查完成前不显示已分配菜单警告。
+  isAssigned: false,
+});
+/** 第二次确认状态与首层角色列表警告分离，取消后可返回首层继续查看角色。 */
+const forceDeleteConfirmation = reactive<ForceDeleteConfirmationState>({
+  // 用户点击首层“强制删除”后才打开第二层确认。
+  visible: false,
+  // 第二次确认提交删除时禁用返回和重复操作。
+  isDeleting: false,
+});
+// 递增序号使取消弹窗后返回的旧检查结果失效。
+let menuAssignmentCheckRequestId = 0;
 // 菜单导入规则保护应用和导入来源，避免把菜单写入错误的应用命名空间。
 const menuImportRules = computed<FormRules>(() => ({
   appId: [
@@ -305,6 +554,8 @@ const data = reactive<PageData<MenuForm, MenuQuery>>({
   queryParams: {
     appId: undefined,
     menuName: undefined,
+    // 菜单列表权限字符筛选值由后端按 perms 参数接收。
+    perms: undefined,
     status: undefined,
   },
   rules: {},
@@ -611,6 +862,8 @@ const menuTableColumns = computed<HynVirtualTreeTableColumn<MenuVO>[]>(() => [
     title: t("app.systemMenu.field.component"),
     field: "component",
     minWidth: 200,
+    // 组件路径较长时在单元格内省略，悬浮提示仍可查看完整路径。
+    overflowMode: "ellipsis",
   },
   {
     key: "status",
@@ -803,15 +1056,183 @@ const submitForm = async () => {
  * 删除菜单节点。
  *
  * @remarks
- * 后端负责校验是否存在子菜单或权限引用；前端删除成功后刷新整棵虚拟树，确保展开缓存不保留旧节点。
+ * 删除前查询当前菜单的角色分配状态；有分配时要求危险确认，其它删除约束仍由后端校验，成功后刷新菜单树。
  */
-const handleDelete = async (row: Partial<MenuVO>) => {
-  await modal.confirm(
-    t("app.systemMenu.deleteConfirm", { name: row.menuName ?? "" })
-  );
-  await delMenu(row.menuId);
-  await getList();
+const handleDelete = (row: Partial<MenuVO>): void => {
+  if (row.menuId === undefined) {
+    modal.msgError(
+      t("app.systemMenu.deleteCheckFailed", { name: row.menuName ?? "" })
+    );
+    return;
+  }
+
+  menuDeleteDialog.visible = true;
+  menuDeleteDialog.status = "checking";
+  menuDeleteDialog.menuId = row.menuId;
+  menuDeleteDialog.menuName = row.menuName ?? "";
+  menuDeleteDialog.assignedRoles = [];
+  menuDeleteDialog.isAssigned = false;
+  void runMenuAssignmentCheck(row.menuId);
+};
+
+/** 查询当前菜单的角色分配列表，忽略弹窗关闭后返回的旧查询结果。 */
+const runMenuAssignmentCheck = async (
+  menuId: string | number
+): Promise<void> => {
+  // 每次预检查使用新序号，避免关闭弹窗后的旧响应覆盖下一次删除状态。
+  const requestId = ++menuAssignmentCheckRequestId;
+  menuDeleteDialog.status = "checking";
+
+  try {
+    const result = await getMenuAssignedRoles(menuId);
+    // 已取消或已开始另一项检查时，不能再展示过期的分配结果。
+    if (requestId !== menuAssignmentCheckRequestId || !menuDeleteDialog.visible) {
+      return;
+    }
+    // 无法解释的角色列表不能被当成“未分配”，因此留在禁止删除的错误状态。
+    const assignedRoles = result.data;
+    if (!Array.isArray(assignedRoles)) {
+      throw new Error(`Invalid assigned-role list for menuId=${menuId}.`);
+    }
+
+    // Swagger 的 data 数组就是该菜单授权的角色集合，空数组走普通确认。
+    menuDeleteDialog.assignedRoles = assignedRoles;
+    menuDeleteDialog.isAssigned = assignedRoles.length > 0;
+    menuDeleteDialog.status = menuDeleteDialog.isAssigned
+      ? "assigned"
+      : "unassigned";
+  } catch (error) {
+    if (requestId !== menuAssignmentCheckRequestId || !menuDeleteDialog.visible) {
+      return;
+    }
+    // 检查失败时禁止将未知状态当作未分配继续删除。
+    menuDeleteDialog.status = "checkFailed";
+    if (!isHandledRequestError(error)) {
+      modal.msgError(
+        error instanceof Error
+          ? error.message
+          : t("app.systemMenu.deleteCheckFailed", {
+              name: menuDeleteDialog.menuName,
+            })
+      );
+    }
+  }
+};
+
+/** 关闭确认弹窗并使正在执行的预检查结果失效。 */
+const closeMenuDeleteDialog = (): void => {
+  if (menuDeleteDialog.status === "deleting" || forceDeleteConfirmation.visible) {
+    return;
+  }
+  menuAssignmentCheckRequestId += 1;
+  menuDeleteDialog.visible = false;
+};
+
+/** 接管 HynDialog 的关闭事件，在删除请求期间保留确认界面。 */
+const handleMenuDeleteDialogVisibility = (visible: boolean): void => {
+  if (
+    !visible &&
+    (menuDeleteDialog.status === "deleting" || forceDeleteConfirmation.visible)
+  ) {
+    return;
+  }
+  if (!visible) {
+    invalidateMenuAssignmentCheck();
+  }
+  menuDeleteDialog.visible = visible;
+};
+
+/** 弹窗通过关闭按钮或 Escape 关闭时，使未完成的预检查结果失效。 */
+const invalidateMenuAssignmentCheck = (): void => {
+  menuAssignmentCheckRequestId += 1;
+};
+
+/** 关闭第二次确认后保留首层角色分配警告，方便用户返回查看关联角色。 */
+const closeForceDeleteDialog = (): void => {
+  if (forceDeleteConfirmation.isDeleting) {
+    return;
+  }
+  forceDeleteConfirmation.visible = false;
+};
+
+/** 接管第二次确认弹窗的关闭事件，删除请求期间禁止关闭确认层。 */
+const handleForceDeleteDialogVisibility = (visible: boolean): void => {
+  if (!visible && forceDeleteConfirmation.isDeleting) {
+    return;
+  }
+  forceDeleteConfirmation.visible = visible;
+};
+
+/** 检查失败时重试当前菜单，不允许绕过预检查直接删除。 */
+const retryMenuAssignmentCheck = (): void => {
+  const menuId = menuDeleteDialog.menuId;
+  if (menuId === undefined) {
+    menuDeleteDialog.status = "checkFailed";
+    modal.msgError(
+      t("app.systemMenu.deleteCheckFailed", {
+        name: menuDeleteDialog.menuName,
+      })
+    );
+    return;
+  }
+  void runMenuAssignmentCheck(menuId);
+};
+
+/** 首层已分配警告要求再次确认；未分配分支直接进入原删除请求。 */
+const confirmMenuDelete = async (): Promise<void> => {
+  if (menuDeleteDialog.status === "assigned") {
+    forceDeleteConfirmation.visible = true;
+    return;
+  }
+  if (menuDeleteDialog.status === "unassigned") {
+    await performMenuDelete();
+  }
+};
+
+/** 第二次确认只允许已分配菜单继续调用原删除接口。 */
+const confirmForceDelete = async (): Promise<void> => {
+  if (
+    !forceDeleteConfirmation.visible ||
+    !menuDeleteDialog.isAssigned ||
+    menuDeleteDialog.status !== "assigned"
+  ) {
+    return;
+  }
+  await performMenuDelete();
+};
+
+/** 根据当前确认层完成删除；已分配菜单必须先通过第二次确认。 */
+const performMenuDelete = async (): Promise<void> => {
+  const menuId = menuDeleteDialog.menuId;
+  const confirmationStatus = menuDeleteDialog.status;
+  const requiresSecondConfirmation = confirmationStatus === "assigned";
+  // 只接受已完成的检查结果，并阻止已分配菜单绕过第二次确认。
+  if (
+    menuId === undefined ||
+    (confirmationStatus !== "assigned" && confirmationStatus !== "unassigned") ||
+    (requiresSecondConfirmation && !forceDeleteConfirmation.visible)
+  ) {
+    return;
+  }
+
+  // 在请求期间锁住两个确认层，避免同一菜单被并发删除。
+  menuDeleteDialog.status = "deleting";
+  forceDeleteConfirmation.isDeleting = requiresSecondConfirmation;
+  try {
+    await delMenu(menuId);
+  } catch (error) {
+    // 删除失败时恢复原确认分支，保留用户再次操作或取消的能力。
+    menuDeleteDialog.status = confirmationStatus;
+    forceDeleteConfirmation.isDeleting = false;
+    throw error;
+  }
+
+  // 成功后关闭两层确认并刷新树，避免界面继续展示已经删除的节点。
+  forceDeleteConfirmation.visible = false;
+  forceDeleteConfirmation.isDeleting = false;
+  menuDeleteDialog.visible = false;
   modal.msgSuccess(t("app.systemMenu.deleteSuccess"));
+  await getList();
 };
 /** 打开菜单导入弹窗。 */
 const handleImport = () => {
@@ -896,5 +1317,214 @@ watch(
   .menu-name-text {
     min-width: 0;
   }
+}
+
+.menu-delete-dialog__body {
+  display: grid;
+  gap: 16px;
+}
+
+.menu-delete-dialog__state {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 18px;
+  border: 1px solid var(--el-border-color-lighter);
+  border-radius: var(--app-radius-md, 8px);
+  background: var(--el-bg-color);
+}
+
+.menu-delete-dialog__state--checking {
+  align-items: center;
+}
+
+.menu-delete-dialog__state--danger,
+.menu-delete-dialog__final-confirm {
+  border-color: var(--el-color-danger-light-7);
+  background: var(--el-color-danger-light-9);
+}
+
+.menu-delete-dialog__state--success {
+  border-color: var(--el-color-success-light-7);
+  background: var(--el-color-success-light-9);
+}
+
+.menu-delete-dialog__icon {
+  display: inline-flex;
+  flex: 0 0 36px;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--el-bg-color);
+  font-size: 18px;
+}
+
+.menu-delete-dialog__icon--primary {
+  color: var(--el-color-primary);
+  background: var(--el-color-primary-light-9);
+}
+
+.menu-delete-dialog__icon--warning {
+  color: var(--el-color-warning-dark-2);
+  background: var(--el-color-warning-light-9);
+}
+
+.menu-delete-dialog__icon--success {
+  color: var(--el-color-success);
+}
+
+.menu-delete-dialog__icon--danger {
+  color: var(--el-color-danger);
+  background: var(--el-color-danger-light-8);
+}
+
+.menu-delete-dialog__state-copy {
+  min-width: 0;
+}
+
+.menu-delete-dialog__title {
+  margin: 0;
+  color: var(--el-text-color-primary);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.menu-delete-dialog__state-message,
+.menu-delete-dialog__state-description,
+.menu-delete-dialog__final-message {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  color: var(--el-text-color-regular);
+  font-size: 14px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+
+.menu-delete-dialog__state-description {
+  margin-top: 4px;
+  color: var(--el-text-color-secondary);
+  font-size: 13px;
+}
+
+.menu-delete-dialog__assignment {
+  display: grid;
+  gap: 16px;
+}
+
+.menu-delete-dialog__summary {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.menu-delete-dialog__summary .menu-delete-dialog__title {
+  flex: 1;
+  min-width: 0;
+  padding-top: 4px;
+}
+
+.menu-delete-dialog__role-panel {
+  padding: 14px 16px;
+  border: 1px solid var(--el-border-color-lighter);
+  border-radius: var(--app-radius-md, 8px);
+  background: var(--el-fill-color-lighter);
+}
+
+.menu-delete-dialog__role-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+  color: var(--el-text-color-secondary);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.menu-delete-dialog__role-count,
+.menu-delete-dialog__role-order {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  color: var(--el-color-primary);
+  background: var(--el-color-primary-light-9);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.menu-delete-dialog__role-count {
+  min-width: 24px;
+  height: 24px;
+  padding: 0 7px;
+  border-radius: var(--app-radius-pill, 999px);
+}
+
+.menu-delete-dialog__roles {
+  display: grid;
+  gap: 6px;
+  max-height: 176px;
+  margin: 0;
+  overflow-y: auto;
+  padding: 0;
+  list-style: none;
+}
+
+.menu-delete-dialog__role {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 38px;
+  padding: 6px 9px;
+  border: 1px solid var(--el-border-color-extra-light);
+  border-radius: var(--app-radius-sm, 6px);
+  background: var(--el-bg-color);
+}
+
+.menu-delete-dialog__role-order {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+}
+
+.menu-delete-dialog__role-name {
+  min-width: 0;
+  color: var(--el-text-color-primary);
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.menu-delete-dialog__impact {
+  margin: 0;
+  padding: 10px 12px;
+  border-left: 3px solid var(--el-color-warning);
+  border-radius: var(--app-radius-sm, 6px);
+  background: var(--el-color-warning-light-9);
+  color: var(--el-text-color-regular);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.menu-delete-dialog__final-confirm {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--el-color-danger-light-7);
+  border-radius: var(--app-radius-md, 8px);
+}
+
+.menu-delete-dialog__final-confirm .menu-delete-dialog__icon {
+  margin-top: 1px;
+}
+
+.menu-delete-dialog__final-message {
+  padding-top: 3px;
 }
 </style>

@@ -991,7 +991,32 @@ export default {
     importFileTip: '仅允许导入 xls、xlsx 格式文件。',
     importSuccess: '导入成功',
     topCategory: '主类目',
-    deleteConfirm: '是否确认删除名称为"{name}"的数据项？',
+    // 删除确认标题用于菜单角色分配预检查的所有状态。
+    deleteDialogTitle: '删除菜单',
+    // 空角色列表用明确的状态标题区分于强制删除警告。
+    deleteUnassignedTitle: '未发现角色授权',
+    // 已分配角色的名单标题帮助用户快速定位受影响对象。
+    assignedRoleListTitle: '已授权角色',
+    // 普通删除确认只在预检查确认没有角色分配后显示。
+    deleteConfirm: '确认删除菜单「{name}」吗？',
+    // 打开删除弹窗后展示预检查进度，检查完成前不允许执行删除。
+    deleteCheckLoading: '正在检查菜单「{name}」的角色分配情况…',
+    // 检查失败时停止删除并提示重试，不能把未知状态当作未分配。
+    deleteCheckFailed: '暂时无法确认菜单「{name}」的分配情况，尚未执行删除。请重试检查或取消。',
+    // 有角色分配时说明影响范围并要求用户明确确认强制删除。
+    deleteAssignedConfirm: '菜单「{name}」仍授权给 {count} 个角色',
+    // 角色名单旁说明删除后的配置影响，避免与二次确认按钮文案重复。
+    deleteAssignedImpact: '强制删除后，以上角色的菜单配置可能受到影响。',
+    // 仅在首层强制删除警告中继续操作后显示第二次确认。
+    forceDeleteConfirmTitle: '最后确认强制删除',
+    // 第二次确认再次点明目标菜单和关联角色，避免误把首层警告当作最终删除。
+    forceDeleteConfirmMessage: '菜单「{name}」仍授权给 {count} 个角色，强制删除可能影响这些角色的菜单配置。确认继续吗？',
+    // 只有第二次确认按钮会触发实际删除请求。
+    forceDeleteConfirmButton: '确认强制删除',
+    // 仅在预检查发现角色分配后显示危险操作按钮。
+    forceDelete: '强制删除',
+    // 分配检查失败时用于重新查询当前菜单。
+    deleteCheckRetry: '重试检查',
     deleteSuccess: '删除成功',
     dialog: {
       create: '添加菜单',

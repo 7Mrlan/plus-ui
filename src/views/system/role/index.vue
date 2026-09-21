@@ -19,9 +19,9 @@
               @keyup.enter="handleQuery"
             />
           </el-form-item>
-          <el-form-item :label="t('app.systemRole.field.roleKey')" prop="perms">
+          <el-form-item :label="t('app.systemRole.field.roleKey')" prop="roleKey">
             <el-input
-              v-model="queryParams.perms"
+              v-model="queryParams.roleKey"
               :placeholder="t('app.systemRole.placeholder.roleKey')"
               clearable
               @keyup.enter="handleQuery"
@@ -288,8 +288,6 @@ const data = reactive<PageData<RoleForm, RoleQuery>>({
     pageSize: 10,
     roleName: '',
     roleKey: '',
-    // 角色权限字符筛选通过后端约定的 perms 参数提交。
-    perms: '',
     deptId: undefined,
     status: ''
   },

@@ -1,6 +1,6 @@
 import type { AxiosPromise } from '@/utils/api-types';
 import request from '@/utils/request';
-import type { MenuForm, MenuQuery, MenuTreeOption, MenuVO, RoleAppMenuTree } from './types';
+import type { MenuAssignedRole, MenuForm, MenuQuery, MenuTreeOption, MenuVO, RoleAppMenuTree } from './types';
 
 // 查询菜单列表
 /**
@@ -14,6 +14,19 @@ export const listMenu = (query?: MenuQuery): AxiosPromise<MenuVO[]> => {
     url: '/system/menu/list',
     method: 'get',
     params: query
+  });
+};
+
+/**
+ * 查询指定菜单已授权的角色列表。
+ *
+ * @remarks
+ * 删除确认框用返回的角色名称和权限字符解释强制删除的影响；空列表表示当前菜单没有角色关联。
+ */
+export const getMenuAssignedRoles = (menuId: string | number): AxiosPromise<MenuAssignedRole[]> => {
+  return request({
+    url: '/system/menu/assignedRoles/' + menuId,
+    method: 'get'
   });
 };
 
