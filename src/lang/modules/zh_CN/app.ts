@@ -940,8 +940,10 @@ export default {
     deleteConfirm: '是否确认删除名称为"{name}"的数据项？',
     deleteSuccess: '删除成功',
     userSettings: {
-      action: '设置管理员与默认角色',
-      title: '设置"{name}"部门管理员与默认角色',
+      // 部门列表操作列入口文案，悬停提示与按钮文本共用
+      action: '设置默认角色',
+      // 部门用户设置弹窗标题，{name} 为部门名称
+      title: '设置"{name}"部门默认角色',
       managerTab: '管理员设置',
       defaultRoleTab: '默认角色设置',
       currentDept: '当前部门：',
@@ -1373,7 +1375,19 @@ export default {
     title: '选择用户',
     emptyText: '暂无可分配用户',
     selectRequired: '请选择要分配的用户',
-    assignSuccess: '分配成功'
+    // 批量分配用户到当前角色成功后的提示文案
+    assignSuccess: '分配成功',
+    // 角色选人弹窗左侧部门树标题
+    deptTreeTitle: '部门结构',
+    // 部门树内置搜索框占位提示
+    deptTreePlaceholder: '请输入部门名称',
+    // 表格卡头部的已选人数统计，{selected} 为当前已勾选用户数
+    selectedSummary: '已选 {selected} 人',
+    // 选人弹窗的附加字段文案分组
+    field: {
+      // 用户表格"所属部门"列标题，取值来自行数据 dept.deptName
+      dept: '所属部门'
+    }
   },
   monitorDruid: {
     title: '提示',

@@ -10,43 +10,20 @@
     @cancel="handleCancel"
     @closed="resetDialog"
   >
-    <el-tabs v-model="activeTab" v-loading="settingsLoading" stretch class="dept-user-settings-tabs">
-      <el-tab-pane name="manager">
-        <template #label>
-          <span class="dept-user-settings-tabs__label">
-            <el-icon><UserFilled /></el-icon>
-            <span>{{ t('app.systemDept.userSettings.managerTab') }}</span>
-          </span>
-        </template>
-        <dept-manager-settings-tab
-          ref="managerSettingsTabRef"
-          :visible="visible"
-          :dept-options="deptOptions"
-          :entry-dept-id="targetDeptId"
-          :initial-manager-user-ids="initialManagerUserIds"
-          :initial-manager-users="initialManagerUsers"
-        />
-      </el-tab-pane>
-      <el-tab-pane name="defaultRole">
-        <template #label>
-          <span class="dept-user-settings-tabs__label">
-            <el-icon><KeyIcon /></el-icon>
-            <span>{{ t('app.systemDept.userSettings.defaultRoleTab') }}</span>
-          </span>
-        </template>
-        <dept-default-role-settings-tab
-          ref="defaultRoleSettingsTabRef"
-          :dept-id="targetDeptId"
-          :dept-name="targetDeptName"
-          :initial-default-role-id="initialDefaultRoleId"
-        />
-      </el-tab-pane>
-    </el-tabs>
+    <div v-loading="settingsLoading" class="dept-user-settings-body">
+      <!-- 管理员设置入口按产品要求暂时隐藏；默认角色设置直接作为弹窗主体，管理员保存逻辑保留待入口恢复。 -->
+      <dept-default-role-settings-tab
+        ref="defaultRoleSettingsTabRef"
+        :dept-id="targetDeptId"
+        :dept-name="targetDeptName"
+        :initial-default-role-id="initialDefaultRoleId"
+      />
+    </div>
   </hyn-dialog>
 </template>
 
 <script setup name="DeptUserSettingsDialog" lang="ts">
-import { Key as KeyIcon, UserFilled } from '@element-plus/icons-vue';
+import type DeptManagerSettingsTab from './DeptManagerSettingsTab.vue';
 import type { HynEntityKey, HynTableKey } from '@/components/Hyn/types';
 import { userEntityAdapter } from '@/components/Hyn/adapters/system';
 import { getDept, setDeptDefaultRole } from '@/api/system/dept';
@@ -57,9 +34,6 @@ import type { UserVO } from '@/api/system/user/types';
 import modal from '@/plugins/modal';
 import { useAppI18n } from '@/utils/i18n';
 import DeptDefaultRoleSettingsTab from './DeptDefaultRoleSettingsTab.vue';
-import DeptManagerSettingsTab from './DeptManagerSettingsTab.vue';
-
-type DeptUserSettingsTab = 'manager' | 'defaultRole';
 
 const emit = defineEmits<{
   /** 默认角色或管理员保存成功后通知父页面刷新部门列表。 */
@@ -70,7 +44,6 @@ const { t } = useAppI18n();
 const visible = ref(false);
 const settingsLoading = ref(false);
 const saveLoading = ref(false);
-const activeTab = ref<DeptUserSettingsTab>('manager');
 const entryDept = ref<DeptVO>();
 // 部门选项在页面边界归一化为 label/value，表单、筛选和展示组件共享同一口径。
 const deptOptions = ref<DeptTreeVO[]>([]);
@@ -91,7 +64,6 @@ async function openDialog(dept: DeptVO): Promise<void> {
   resetDialog();
   const requestId = ++settingsRequestId;
   entryDept.value = dept;
-  activeTab.value = 'manager';
   visible.value = true;
   settingsLoading.value = true;
   try {
@@ -138,9 +110,12 @@ async function handleSave(): Promise<void> {
     throw new Error('部门用户设置保存失败：缺少入口部门主键');
   }
   const currentDefaultRoleId = normalizeOptionalKey(defaultRoleSettingsTabRef.value?.getDefaultRoleId());
-  const currentManagerUserIds = managerSettingsTabRef.value?.getManagerUserIds() ?? [];
+  // 管理员 Tab 未渲染时 ref 恒为空，差异结果固定为 false，确保不会把已有管理员误清空。
+  const currentManagerUserIds = managerSettingsTabRef.value?.getManagerUserIds();
   const shouldSaveDefaultRole = !areOptionalKeysEqual(currentDefaultRoleId, initialDefaultRoleId.value);
-  const shouldSaveManagers = !areKeySetsEqual(currentManagerUserIds, initialManagerUserIds.value);
+  const shouldSaveManagers = currentManagerUserIds
+    ? !areKeySetsEqual(currentManagerUserIds, initialManagerUserIds.value)
+    : false;
   if (!shouldSaveDefaultRole && !shouldSaveManagers) {
     visible.value = false;
     return;
@@ -154,7 +129,7 @@ async function handleSave(): Promise<void> {
         defaultRoleId: currentDefaultRoleId === null ? null : toApiIntegerId(currentDefaultRoleId, 'defaultRoleId')
       });
     }
-    if (shouldSaveManagers) {
+    if (shouldSaveManagers && currentManagerUserIds) {
       await replaceDeptAdmins({
         deptId: toApiIntegerId(deptId, 'deptId'),
         userIds: currentManagerUserIds.map((userId, index) => toApiIntegerId(userId, `userIds[${index}]`))
@@ -178,7 +153,6 @@ function resetDialog(): void {
   settingsRequestId += 1;
   settingsLoading.value = false;
   saveLoading.value = false;
-  activeTab.value = 'manager';
   entryDept.value = undefined;
   initialManagerUserIds.value = [];
   initialManagerUsers.value = [];
@@ -275,26 +249,7 @@ defineExpose({
 </script>
 
 <style lang="scss" scoped>
-.dept-user-settings-tabs {
-  min-height: 0;
-}
-
-.dept-user-settings-tabs__label {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-weight: 600;
-}
-
-.dept-user-settings-tabs :deep(.el-tabs__header) {
-  margin-bottom: 16px;
-}
-
-.dept-user-settings-tabs :deep(.el-tabs__nav-wrap::after) {
-  height: 1px;
-}
-
-.dept-user-settings-tabs :deep(.el-tabs__item) {
-  height: 44px;
+.dept-user-settings-body {
+  min-height: 240px;
 }
 </style>

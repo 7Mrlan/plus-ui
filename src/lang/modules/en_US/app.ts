@@ -948,8 +948,10 @@ export default {
     deleteConfirm: 'Are you sure you want to delete data item named "{name}"?',
     deleteSuccess: 'Deleted successfully',
     userSettings: {
-      action: 'Set Admins and Default Role',
-      title: 'Set Admins and Default Role for "{name}"',
+      // Dept list action entry text, shared by the hover tooltip and the button label
+      action: 'Set Default Role',
+      // Dept user settings dialog title, {name} is the department name
+      title: 'Set Default Role for "{name}"',
       managerTab: 'Admin Settings',
       defaultRoleTab: 'Default Role Settings',
       currentDept: 'Current Department:',
@@ -1385,7 +1387,19 @@ export default {
     title: 'Select Users',
     emptyText: 'No assignable users',
     selectRequired: 'Select users to assign',
-    assignSuccess: 'Assigned successfully'
+    // Success message shown after users are assigned to the current role
+    assignSuccess: 'Assigned successfully',
+    // Title of the department tree panel on the left of the role select-user dialog
+    deptTreeTitle: 'Department Structure',
+    // Placeholder of the built-in search input in the department tree
+    deptTreePlaceholder: 'Enter department name',
+    // Selected-user count summary in the table card header, {selected} is the checked user count
+    selectedSummary: '{selected} selected',
+    // Extra field text group of the select-user dialog
+    field: {
+      // Header of the "Department" column in the user table, resolved from row.dept.deptName
+      dept: 'Department'
+    }
   },
   monitorDruid: {
     title: 'Notice',
