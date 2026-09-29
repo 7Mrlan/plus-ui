@@ -50,20 +50,6 @@
             <el-option v-for="dict in oauth_app_category" :key="dict.value" :label="dict.label" :value="dict.value" />
           </el-select>
         </el-form-item>
-        <el-form-item
-          class="application-query-form__item"
-          :label="$t('app.ssoApplication.field.grantType')"
-          prop="GrantType"
-        >
-          <el-select
-            v-model="queryParams.GrantType"
-            class="application-query-form__control"
-            clearable
-            :placeholder="$t('app.ssoApplication.selectGrantTypePlaceholder')"
-          >
-            <el-option v-for="item in grantTypeOptions" :key="item.value" :label="item.label" :value="item.value" />
-          </el-select>
-        </el-form-item>
         <el-form-item class="application-query-form__item" :label="$t('app.ssoApplication.field.status')" prop="Status">
           <el-select
             v-model="queryParams.Status"
@@ -289,12 +275,6 @@ import {
 import { useDict } from '@/utils/dict';
 import { useAppI18n } from '@/utils/i18n';
 
-/** OAuth 授权模式选项，取值直接提交给后端应用配置。 */
-interface GrantTypeOption {
-  label: string;
-  value: string;
-}
-
 type ApplicationStatusTagType = 'success' | 'warning' | 'info' | 'primary';
 
 /** 应用状态展示配置，状态值与后端 `ApplicationStatus` 契约保持一致。 */
@@ -311,11 +291,6 @@ interface DictRefs {
 }
 
 const defaultApplicationGrantType = 'authorization_code';
-const grantTypeOptions: GrantTypeOption[] = [
-  { label: defaultApplicationGrantType, value: defaultApplicationGrantType },
-  { label: 'client_credentials', value: 'client_credentials' },
-  { label: 'implicit', value: 'implicit' }
-];
 const applicationIconFileTypes: string[] = ['png', 'jpg', 'jpeg', 'webp', 'svg', 'ico'];
 /** 新建应用尚无 appId 时用于展示默认预览，不会写入业务表单或提交给后端。 */
 const applicationLogoPreviewId = 'new-application-preview';
@@ -382,7 +357,6 @@ function createInitialQueryParams(): ApplicationQuery {
     AppName: '',
     AppKey: undefined,
     AppCategory: '',
-    GrantType: '',
     Status: ''
   };
 }
@@ -435,11 +409,6 @@ const { dialog, resetForm, openDialog, showDialog, closeDialog } = useFormDialog
   formRef: applicationDialogRef,
   initialFormData: createInitialFormData()
 });
-// 授权方式暂时隐藏；后续开放字段时恢复下方表单字段配置和选项映射。
-// const grantTypeDialogOptions: HynDialogOption[] = grantTypeOptions.map(item => ({
-//   label: item.label,
-//   value: item.value
-// }));
 // 应用状态选项在页面边界归一化为 label/value，表单、筛选和展示组件共享同一口径。
 const applicationStatusDialogOptions = computed<HynDialogOption[]>(() =>
   applicationStatusOptions.value.map(item => ({
@@ -483,15 +452,6 @@ const applicationFormFields = computed<HynDialogField<ApplicationForm>[]>(() => 
     options: oauth_app_category.value,
     placeholder: t('app.ssoApplication.selectCategoryPlaceholder')
   },
-  // 授权方式暂时隐藏；表单仍通过默认值提交 authorization_code，后续开放时恢复该字段配置。
-  // {
-  //   key: 'grantType',
-  //   label: t('app.ssoApplication.field.grantType'),
-  //   prop: 'grantType',
-  //   type: 'select',
-  //   options: grantTypeDialogOptions,
-  //   placeholder: t('app.ssoApplication.selectGrantTypePlaceholder')
-  // },
   {
     key: 'status',
     label: t('app.ssoApplication.field.status'),
