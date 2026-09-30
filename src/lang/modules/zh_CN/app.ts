@@ -1355,7 +1355,8 @@ export default {
       cancelAuth: '取消授权'
     },
     field: {
-      userName: '用户名称',
+      // 角色授权沿用后端账号字段，界面统一称为登录账号以区别用户昵称。
+      userName: '登录账号',
       nickName: '用户昵称',
       email: '邮箱',
       phone: '手机',
@@ -1364,7 +1365,8 @@ export default {
       createTime: '创建时间'
     },
     placeholder: {
-      userName: '请输入用户名称',
+      // 角色授权筛选仍使用 userName 查询字段，提示文案与账号显示名称保持一致。
+      userName: '请输入登录账号',
       phonenumber: '请输入手机号码'
     },
     cancelConfirm: '确认要取消该用户“{name}”的角色吗？',
@@ -1409,7 +1411,8 @@ export default {
     field: {
       index: '序号',
       tokenId: '会话编号',
-      userName: '用户名称',
+      // 在线会话的 userName 是登录账号，区别于用户昵称。
+      userName: '登录账号',
       loginName: '登录名称',
       deptName: '所属部门',
       loginAddress: '登录地址',
@@ -1421,7 +1424,8 @@ export default {
     },
     placeholder: {
       ipaddr: '请输入登录地址',
-      userName: '请输入用户名称'
+      // 在线会话按登录账号筛选，查询字段继续使用 userName。
+      userName: '请输入登录账号'
     }
   },
   monitorCache: {
@@ -1535,7 +1539,10 @@ export default {
     listTitle: '登录日志',
     listSummary: '共 {total} 条记录，支持排序、批量清理、导出和账号解锁。',
     emptyText: '暂无登录日志数据',
-    deleteConfirm: '是否确认删除访问编号为"{ids}"的数据项？',
+    // 单条确认不再暴露已从列表隐藏的访问编号。
+    deleteConfirm: '确定删除这条登录日志吗？',
+    // 批量确认展示实际选中数量，避免误认只删除一条记录。
+    deleteBatchConfirm: '确定删除选中的 {count} 条登录日志吗？',
     cleanConfirm: '是否确认清空所有登录日志数据项？',
     cleanSuccess: '清空成功',
     unlockConfirm: '是否确认解锁用户"{name}"数据项？',
@@ -1545,7 +1552,8 @@ export default {
     },
     field: {
       infoId: '访问编号',
-      userName: '用户名称',
+      // 登录日志记录的 userName 对应登录账号，列表不展示内部访问编号。
+      userName: '登录账号',
       ipaddr: '登录地址',
       address: '地址',
       loginLocation: '登录地点',
@@ -1558,7 +1566,8 @@ export default {
     },
     placeholder: {
       ipaddr: '请输入登录地址',
-      userName: '请输入用户名称',
+      // 登录日志筛选沿用 userName 请求字段，只更新输入提示。
+      userName: '请输入登录账号',
       status: '登录状态'
     }
   },

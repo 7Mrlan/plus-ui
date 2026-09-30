@@ -54,13 +54,12 @@
   }
 
   .el-message-box__container {
-    align-items: flex-start;
+    align-items: center;
     gap: 12px;
   }
 
   .el-message-box__status {
     position: static;
-    margin-top: 1px;
     width: 30px;
     height: 30px;
     border-radius: var(--app-radius-md);

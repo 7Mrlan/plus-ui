@@ -1547,7 +1547,10 @@ export default {
     listTitle: 'Login Logs',
     listSummary: '{total} records. Supports sorting, batch cleanup, export, and account unlock.',
     emptyText: 'No login log data',
-    deleteConfirm: 'Are you sure you want to delete access ID "{ids}"?',
+    // Single-record confirmation avoids exposing the access ID hidden from the table.
+    deleteConfirm: 'Delete this login log?',
+    // Batch confirmation names the selected count so the deletion scope is clear.
+    deleteBatchConfirm: 'Delete the {count} selected login logs?',
     cleanConfirm: 'Are you sure you want to clear all login log records?',
     cleanSuccess: 'Cleared successfully',
     unlockConfirm: 'Are you sure you want to unlock user "{name}"?',

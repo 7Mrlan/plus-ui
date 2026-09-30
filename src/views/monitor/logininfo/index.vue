@@ -181,7 +181,6 @@ const {
 const selectName = computed(() => selectedRows.value.map(item => item.userName));
 // 登录日志表格列协议集中维护列宽、插槽、权限按钮和行级操作，避免模板重复拼列。
 const loginInfoTableColumns = computed<HynTableColumn<LoginInfoVO>[]>(() => [
-  { key: 'infoId', label: t('app.monitorLoginInfo.field.infoId'), prop: 'infoId', width: 100 },
   {
     key: 'userName',
     label: t('app.monitorLoginInfo.field.userName'),
@@ -254,11 +253,16 @@ const handleSelectionChange = (payload: HynTableSelectionChange<LoginInfoVO>): v
  * 删除登录日志。
  *
  * @remarks
- * 单行删除和批量删除共用同一确认链路；删除成功后立即刷新当前查询，避免已删除日志仍参与解锁或导出操作。
+ * 单行和批量删除按选中数量显示确认文案；删除成功后立即刷新当前查询，避免已删除日志仍参与解锁或导出操作。
  */
 const handleDelete = async (row?: LoginInfoVO) => {
-  const infoIds = row?.infoId || ids.value;
-  await modal.confirm(t('app.monitorLoginInfo.deleteConfirm', { ids: String(infoIds) }));
+  const infoIds = row?.infoId ?? ids.value;
+  const count = Array.isArray(infoIds) ? infoIds.length : 1;
+  const confirmText =
+    count === 1
+      ? t('app.monitorLoginInfo.deleteConfirm')
+      : t('app.monitorLoginInfo.deleteBatchConfirm', { count });
+  await modal.confirm(confirmText);
   await delLoginInfo(infoIds);
   await getList();
   modal.msgSuccess(t('app.common.deleteSuccess'));
