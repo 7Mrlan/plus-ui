@@ -72,10 +72,8 @@ export interface DeptVO extends BaseEntity {
    * 菜单主键。
    */
   menuId: string | number;
-  /**
-   * 部门默认角色主键；新成员加入该部门时由后端按该字段分配默认角色。
-   */
-  defaultRoleId?: number | string | null;
+  /** 新成员加入该部门时由后端分配的默认角色主键集合。 */
+  defaultRoleIds: Array<number | string>;
 }
 
 /**
@@ -160,10 +158,6 @@ export interface DeptForm {
    * 祖级节点链路。
    */
   ancestors?: string;
-  /**
-   * 部门默认角色主键；仅默认角色设置接口提交该字段和部门主键。
-   */
-  defaultRoleId?: number | string | null;
 }
 
 /**
@@ -175,6 +169,6 @@ export interface DeptForm {
 export interface DeptDefaultRolePayload {
   /** 被设置默认角色的部门主键。 */
   deptId: number;
-  /** 默认角色主键；传 null 表示清空部门默认角色。 */
-  defaultRoleId: number | null;
+  /** 默认角色主键集合；空数组表示清空部门默认角色。 */
+  defaultRoleIds: number[];
 }

@@ -16,7 +16,7 @@
         ref="defaultRoleSettingsTabRef"
         :dept-id="targetDeptId"
         :dept-name="targetDeptName"
-        :initial-default-role-id="initialDefaultRoleId"
+        :initial-default-role-ids="initialDefaultRoleIds"
       />
     </div>
   </hyn-dialog>
@@ -49,7 +49,8 @@ const entryDept = ref<DeptVO>();
 const deptOptions = ref<DeptTreeVO[]>([]);
 const initialManagerUserIds = ref<HynTableKey[]>([]);
 const initialManagerUsers = ref<UserVO[]>([]);
-const initialDefaultRoleId = ref<HynEntityKey | null>(null);
+/** 部门详情返回的默认角色集合，作为确认保存时的差异比较基线。 */
+const initialDefaultRoleIds = ref<HynEntityKey[]>([]);
 const managerSettingsTabRef = ref<InstanceType<typeof DeptManagerSettingsTab>>();
 const defaultRoleSettingsTabRef = ref<InstanceType<typeof DeptDefaultRoleSettingsTab>>();
 let settingsRequestId = 0;
@@ -94,8 +95,11 @@ async function loadInitialSettings(deptId: HynTableKey, requestId: number): Prom
     return;
   }
   // 这些初始值是保存时的差异比较基线，不能在子 Tab 内自行覆盖。
+  if (!Array.isArray(deptResponse.data.defaultRoleIds)) {
+    throw new Error(`部门 ${String(deptId)} 的详情缺少 defaultRoleIds 数组，无法回显默认角色`);
+  }
   entryDept.value = deptResponse.data;
-  initialDefaultRoleId.value = normalizeOptionalKey(deptResponse.data.defaultRoleId);
+  initialDefaultRoleIds.value = [...deptResponse.data.defaultRoleIds];
   initialManagerUserIds.value = managerUserIds;
   initialManagerUsers.value = managerUsers;
 }
@@ -109,10 +113,13 @@ async function handleSave(): Promise<void> {
   if (!deptId) {
     throw new Error('部门用户设置保存失败：缺少入口部门主键');
   }
-  const currentDefaultRoleId = normalizeOptionalKey(defaultRoleSettingsTabRef.value?.getDefaultRoleId());
+  if (!defaultRoleSettingsTabRef.value) {
+    throw new Error(`部门 ${String(deptId)} 的默认角色表单未就绪，无法保存`);
+  }
+  const currentDefaultRoleIds = defaultRoleSettingsTabRef.value.getDefaultRoleIds();
   // 管理员 Tab 未渲染时 ref 恒为空，差异结果固定为 false，确保不会把已有管理员误清空。
   const currentManagerUserIds = managerSettingsTabRef.value?.getManagerUserIds();
-  const shouldSaveDefaultRole = !areOptionalKeysEqual(currentDefaultRoleId, initialDefaultRoleId.value);
+  const shouldSaveDefaultRole = !areKeySetsEqual(currentDefaultRoleIds, initialDefaultRoleIds.value);
   const shouldSaveManagers = currentManagerUserIds
     ? !areKeySetsEqual(currentManagerUserIds, initialManagerUserIds.value)
     : false;
@@ -126,7 +133,7 @@ async function handleSave(): Promise<void> {
     if (shouldSaveDefaultRole) {
       await setDeptDefaultRole({
         deptId: toApiIntegerId(deptId, 'deptId'),
-        defaultRoleId: currentDefaultRoleId === null ? null : toApiIntegerId(currentDefaultRoleId, 'defaultRoleId')
+        defaultRoleIds: currentDefaultRoleIds.map((roleId, index) => toApiIntegerId(roleId, `defaultRoleIds[${index}]`))
       });
     }
     if (shouldSaveManagers && currentManagerUserIds) {
@@ -156,39 +163,18 @@ function resetDialog(): void {
   entryDept.value = undefined;
   initialManagerUserIds.value = [];
   initialManagerUsers.value = [];
-  initialDefaultRoleId.value = null;
+  initialDefaultRoleIds.value = [];
 }
 
-/** 将可清空的主键归一化，避免空字符串和 null 被误判为不同设置。 */
-function normalizeOptionalKey(key: HynEntityKey | HynTableKey | null | undefined): HynEntityKey | null {
-  if (key === null || key === undefined || key === '') {
-    return null;
-  }
-  return key;
-}
-
-/** 比较可清空主键，保存时只关心真实业务值是否变化。 */
-function areOptionalKeysEqual(left: HynEntityKey | null, right: HynEntityKey | null): boolean {
-  return normalizeCompareKey(left) === normalizeCompareKey(right);
-}
-
-/** 按集合语义比较主键数组，管理员选择顺序变化不触发保存。 */
-function areKeySetsEqual(left: HynTableKey[], right: HynTableKey[]): boolean {
+/** 按集合语义比较角色或管理员主键，选择顺序变化不触发保存。 */
+function areKeySetsEqual(left: HynEntityKey[], right: HynEntityKey[]): boolean {
   const leftSet = new Set(left.map(key => String(key)));
   const rightSet = new Set(right.map(key => String(key)));
   if (leftSet.size !== rightSet.size) {
     return false;
   }
-  // 管理员保存只关心最终集合，拖动或分页选择造成的顺序变化不应触发保存。
+  // 保存只关心最终集合，选择顺序变化不应触发请求。
   return [...leftSet].every(key => rightSet.has(key));
-}
-
-/** 归一化比较用主键，空值统一视为 null。 */
-function normalizeCompareKey(key: HynEntityKey | HynTableKey | null): string | null {
-  if (key === null || key === '') {
-    return null;
-  }
-  return String(key);
 }
 
 /** 将前端主键转换为 Swagger 契约要求的整数请求字段。 */

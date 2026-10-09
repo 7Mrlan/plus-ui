@@ -949,7 +949,8 @@ export default {
       currentDept: '当前部门：',
       currentDeptLabel: '当前部门',
       defaultRole: '默认角色',
-      defaultRolePlaceholder: '请选择默认角色',
+      /** 角色选择控件允许一次配置多个默认角色。 */
+      defaultRolePlaceholder: '请选择默认角色（可多选）',
       managerTitle: '部门管理员',
       managerSummary: '已选管理员（{total}/10）',
       managerNotice: '管理员负责管理该部门及其成员，最多可设置 10 位管理员',
@@ -967,12 +968,15 @@ export default {
       otherSearchHint: '输入用户名或昵称后搜索其他部门用户',
       otherSearchRequired: '请输入用户名或昵称后再搜索',
       noOtherUsers: '暂无匹配的其他部门用户',
-      defaultRoleNotice: '新成员加入该部门时，将自动分配所选的默认角色',
+      /** 新成员入部门时应用当前选中的全部默认角色。 */
+      defaultRoleNotice: '新成员加入该部门时，将自动分配所选的全部默认角色',
       selectedRoleInfo: '已选角色信息',
       selectedRoleEmptyTitle: '尚未选择默认角色',
       selectedRoleEmptyDesc: '选择角色后将作为新成员的默认角色',
-      selectedRoleReadyTitle: '选择默认角色：{role}',
-      selectedRoleReadyDesc: '保存后该角色将作为当前部门新成员的默认角色',
+      /** 已选角色信息卡展示完整的多选角色名称。 */
+      selectedRoleReadyTitle: '已选默认角色：{role}',
+      /** 保存确认信息说明多选结果将作用于部门新成员。 */
+      selectedRoleReadyDesc: '保存后这些角色将作为当前部门新成员的默认角色',
       saveSuccess: '部门用户设置保存成功'
     },
     dialog: {

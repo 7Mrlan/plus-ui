@@ -30,7 +30,7 @@
           <strong>
             {{
               hasDefaultRole
-                ? t('app.systemDept.userSettings.selectedRoleReadyTitle', { role: selectedRoleName })
+                ? t('app.systemDept.userSettings.selectedRoleReadyTitle', { role: selectedRoleNames.join(', ') || '-' })
                 : t('app.systemDept.userSettings.selectedRoleEmptyTitle')
             }}
           </strong>
@@ -57,11 +57,13 @@ import { useAppI18n } from '@/utils/i18n';
  * 部门默认角色设置表单。
  *
  * @remarks
- * `currentDept` 只用于只读展示，真正保存给父弹窗的是可清空的 `defaultRoleId`。
+ * `currentDept` 只用于只读展示，父弹窗保存的是 `defaultRoleIds` 最终集合。
  */
 interface DefaultRoleForm {
+  /** 当前设置目标部门的只读名称。 */
   currentDept: string;
-  defaultRoleId: HynEntityKey | null;
+  /** 新成员加入部门时自动分配的角色主键集合。 */
+  defaultRoleIds: HynEntityKey[];
 }
 
 const props = defineProps<{
@@ -69,20 +71,22 @@ const props = defineProps<{
   deptId: HynTableKey | '';
   /** 当前设置目标部门名称，用于只读展示和提示文案。 */
   deptName: string;
-  /** 打开弹窗时后端回显的默认角色主键，作为保存差异比较基线。 */
-  initialDefaultRoleId: HynEntityKey | null;
+  /** 打开弹窗时部门详情回显的默认角色集合。 */
+  initialDefaultRoleIds: HynEntityKey[];
 }>();
 
 const { t } = useAppI18n();
-const selectedRoleName = ref('-');
+/** 下方信息卡展示已选角色名称，异步回显时由请求序号保护。 */
+const selectedRoleNames = ref<string[]>([]);
 let selectedRoleRequestId = 0;
 
 /** 当前活动部门的默认角色表单状态，随父弹窗切换部门时整体回填。 */
 const roleForm = reactive<DefaultRoleForm>({
   currentDept: '',
-  defaultRoleId: null
+  defaultRoleIds: []
 });
-const hasDefaultRole = computed(() => roleForm.defaultRoleId !== null && roleForm.defaultRoleId !== '');
+/** 清空选择时直接呈现未设置状态。 */
+const hasDefaultRole = computed(() => roleForm.defaultRoleIds.length > 0);
 // 角色表单字段协议集中维护 label、prop、控件类型和选项来源，HYN 渲染器只消费这份配置。
 const roleFormFields = computed<HynFormField<DefaultRoleForm>[]>(() => [
   {
@@ -94,10 +98,11 @@ const roleFormFields = computed<HynFormField<DefaultRoleForm>[]>(() => [
     disabled: true
   },
   {
-    key: 'defaultRoleId',
+    key: 'defaultRoleIds',
     label: t('app.systemDept.userSettings.defaultRole'),
-    prop: 'defaultRoleId',
+    prop: 'defaultRoleIds',
     type: 'remoteSelect',
+    multiple: true,
     adapter: roleEntityAdapter,
     searchParam: 'roleName',
     pageSize: 20,
@@ -108,7 +113,7 @@ const roleFormFields = computed<HynFormField<DefaultRoleForm>[]>(() => [
 ]);
 
 watch(
-  () => [props.deptId, props.deptName, props.initialDefaultRoleId] as const,
+  () => [props.deptId, props.deptName, props.initialDefaultRoleIds] as const,
   () => {
     syncFormFromActiveDept();
   },
@@ -116,54 +121,41 @@ watch(
 );
 
 watch(
-  () => roleForm.defaultRoleId,
-  roleId => {
-    void syncSelectedRoleName(roleId);
-  }
+  () => [...roleForm.defaultRoleIds],
+  roleIds => {
+    void syncSelectedRoleNames(roleIds);
+  },
+  { immediate: true }
 );
 
-/** 按当前目标部门回填默认角色表单，初始值来自部门详情的 defaultRoleId。 */
+/** 按当前目标部门回填默认角色集合，避免编辑时改动部门详情的原数组。 */
 function syncFormFromActiveDept(): void {
   roleForm.currentDept = props.deptName || '-';
-  roleForm.defaultRoleId = normalizeDefaultRoleId(props.initialDefaultRoleId);
+  roleForm.defaultRoleIds = [...props.initialDefaultRoleIds];
 }
 
-/** 根据默认角色主键回显角色名称，用于下方已选信息卡。 */
-async function syncSelectedRoleName(roleId: HynEntityKey | null): Promise<void> {
+/** 根据所选角色主键回显名称，过期响应不得覆盖最新选择。 */
+async function syncSelectedRoleNames(roleIds: HynEntityKey[]): Promise<void> {
   const requestId = ++selectedRoleRequestId;
-  const normalizedRoleId = normalizeDefaultRoleId(roleId);
-  if (normalizedRoleId === null) {
-    selectedRoleName.value = '-';
+  // 新角色名称尚未返回时先清空旧展示，避免切换选择后短暂显示上一次的角色。
+  selectedRoleNames.value = [];
+  if (roleIds.length === 0) {
     return;
   }
-  const [role] = await roleEntityAdapter.fetchByKeys([normalizedRoleId]);
-  if (requestId !== selectedRoleRequestId || normalizeRoleCompareKey(roleForm.defaultRoleId) !== normalizeRoleCompareKey(normalizedRoleId)) {
+  const roles = await roleEntityAdapter.fetchByKeys(roleIds);
+  if (requestId !== selectedRoleRequestId) {
     return;
   }
-  selectedRoleName.value = role ? roleEntityAdapter.getLabel(role) : '-';
+  selectedRoleNames.value = roles.map(role => roleEntityAdapter.getLabel(role));
 }
 
-/** 将清空态统一为 null，保存差异比较和接口提交都按同一语义处理。 */
-function normalizeDefaultRoleId(roleId: HynEntityKey | null | undefined): HynEntityKey | null {
-  if (roleId === null || roleId === undefined || roleId === '') {
-    return null;
-  }
-  return roleId;
-}
-
-/** 将默认角色主键转为比较 key，避免数字和字符串形态导致回显请求被误判为过期。 */
-function normalizeRoleCompareKey(roleId: HynEntityKey | null | undefined): string | null {
-  const normalizedRoleId = normalizeDefaultRoleId(roleId);
-  return normalizedRoleId === null ? null : String(normalizedRoleId);
-}
-
-/** 返回当前选择的默认角色主键，供父弹窗确认保存时计算差异。 */
-function getDefaultRoleId(): HynEntityKey | null {
-  return normalizeDefaultRoleId(roleForm.defaultRoleId);
+/** 返回默认角色最终集合，供父弹窗与初始集合比较后提交。 */
+function getDefaultRoleIds(): HynEntityKey[] {
+  return [...roleForm.defaultRoleIds];
 }
 
 defineExpose({
-  getDefaultRoleId
+  getDefaultRoleIds
 });
 </script>
 

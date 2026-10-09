@@ -957,7 +957,8 @@ export default {
       currentDept: 'Current Department:',
       currentDeptLabel: 'Current Department',
       defaultRole: 'Default Role',
-      defaultRolePlaceholder: 'Select default role',
+      /** The role picker accepts multiple default roles for a department. */
+      defaultRolePlaceholder: 'Select default roles',
       managerTitle: 'Department Admins',
       managerSummary: 'Selected Admins ({total}/10)',
       managerNotice: 'Admins manage this department and its members. Up to 10 admins can be set.',
@@ -976,13 +977,16 @@ export default {
       otherSearchRequired: 'Enter username or nickname before searching',
       noOtherUsers: 'No matching users from other departments',
       defaultRoleNotice:
-        'When new members join this department, the selected default role will be assigned automatically.',
+        'When new members join this department, all selected default roles will be assigned automatically.',
       selectedRoleInfo: 'Selected Role Info',
       selectedRoleEmptyTitle: 'No default role selected',
-      selectedRoleEmptyDesc: 'The selected role will become the default role for new members.',
-      selectedRoleReadyTitle: 'Selected default role: {role}',
+      /** Empty state explains that selected roles apply to new department members. */
+      selectedRoleEmptyDesc: 'Selected roles will become the default roles for new members.',
+      /** The selected-role card lists every chosen role name. */
+      selectedRoleReadyTitle: 'Selected default roles: {role}',
+      /** Confirmation text describes the effect of saving all selected roles. */
       selectedRoleReadyDesc:
-        'After saving, this role will be used as the default role for new members of the current department.',
+        'After saving, these roles will be assigned to new members of the current department.',
       saveSuccess: 'Department user settings saved'
     },
     dialog: {
