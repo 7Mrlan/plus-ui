@@ -138,7 +138,10 @@
       >
         <template #menuName="{ row }">
           <div class="menu-name-cell">
-            <svg-icon v-if="row.icon" :icon-class="row.icon" />
+            <svg-icon
+              v-if="row.menuType !== MenuTypeEnum.F && row.icon && row.icon !== '#'"
+              :icon-class="row.icon"
+            />
             <span class="menu-name-text">{{ row.menuName }}</span>
           </div>
         </template>
@@ -920,6 +923,12 @@ const normalizeMenuForm = (menu: MenuVO): MenuForm => {
   };
 };
 
+/** 按钮不支持图标；提交时清除隐藏字段中的历史占位值，避免再次写回。 */
+const normalizeMenuIconForSubmit = (menu: MenuForm): MenuForm => ({
+  ...menu,
+  icon: menu.menuType === MenuTypeEnum.F ? "" : menu.icon,
+});
+
 /**
  * 查询菜单树表。
  *
@@ -1041,12 +1050,11 @@ const handleUpdate = async (row: Partial<MenuVO>) => {
     initializingMenuForm.value = false;
   }
 };
-/** 保存菜单表单，新增和修改共用模型，成功后刷新当前菜单树。 */
+/** 保存菜单表单，按钮的隐藏图标值在提交前清空；成功后刷新当前菜单树。 */
 const submitForm = async () => {
+  const menu = normalizeMenuIconForSubmit(form.value);
   await withDialogLoading(async () => {
-    form.value.menuId
-      ? await updateMenu(form.value)
-      : await addMenu(form.value);
+    menu.menuId ? await updateMenu(menu) : await addMenu(menu);
   });
   modal.msgSuccess(t("app.common.success"));
   closeDialog();

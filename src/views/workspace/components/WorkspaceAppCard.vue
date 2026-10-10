@@ -73,7 +73,7 @@ const emit = defineEmits<{
 
 // 工作台卡片延迟只用于入场动效错峰，不能影响应用真实排序。
 const cardDelayStyle = computed(() => getCardDelayStyle(props.index));
-// 身份色同时挂到卡片根节点，悬浮态的边框与背景才能和 Logo 保持一致。
+// 身份色同时挂到卡片根节点，悬浮态的光晕与背景才能和 Logo 保持一致。
 const logoStyle = computed(() => getApplicationLogoStyle(props.app));
 // 分类文案在卡片边界归一化，避免父级列表同时处理空分类和默认分类。
 const categoryLabel = computed(() =>
@@ -150,7 +150,6 @@ function handleMainClick(event: MouseEvent): void {
   }
 
   &:focus-within {
-    border-color: var(--app-logo-ring);
     background:
       linear-gradient(180deg, rgb(255 255 255 / 98%), rgb(255 255 255 / 84%)),
       linear-gradient(135deg, var(--app-logo-soft), transparent 52%);
@@ -191,8 +190,7 @@ function handleMainClick(event: MouseEvent): void {
   }
 
   &:focus-visible {
-    outline: 2px solid rgb(10 132 255 / 32%);
-    outline-offset: -4px;
+    outline: none;
   }
 }
 
@@ -303,7 +301,6 @@ function handleMainClick(event: MouseEvent): void {
   }
 
   .workspace-app-card:hover {
-    border-color: var(--app-accent-strong);
     background:
       linear-gradient(180deg, rgb(255 255 255 / 98%), rgb(255 255 255 / 84%)),
       linear-gradient(135deg, var(--app-logo-soft), transparent 52%);
