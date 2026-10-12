@@ -20,6 +20,11 @@
       class="dept-default-role-settings__form"
     />
 
+    <p class="dept-default-role-settings__inheritance-hint">
+      <el-icon aria-hidden="true"><InfoFilled /></el-icon>
+      <span>{{ t('app.systemDept.userSettings.defaultRoleInheritanceHint') }}</span>
+    </p>
+
     <div class="dept-default-role-settings__selected">
       <span class="dept-default-role-settings__selected-title">{{ t('app.systemDept.userSettings.selectedRoleInfo') }}</span>
       <div class="dept-default-role-settings__role-card" :class="{ 'is-ready': hasDefaultRole }">
@@ -212,6 +217,27 @@ defineExpose({
 
 .dept-default-role-settings__form {
   margin-top: 16px;
+}
+
+.dept-default-role-settings__inheritance-hint {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: -8px 0 8px 96px;
+  color: var(--el-text-color-regular);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.dept-default-role-settings__inheritance-hint .el-icon {
+  flex: none;
+  margin-top: 3px;
+  color: var(--el-color-primary);
+  font-size: 14px;
+}
+
+.dept-default-role-settings__form.is-label-stacked + .dept-default-role-settings__inheritance-hint {
+  margin-left: 0;
 }
 
 .dept-default-role-settings__selected {

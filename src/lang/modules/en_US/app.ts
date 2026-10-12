@@ -978,6 +978,9 @@ export default {
       noOtherUsers: 'No matching users from other departments',
       defaultRoleNotice:
         'When new members join this department, all selected default roles will be assigned automatically.',
+      /** Explains default-role inheritance when a child department has no configured roles. */
+      defaultRoleInheritanceHint:
+        'Default roles are passed down the department hierarchy. Child departments without configured roles inherit from their nearest ancestor department.',
       selectedRoleInfo: 'Selected Role Info',
       selectedRoleEmptyTitle: 'No default role selected',
       /** Empty state explains that selected roles apply to new department members. */

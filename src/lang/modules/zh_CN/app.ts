@@ -970,6 +970,8 @@ export default {
       noOtherUsers: '暂无匹配的其他部门用户',
       /** 新成员入部门时应用当前选中的全部默认角色。 */
       defaultRoleNotice: '新成员加入该部门时，将自动分配所选的全部默认角色',
+      /** 说明默认角色沿部门层级传递，以及子部门未配置时的继承规则。 */
+      defaultRoleInheritanceHint: '默认角色支持父级传递，子部门未配置时继承最近祖先部门。',
       selectedRoleInfo: '已选角色信息',
       selectedRoleEmptyTitle: '尚未选择默认角色',
       selectedRoleEmptyDesc: '选择角色后将作为新成员的默认角色',
