@@ -53,4 +53,8 @@ export interface OnlineVO extends BaseEntity {
    * 登录时间。
    */
   loginTime: number;
+  /**
+   * 在线会话的过期时间。
+   */
+  expireTime: number;
 }

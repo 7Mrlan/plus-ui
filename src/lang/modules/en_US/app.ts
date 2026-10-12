@@ -1433,7 +1433,10 @@ export default {
       loginLocation: 'Login Location',
       os: 'Operating System',
       browser: 'Browser',
-      loginTime: 'Login Time'
+      // 在线会话建立的登录时间。
+      loginTime: 'Login Time',
+      // 在线会话字段表示当前会话的过期时间。
+      expireTime: 'Expiration Time'
     },
     placeholder: {
       ipaddr: 'Enter login address',

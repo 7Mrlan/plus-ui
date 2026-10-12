@@ -108,6 +108,7 @@ const onlineTableColumns = computed<HynTableColumn<OnlineVO>[]>(() => [
   { key: 'os', label: t('app.monitorOnline.field.os'), prop: 'os', minWidth: 130 },
   { key: 'browser', label: t('app.monitorOnline.field.browser'), prop: 'browser', minWidth: 130 },
   { key: 'loginTime', label: t('app.monitorOnline.field.loginTime'), prop: 'loginTime', type: 'date', width: 180 },
+  { key: 'expireTime', label: t('app.monitorOnline.field.expireTime'), prop: 'expireTime', type: 'date', width: 180 },
   { key: 'tokenId', label: t('app.monitorOnline.field.tokenId'), prop: 'tokenId', minWidth: 180 },
   {
     key: 'action',
