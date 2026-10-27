@@ -322,6 +322,7 @@ function sparklinePoints(points: DashboardTrendPoint[], field: DashboardTrendFie
   const values = points.map(point => point[field]);
   const minimum = Math.min(...values);
   const maximum = Math.max(...values);
+  // 每张卡片独立归一化纵轴，平值时使用中线避免除以零。
   return values.map((value, index) => {
     const x = index / (values.length - 1) * 82;
     const y = maximum === minimum ? 12 : 22 - (value - minimum) / (maximum - minimum) * 20;

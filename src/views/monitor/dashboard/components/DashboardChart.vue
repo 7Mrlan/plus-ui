@@ -38,6 +38,7 @@ const chartHost = ref<HTMLDivElement>();
 const chartFailure = ref('');
 let chart: EChartsType | undefined;
 let observer: ResizeObserver | undefined;
+/** 路由失活后禁止图表渲染，避免已释放的画布被异步回调重建。 */
 let active = false;
 
 // 注册 ECharts 官方导出的安装函数，模块命名空间本身不能传给 use。
@@ -47,6 +48,7 @@ use([LineChart, BarChart, GridComponent, TooltipComponent, CanvasRenderer]);
 function renderChart(): void {
   const host = chartHost.value;
   if (!active || !host) return;
+  // 接口出错或数据为空时清除旧画布，避免显示上一次查询结果。
   if (props.error || !props.option) {
     chart?.clear();
     return;
