@@ -44,20 +44,30 @@
 
       <div v-if="errors.summary" class="summary-error" role="alert">{{ t('monitorDashboard.loadFailed') }}：{{ errors.summary }}</div>
       <div class="metrics-grid" :aria-busy="loading.summary">
-        <article v-for="metric in metricCards" :key="metric.key" class="metric-card" :class="`metric-${metric.tone}`">
-          <svg-icon :icon-class="metric.icon" class="metric-icon" aria-hidden="true" />
-          <div class="metric-content">
-            <p class="metric-label">{{ metric.label }}</p>
-            <div class="metric-value-line">
-              <strong class="metric-value">{{ formatNumber(summary?.[metric.key]) }}</strong>
-              <span class="metric-unit">{{ metric.unit }}</span>
+        <article v-for="metric in metricCards" :key="metric.todayKey" class="metric-card" :class="`metric-${metric.tone}`">
+          <div class="metric-body">
+            <svg-icon :icon-class="metric.icon" class="metric-icon" aria-hidden="true" />
+            <div class="metric-content">
+              <p class="metric-label">
+                <span class="metric-label-text">{{ metric.label }}</span>
+                <span class="metric-badge">{{ t('monitorDashboard.todayBadge') }}</span>
+              </p>
+              <div class="metric-value-line">
+                <strong class="metric-value">{{ formatNumber(summary?.[metric.todayKey]) }}</strong>
+                <span class="metric-unit">{{ metric.unit }}</span>
+              </div>
+              <p class="metric-caption">{{ metric.caption }}</p>
             </div>
-            <p class="metric-caption">{{ metric.caption }}</p>
+            <svg v-if="metric.points" class="metric-spark" viewBox="0 0 82 24" preserveAspectRatio="none" aria-hidden="true">
+              <polygon :points="`0,24 ${metric.points} 82,24`" :fill="metric.color" fill-opacity="0.06" />
+              <polyline :points="metric.points" fill="none" :stroke="metric.color" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke" />
+            </svg>
           </div>
-          <svg v-if="metric.points" class="metric-spark" viewBox="0 0 82 24" preserveAspectRatio="none" aria-hidden="true">
-            <polygon :points="`0,24 ${metric.points} 82,24`" :fill="metric.color" fill-opacity="0.06" />
-            <polyline :points="metric.points" fill="none" :stroke="metric.color" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke" />
-          </svg>
+          <div class="metric-total">
+            <span class="metric-total-label">{{ metric.totalLabel }}</span>
+            <strong class="metric-total-value">{{ formatNumber(summary?.[metric.totalKey]) }}</strong>
+            <span class="metric-total-unit">{{ metric.totalUnit }}</span>
+          </div>
         </article>
       </div>
     </section>
@@ -181,7 +191,7 @@
         <div v-else-if="userRank.length === 0" class="user-rank-state">{{ t('monitorDashboard.emptyRank') }}</div>
         <ol v-else class="user-rank-list" tabindex="0" :aria-label="t('monitorDashboard.userRank')">
           <li v-for="(user, index) in userRank" :key="user.userName" class="user-rank-row">
-            <span class="user-avatar" :class="`avatar-${index % 3}`">{{ user.nickName.slice(0, 1) }}</span>
+            <span class="user-avatar" :class="index < 3 ? `avatar-${index}` : 'avatar-rest'">{{ index + 1 }}</span>
             <span class="user-name" :title="user.nickName">{{ user.nickName }}</span>
             <span class="user-track"><i :style="{ width: rankWidth(user.loginCount, maxUserCount) }" /></span>
             <strong>{{ formatNumber(user.loginCount) }}</strong>
@@ -252,16 +262,22 @@ import { createHourlyOption, createNewUsersOption, createSecurityOption, createT
 import { useDashboard } from './useDashboard';
 import { getResourceDisks } from './resources';
 
-/** 顶部仅使用设计稿三项汇总字段，颜色和 SVG 对应设计师图标。 */
+/** 顶部卡片同时展示今日值与累计值，两个数值必须各自标明口径。 */
 interface MetricCard {
-  /** 汇总接口中的数值字段。 */
-  key: 'todayLoginUsers' | 'totalAuthCount' | 'totalAuthApps';
+  /** 汇总接口中的今日数值字段，作为卡片主数值。 */
+  todayKey: 'todayLoginUsers' | 'todayAuthCount' | 'todayAuthApps';
+  /** 汇总接口中的累计数值字段，作为卡片底部的次要数值。 */
+  totalKey: 'totalLoginCount' | 'totalAuthCount' | 'totalAuthApps';
   /** 当前语言下的业务名称。 */
   label: string;
-  /** 数值下方的统计口径。 */
+  /** 主数值下方的统计口径。 */
   caption: string;
-  /** 数值单位。 */
+  /** 今日数值单位。 */
   unit: string;
+  /** 累计数值前的说明文字，需与今日值区分量纲。 */
+  totalLabel: string;
+  /** 累计数值单位。 */
+  totalUnit: string;
   /** 项目 SVG 精灵中的图标名称。 */
   icon: string;
   /** 控制背景和数值颜色的样式名。 */
@@ -274,11 +290,11 @@ interface MetricCard {
 
 const { t, summary, trend, hourly, appRank, userRank, servers, selectedIp, server, serverLoading, serverError, onlineCount, dateRange, preset, loading, errors, rangeError, selectedLoginCount, selectedLoginFailures, selectedNewUsers, failureRate, peakHour, chooseRecent, handleRangeChange, refresh } = useDashboard();
 
-/** 三张卡片只读取接口已明确提供的汇总值，迷你线则表示所选日期的每日变化。 */
+/** 三张卡片以今日数值为主、累计数值为辅；迷你线仍表示所选日期的每日变化。 */
 const metricCards = computed<MetricCard[]>(() => [
-  { key: 'todayLoginUsers', label: t('monitorDashboard.todayLoginUsers'), caption: t('monitorDashboard.todayLoginCaption'), unit: t('monitorDashboard.person'), icon: 'daily-login-users', tone: 'blue', color: '#3768E8', points: sparklinePoints(trend.value, 'loginUsers') },
-  { key: 'totalAuthCount', label: t('monitorDashboard.totalAuthCount'), caption: t('monitorDashboard.authCountCaption'), unit: t('monitorDashboard.times'), icon: 'authorization-count', tone: 'violet', color: '#7B63C9', points: sparklinePoints(trend.value, 'authCount') },
-  { key: 'totalAuthApps', label: t('monitorDashboard.totalAuthApps'), caption: t('monitorDashboard.authAppsCaption'), unit: t('monitorDashboard.application'), icon: 'authorized-apps', tone: 'teal', color: '#138C85', points: sparklinePoints(trend.value, 'authApps') }
+  { todayKey: 'todayLoginUsers', totalKey: 'totalLoginCount', label: t('monitorDashboard.loginUsers'), caption: t('monitorDashboard.todayLoginCaption'), unit: t('monitorDashboard.person'), totalLabel: t('monitorDashboard.totalLoginLabel'), totalUnit: t('monitorDashboard.times'), icon: 'daily-login-users', tone: 'blue', color: '#3768E8', points: sparklinePoints(trend.value, 'loginUsers') },
+  { todayKey: 'todayAuthCount', totalKey: 'totalAuthCount', label: t('monitorDashboard.authCount'), caption: t('monitorDashboard.todayAuthCaption'), unit: t('monitorDashboard.times'), totalLabel: t('monitorDashboard.totalAuthLabel'), totalUnit: t('monitorDashboard.times'), icon: 'authorization-count', tone: 'violet', color: '#7B63C9', points: sparklinePoints(trend.value, 'authCount') },
+  { todayKey: 'todayAuthApps', totalKey: 'totalAuthApps', label: t('monitorDashboard.authApps'), caption: t('monitorDashboard.todayAuthAppsCaption'), unit: t('monitorDashboard.application'), totalLabel: t('monitorDashboard.totalAuthAppsLabel'), totalUnit: t('monitorDashboard.application'), icon: 'authorized-apps', tone: 'teal', color: '#138C85', points: sparklinePoints(trend.value, 'authApps') }
 ]);
 
 /** 三幅趋势图使用各自的纵轴，避免累计卡片数值压缩每日数据。 */

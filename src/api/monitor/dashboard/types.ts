@@ -6,8 +6,12 @@ export interface DashboardSummary {
   todayLoginCount: number;
   /** 今日登录失败次数。 */
   todayLoginFailCount: number;
+  /** 今日 SSO 应用授权次数。 */
+  todayAuthCount: number;
   /** 今日 SSO 授权码发放异常次数。 */
   todayAuthFailCount: number;
+  /** 今日产生过授权的去重应用数。 */
+  todayAuthApps: number;
   /** 历史登录成功次数。 */
   totalLoginCount: number;
   /** 历史登录失败次数。 */

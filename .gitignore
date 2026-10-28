@@ -25,6 +25,9 @@ selenium-debug.log
 .claude/agents/
 .codex/
 
+# WorkBuddy 会话产生的本地记忆、临时脚本与截图，不进入版本库
+.workbuddy/
+
 # HYN component documentation is published only for non-production builds.
 !HYN_COMPONENT_SYSTEM.md
 !src/views/component/hyn/
