@@ -1,5 +1,13 @@
 <template>
   <div class="p-2 app-container monitor-server-page">
+    <div class="server-toolbar">
+      <label for="monitor-server-ip">{{ t('monitorDashboard.serverIp') }}</label>
+      <el-select id="monitor-server-ip" v-model="selectedIp" :loading="loading" :disabled="loading || servers.length === 0" :placeholder="t('monitorDashboard.noResources')" class="server-ip-select">
+        <el-option v-for="item in servers" :key="item.sys?.computerIp" :label="item.sys?.computerIp" :value="item.sys?.computerIp ?? ''" />
+      </el-select>
+      <el-button :loading="loading" @click="loadServers">{{ t('monitorDashboard.refresh') }}</el-button>
+    </div>
+    <el-alert v-if="serverError" :title="serverError" type="error" :closable="false" show-icon />
     <el-row v-loading="loading" :gutter="12" class="server-grid">
       <el-col :xs="24" :lg="12">
         <el-card shadow="hover" class="table-panel">
@@ -93,7 +101,7 @@
 </template>
 
 <script setup name="Server" lang="ts">
-import { getServer } from '@/api/monitor/server';
+import { useServerMonitor } from '@/hooks/useServerMonitor';
 import type { ServerMetricValue, ServerVO, SysFileInfo } from '@/api/monitor/server/types';
 import type { HynTableColumn, HynTableKey } from '@/components/Hyn/types';
 import { useAppI18n } from '@/utils/i18n';
@@ -109,8 +117,10 @@ interface MemoryRow {
 // 后端监控接口当前用固定中文哨兵表示无数据，展示时必须转换为本地化文案。
 const SERVER_EMPTY_VALUE = String.fromCharCode(0x6682, 0x65e0);
 const { t } = useAppI18n();
-const loading = ref(false);
-const server = ref<ServerVO>({});
+/** 与看板共用完整设备采样列表，IP 切换同步影响本页全部监控表格。 */
+const { servers, selectedIp, server: selectedServer, serverLoading: loading, serverError, loadServers } = useServerMonitor();
+/** 未选择设备时使用空展示对象，各指标继续显示无数据占位。 */
+const server = computed<ServerVO>(() => selectedServer.value ?? {});
 
 /** 格式化服务监控指标，兼容数字、带单位字符串和后端暂无数据占位。 */
 const formatMetric = (value: ServerMetricValue | undefined, unit = ''): string => {
@@ -183,24 +193,24 @@ const getMemoryRowKey = (row: MemoryRow): HynTableKey => row.key;
 /** 返回磁盘表稳定主键。 */
 const getDiskRowKey = (row: SysFileInfo): HynTableKey => row.dirName;
 
-/** 加载服务监控快照；后端无采样数据时保留空对象让模板展示占位。 */
-const getList = async (): Promise<void> => {
-  loading.value = true;
-  try {
-    const res = await getServer();
-    // 服务端暂无监控采样时会返回 data:null；保持空对象能让模板走占位展示，同时避免 Vue warning 被 DevTools 持有。
-    server.value = res.data ?? {};
-  } finally {
-    loading.value = false;
-  }
-};
-
 onMounted(() => {
-  getList();
+  void loadServers();
 });
 </script>
 
 <style lang="scss" scoped>
+.server-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.server-ip-select {
+  width: 220px;
+}
+
 .server-grid {
   row-gap: 12px;
 }

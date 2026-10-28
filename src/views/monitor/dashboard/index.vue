@@ -1,5 +1,26 @@
 <template>
   <main class="dashboard-page" :aria-label="t('monitorDashboard.title')">
+    <section class="dashboard-panel dashboard-toolbar" :aria-label="t('monitorDashboard.dateFilter')">
+      <span class="date-filter-label">{{ t('monitorDashboard.dateFilter') }}</span>
+        <div class="range-controls">
+          <div class="range-presets" role="group" :aria-label="t('monitorDashboard.trendTitle')">
+            <button type="button" :class="{ selected: preset === 7 }" :aria-pressed="preset === 7" @click="chooseRecent(7)">{{ t('monitorDashboard.recent7') }}</button>
+            <button type="button" :class="{ selected: preset === 30 }" :aria-pressed="preset === 30" @click="chooseRecent(30)">{{ t('monitorDashboard.recent30') }}</button>
+          </div>
+          <el-date-picker
+            v-model="dateRange"
+            class="range-picker"
+            type="daterange"
+            format="YYYY-MM-DD"
+            value-format="YYYY-MM-DD"
+            :range-separator="t('monitorDashboard.rangeSeparator')"
+            :start-placeholder="t('monitorDashboard.startDate')"
+            :end-placeholder="t('monitorDashboard.endDate')"
+            @change="handleRangeChange"
+          />
+        </div>
+      <p v-if="rangeError" class="range-error" role="alert">{{ rangeError }}</p>
+    </section>
     <section class="dashboard-panel overview-panel">
       <header class="overview-header">
         <div class="overview-copy">
@@ -47,25 +68,9 @@
           <h2>{{ t('monitorDashboard.trendTitle') }}</h2>
           <p>{{ t('monitorDashboard.trendDescription') }}</p>
         </div>
-        <div class="range-controls">
-          <div class="range-presets" role="group" :aria-label="t('monitorDashboard.trendTitle')">
-            <button type="button" :class="{ selected: preset === 7 }" :aria-pressed="preset === 7" @click="chooseRecent(7)">{{ t('monitorDashboard.recent7') }}</button>
-            <button type="button" :class="{ selected: preset === 30 }" :aria-pressed="preset === 30" @click="chooseRecent(30)">{{ t('monitorDashboard.recent30') }}</button>
-          </div>
-          <el-date-picker
-            v-model="dateRange"
-            class="range-picker"
-            type="daterange"
-            format="YYYY-MM-DD"
-            value-format="YYYY-MM-DD"
-            :range-separator="t('monitorDashboard.rangeSeparator')"
-            :start-placeholder="t('monitorDashboard.startDate')"
-            :end-placeholder="t('monitorDashboard.endDate')"
-            @change="handleRangeChange"
-          />
-        </div>
+
       </header>
-      <p v-if="rangeError" class="range-error" role="alert">{{ rangeError }}</p>
+
       <div class="trend-grid">
         <article class="trend-column">
           <h3>{{ t('monitorDashboard.loginUsersTrend') }}</h3>
@@ -103,10 +108,16 @@
             </div>
             <span class="failure-badge">{{ t('monitorDashboard.failureRate') }} {{ formatFailureRate(failureRate) }}</span>
           </div>
-          <div class="chart-summary">
-            <div>
-              <strong>{{ formatNumber(selectedLoginCount) }}</strong>
-              <p>{{ t('monitorDashboard.successLogins') }}</p>
+          <div class="chart-summary login-summary">
+            <div class="login-counts">
+              <div>
+                <strong>{{ formatNumber(selectedLoginCount) }}</strong>
+                <p>{{ t('monitorDashboard.successLogins') }}</p>
+              </div>
+              <div class="failure-count">
+                <strong>{{ formatNumber(selectedLoginFailures) }}</strong>
+                <p>{{ t('monitorDashboard.failedLogins') }}</p>
+              </div>
             </div>
             <div class="security-legend">
               <span><i class="legend-success" />{{ t('monitorDashboard.success') }}</span>
@@ -151,7 +162,7 @@
         <div v-if="loading.appRank" class="rank-state" role="status">{{ t('monitorDashboard.loading') }}</div>
         <div v-else-if="errors.appRank" class="rank-state error-text" role="alert">{{ errors.appRank }}</div>
         <div v-else-if="appRank.length === 0" class="rank-state">{{ t('monitorDashboard.emptyRank') }}</div>
-        <ol v-else class="app-rank-list">
+        <ol v-else class="app-rank-list" tabindex="0" :aria-label="t('monitorDashboard.appRank')">
           <li v-for="app in appRank" :key="app.appName" class="app-rank-row">
             <div class="rank-label-line"><span :title="app.appName">{{ app.appName }}</span><span>{{ formatNumber(app.authCount) }}</span></div>
             <div class="rank-track"><span :style="{ width: rankWidth(app.authCount, maxAppCount) }" /></div>
@@ -168,10 +179,10 @@
         <div v-if="loading.userRank" class="user-rank-state" role="status">{{ t('monitorDashboard.loading') }}</div>
         <div v-else-if="errors.userRank" class="user-rank-state error-text" role="alert">{{ errors.userRank }}</div>
         <div v-else-if="userRank.length === 0" class="user-rank-state">{{ t('monitorDashboard.emptyRank') }}</div>
-        <ol v-else class="user-rank-list">
+        <ol v-else class="user-rank-list" tabindex="0" :aria-label="t('monitorDashboard.userRank')">
           <li v-for="(user, index) in userRank" :key="user.userName" class="user-rank-row">
-            <span class="user-avatar" :class="`avatar-${index}`">{{ user.userName.slice(0, 1) }}</span>
-            <span class="user-name" :title="user.userName">{{ user.userName }}</span>
+            <span class="user-avatar" :class="`avatar-${index % 3}`">{{ user.nickName.slice(0, 1) }}</span>
+            <span class="user-name" :title="user.nickName">{{ user.nickName }}</span>
             <span class="user-track"><i :style="{ width: rankWidth(user.loginCount, maxUserCount) }" /></span>
             <strong>{{ formatNumber(user.loginCount) }}</strong>
           </li>
@@ -196,10 +207,13 @@
           <span v-if="server" class="resource-badge">{{ t('monitorDashboard.resourceAvailable') }}</span>
         </div>
         <p class="operation-caption">{{ t('monitorDashboard.resourcesDescription') }}</p>
-        <div v-if="loading.server" class="rank-state" role="status">{{ t('monitorDashboard.loading') }}</div>
-        <div v-else-if="errors.server" class="rank-state error-text" role="alert">{{ errors.server }}</div>
+        <el-select v-model="selectedIp" class="resource-ip-select" :aria-label="t('monitorDashboard.serverIp')" :loading="serverLoading" :disabled="serverLoading || servers.length === 0" :placeholder="t('monitorDashboard.noResources')">
+          <el-option v-for="item in servers" :key="item.sys?.computerIp" :label="item.sys?.computerIp" :value="item.sys?.computerIp ?? ''" />
+        </el-select>
+        <div v-if="serverLoading" class="rank-state" role="status">{{ t('monitorDashboard.loading') }}</div>
+        <div v-else-if="serverError" class="rank-state error-text" role="alert">{{ serverError }}</div>
         <div v-else-if="!server" class="rank-state">{{ t('monitorDashboard.noResources') }}</div>
-        <div v-else class="resource-metrics">
+        <div v-else class="resource-metrics" tabindex="0" :aria-label="t('monitorDashboard.resources')">
           <div class="resource-item">
             <div class="resource-label"><span>{{ t('monitorDashboard.cpu') }}</span><strong>{{ formatPercent(cpuUsage) }}</strong></div>
             <div class="resource-track"><span class="resource-cpu" :style="{ width: percentWidth(cpuUsage) }" /></div>
@@ -208,6 +222,11 @@
             <div class="resource-label"><span>{{ t('monitorDashboard.memory') }}</span><strong>{{ formatPercent(memoryUsage) }}</strong></div>
             <div class="resource-track"><span class="resource-memory" :style="{ width: percentWidth(memoryUsage) }" /></div>
           </div>
+          <div v-for="disk in resourceDisks" :key="disk.dirName" class="resource-item">
+            <div class="resource-label"><span :title="disk.dirName">{{ t('monitorDashboard.disk') }} · {{ disk.dirName }}</span><strong>{{ formatPercent(parsePercent(disk.usage)) }}</strong></div>
+            <div class="resource-track"><span class="resource-disk" :style="{ width: percentWidth(parsePercent(disk.usage)) }" /></div>
+          </div>
+          <p v-if="resourceDisks.length === 0" class="resource-note">{{ t('monitorDashboard.noDisks') }}</p>
           <p class="resource-note">{{ t('monitorDashboard.resourceNote') }}</p>
         </div>
       </article>
@@ -231,6 +250,7 @@ import type { ServerMetricValue } from '@/api/monitor/server/types';
 import DashboardChart from './components/DashboardChart.vue';
 import { createHourlyOption, createNewUsersOption, createSecurityOption, createTrendOption, type DashboardTrendField } from './charts';
 import { useDashboard } from './useDashboard';
+import { getResourceDisks } from './resources';
 
 /** 顶部仅使用设计稿三项汇总字段，颜色和 SVG 对应设计师图标。 */
 interface MetricCard {
@@ -252,7 +272,7 @@ interface MetricCard {
   points: string;
 }
 
-const { t, summary, trend, hourly, appRank, userRank, server, onlineCount, dateRange, preset, loading, errors, rangeError, selectedLoginCount, selectedNewUsers, failureRate, peakHour, chooseRecent, handleRangeChange, refresh } = useDashboard();
+const { t, summary, trend, hourly, appRank, userRank, servers, selectedIp, server, serverLoading, serverError, onlineCount, dateRange, preset, loading, errors, rangeError, selectedLoginCount, selectedLoginFailures, selectedNewUsers, failureRate, peakHour, chooseRecent, handleRangeChange, refresh } = useDashboard();
 
 /** 三张卡片只读取接口已明确提供的汇总值，迷你线则表示所选日期的每日变化。 */
 const metricCards = computed<MetricCard[]>(() => [
@@ -283,6 +303,8 @@ const maxUserCount = computed(() => Math.max(0, ...userRank.value.map(item => it
 const cpuUsage = computed(() => parsePercent(server.value?.cpu?.total));
 /** 内存使用率直接读取服务器监控的 mem.usage 字段。 */
 const memoryUsage = computed(() => parsePercent(server.value?.mem?.usage));
+/** 当前设备仅展示去重后的非容器挂载，IP 切换时同步更新。 */
+const resourceDisks = computed(() => getResourceDisks(server.value?.sysFiles ?? []));
 
 /** 数值缺失时显示占位，0 仍显示为真实零值。 */
 function formatNumber(value: number | null | undefined): string {

@@ -75,6 +75,8 @@ export interface DashboardAppRank {
 
 /** 按成功登录次数排序的用户统计。 */
 export interface DashboardUserRank {
+  /** 用户排行接口返回的姓名，按实际 JSON 的小写 nickName 字段读取。 */
+  nickName: string;
   /** 用户账号或工号。 */
   userName: string;
   /** 所选日期范围内的成功登录次数。 */

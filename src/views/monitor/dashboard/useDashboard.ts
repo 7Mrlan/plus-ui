@@ -2,8 +2,7 @@ import { computed, onActivated, onBeforeUnmount, onDeactivated, onMounted, react
 import { getDashboardAppRank, getDashboardSummary, getDashboardTrend, getDashboardUserRank } from '@/api/monitor/dashboard';
 import type { DashboardAppRank, DashboardSummary, DashboardTrendPoint, DashboardUserRank } from '@/api/monitor/dashboard/types';
 import { list as listOnline } from '@/api/monitor/online';
-import { getServer } from '@/api/monitor/server';
-import type { ServerVO } from '@/api/monitor/server/types';
+import { useServerMonitor } from '@/hooks/useServerMonitor';
 import { useAppI18n } from '@/utils/i18n';
 
 /** 各接口独立记录状态，避免服务器监控或单个排行失败影响其他区域。 */
@@ -18,8 +17,6 @@ interface DashboardLoading {
   appRank: boolean;
   /** 用户登录排行。 */
   userRank: boolean;
-  /** 服务器资源采样。 */
-  server: boolean;
   /** 当前在线人数。 */
   online: boolean;
 }
@@ -36,8 +33,6 @@ interface DashboardErrors {
   appRank: string;
   /** 用户排行失败原因。 */
   userRank: string;
-  /** 服务器资源接口失败原因。 */
-  server: string;
   /** 在线人数接口失败原因。 */
   online: string;
 }
@@ -72,12 +67,12 @@ export function useDashboard() {
   const hourly = ref<DashboardTrendPoint[]>([]);
   const appRank = ref<DashboardAppRank[]>([]);
   const userRank = ref<DashboardUserRank[]>([]);
-  const server = ref<ServerVO | null>(null);
+  const { servers, selectedIp, server, serverLoading, serverError, loadServers } = useServerMonitor();
   const onlineCount = ref<number | null>(null);
   const dateRange = ref<[string, string] | null>(createRecentRange(new Date(), 30));
   const preset = ref<7 | 30 | null>(30);
-  const loading = reactive<DashboardLoading>({ summary: false, trend: false, hourly: false, appRank: false, userRank: false, server: false, online: false });
-  const errors = reactive<DashboardErrors>({ summary: '', trend: '', hourly: '', appRank: '', userRank: '', server: '', online: '' });
+  const loading = reactive<DashboardLoading>({ summary: false, trend: false, hourly: false, appRank: false, userRank: false, online: false });
+  const errors = reactive<DashboardErrors>({ summary: '', trend: '', hourly: '', appRank: '', userRank: '', online: '' });
   let active = false;
   let rangeVersion = 0;
   let refreshVersion = 0;
@@ -153,23 +148,6 @@ export function useDashboard() {
     }
   }
 
-  /** 复用系统监控的已有接口；无采样和无权限都保留为独立面板状态。 */
-  async function loadServer(version: number): Promise<void> {
-    loading.server = true;
-    errors.server = '';
-    try {
-      const response = await getServer();
-      if (isCurrent(version, refreshVersion)) server.value = response.data;
-    } catch (error) {
-      if (isCurrent(version, refreshVersion)) {
-        server.value = null;
-        errors.server = errorMessage(error);
-      }
-    } finally {
-      if (isCurrent(version, refreshVersion)) loading.server = false;
-    }
-  }
-
   /** 在线列表只读取分页总数，不在看板上展示或聚合登录 IP。 */
   async function loadOnline(version: number): Promise<void> {
     loading.online = true;
@@ -215,12 +193,12 @@ export function useDashboard() {
     }).catch(error => {
       if (isCurrent(version, rangeVersion)) { trend.value = []; errors.trend = errorMessage(error); }
     }).finally(() => { if (isCurrent(version, rangeVersion)) loading.trend = false; });
-    const appRequest = getDashboardAppRank({ beginDate, endDate, limit: 5 }).then(response => {
+    const appRequest = getDashboardAppRank({ beginDate, endDate, limit: 10 }).then(response => {
       if (isCurrent(version, rangeVersion)) appRank.value = response.data;
     }).catch(error => {
       if (isCurrent(version, rangeVersion)) { appRank.value = []; errors.appRank = errorMessage(error); }
     }).finally(() => { if (isCurrent(version, rangeVersion)) loading.appRank = false; });
-    const userRequest = getDashboardUserRank({ beginDate, endDate, limit: 3 }).then(response => {
+    const userRequest = getDashboardUserRank({ beginDate, endDate, limit: 10 }).then(response => {
       if (isCurrent(version, rangeVersion)) userRank.value = response.data;
     }).catch(error => {
       if (isCurrent(version, rangeVersion)) { userRank.value = []; errors.userRank = errorMessage(error); }
@@ -244,7 +222,7 @@ export function useDashboard() {
   /** 手动刷新全部独立接口；后端数据本身按 30 分钟周期更新。 */
   async function refresh(): Promise<void> {
     const version = ++refreshVersion;
-    await Promise.all([loadSummary(version), loadHourly(version), loadServer(version), loadOnline(version), loadRangeData()]);
+    await Promise.all([loadSummary(version), loadHourly(version), loadServers(), loadOnline(version), loadRangeData()]);
   }
 
   /** 路由首次挂载和 KeepAlive 再激活都刷新统计，但不会重复请求。 */
@@ -267,5 +245,5 @@ export function useDashboard() {
   onDeactivated(deactivate);
   onBeforeUnmount(deactivate);
 
-  return { t, summary, trend, hourly, appRank, userRank, server, onlineCount, dateRange, preset, loading, errors, rangeError, selectedLoginCount, selectedLoginFailures, selectedNewUsers, failureRate, peakHour, chooseRecent, handleRangeChange, refresh };
+  return { t, summary, trend, hourly, appRank, userRank, servers, selectedIp, server, serverLoading, serverError, onlineCount, dateRange, preset, loading, errors, rangeError, selectedLoginCount, selectedLoginFailures, selectedNewUsers, failureRate, peakHour, chooseRecent, handleRangeChange, refresh };
 }

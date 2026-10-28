@@ -20,6 +20,25 @@
   background: #fff;
 }
 
+.dashboard-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 24px;
+}
+
+.date-filter-label {
+  color: #17243c;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.dashboard-toolbar .range-error {
+  width: 100%;
+}
+
 .overview-panel {
   min-height: 223px;
   padding: 19px 16px 16px;
@@ -442,6 +461,20 @@ p {
   line-height: 40px;
 }
 
+.login-counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+}
+
+.login-summary {
+  flex-wrap: wrap;
+}
+
+.failure-count strong {
+  color: #c65f5f;
+}
+
 .chart-summary p,
 .small-caption,
 .operation-caption {
@@ -501,8 +534,19 @@ p {
 }
 
 .operation-panel {
-  min-height: 328px;
-  padding: 20px 24px 18px;
+  display: flex;
+  flex-direction: column;
+  height: 400px;
+  min-height: 0;
+  overflow: hidden;
+  padding: 18px 20px;
+}
+
+.operation-panel > .icon-heading,
+.operation-panel > .operation-caption,
+.operation-panel > .resource-heading,
+.growth-block {
+  flex-shrink: 0;
 }
 
 .operation-panel h2 {
@@ -519,14 +563,52 @@ p {
 
 .app-rank-list,
 .user-rank-list {
-  margin: 15px 0 0;
-  padding: 0;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  margin: 12px 0 0;
+  padding: 0 12px 0 0;
   list-style: none;
+}
+
+.operation-panel .app-rank-list,
+.operation-panel .user-rank-list,
+.operation-panel .resource-metrics {
+  overflow-y: hidden;
+  scrollbar-color: transparent transparent;
+
+  &:hover {
+    overflow-y: auto;
+    scrollbar-color: #aeb9c9 transparent;
+  }
+
+  &::-webkit-scrollbar {
+    width: 6px;
+  }
+
+  &::-webkit-scrollbar-track,
+  &::-webkit-scrollbar-thumb {
+    background: transparent;
+  }
+
+  &:hover::-webkit-scrollbar-thumb {
+    border-radius: 6px;
+    background: #aeb9c9;
+  }
+
+  &::-webkit-scrollbar-button {
+    display: none;
+    width: 0;
+    height: 0;
+  }
 }
 
 .app-rank-row {
   min-width: 0;
-  margin-top: 10px;
+  padding: 9px 0 14px;
 }
 
 .rank-label-line {
@@ -583,7 +665,8 @@ p {
 .rank-state,
 .user-rank-state {
   display: grid;
-  min-height: 185px;
+  flex: 1 1 auto;
+  min-height: 0;
   place-items: center;
   color: #8a98aa;
   font-size: 11px;
@@ -596,22 +679,13 @@ p {
   color: #c66b63;
 }
 
-.user-rank-list {
-  min-height: 126px;
-  margin-top: 14px;
-}
-
-.user-rank-state {
-  min-height: 140px;
-}
-
 .user-rank-row {
   display: grid;
-  grid-template-columns: 28px minmax(55px, 1fr) minmax(30px, 130px) auto;
+  grid-template-columns: 28px minmax(0, 1fr) minmax(36px, 72px) 40px;
   align-items: center;
   min-width: 0;
-  height: 43px;
-  gap: 12px;
+  height: 36px;
+  gap: 10px;
   font-size: 12px;
 }
 
@@ -656,8 +730,8 @@ p {
   align-items: end;
   justify-content: space-between;
   gap: 8px;
-  margin-top: 13px;
-  padding-top: 13px;
+  margin-top: 10px;
+  padding-top: 10px;
   border-top: 1px solid #e6ebf2;
 }
 
@@ -694,11 +768,22 @@ p {
 }
 
 .resource-metrics {
-  margin-top: 19px;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  padding-right: 6px;
+  scrollbar-width: thin;
+  scrollbar-gutter: stable;
+  margin-top: 12px;
+}
+
+.resource-panel > :not(.resource-metrics) {
+  flex-shrink: 0;
 }
 
 .resource-item {
-  margin-bottom: 22px;
+  margin-bottom: 10px;
 }
 
 .resource-label {
@@ -709,13 +794,21 @@ p {
 }
 
 .resource-label strong {
+  flex: 0 0 auto;
   font-size: 18px;
   font-variant-numeric: tabular-nums;
 }
 
+.resource-label span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .resource-track {
-  height: 8px;
-  margin-top: 9px;
+  height: 6px;
+  margin-top: 6px;
 }
 
 .resource-cpu {
@@ -726,8 +819,17 @@ p {
   background: #138c85;
 }
 
+.resource-disk {
+  background: #7b63c9;
+}
+
+.resource-ip-select {
+  width: 100%;
+  margin-top: 14px;
+}
+
 .resource-note {
-  padding-top: 12px;
+  padding-top: 8px;
   border-top: 1px solid #e6ebf2;
   color: #7a879b;
   font-size: 11px;

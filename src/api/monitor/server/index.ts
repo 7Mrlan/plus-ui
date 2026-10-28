@@ -14,3 +14,8 @@ export function getServer(): AxiosPromise<ServerVO | null> {
     method: 'get'
   });
 }
+
+/** 获取所有服务器的完整采样，数组每项沿用单台服务器监控结构。 */
+export function getServerList(): AxiosPromise<ServerVO[]> {
+  return request({ url: '/monitor/server/list', method: 'get' });
+}

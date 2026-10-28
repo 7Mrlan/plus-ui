@@ -39,13 +39,13 @@
   "peakCount": "高峰登录 {count} 次",
   "noPeak": "今日暂无成功登录",
   "appRank": "应用授权排行",
-  "appRankDescription": "所选日期 / 成功授权次数",
+  "appRankDescription": "应用 / 成功授权次数",
   "userRank": "活跃用户",
-  "userRankDescription": "所选日期 / 成功登录次数",
+  "userRankDescription": "用户 / 登录次数",
   "newUsers": "新增用户趋势",
   "newUsersCaption": "所选日期新增用户",
   "resources": "服务资源",
-  "resourcesDescription": "SSO 认证服务 / 当前采样",
+  "resourcesDescription": "设备类型 / 当前采样",
   "resourceAvailable": "已采样",
   "cpu": "CPU 使用率",
   "memory": "内存使用率",
@@ -64,5 +64,10 @@
   "noPermission": "无权限查看",
   "noResources": "暂无服务器采样数据",
   "chartError": "图表加载失败",
-  "periodBoundary": "授权与用户数据按所选日历日期统计。"
+  "periodBoundary": "授权与用户数据按所选日历日期统计。",
+  "failedLogins": "失败登录 / 所选时间段",
+  "disk": "硬盘使用率",
+  "noDisks": "暂无硬盘采样数据",
+  "serverIp": "服务器 IP",
+  "dateFilter": "统计时间"
 }

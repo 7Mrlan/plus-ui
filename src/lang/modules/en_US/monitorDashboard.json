@@ -39,13 +39,13 @@
   "peakCount": "Peak logins: {count}",
   "noPeak": "No successful logins today",
   "appRank": "Application authorization ranking",
-  "appRankDescription": "Selected dates / successful authorizations",
+  "appRankDescription": "Application / successful authorizations",
   "userRank": "Active users",
-  "userRankDescription": "Selected dates / successful logins",
+  "userRankDescription": "User / login count",
   "newUsers": "New user trend",
   "newUsersCaption": "New users in the selected dates",
   "resources": "Server resources",
-  "resourcesDescription": "SSO authentication service / latest sample",
+  "resourcesDescription": "Device type / current sample",
   "resourceAvailable": "Sample available",
   "cpu": "CPU usage",
   "memory": "Memory usage",
@@ -64,5 +64,10 @@
   "noPermission": "Access unavailable",
   "noResources": "No server sample is available",
   "chartError": "Could not load chart",
-  "periodBoundary": "Authorization and user counts use the selected calendar dates."
+  "periodBoundary": "Authorization and user counts use the selected calendar dates.",
+  "failedLogins": "Failed logins / selected dates",
+  "disk": "Disk usage",
+  "noDisks": "No disk sample available",
+  "serverIp": "Server IP",
+  "dateFilter": "Date range"
 }
