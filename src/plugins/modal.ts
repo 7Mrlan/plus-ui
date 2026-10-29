@@ -70,6 +70,9 @@ export default {
   },
   // 打开全局 loading 遮罩。
   loading(content: string) {
+    // ElLoading.service 每次调用都会新建一个全屏 lock 遮罩，并且只有最后一个实例会被 closeLoading 关闭；
+    // 因此必须先关闭旧实例，否则并发/重复调用后残留的遮罩会永久拦截整站点击。
+    loadingInstance?.close();
     loadingInstance = ElLoading.service({
       lock: true,
       text: content,
@@ -79,5 +82,6 @@ export default {
   // 关闭全局 loading 遮罩。
   closeLoading() {
     loadingInstance?.close();
+    loadingInstance = undefined;
   }
 };

@@ -3,6 +3,7 @@ import router from '@/router';
 import { useAppStore, type NavigationIntentTarget } from '@/store/modules/app';
 import { usePermissionStore } from '@/store/modules/permission';
 import { useTagsViewStore } from '@/store/modules/tagsView';
+import { routeNavigationWatchdogMs } from '@/utils/navigationTiming';
 import { isHttp } from '@/utils/validate';
 
 /** 快速缓存路由只需要菜单和页签先响应；内容骨架延迟出现，避免高频点击时反复创建大块 DOM。 */
@@ -21,8 +22,32 @@ type RouterNavigationTask = {
   target: NavigationIntentTarget | undefined;
 };
 
-/** 当前正在执行的目标 fullPath，用空字符串表示没有活动跳转。 */
+/** 导航结算方式：真实成功、真实失败（含 chunk 超时），或等待超时后被看门狗解锁。 */
+type RouterNavigationSettleReason = 'settled' | 'failed' | 'watchdog';
+
+/**
+ * 单航班导航锁。
+ *
+ * @remarks
+ * `router.push` 只有在守卫链（包含页面 chunk 懒加载）全部结束后才会 settle，
+ * 而动态 `import()` 没有超时：网络挂起时导航 Promise 可能长时间不落地。
+ * 没有看门狗时单航班锁会永久占住，之后所有菜单和页签点击都会被静默入队丢弃，
+ * 用户只能强刷恢复。超时时长与 chunk/intent 超时的顺序约束见 navigationTiming.ts。
+ */
+
+/** 当前活动导航的任务 id，0 表示没有活动跳转；用 id 而不是路径判断，避免空路径目标不占锁。 */
+let activeRouterNavigationTaskId = 0;
+/** 导航任务自增序号，用于识别超时后旧导航晚到的结算回调，避免误释放新导航的锁。 */
+let routerNavigationTaskSequence = 0;
+/** 当前活动导航的目标 fullPath，仅用于日志和现场诊断。 */
 let activeRouterNavigationFullPath = '';
+/** 当前活动导航的开始时间，用于记录真实耗时。 */
+let activeRouterNavigationStartedAt = 0;
+/** 导航锁看门狗定时器；导航先结算时必须清理，避免无意义告警。 */
+let activeRouterNavigationWatchdog: ReturnType<typeof setTimeout> | undefined;
+/** 最近一次导航的结算方式和耗时，供线上诊断读取。 */
+let lastRouterNavigationSettleReason = '';
+let lastRouterNavigationDurationMs = 0;
 /** 路由跳转进行中收到的新目标，只保留最后一次以合并快速连点。 */
 let queuedRouterNavigationTask: RouterNavigationTask | undefined;
 
@@ -208,7 +233,8 @@ const cancelScheduledNavigation = (): void => {
   }
 };
 
-const isRouterNavigationActive = (): boolean => activeRouterNavigationFullPath !== '';
+/** 判断当前是否已有未结算的 router 跳转占着单航班锁；任务 id 为 0 表示可立即发起新导航。 */
+const isRouterNavigationActive = (): boolean => activeRouterNavigationTaskId !== 0;
 
 /**
  * 判断延迟导航是否仍然对应当前视觉导航意图。
@@ -223,6 +249,108 @@ const isPendingNavigationIntentCurrent = (target: NavigationIntentTarget | undef
   return appStore.navigationIntent.active && appStore.navigationIntent.fullPath === target.fullPath;
 };
 
+/** 导航锁运行态快照，供浏览器控制台定位“点击页签不切换”的线上问题。 */
+export interface RouterNavigationDiagnostics {
+  /** 是否还有未结算的导航占着单航班锁。 */
+  active: boolean;
+  /** 当前活动导航目标 fullPath。 */
+  activeFullPath: string;
+  /** 当前活动导航已持续的毫秒数。 */
+  activeDurationMs: number;
+  /** 等待执行的最后一次点击目标 fullPath。 */
+  queuedFullPath: string;
+  /** 最近一次导航结束方式：settled 成功、failed 失败、watchdog 超时兜底解锁。 */
+  lastSettleReason: string;
+  /** 最近一次导航耗时毫秒数。 */
+  lastDurationMs: number;
+}
+
+/** 返回导航锁快照副本，调用方不能影响内部状态。 */
+export const getRouterNavigationDiagnostics = (): RouterNavigationDiagnostics => {
+  return {
+    active: isRouterNavigationActive(),
+    activeFullPath: activeRouterNavigationFullPath,
+    activeDurationMs: activeRouterNavigationStartedAt ? Date.now() - activeRouterNavigationStartedAt : 0,
+    queuedFullPath: queuedRouterNavigationTask?.target?.fullPath ?? '',
+    lastSettleReason: lastRouterNavigationSettleReason,
+    lastDurationMs: lastRouterNavigationDurationMs
+  };
+};
+
+declare global {
+  /** 浏览器控制台诊断入口的全局类型声明，仅在开启性能诊断开关时挂载。 */
+  interface Window {
+    plusUiNavigationDiagnostics?: () => RouterNavigationDiagnostics;
+  }
+}
+
+/** 诊断入口与路由预加载诊断保持同一开关，生产态需显式打开 localStorage。 */
+const isNavigationDiagnosticsEnabled = (): boolean => {
+  return import.meta.env.DEV || (typeof window !== 'undefined' && window.localStorage.getItem('PLUS_UI_PERF_DIAGNOSTICS') === '1');
+};
+
+try {
+  if (typeof window !== 'undefined' && isNavigationDiagnosticsEnabled()) {
+    window.plusUiNavigationDiagnostics = getRouterNavigationDiagnostics;
+  }
+} catch {
+  // 隐私模式下 localStorage 可能抛错；诊断入口绝不能影响导航模块初始化。
+}
+
+/**
+ * 释放单航班导航锁，并消费排队中的最后一次点击。
+ *
+ * @param taskId 导航任务 id；只有当前活动任务能解锁，避免超时后旧导航晚到结算时误释放新导航的锁。
+ * @param reason settled 成功结算、failed 失败结算、watchdog 等待超时后的兜底解锁。
+ */
+const releaseRouterNavigation = (taskId: number, reason: RouterNavigationSettleReason): void => {
+  if (activeRouterNavigationTaskId !== taskId) {
+    return;
+  }
+  const releasedFullPath = activeRouterNavigationFullPath;
+  const durationMs = activeRouterNavigationStartedAt ? Date.now() - activeRouterNavigationStartedAt : 0;
+  activeRouterNavigationTaskId = 0;
+  activeRouterNavigationFullPath = '';
+  activeRouterNavigationStartedAt = 0;
+  lastRouterNavigationSettleReason = reason;
+  lastRouterNavigationDurationMs = durationMs;
+  if (activeRouterNavigationWatchdog) {
+    clearTimeout(activeRouterNavigationWatchdog);
+    activeRouterNavigationWatchdog = undefined;
+  }
+  if (reason === 'watchdog') {
+    // 超时说明 router 导航仍未结算（最常见是页面 chunk 请求挂起）；保留告警作为现场定位线索。
+    console.warn('[route navigation] navigation did not settle within watchdog window; releasing single-flight lock.', {
+      elapsedMs: durationMs,
+      targetFullPath: releasedFullPath,
+      currentFullPath: router.currentRoute.value.fullPath
+    });
+  }
+
+  const nextTask = queuedRouterNavigationTask;
+  queuedRouterNavigationTask = undefined;
+  if (nextTask) {
+    // 队列目标已经被当前路由命中时不再发起等价导航。
+    if (nextTask.target?.fullPath === router.currentRoute.value.fullPath) {
+      return;
+    }
+    if (!isPendingNavigationIntentCurrent(nextTask.target)) {
+      return;
+    }
+    runRouterNavigationTask(nextTask);
+    return;
+  }
+  if (reason !== 'watchdog') {
+    return;
+  }
+  const appStore = useAppStore();
+  // 只清理仍然指向这条超时导航的视觉意图；更新的点击意图由它自己的调度继续推进。
+  if (!appStore.navigationIntent.active || appStore.navigationIntent.fullPath === releasedFullPath) {
+    appStore.clearNavigationIntent('navigation-watchdog');
+    appStore.finishRouteLoading();
+  }
+};
+
 /** 合并高频菜单点击，只让当前路由跳转完成后执行最新一次目标跳转。 */
 const runRouterNavigationTask = (task: RouterNavigationTask): void => {
   if (!isPendingNavigationIntentCurrent(task.target)) {
@@ -233,10 +361,43 @@ const runRouterNavigationTask = (task: RouterNavigationTask): void => {
     queuedRouterNavigationTask = task;
     return;
   }
-  activeRouterNavigationFullPath = task.target?.fullPath || router.resolve(task.to).fullPath || '';
-  const navigation = task.replace ? router.replace(task.to) : router.push(task.to);
-  navigation
-    .catch(error => {
+
+  let resolvedFullPath = '';
+  try {
+    resolvedFullPath = task.target?.fullPath || router.resolve(task.to).fullPath || '';
+  } catch (error) {
+    console.warn('[route navigation] failed to resolve deferred navigation target.', error);
+    return;
+  }
+
+  const taskId = ++routerNavigationTaskSequence;
+  activeRouterNavigationTaskId = taskId;
+  activeRouterNavigationFullPath = resolvedFullPath;
+  activeRouterNavigationStartedAt = Date.now();
+  const watchdog = setTimeout(() => {
+    // 只有当前活动任务才允许清理看门狗引用，避免已结算任务的迟到回调误清掉新任务的定时器引用。
+    if (activeRouterNavigationWatchdog === watchdog) {
+      activeRouterNavigationWatchdog = undefined;
+    }
+    releaseRouterNavigation(taskId, 'watchdog');
+  }, routeNavigationWatchdogMs);
+  activeRouterNavigationWatchdog = watchdog;
+
+  let navigation: Promise<unknown>;
+  try {
+    navigation = task.replace ? router.replace(task.to) : router.push(task.to);
+  } catch (error) {
+    // 非法地址会让 router.push 同步抛错，此时没有 Promise 可结算，必须立即解锁，否则后续点击全部被丢弃。
+    console.warn('[route navigation] router navigation threw synchronously.', error);
+    releaseRouterNavigation(taskId, 'failed');
+    return;
+  }
+
+  void navigation.then(
+    () => {
+      releaseRouterNavigation(taskId, 'settled');
+    },
+    error => {
       if (import.meta.env.DEV) {
         console.warn('[route navigation] deferred navigation failed.', {
           path: task.target?.path,
@@ -244,20 +405,9 @@ const runRouterNavigationTask = (task: RouterNavigationTask): void => {
           error
         });
       }
-    })
-    .finally(() => {
-      activeRouterNavigationFullPath = '';
-      const nextTask = queuedRouterNavigationTask;
-      queuedRouterNavigationTask = undefined;
-      // 如果队列目标已经被当前路由命中，就不再发起一次等价导航。
-      if (!nextTask || nextTask.target?.fullPath === router.currentRoute.value.fullPath) {
-        return;
-      }
-      if (!isPendingNavigationIntentCurrent(nextTask.target)) {
-        return;
-      }
-      runRouterNavigationTask(nextTask);
-    });
+      releaseRouterNavigation(taskId, 'failed');
+    }
+  );
 };
 
 /**

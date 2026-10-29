@@ -6,6 +6,7 @@ import { defineStore } from 'pinia';
 import { computed, reactive, ref } from 'vue';
 import { LanguageEnum } from '@/enums/LanguageEnum';
 import { normalizeLanguage, setI18nLanguage } from '@/lang';
+import { navigationIntentTimeoutMs } from '@/utils/navigationTiming';
 
 /** 侧栏开关的附加视觉选项，避免调用方直接修改 sidebar 内部动画状态。 */
 type SidebarCloseOptions = {
@@ -78,7 +79,7 @@ export const useAppStore = defineStore('app', () => {
   });
   let routeLoadingTimer: ReturnType<typeof setTimeout> | undefined;
   let navigationIntentTimer: ReturnType<typeof setTimeout> | undefined;
-  const navigationIntentTimeoutMs = 15000;
+  // 超时只撤销视觉预反馈；真实导航锁的看门狗更短，顺序约束集中在 navigationTiming.ts。
   const navigationIntent = reactive<NavigationIntentState>({
     active: false,
     status: 'idle',

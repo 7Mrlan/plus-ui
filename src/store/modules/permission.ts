@@ -64,6 +64,10 @@ export const usePermissionStore = defineStore('permission', () => {
   const topbarRouters = ref<RouteRecordRaw[]>([]);
   const sidebarRouters = ref<RouteRecordRaw[]>([]);
   const registeredRoutesRevision = ref<number>();
+  /** 进行中的菜单路由生成任务，多个并发导航只应触发一次 /getRouters 和一次动态路由注册。 */
+  let pendingGenerateRoutes: Promise<RouteRecordRaw[]> | undefined;
+  /** 路由表重置代数；生成期间发生退出/换 token 时用它丢弃上一会话的菜单结果。 */
+  let routeStateGeneration = 0;
 
   const getRoutes = (): RouteRecordRaw[] => {
     return routes.value as RouteRecordRaw[];
@@ -103,6 +107,9 @@ export const usePermissionStore = defineStore('permission', () => {
    * 清理权限路由缓存，避免退出或换 token 后继续复用上一轮用户菜单。
    */
   const clearRoutes = (): void => {
+    // 递增代数并丢弃进行中的生成任务，避免上一会话的响应在退出/换 token 后重新写回路由表。
+    routeStateGeneration += 1;
+    pendingGenerateRoutes = undefined;
     routes.value = [];
     addRoutes.value = [];
     defaultRoutes.value = [];
@@ -113,9 +120,15 @@ export const usePermissionStore = defineStore('permission', () => {
 
   /**
    * 加载后端路由记录、解析组件并注册动态路由。
+   *
+   * @param generation 发起请求时的路由表代数；响应返回时代数已变化说明会话被重置，必须丢弃旧结果。
    */
-  const generateRoutes = async (): Promise<RouteRecordRaw[]> => {
+  const loadAndRegisterRoutes = async (generation: number): Promise<RouteRecordRaw[]> => {
     const res = await getRouters();
+    if (generation !== routeStateGeneration) {
+      // 请求期间发生退出/换 token：不注册上一会话的菜单，直接返回当前路由表让守卫按新会话重试。
+      return routes.value as RouteRecordRaw[];
+    }
     const data = Array.isArray(res.data) ? res.data : [];
     const sdata = structuredClone(data);
     const rdata = structuredClone(data);
@@ -134,6 +147,29 @@ export const usePermissionStore = defineStore('permission', () => {
     // 路由name重复检查
     duplicateRouteChecker(asyncRoutes, sidebarRoutes);
     return rewriteRoutes;
+  };
+
+  /**
+   * 生成当前用户的动态路由。
+   *
+   * @remarks
+   * 首屏并发导航（多个守卫同时初始化）必须复用同一次生成结果，
+   * 否则会重复请求 /getRouters 并反复 resetDynamicRoutes/addRoute，
+   * 让菜单缓存和真实路由表短暂不一致，也会放大“点击菜单无响应”的窗口。
+   */
+  const generateRoutes = (): Promise<RouteRecordRaw[]> => {
+    if (pendingGenerateRoutes) {
+      return pendingGenerateRoutes;
+    }
+    const generation = routeStateGeneration;
+    const promise = loadAndRegisterRoutes(generation).finally(() => {
+      // 只清理自己；生成期间 clearRoutes 可能已经让守卫发起了新一轮生成。
+      if (pendingGenerateRoutes === promise) {
+        pendingGenerateRoutes = undefined;
+      }
+    });
+    pendingGenerateRoutes = promise;
+    return promise;
   };
 
   /**

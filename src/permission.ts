@@ -297,9 +297,14 @@ router.afterEach((to, _from, failure) => {
   NProgress.done();
   const appStore = useAppStore();
   if (failure) {
-    // 导航失败不会进入目标页面，必须立即清理 loader，避免页面停留在“正在跳转”的视觉状态。
-    appStore.clearNavigationIntent('navigation-failure');
-    appStore.finishRouteLoading();
+    // 导航失败不会进入目标页面，必须清理 loader，避免页面停留在“正在跳转”的视觉状态。
+    // 但被取消的旧导航（例如看门狗解锁后用户已点了新菜单）失败时，不能清掉新导航的反馈和目标。
+    const navigationIntent = appStore.navigationIntent;
+    const hasNewerNavigation = navigationIntent.active && navigationIntent.fullPath !== to.fullPath && appStore.routeLoading.active;
+    if (!hasNewerNavigation) {
+      appStore.clearNavigationIntent('navigation-failure');
+      appStore.finishRouteLoading();
+    }
     return;
   }
   if (isWhiteList(to.path) || to.meta.link) {
