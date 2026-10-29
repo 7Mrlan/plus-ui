@@ -45,8 +45,9 @@ let activeRouterNavigationFullPath = '';
 let activeRouterNavigationStartedAt = 0;
 /** 导航锁看门狗定时器；导航先结算时必须清理，避免无意义告警。 */
 let activeRouterNavigationWatchdog: ReturnType<typeof setTimeout> | undefined;
-/** 最近一次导航的结算方式和耗时，供线上诊断读取。 */
+/** 最近一次导航的结算方式，供线上诊断读取。 */
 let lastRouterNavigationSettleReason = '';
+/** 最近一次导航的结算耗时（毫秒），供线上诊断判断导航是否接近看门狗阈值。 */
 let lastRouterNavigationDurationMs = 0;
 /** 路由跳转进行中收到的新目标，只保留最后一次以合并快速连点。 */
 let queuedRouterNavigationTask: RouterNavigationTask | undefined;
