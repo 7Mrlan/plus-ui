@@ -150,7 +150,7 @@
           </div>
           <div class="chart-summary">
             <div>
-              <strong>{{ peakHour ? formatPeakHour(peakHour.time) : '—' }}</strong>
+              <strong>{{ peakHour ? peakRangeLabel : '—' }}</strong>
               <p>{{ peakHour ? t('monitorDashboard.peakDescription') : t('monitorDashboard.noPeak') }}</p>
             </div>
           </div>
@@ -290,6 +290,9 @@ interface MetricCard {
 
 const { t, summary, trend, hourly, appRank, userRank, servers, selectedIp, server, serverLoading, serverError, onlineCount, dateRange, preset, loading, errors, rangeError, selectedLoginCount, selectedLoginFailures, selectedNewUsers, failureRate, peakHour, chooseRecent, handleRangeChange, refresh } = useDashboard();
 
+/** 高峰时段区间固定写死为当日小时覆盖范围，不随峰值所在小时变化。 */
+const peakRangeLabel = '00:00 – 23:00';
+
 /** 三张卡片以今日数值为主、累计数值为辅；迷你线仍表示所选日期的每日变化。 */
 const metricCards = computed<MetricCard[]>(() => [
   { todayKey: 'todayLoginUsers', totalKey: 'totalLoginCount', label: t('monitorDashboard.loginUsers'), caption: t('monitorDashboard.todayLoginCaption'), unit: t('monitorDashboard.person'), totalLabel: t('monitorDashboard.totalLoginLabel'), totalUnit: t('monitorDashboard.times'), icon: 'daily-login-users', tone: 'blue', color: '#3768E8', points: sparklinePoints(trend.value, 'loginUsers') },
@@ -368,12 +371,6 @@ function sparklinePoints(points: DashboardTrendPoint[], field: DashboardTrendFie
   }).join(' ');
 }
 
-/** 小时接口返回整点字符串，末小时以 24:00 作为区间终点。 */
-function formatPeakHour(time: string): string {
-  const hour = Number(time.slice(11, 13));
-  if (!Number.isInteger(hour) || hour < 0 || hour > 23) return '—';
-  return `${String(hour).padStart(2, '0')}:00 – ${String(hour + 1).padStart(2, '0')}:00`;
-}
 </script>
 
 <style scoped lang="scss" src="./dashboard.scss"></style>
