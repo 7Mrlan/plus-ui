@@ -34,6 +34,26 @@ export interface CacheNameVO {
    */
   remark: string;
 }
+/** 缓存键分页查询条件，页码从 1 开始，页容量不超过 100。 */
+export interface CacheKeyPageQuery {
+  /** 当前缓存分组内的页码，从 1 开始。 */
+  pageIndex: number;
+  /** 单次返回的键数量，服务端限制为 1~100。 */
+  pageSize: number;
+}
+
+/** 缓存键分页结果，键名可直接用于查看缓存值和清理缓存。 */
+export interface CacheKeyPageVO extends CacheKeyPageQuery {
+  /** 当前分组匹配到的全部缓存键数量。 */
+  total: number;
+  /** 当前页键名，已由服务端去掉 Redis 实例前缀。 */
+  rows: string[];
+  /** 服务端根据实际页码计算的上一页标记。 */
+  hasPrevPages: boolean;
+  /** 服务端根据实际页码和总数计算的下一页标记。 */
+  hasNextPages: boolean;
+}
+
 /**
  * 缓存键值返回对象。
  *

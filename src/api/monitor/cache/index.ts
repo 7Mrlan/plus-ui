@@ -1,6 +1,6 @@
 import type { AxiosPromise } from '@/utils/api-types';
 import request from '@/utils/request';
-import type { CacheNameVO, CacheValueVO, CacheVO } from './types';
+import type { CacheKeyPageQuery, CacheKeyPageVO, CacheNameVO, CacheValueVO, CacheVO } from './types';
 
 // 查询缓存详细
 /**
@@ -30,17 +30,20 @@ export function listCacheName(): AxiosPromise<CacheNameVO[]> {
   });
 }
 
-// 查询缓存键名列表
 /**
- * 查询CacheKey列表。
- *
- * @remarks
- * 查询参数通过 query string 发送，返回结构以当前 API 适配器类型为准。
+ * 按页查询缓存键，避免大分组全量传输和渲染。
+ * @param cacheName 原样使用缓存名称接口返回的分组名或完整键名。
+ * @param query 从 1 开始的页码和 1~100 的页容量，通过 query string 发送。
+ * @returns 当前页键名、匹配总数及服务端实际采用的分页参数。
  */
-export function listCacheKey(cacheName: string): AxiosPromise<string[]> {
+export function listCacheKey(cacheName: string, query: CacheKeyPageQuery): AxiosPromise<CacheKeyPageVO> {
   return request({
-    url: '/monitor/cache/getKeys/' + encodeURIComponent(cacheName),
-    method: 'get'
+    /** 对分组名整体编码，保留冒号等字符在路径参数中的含义。 */
+    url: '/monitor/cache/getKeysPage/' + encodeURIComponent(cacheName),
+    /** 分页查询沿用缓存监控的 GET 请求及统一认证。 */
+    method: 'get',
+    /** 后端要求 pageIndex/pageSize，不使用其他列表的 pageNum 参数。 */
+    params: query
   });
 }
 

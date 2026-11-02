@@ -62,6 +62,18 @@
             :empty-text="t('app.monitorCacheList.empty.cacheKeys')"
             @row-click="handleCacheKeyClick"
           />
+          <pagination
+            v-show="keyTotal > 0"
+            v-model:page="keyQuery.pageIndex"
+            v-model:limit="keyQuery.pageSize"
+            :total="keyTotal"
+            :page-sizes="[10, 20, 50, 100]"
+            :pager-count="5"
+            :auto-scroll="false"
+            layout="total, sizes, prev, pager, next"
+            class="cache-key-pagination"
+            @pagination="getCacheKeys()"
+          />
         </el-card>
       </el-col>
 
@@ -98,6 +110,8 @@
 
 <script setup name="CacheList" lang="ts">
 import { Delete } from '@element-plus/icons-vue';
+import type { CacheKeyPageQuery, CacheNameVO, CacheValueVO } from '@/api/monitor/cache/types';
+import type { HynTableColumn, HynTableKey } from '@/components/Hyn/types';
 import {
   clearCacheAll,
   clearCacheKey,
@@ -106,20 +120,32 @@ import {
   listCacheKey,
   listCacheName
 } from '@/api/monitor/cache';
-import type { CacheNameVO, CacheValueVO } from '@/api/monitor/cache/types';
-import type { HynTableColumn, HynTableKey } from '@/components/Hyn/types';
 import modal from '@/plugins/modal';
 import { useAppI18n } from '@/utils/i18n';
 
-/** 缓存键表格行结构，后端返回字符串数组，前端包装成 HynTable 可识别的对象行。 */
+/** 缓存键表格行结构，将分页结果中的键名包装为 HynTable 对象行。 */
 interface CacheKeyRow {
+  /** 服务端返回的原始键名，查看和删除时保留分组前缀。 */
   cacheKey: string;
 }
 
 const { t } = useAppI18n();
 const cacheNames = ref<CacheNameVO[]>([]);
-/** 当前选中缓存名称下的键列表，切换缓存名称后必须整体替换。 */
+/** 当前选中缓存名称下的一页键列表，翻页或切换分组后整体替换。 */
 const cacheKeys = ref<CacheKeyRow[]>([]);
+/** 当前分组的分页条件，切换分组时回到第一页。 */
+const keyQuery = ref<CacheKeyPageQuery>({
+  /** 页码遵循 getKeysPage 从 1 开始的约定。 */
+  pageIndex: 1,
+  /** 默认仅请求 10 个键，避免大分组一次返回全部数据。 */
+  pageSize: 10
+});
+/** 当前分组匹配到的键总数，由分页接口返回。 */
+const keyTotal = ref(0);
+/** 只接受最后一次列表请求，防止快速切换分组或页码时旧响应覆盖新数据。 */
+let keyRequestId = 0;
+/** 翻页、切换分组或选择其他键时，使先前的缓存值请求失效。 */
+let valueRequestId = 0;
 /** 缓存内容查看表单，展示当前缓存名称、缓存键和后端返回值。 */
 const cacheForm = ref<CacheValueVO>({
   cacheName: '',
@@ -185,8 +211,11 @@ const formatCacheName = (value: string): string => {
   return value.replace(/:$/, '');
 };
 
+/** 仅隐藏键名前的当前分组；完整键名与分组名相同时保留原文，避免显示为空。 */
 const formatCacheKey = (value: string): string => {
-  return currentCacheName.value ? value.replace(currentCacheName.value, '') : value;
+  return currentCacheName.value && value.startsWith(currentCacheName.value) && value !== currentCacheName.value
+    ? value.slice(currentCacheName.value.length)
+    : value;
 };
 
 /** 返回缓存名称稳定主键，供 HynTable 维护当前行高亮。 */
@@ -195,31 +224,77 @@ const getCacheNameRowKey = (row: CacheNameVO): HynTableKey => row.cacheName;
 /** 返回缓存键稳定主键，供 HynTable 维护当前行高亮。 */
 const getCacheKeyRowKey = (row: CacheKeyRow): HynTableKey => row.cacheKey;
 
-/** 加载 Redis 缓存名称列表；不自动清空右侧键列表，避免刷新名称时丢失当前查看上下文。 */
+/** 加载缓存分组；首次进入或原分组消失时自动选择首个分组并加载第一页键名。 */
 const getCacheNames = async () => {
   loading.value = true;
   try {
-    // 缓存名称是左侧主导航，刷新后由当前选中名称决定是否继续加载键列表。
+    /** 以服务端当前分组列表校验选择，已有有效选择时保留当前查看上下文。 */
     const res = await listCacheName();
     cacheNames.value = res.data;
+    if (!cacheNames.value.some(row => row.cacheName === currentCacheName.value)) {
+      currentCacheName.value = cacheNames.value[0]?.cacheName ?? '';
+      keyQuery.value.pageIndex = 1;
+      keyTotal.value = 0;
+      keyRequestId++;
+      keyLoading.value = false;
+      cacheKeys.value = [];
+      resetCacheValue();
+      await getCacheKeys();
+    }
   } finally {
     loading.value = false;
   }
 };
 
-/** 加载指定缓存名称下的键列表；未选中缓存名称时直接跳过请求。 */
-const getCacheKeys = async (cacheName = currentCacheName.value) => {
+/** 清空已选键及缓存值，同时阻止此前的详情响应重新填回表单。 */
+const resetCacheValue = () => {
+  valueRequestId++;
+  cacheForm.value = {
+    /** 保留当前分组，翻页后右侧仍能显示所属缓存名称。 */
+    cacheName: currentCacheName.value,
+    /** 新页未选择键时不沿用上一次选择。 */
+    cacheKey: '',
+    /** 清除已失去当前页上下文的缓存内容。 */
+    cacheValue: ''
+  };
+};
+
+/** 按当前分组和分页条件加载键；总数缩减导致页码越界时重新加载最后一页。 */
+const getCacheKeys = async (): Promise<void> => {
+  /** 固定本次请求的分组，避免等待期间读取到新选择。 */
+  const cacheName = currentCacheName.value;
   if (!cacheName) {
     return;
   }
+  /** 本次请求序号，只有最新请求可以更新表格及 loading。 */
+  const requestId = ++keyRequestId;
   keyLoading.value = true;
+  cacheKeys.value = [];
+  resetCacheValue();
   try {
-    const res = await listCacheKey(cacheName);
-    // 后端返回纯字符串键，包装成对象后才能复用 HynTable 行选择和 row-key 逻辑。
-    cacheKeys.value = res.data.map(cacheKey => ({ cacheKey }));
-    currentCacheName.value = cacheName;
+    /** 复制分页参数，避免请求发出前被后续翻页修改。 */
+    const res = await listCacheKey(cacheName, { ...keyQuery.value });
+    if (requestId !== keyRequestId) {
+      return;
+    }
+    keyTotal.value = res.data.total;
+    keyQuery.value.pageIndex = res.data.pageIndex;
+    keyQuery.value.pageSize = res.data.pageSize;
+    /** 缓存过期或删除可能使当前页超出总页数；空分组仍保留第一页。 */
+    const lastPage = Math.max(1, Math.ceil(res.data.total / res.data.pageSize));
+    if (res.data.pageIndex > lastPage) {
+      keyQuery.value.pageIndex = lastPage;
+      await getCacheKeys();
+      return;
+    }
+    cacheKeys.value = res.data.rows.map(cacheKey => ({
+      /** 查看和删除继续使用接口返回的完整键名，不自行拼接分组。 */
+      cacheKey
+    }));
   } finally {
-    keyLoading.value = false;
+    if (requestId === keyRequestId) {
+      keyLoading.value = false;
+    }
   }
 };
 
@@ -228,35 +303,49 @@ const refreshCacheNames = async () => {
   modal.msgSuccess(t('app.monitorCacheList.message.refreshCacheNamesSuccess'));
 };
 
+/** 刷新当前分组的键；尚未选择分组时先加载名称并建立默认选择。 */
 const refreshCacheKeys = async () => {
-  await getCacheKeys();
-  modal.msgSuccess(t('app.monitorCacheList.message.refreshCacheKeysSuccess'));
+  if (currentCacheName.value) {
+    await getCacheKeys();
+  } else {
+    await getCacheNames();
+  }
+  if (currentCacheName.value) {
+    modal.msgSuccess(t('app.monitorCacheList.message.refreshCacheKeysSuccess'));
+  }
 };
 
-/** 点击缓存名称时刷新右侧键列表，并清空上一次查看的缓存值。 */
+/** 切换缓存分组后从第一页取键，清除旧分组的总数和缓存值。 */
 const handleCacheNameClick = async (cacheNameRow: CacheNameVO) => {
-  cacheForm.value = {
-    cacheName: cacheNameRow.cacheName,
-    cacheKey: '',
-    cacheValue: ''
-  };
-  await getCacheKeys(cacheNameRow.cacheName);
+  currentCacheName.value = cacheNameRow.cacheName;
+  keyQuery.value.pageIndex = 1;
+  keyTotal.value = 0;
+  await getCacheKeys();
 };
 
-/** 点击缓存键时读取具体缓存值；没有当前缓存名称时不允许发起查询。 */
+/** 读取所选键的缓存值，仅允许最新的详情请求回填当前查看内容。 */
 const handleCacheKeyClick = async (row: CacheKeyRow) => {
   if (!currentCacheName.value) {
     return;
   }
-  const cacheKey = row.cacheKey;
-  const res = await getCacheValue(currentCacheName.value, cacheKey);
-  cacheForm.value = res.data;
+  /** 新选择使此前的详情请求失效，翻页也会递增此序号。 */
+  const requestId = ++valueRequestId;
+  cacheForm.value.cacheKey = row.cacheKey;
+  cacheForm.value.cacheValue = '';
+  /** 分组和键名均直接沿用接口返回值，不修改原有查看接口。 */
+  const res = await getCacheValue(currentCacheName.value, row.cacheKey);
+  if (requestId === valueRequestId) {
+    cacheForm.value = res.data;
+  }
 };
 
-/** 清空指定缓存名称下全部键，并刷新当前键列表保持右侧表格一致。 */
+/** 清空指定分组后刷新当前键列表，当前分组被清空时回到第一页。 */
 const handleClearCacheName = async (cacheNameRow: CacheNameVO) => {
   await clearCacheName(cacheNameRow.cacheName);
   modal.msgSuccess(t('app.monitorCacheList.message.clearCacheNameSuccess', { name: cacheNameRow.cacheName }));
+  if (cacheNameRow.cacheName === currentCacheName.value) {
+    keyQuery.value.pageIndex = 1;
+  }
   await getCacheKeys();
 };
 
@@ -272,12 +361,13 @@ const handleClearCacheKey = async (row: CacheKeyRow) => {
 const handleClearCacheAll = async () => {
   await modal.confirm(t('app.monitorCacheList.message.clearAllConfirm'));
   await clearCacheAll();
+  keyRequestId++;
+  currentCacheName.value = '';
+  keyQuery.value.pageIndex = 1;
+  keyTotal.value = 0;
+  keyLoading.value = false;
   cacheKeys.value = [];
-  cacheForm.value = {
-    cacheName: '',
-    cacheKey: '',
-    cacheValue: ''
-  };
+  resetCacheValue();
   modal.msgSuccess(t('app.monitorCacheList.message.clearAllSuccess'));
 };
 
@@ -293,5 +383,11 @@ onMounted(() => {
 
 .cache-content-form {
   padding-top: 8px;
+}
+
+.cache-key-pagination :deep(.el-pagination) {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  row-gap: 8px;
 }
 </style>
