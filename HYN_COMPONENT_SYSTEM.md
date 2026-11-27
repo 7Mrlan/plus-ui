@@ -28,6 +28,7 @@ HYN 不是 Element Plus 的替代品。普通按钮、输入框、表单项、�
 
 - `HynTable` / `<hyn-table>`：普通分页 CRUD 默认表格，底层使用 Element Plus Table，统一列配置、溢出 tooltip、操作列、选择、后端排序和视觉协议。
 - 后端分页的 `HynTable` 以 `selectedRowKeys` 为跨页选择的唯一事实来源；组件每次只回放当前页选择态，不使用 Element Plus 离页缓存行判断表头半选。表头全选只切换当前页的可选行；通过 `rowDisabled` 禁用的行会显示不可操作的 checkbox、不参与全选且会从受控选中主键中剥离；其余已选主键会随分页持续保留，不请求未访问页面。
+- `HynCrudPage` / `<hyn-crud-page>`：schema 驱动的整页 CRUD 渲染器，组合 HynTable、HynDialog 和通用 resource 接口，统一搜索、分页、选择、增删改查和导出；标准页面不再需要业务 `.vue`，用法见 `docs/hyn-crud-page.md`。
 - `HynForm` / `<hyn-form>`：项目标准表单协议，底层使用 Element Plus Form 和现有字段 renderer，统一 label 宽度、字段栅格、控件宽度、select 多选 tag、数字输入框右侧按钮、校验暴露和错误滚动。
 - `HynDialog` / `<hyn-dialog>`：普通新增、编辑、详情和确认类弹窗，底层使用 Element Plus Dialog；普通新增/编辑表单通过 `fields` 配置渲染，内部组合 `HynForm`，统一 footer、loading、关闭、定位和弹窗滚动。
 - `HynTableDialog` / `<hyn-table-dialog>`：日志、审计、授权、选择器等“筛选 + 批量操作 + 表格 + 分页”弹窗，直接组合 Element Plus Dialog，通过 `filters`、`summary`、`actions`、`table`、`pagination`、`footer` 具名插槽统一表格弹窗布局；后端分页和小页默认接 `HynTable`，前端驻留大列表才接 `HynVirtualTable`。
@@ -42,6 +43,7 @@ HYN 不是 Element Plus 的替代品。普通按钮、输入框、表单项、�
 ## 选型规则
 
 - 普通分页 CRUD 默认使用 `HynTable` 和 `HynDialog`，不要在新模板里继续堆裸 `el-table-column` 或裸 `el-dialog`；非弹窗普通表单使用 `HynForm`。
+- 列、搜索项和表单字段能被 schema 完整描述的标准 CRUD 页面优先使用 `HynCrudPage`；树表、看板、流程、主从联动和行级条件复杂页面继续手写。
 - 大数据平铺表优先使用 `HynVirtualTable`，标准行操作优先写在 `columns.actions`。
 - 日志、审计、授权、选择器等列表弹窗使用 `HynTableDialog` 承载筛选、批量操作、表格和分页；普通新增/编辑表单不得迁移到 `HynTableDialog`。
 - 虚拟表和虚拟树表默认通过 `visibleRowCount=10` 提供稳定 viewport；父容器没有高度时不要让虚拟表退化成全量 DOM，特殊容器可显式传 `height` 或自定义 `visibleRowCount`。

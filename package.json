@@ -30,6 +30,7 @@
     "prepare": "node tools/install-git-hooks.mjs",
     "preview": "vite preview",
     "test:e2e": "playwright test",
+    "typecheck": "vue-tsc --noEmit",
     "upstream:scan": "node tools/upstream-sync-check/index.mjs"
   },
   "dependencies": {

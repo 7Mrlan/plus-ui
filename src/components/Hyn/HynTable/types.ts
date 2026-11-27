@@ -184,6 +184,8 @@ export interface HynTableSortChange<TRow> extends HynTableSortState {
 export interface HynTableExpose {
   /** 清空 Element Plus 内部选择状态。 */
   clearSelection: () => void;
+  /** 清空表头排序状态，不触发业务查询。 */
+  clearSort: () => void;
   /** 切换单行选中状态，适合外部回显选择。 */
   toggleRowSelection: (row: unknown, selected?: boolean) => void;
   /** 触发表格排序，常用于恢复缓存中的排序条件。 */

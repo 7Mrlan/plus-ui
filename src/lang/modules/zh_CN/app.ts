@@ -217,6 +217,29 @@ export default {
     success: '操作成功',
     yes: '是'
   },
+  // 通用 CRUD 渲染器文案；页面 schema 只引用这些 key。
+  crud: {
+    // 新增弹窗标题模板
+    addTitle: '新增{title}',
+    // 编辑弹窗标题模板
+    editTitle: '编辑{title}',
+    // 批量删除确认文案
+    deleteConfirm: '确认删除选中的 {count} 项数据？',
+    // 自定义动作抛错后的提示
+    actionFailed: '操作失败，请稍后重试',
+    // 未选中数据就执行行动作时的提示
+    selectFirst: '请先选择数据',
+    // 页面编码没有注册 schema 时的提示
+    schemaMissing: '未找到页面配置',
+    // 搜索区上方的小标题
+    searchKicker: '条件筛选',
+    // 搜索卡片标题
+    filterTitle: '筛选条件',
+    // 数据区上方的小标题
+    listKicker: '数据列表',
+    // 分页总数文案
+    totalSummary: '共 {total} 条记录'
+  },
   hynForm: {
     inputPlaceholder: '请输入{label}',
     selectPlaceholder: '请选择{label}',
@@ -853,14 +876,7 @@ export default {
     }
   },
   systemPost: {
-    searchKicker: '搜索筛选',
-    filterTitle: '筛选条件',
-    listKicker: '岗位数据集',
     listTitle: '岗位列表',
-    listSummary: '共 {total} 条记录，支持岗位维护和导出。',
-    emptyText: '暂无岗位数据',
-    deleteConfirm: '是否确认删除岗位编号为"{ids}"的数据项？',
-    deleteSuccess: '删除成功',
     dialog: {
       create: '添加岗位',
       edit: '修改岗位'
@@ -879,13 +895,7 @@ export default {
     placeholder: {
       postCode: '请输入岗位编码',
       postName: '请输入岗位名称',
-      status: '岗位状态',
       remark: '请输入内容'
-    },
-    rule: {
-      postName: '岗位名称不能为空',
-      postCode: '岗位编码不能为空',
-      postSort: '岗位顺序不能为空'
     }
   },
   systemConfig: {

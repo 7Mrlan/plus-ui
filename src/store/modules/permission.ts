@@ -39,6 +39,28 @@ const resolveViewPath = (view: unknown): string | undefined => {
 };
 
 /**
+ * 把菜单 query 里的 pageCode 落到路由 meta。
+ *
+ * @remarks
+ * 渲染器不能信任 URL query，否则用户改地址就能切到另一个页面的 schema。
+ * 菜单是页面编码的唯一来源，URL query 只作为深链兜底。
+ */
+const applyMenuPageCode = (route: RouteRecordRaw): void => {
+  const menuQuery = (route as RouteRecordRaw & { query?: unknown }).query;
+  if (typeof menuQuery !== 'string' || menuQuery.length === 0) {
+    return;
+  }
+  try {
+    const parsed = JSON.parse(menuQuery) as Record<string, unknown>;
+    if (typeof parsed.pageCode === 'string' && parsed.pageCode.length > 0) {
+      route.meta = { ...route.meta, pageCode: parsed.pageCode };
+    }
+  } catch {
+    // query 不是合法 JSON 时保持原样，渲染器会按路径兜底。
+  }
+};
+
+/**
  * RuoYi.Net 目录菜单有时会返回空组件，按层级归一为前端布局组件。
  */
 const resolveRouteComponent = (route: RouteRecordRaw, lastRouter?: RouteRecordRaw) => {
@@ -184,6 +206,7 @@ export const usePermissionStore = defineStore('permission', () => {
       if (type && route.children) {
         route.children = filterChildren(route.children, undefined);
       }
+      applyMenuPageCode(route);
       route.component = resolveRouteComponent(route, lastRouter);
       if (route.children != null && route.children && route.children.length) {
         route.children = filterAsyncRouter(route.children, route, type);

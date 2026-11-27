@@ -219,6 +219,29 @@ export default {
     success: 'Operation successful',
     yes: 'Yes'
   },
+  // 通用 CRUD 渲染器文案；页面 schema 只引用这些 key。
+  crud: {
+    // 新增弹窗标题模板
+    addTitle: 'Add {title}',
+    // 编辑弹窗标题模板
+    editTitle: 'Edit {title}',
+    // 批量删除确认文案
+    deleteConfirm: 'Delete {count} selected record(s)?',
+    // 自定义动作抛错后的提示
+    actionFailed: 'Action failed. Please try again',
+    // 未选中数据就执行行动作时的提示
+    selectFirst: 'Select a record first',
+    // 页面编码没有注册 schema 时的提示
+    schemaMissing: 'Page schema not found',
+    // 搜索区上方的小标题
+    searchKicker: 'Filters',
+    // 搜索卡片标题
+    filterTitle: 'Filter conditions',
+    // 数据区上方的小标题
+    listKicker: 'Records',
+    // 分页总数文案
+    totalSummary: '{total} record(s)'
+  },
   hynForm: {
     inputPlaceholder: 'Enter {label}',
     selectPlaceholder: 'Select {label}',
@@ -861,14 +884,7 @@ export default {
     }
   },
   systemPost: {
-    searchKicker: 'Search Filters',
-    filterTitle: 'Filters',
-    listKicker: 'Post Dataset',
     listTitle: 'Posts',
-    listSummary: '{total} records. Supports post maintenance and export.',
-    emptyText: 'No post data',
-    deleteConfirm: 'Are you sure you want to delete post item "{ids}"?',
-    deleteSuccess: 'Deleted successfully',
     dialog: {
       create: 'Add Post',
       edit: 'Edit Post'
@@ -887,13 +903,7 @@ export default {
     placeholder: {
       postCode: 'Enter post code',
       postName: 'Enter post name',
-      status: 'Post status',
       remark: 'Enter content'
-    },
-    rule: {
-      postName: 'Post name is required',
-      postCode: 'Post code is required',
-      postSort: 'Post order is required'
     }
   },
   systemConfig: {

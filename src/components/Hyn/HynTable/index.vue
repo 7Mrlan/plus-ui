@@ -752,6 +752,7 @@ function handleSortChange(payload: HynElementTableSortChange<TRow>): void {
 
 defineExpose({
   clearSelection: () => tableRef.value?.clearSelection(),
+  clearSort: () => tableRef.value?.clearSort(),
   toggleRowSelection: (row: unknown, selected?: boolean) => tableRef.value?.toggleRowSelection(row, selected),
   sort: (prop: string, order: HynTableResolvedSortOrder) => tableRef.value?.sort(prop, order)
 });
