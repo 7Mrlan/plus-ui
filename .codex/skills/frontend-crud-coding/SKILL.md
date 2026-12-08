@@ -1,4 +1,4 @@
-﻿---
+---
 name: frontend-crud-coding
 description: 在当前 plus-ui-new 前端项目中按真实 Vue 3 + TypeScript + Element Plus + oxlint/oxfmt 代码风格生成或修改页面、API、types、hooks 接入和样式壳。标准平铺 CRUD 默认使用 HynCrudPage schema，不再生成业务 index.vue；树表页、系统管理页、监控页、工具页和公司业务页仍按真实代码实现。触发后应先读取适用 references 和 docs/crud，再阅读目标模块真实代码，只有非标准页面才参考项目内 gen 代码生成模板。
 ---
