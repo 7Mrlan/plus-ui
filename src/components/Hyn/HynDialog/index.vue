@@ -23,6 +23,7 @@
         :label-overflow-mode="labelOverflowMode"
         :columns="columns"
         :loading="formLoading"
+        :disabled="disabled"
         :scroll-to-error="scrollToError"
         :validate-on-rule-change="validateOnRuleChange"
       >
@@ -92,6 +93,7 @@ const props = withDefaults(defineProps<HynDialogProps>(), {
   columns: 2,
   autoWidth: true,
   formLoading: false,
+  disabled: false,
   scrollToError: true,
   validateOnRuleChange: false
 });
@@ -307,13 +309,16 @@ function getSelectedOptionLabels(
     });
 }
 
-/** 判断字段是否会由表单规则渲染必填星号。 */
+/** 判断 label 是否需要为必填星号预留宽度；字段 required、字段级 rules 和外部 rules 都要计入。 */
 function isFieldRequired(field: HynFormField): boolean {
   if (field.required) {
     return true;
   }
   if (!field.prop) {
     return false;
+  }
+  if (field.rules?.some(rule => rule.required === true)) {
+    return true;
   }
   const fieldRules = props.rules?.[field.prop] as FormItemRule | FormItemRule[] | undefined;
   if (Array.isArray(fieldRules)) {

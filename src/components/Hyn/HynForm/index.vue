@@ -90,6 +90,8 @@ const props = withDefaults(
     columns?: 1 | 2;
     /** 表单加载态，除显示遮罩外还会统一禁用字段控件。 */
     loading?: boolean;
+    /** 整体禁用，用于只读查看；禁用时不生成校验规则，必填星号也不会显示。 */
+    disabled?: boolean;
     /** 校验失败时是否滚动到第一个错误字段。 */
     scrollToError?: boolean;
     /** 是否在 rules 引用变化时触发 Element Plus 自动校验，默认关闭以避免配置式表单频繁重校验。 */
@@ -102,6 +104,7 @@ const props = withDefaults(
     labelWidth: '96px',
     columns: 2,
     loading: false,
+    disabled: false,
     scrollToError: true,
     validateOnRuleChange: false
   }
@@ -172,6 +175,10 @@ const gridStyle = computed<CSSProperties>(() => ({
 
 // 校验规则按“外部 rules + 字段 required/rules”合并，字段配置始终拥有最后追加权。
 const resolvedRules = computed<FormRules>(() => {
+  // 整体禁用表示只读查看，不提交也不校验；跳过规则生成，必填星号也会消失。
+  if (props.disabled) {
+    return {};
+  }
   const rules: Record<string, FormItemRule | FormItemRule[]> = {
     ...(props.rules as Record<string, FormItemRule | FormItemRule[]> | undefined)
   };
@@ -250,7 +257,7 @@ function getFormItemLabelWidth(field: FormField): string {
   return `${Math.max(resolvedLabelWidthValue.value, getMeasuredFieldLabelWidth(field))}px`;
 }
 
-/** 判断字段是否会被 Element Plus 渲染必填星号，外部 rules 和字段 required 都要计入。 */
+/** 判断 label 是否需要为必填星号预留宽度；看原始规则而不是 resolvedRules，禁用态也能保持和编辑态对齐。 */
 function isFieldRequired(field: FormField): boolean {
   if (field.required) {
     return true;
@@ -258,11 +265,14 @@ function isFieldRequired(field: FormField): boolean {
   if (!field.prop) {
     return false;
   }
-  const fieldRules = resolvedRules.value[field.prop];
-  if (Array.isArray(fieldRules)) {
-    return fieldRules.some(rule => rule.required === true);
+  if (field.rules?.some(rule => rule.required === true)) {
+    return true;
   }
-  return fieldRules?.required === true;
+  const externalRules = props.rules?.[field.prop];
+  if (Array.isArray(externalRules)) {
+    return externalRules.some(rule => rule.required === true);
+  }
+  return externalRules?.required === true;
 }
 
 /** 计算 label 文案之外的必填星号、帮助图标和安全间距，避免附加元素把 label 推到控件上。 */
@@ -334,9 +344,9 @@ function getContentClass(field: FormField): string {
   return `is-${field.contentLayout ?? 'control'}`;
 }
 
-/** 解析字段禁用状态，表单 loading 时统一禁用提交型控件。 */
+/** 解析字段禁用状态；整体禁用、表单 loading 或字段自身规则命中时禁用控件。 */
 function isFieldDisabled(field: FormField): boolean {
-  return props.loading || resolveFormFieldState(field.disabled, formModel.value);
+  return props.disabled || props.loading || resolveFormFieldState(field.disabled, formModel.value);
 }
 
 /** 解析自定义字段插槽名，未显式配置时回落到字段 key。 */

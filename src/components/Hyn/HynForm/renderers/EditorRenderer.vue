@@ -1,5 +1,5 @@
 <template>
-  <editor v-model="modelValue" :min-height="editorField.minHeight || 192" />
+  <editor v-model="modelValue" :min-height="editorField.minHeight || 192" :read-only="props.disabled" />
 </template>
 
 <script setup lang="ts">

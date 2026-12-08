@@ -159,6 +159,13 @@ export interface HynDialogProps {
   labelOverflowMode?: HynTextOverflowMode;
   /** 表单区域 loading。 */
   formLoading?: boolean;
+  /**
+   * 配置化表单整体禁用，用于只读查看。
+   *
+   * @remarks
+   * 禁用时不生成校验规则，必填星号也不会显示；弹窗宽度仍按原必填状态估算，保持和编辑态对齐。
+   */
+  disabled?: boolean;
   /** 校验失败时是否滚动到第一个错误字段。 */
   scrollToError?: boolean;
   /** 是否在 rules 变化时重新触发表单校验。 */

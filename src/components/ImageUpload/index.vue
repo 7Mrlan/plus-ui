@@ -9,17 +9,18 @@
       :before-upload="handleBeforeUpload"
       :data="uploadData"
       :limit="limit"
+      :disabled="disabled"
       :accept="fileAccept"
       :on-error="handleUploadError"
       :on-exceed="handleExceed"
-      :before-remove="handleDelete"
+      :before-remove="handleBeforeRemove"
       :show-file-list="true"
       :headers="headers"
       :file-list="fileList"
       :on-preview="handlePictureCardPreview"
       :class="{ hide: fileList.length >= limit }"
     >
-      <el-icon class="avatar-uploader-icon">
+      <el-icon v-if="!disabled" class="avatar-uploader-icon">
         <plus />
       </el-icon>
     </el-upload>
@@ -93,7 +94,9 @@ const props = defineProps({
   uploadExtraData: {
     type: Object as PropType<UploadExtraData>,
     default: undefined
-  }
+  },
+  // 是否禁用上传和删除，仅保留预览
+  disabled: propTypes.bool.def(false)
 });
 
 const emit = defineEmits(['update:modelValue']);
@@ -231,6 +234,11 @@ const handleDelete = (file: UploadFile): boolean => {
     return false;
   }
   return true;
+};
+
+/** 禁用态只允许预览，阻止删除已有图片。 */
+const handleBeforeRemove = (file: UploadFile): boolean => {
+  return props.disabled ? false : handleDelete(file);
 };
 
 // 上传结束处理

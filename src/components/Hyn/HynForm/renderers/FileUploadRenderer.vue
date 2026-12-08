@@ -4,6 +4,7 @@
     :limit="fileField.limit || 1"
     :file-size="fileField.fileSize || 5"
     :file-type="fileField.fileType"
+    :disabled="props.disabled"
   />
 </template>
 

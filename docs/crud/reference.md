@@ -47,19 +47,24 @@
 
 ```ts
 detail?: {
+  mode?: 'form' | 'descriptions'; // 默认有 form 用 form，没有 form 用 descriptions
   title?: string;              // i18n key，默认 app.crud.detailTitle
-  width?: string;              // 默认 700px
-  columns?: 1 | 2;             // 默认 1
+  width?: string;              // form 模式默认跟随 form.width，descriptions 模式默认 700px
+  columns?: 1 | 2;             // form 模式默认跟随 form.columns，descriptions 模式默认 1
   fetch?: boolean;             // 默认 false，用当前行
   permission?: string;         // 行内动作没写 permission 时用它；都未配置时用 {resource}:query
-  fields?: HynCrudDetailField[];
+  fields?: HynCrudDetailField[]; // 仅 descriptions 模式生效
 }
 ```
 
-- 不写 `fields`，默认用 `columns` 生成描述列表。
+- 默认走 `form` 模式：复用 `form.fields`、`form.width`、`form.columns` 和 `form.labelWidth`，控件整体禁用，不显示底部按钮和必填星号。跟新增/编辑长得一样，只是不能改。
+- `form` 模式复用 `form.fields`，`#field:<prop>` 插槽也会以 `disabled: true` 渲染，插槽里的控件要自己处理禁用态。
+- 页面没有 `form`，或者显式写 `detail.mode: 'descriptions'`，用描述列表：默认由 `columns` 生成，`fields` 可覆盖。
+- `detail.mode: 'form'` 但页面没有可用表单时，开发期提示并回退到 `descriptions`。
+- `detail.fields` 只在 `descriptions` 模式生效；`form` 模式要调整字段，直接改 `form.fields`。
 - 默认不发请求；`fetch: true` 时按 `rowKey` 调 `GET /{resource}/{id}`，接口必须返回完整对象；渲染器用响应替换当前行，不做增量合并。
-- 内容完全不一样时，用 wrapper 的 `#detail` 插槽。
-- 查看字段支持 `prop`、`label`、`dict`、`type: 'text' | 'date'`、`dateFormat`、`formatter`、`span`。
+- 内容完全不一样时，用 wrapper 的 `#detail` 插槽，优先级高于 `mode`。
+- 描述列表字段支持 `prop`、`label`、`dict`、`type: 'text' | 'date'`、`dateFormat`、`formatter`、`span`。
 
 ## 表单字段
 

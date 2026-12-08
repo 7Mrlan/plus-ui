@@ -37,16 +37,17 @@ export default schema;
 
 ## 加查看
 
-只要行内出现查看按钮，加一条动作即可。内容默认由 `columns` 生成：
+只要行内出现查看按钮，加一条动作即可。默认复用新增/编辑表单，整体置灰：
 
 ```ts
 rowActions: [{ key: 'edit' }, { key: 'delete' }, { key: 'detail' }]
 ```
 
-详情字段和列表不一样：
+查看字段跟表单不一样，或者表单不适合只读展示，改成描述列表：
 
 ```ts
 detail: {
+  mode: 'descriptions',
   columns: 2,
   fields: [
     { prop: 'postCode', label: 'app.systemPost.field.postCode' },
@@ -55,6 +56,8 @@ detail: {
   ]
 }
 ```
+
+`descriptions` 模式不写 `fields` 时用表格列生成。
 
 列表返回的是摘要，需要按主键重新查询完整详情：
 

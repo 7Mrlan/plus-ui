@@ -154,19 +154,30 @@ export interface HynCrudDetailField<TRow extends object = HynCrudRow> {
   span?: 1 | 2 | 'full';
 }
 
-/** 查看弹窗配置；不传字段时默认复用表格列。 */
+/** 查看内容的展示形态。 */
+export type HynCrudDetailMode = 'form' | 'descriptions';
+
+/** 查看弹窗配置；默认跟随页面表单，没有表单时用描述列表。 */
 export interface HynCrudDetailConfig<TRow extends object = HynCrudRow> {
+  /**
+   * 查看内容形态。
+   *
+   * @remarks
+   * 不传时有 `form` 用 `form`，否则用 `descriptions`。`form` 复用 `form.fields`，
+   * 整体禁用展示；`descriptions` 用表格列或 `fields` 生成只读描述列表。
+   */
+  mode?: HynCrudDetailMode;
   /** 弹窗标题的 i18n key；不传时使用 `app.crud.detailTitle`。 */
   title?: string;
-  /** 弹窗宽度，默认 700px。 */
+  /** 弹窗宽度；`form` 模式默认跟随 `form.width`，`descriptions` 模式默认 700px。 */
   width?: string;
-  /** 描述列表列数，默认 1 列。 */
+  /** 弹窗列数；`form` 模式默认跟随 `form.columns`，`descriptions` 模式默认 1 列。 */
   columns?: 1 | 2;
   /** 是否按主键重新查询详情，默认使用当前行数据。 */
   fetch?: boolean;
   /** 查看权限；不传时按资源路径推导 `:query`。 */
   permission?: string;
-  /** 展示字段；不传或为空时复用表格列。 */
+  /** 描述列表的展示字段；仅 `descriptions` 模式生效，不传时复用表格列。 */
   fields?: HynCrudDetailField<TRow>[];
 }
 

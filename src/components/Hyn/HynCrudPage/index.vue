@@ -141,22 +141,33 @@
     <hyn-dialog
       v-model="detailDialog.visible"
       :title="detailDialog.title"
-      :width="detailConfig?.width ?? '700px'"
+      :width="detailDialogWidth"
+      :model="detailFormVisible ? (detailData.data ?? {}) : undefined"
+      :fields="detailFormVisible ? formFields : undefined"
+      :label-width="schema.form?.labelWidth ?? '92px'"
+      :columns="detailDialogColumns"
+      :form-loading="detailFormVisible && detailLoading"
+      :disabled="detailFormVisible"
       :show-footer="false"
       @closed="handleDetailClosed"
     >
+      <template v-if="detailFormVisible">
+        <template v-for="slotName in fieldSlotNames" :key="slotName" #[slotName]="slotProps">
+          <slot :name="slotName" v-bind="slotProps" />
+        </template>
+      </template>
       <slot
-        v-if="hasDetailSlot"
+        v-else-if="hasDetailSlot"
         name="detail"
         :row="detailData.row"
         :data="detailData.data"
         :loading="detailLoading"
       />
       <crud-detail-content
-        v-else
+        v-else-if="detailDescriptionsVisible"
         :fields="detailFields"
         :data="detailData.data"
-        :columns="detailConfig?.columns ?? 1"
+        :columns="detailDialogColumns"
         :get-options="getDictOptions"
       />
     </hyn-dialog>
@@ -199,6 +210,7 @@ import type {
   HynCrudActionPayload,
   HynCrudAdvancedFormField,
   HynCrudDetailField,
+  HynCrudDetailMode,
   HynCrudFormFieldConfig,
   HynCrudRow,
   HynCrudSchema
@@ -329,6 +341,13 @@ function warnSchemaMisuse(): void {
       console.warn(`[HynCrudPage] ${props.schema.code} 字段 ${field.prop} 的 slot 没有接收方，需要 <template #${slotName}>`);
     }
   });
+  const configuredDetailMode = props.schema.detail?.mode;
+  if (configuredDetailMode === 'form' && !hasForm.value) {
+    console.warn(`[HynCrudPage] ${props.schema.code} 的 detail.mode 为 form，但页面没有可用表单，已回退为 descriptions`);
+  }
+  if (configuredDetailMode !== 'descriptions' && hasForm.value && props.schema.detail?.fields?.length) {
+    console.warn(`[HynCrudPage] ${props.schema.code} 的 detail.fields 只在 descriptions 模式生效，表单模式请直接改 form.fields`);
+  }
 }
 warnSchemaMisuse();
 
@@ -908,10 +927,37 @@ const detailData = reactive<{ row?: HynCrudRow; data?: HynCrudRow }>({
 /** 查看详情请求序号，避免迟到的详情响应覆盖后打开的弹窗。 */
 let detailRequestId = 0;
 
-/** 查看弹窗配置；行内 detail 动作只在需要时读取。 */
-const detailConfig = computed(() => props.schema.detail);
+/** 查看内容形态；显式 descriptions 优先，其余情况有表单就用表单。 */
+const detailMode = computed<HynCrudDetailMode>(() => {
+  if (props.schema.detail?.mode === 'descriptions') {
+    return 'descriptions';
+  }
+  return hasForm.value ? 'form' : 'descriptions';
+});
 
-/** 查看字段：显式配置优先，否则复用表格列的可读投影。 */
+/** 查看弹窗是否用禁用表单展示；wrapper 的 #detail 插槽优先级最高。 */
+const detailFormVisible = computed(() => !hasDetailSlot.value && detailMode.value === 'form');
+
+/** 查看弹窗是否用描述列表展示。 */
+const detailDescriptionsVisible = computed(() => !hasDetailSlot.value && detailMode.value === 'descriptions');
+
+/** 查看弹窗列数；表单模式跟随 form，描述列表默认单列。 */
+const detailDialogColumns = computed<1 | 2>(() => {
+  if (detailFormVisible.value) {
+    return props.schema.detail?.columns ?? props.schema.form?.columns ?? 2;
+  }
+  return props.schema.detail?.columns ?? 1;
+});
+
+/** 查看弹窗宽度；表单模式跟随 form.width，描述列表默认 700px。 */
+const detailDialogWidth = computed<string | undefined>(() => {
+  if (detailFormVisible.value) {
+    return props.schema.detail?.width ?? props.schema.form?.width;
+  }
+  return props.schema.detail?.width ?? '700px';
+});
+
+/** 描述列表字段：显式配置优先，否则复用表格列的可读投影。 */
 const detailFields = computed<HynCrudDetailField<HynCrudRow>[]>(() => {
   if (props.schema.detail?.fields?.length) {
     return props.schema.detail.fields;

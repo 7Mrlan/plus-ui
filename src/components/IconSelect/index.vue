@@ -1,13 +1,13 @@
 <template>
   <div class="relative" :style="{ width: width }">
-    <el-input v-model="modelValue" readonly :placeholder="t('app.iconSelect.choose')" @click="visible = !visible">
+    <el-input v-model="modelValue" readonly :disabled="disabled" :placeholder="t('app.iconSelect.choose')" @click="openPicker">
       <template #prepend>
         <svg-icon :icon-class="modelValue" />
       </template>
     </el-input>
 
     <!-- 双向同步可见状态，确保 Element Plus 的点击外部关闭事件能回写本地状态。 -->
-    <el-popover v-model:visible="visible" shadow="none" placement="bottom-end" trigger="click" :width="450">
+    <el-popover v-if="!disabled" v-model:visible="visible" shadow="none" placement="bottom-end" trigger="click" :width="450">
       <template #reference>
         <div
           class="cursor-pointer text-[#999] absolute right-[10px] top-0 height-[32px] leading-[32px]"
@@ -60,7 +60,9 @@ import { propTypes } from '@/utils/propTypes';
 
 const props = defineProps({
   modelValue: propTypes.string.isRequired,
-  width: propTypes.string.def('100%')
+  width: propTypes.string.def('100%'),
+  // 是否禁用选择，仅展示当前图标
+  disabled: propTypes.bool.def(false)
 });
 
 const emit = defineEmits(['update:modelValue']);
@@ -72,6 +74,14 @@ const iconNames = ref<string[]>(icons);
 
 const filterValue = ref('');
 const customIcon = ref('');
+
+/** 禁用态不打开图标选择面板。 */
+const openPicker = () => {
+  if (props.disabled) {
+    return;
+  }
+  visible.value = !visible.value;
+};
 
 /**
  * 筛选图标

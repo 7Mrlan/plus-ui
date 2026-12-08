@@ -26,6 +26,7 @@
 - 每个 `prop` 是否都在 VO 里。
 - 每个 `app.*` key 是否中英文都存在。
 - `detail` 是否只出现在 `rowActions`。
+- `detail.mode: 'form'` 时页面必须有 `form`；`detail.fields` 只在 `descriptions` 模式生效。
 - 自定义动作是否有 `handlers` 或 wrapper 的 `@action`。
 - 插槽名是否带对前缀：`cell:`、`field:`。
 - 字典列是否没有同时写 `slot`。

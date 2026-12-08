@@ -1,5 +1,5 @@
 <template>
-  <icon-select v-model="modelValue" />
+  <icon-select v-model="modelValue" :disabled="props.disabled" />
 </template>
 
 <script setup lang="ts">

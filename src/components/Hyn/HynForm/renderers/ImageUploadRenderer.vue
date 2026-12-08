@@ -5,6 +5,7 @@
     :file-size="imageField.fileSize || 2"
     :file-type="imageField.fileType || ['png', 'jpg', 'jpeg']"
     :upload-extra-data="imageField.uploadExtraData"
+    :disabled="props.disabled"
   />
 </template>
 

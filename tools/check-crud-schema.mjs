@@ -261,6 +261,21 @@ function checkSchema(schemaPath, localeKeySets, issues) {
   collectSlots(schemaPath, columnSlots, cellSlotPrefix, issues);
 
   const form = getObjectProperty(root, 'form');
+  const detail = getObjectProperty(root, 'detail');
+  const configuredDetailMode = getObjectString(detail, 'mode');
+  const hasForm = getObjectArray(form, 'fields').length > 0;
+  if (configuredDetailMode && !['form', 'descriptions'].includes(configuredDetailMode)) {
+    issues.push({ level: 'error', message: `${label} 的 detail.mode 只能是 form 或 descriptions` });
+  }
+  if (configuredDetailMode === 'form' && !hasForm) {
+    issues.push({ level: 'error', message: `${label} 的 detail.mode 为 form，但 form.fields 为空` });
+  }
+  if (configuredDetailMode !== 'descriptions' && hasForm && getObjectArray(detail, 'fields').length > 0) {
+    issues.push({
+      level: 'warn',
+      message: `${label} 的 detail.fields 在表单模式不生效；需要描述列表请写 detail.mode: 'descriptions'`
+    });
+  }
   const formSlots = getObjectArray(form, 'fields')
     .filter(field => ts.isObjectLiteralExpression(field) && getObjectString(field, 'type') === 'slot')
     .map(field => getObjectString(field, 'prop'))
