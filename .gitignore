@@ -23,7 +23,12 @@ selenium-debug.log
 
 # Local AI coding artifacts
 .claude/agents/
-.codex/
+# 只跟踪前端 CRUD AI skill，其他本地 Codex 文件仍忽略
+.codex/*
+!.codex/skills/
+.codex/skills/*
+!.codex/skills/frontend-crud-coding/
+!.codex/skills/frontend-crud-coding/**
 
 # WorkBuddy 会话产生的本地记忆、临时脚本与截图，不进入版本库
 .workbuddy/
