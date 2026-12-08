@@ -102,7 +102,7 @@
         <template v-for="entry in dictSlotEntries" :key="entry.name" #[entry.name]="{ row }">
           <dict-tag :options="getDictOptions(entry.dict)" :value="row[entry.prop]" />
         </template>
-        <template v-for="slotName in forwardedSlotNames" :key="slotName" #[slotName]="scope">
+        <template v-for="slotName in cellSlotNames" :key="slotName" #[slotName]="scope">
           <slot :name="slotName" v-bind="scope" />
         </template>
       </hyn-table>
@@ -133,18 +133,42 @@
       @cancel="closeDialog"
       @closed="handleDialogClosed"
     >
-      <template v-for="slotName in forwardedSlotNames" :key="slotName" #[slotName]="slotProps">
+      <template v-for="slotName in fieldSlotNames" :key="slotName" #[slotName]="slotProps">
         <slot :name="slotName" v-bind="slotProps" />
       </template>
+    </hyn-dialog>
+
+    <hyn-dialog
+      v-model="detailDialog.visible"
+      :title="detailDialog.title"
+      :width="detailConfig?.width ?? '700px'"
+      :show-footer="false"
+      @closed="handleDetailClosed"
+    >
+      <slot
+        v-if="hasDetailSlot"
+        name="detail"
+        :row="detailData.row"
+        :data="detailData.data"
+        :loading="detailLoading"
+      />
+      <crud-detail-content
+        v-else
+        :fields="detailFields"
+        :data="detailData.data"
+        :columns="detailConfig?.columns ?? 1"
+        :get-options="getDictOptions"
+      />
     </hyn-dialog>
   </div>
 </template>
 
 <script setup name="HynCrudPage" lang="ts">
 import type { Component } from 'vue';
-import { Delete, Download, Edit, MoreFilled, Plus } from '@element-plus/icons-vue';
+import { Delete, Download, Edit, MoreFilled, Plus, View } from '@element-plus/icons-vue';
 import { createResourceApi, ResourceApiValidationError } from '@/api/resource';
 import { useLoading } from '@/hooks/async/useLoading';
+import { useDialogState } from '@/hooks/dialog/useDialogState';
 import { useFormDialog } from '@/hooks/dialog/useFormDialog';
 import { useSearchToggle } from '@/hooks/form/useSearchToggle';
 import { useTableSelection } from '@/hooks/table/useTableSelection';
@@ -163,9 +187,18 @@ import type {
   HynTableSortChange,
   HynTableSortOrder
 } from '../HynTable/types';
+import CrudDetailContent from './CrudDetailContent.vue';
+import {
+  HYN_CRUD_CELL_SLOT_PREFIX,
+  HYN_CRUD_FIELD_SLOT_PREFIX,
+  isAdvancedFormFieldType
+} from './constants';
 import type {
   HynCrudActionConfig,
+  HynCrudActionContext,
   HynCrudActionPayload,
+  HynCrudAdvancedFormField,
+  HynCrudDetailField,
   HynCrudFormFieldConfig,
   HynCrudRow,
   HynCrudSchema
@@ -203,7 +236,9 @@ const standardActionLabels: Record<string, string> = {
   // 删除动作的默认文案 key
   delete: 'app.common.delete',
   // 导出动作的默认文案 key
-  export: 'app.common.export'
+  export: 'app.common.export',
+  // 查看动作的默认文案 key
+  detail: 'app.common.detail'
 };
 const standardActionIcons: Record<string, string | Component> = {
   // 新增动作的默认图标
@@ -213,7 +248,9 @@ const standardActionIcons: Record<string, string | Component> = {
   // 删除动作的默认图标
   delete: Delete,
   // 导出动作的默认图标
-  export: Download
+  export: Download,
+  // 查看按钮的默认图标
+  detail: View
 };
 const standardActionTypes: Record<string, 'primary' | 'success' | 'warning' | 'danger' | 'info'> = {
   // 新增按钮的默认视觉类型
@@ -223,7 +260,9 @@ const standardActionTypes: Record<string, 'primary' | 'success' | 'warning' | 'd
   // 删除按钮的默认视觉类型
   delete: 'danger',
   // 导出按钮的默认视觉类型
-  export: 'warning'
+  export: 'warning',
+  // 查看按钮的默认视觉类型
+  detail: 'primary'
 };
 /** 标准动作到权限后缀的映射。 */
 const standardActionPermissionKeys = {
@@ -234,25 +273,15 @@ const standardActionPermissionKeys = {
   // 删除动作的权限后缀，后端约定用 remove
   delete: 'remove',
   // 导出动作的权限后缀
-  export: 'export'
+  export: 'export',
+  // 查看动作的权限后缀，后端约定用 query
+  detail: 'query'
 } as const;
 
 /** 只读取对象自身的标准动作配置，避免自定义动作名撞上原型链属性。 */
 function lookupStandard<T>(map: Record<string, T>, key: string): T | undefined {
   return Object.hasOwn(map, key) ? map[key] : undefined;
 }
-/** 需要传入完整 HYN 字段配置才能工作的复杂控件。 */
-const advancedFormFieldTypes = new Set([
-  'treeSelect',
-  'deptSelect',
-  'remoteSelect',
-  'iconSelect',
-  'editor',
-  'imageUpload',
-  'fileUpload',
-  'filePicker',
-  'cron'
-]);
 
 /** 是否展示多选列；由 schema.selection 显式开启。 */
 const selectionEnabled = computed(() => props.schema.selection === true);
@@ -260,8 +289,48 @@ const selectionEnabled = computed(() => props.schema.selection === true);
 const hasForm = computed(() => Boolean(props.schema.form?.fields?.length));
 /** 搜索字段列表；未配置时返回空数组，模板可以安全遍历。 */
 const searchFields = computed(() => props.schema.search ?? []);
-/** 父级透传的插槽名；表格列和表单字段共用这批插槽。 */
-const forwardedSlotNames = computed(() => Object.keys(slots).filter(slotName => slotName !== 'default'));
+/** 表格单元格插槽名；只转发 `cell:` 前缀，避免和字典插槽、表单插槽撞名。 */
+const cellSlotNames = computed(() =>
+  Object.keys(slots).filter(slotName => slotName.startsWith(HYN_CRUD_CELL_SLOT_PREFIX))
+);
+/** 表单字段插槽名；只转发 `field:` 前缀。 */
+const fieldSlotNames = computed(() =>
+  Object.keys(slots).filter(slotName => slotName.startsWith(HYN_CRUD_FIELD_SLOT_PREFIX))
+);
+/** 查看弹窗是否由父级完全接管。 */
+const hasDetailSlot = computed(() => Boolean(slots.detail));
+
+/** 开发期提示容易静默失效的 schema 写法。 */
+function warnSchemaMisuse(): void {
+  if (!import.meta.env.DEV) {
+    return;
+  }
+  if (props.schema.toolbar?.some(action => action.key === 'detail')) {
+    console.warn('[HynCrudPage] detail 只能作为行内动作，不会出现在工具栏');
+  }
+  (props.schema.columns ?? []).forEach(column => {
+    if (column.dict && column.slot) {
+      console.warn(`[HynCrudPage] ${props.schema.code} 列 ${column.prop} 同时配置 dict 和 slot，dict 优先，slot 不会生效`);
+    }
+    if (!column.slot || column.dict) {
+      return;
+    }
+    const slotName = `${HYN_CRUD_CELL_SLOT_PREFIX}${column.slot}`;
+    if (!slots[slotName]) {
+      console.warn(`[HynCrudPage] ${props.schema.code} 列 ${column.prop} 的 slot 没有接收方，需要 <template #${slotName}>`);
+    }
+  });
+  (props.schema.form?.fields ?? []).forEach(field => {
+    if (field.type !== 'slot') {
+      return;
+    }
+    const slotName = `${HYN_CRUD_FIELD_SLOT_PREFIX}${field.prop}`;
+    if (!slots[slotName]) {
+      console.warn(`[HynCrudPage] ${props.schema.code} 字段 ${field.prop} 的 slot 没有接收方，需要 <template #${slotName}>`);
+    }
+  });
+}
+warnSchemaMisuse();
 
 /** 收集 schema 中引用到的字典编码，一次加载后供搜索、表格和表单共享。 */
 const dictCodes = Array.from(
@@ -269,7 +338,8 @@ const dictCodes = Array.from(
     [
       ...(props.schema.search ?? []).map(field => field.dict),
       ...(props.schema.columns ?? []).map(column => column.dict),
-      ...(props.schema.form?.fields ?? []).map(field => field.dict)
+      ...(props.schema.form?.fields ?? []).map(field => ('dict' in field ? field.dict : undefined)),
+      ...(props.schema.detail?.fields ?? []).map(field => field.dict)
     ].filter((code): code is string => typeof code === 'string' && code.length > 0)
   )
 );
@@ -311,22 +381,23 @@ const columns = computed(() => {
     sortable: column.sortable,
     dateFormat: column.dateFormat,
     overflowMode: column.overflowMode,
-    slot: column.dict ? `${dictSlotPrefix}${column.prop}` : column.slot,
+    slot: column.dict
+      ? `${dictSlotPrefix}${column.prop}`
+      : column.slot
+        ? `${HYN_CRUD_CELL_SLOT_PREFIX}${column.slot}`
+        : undefined,
     formatter: column.formatter
   }));
 });
 
+/** 收窄复杂控件分支，保证 config 只在需要它的类型上读取。 */
+function isAdvancedFormField(field: HynCrudFormFieldConfig): field is HynCrudAdvancedFormField {
+  return isAdvancedFormFieldType(field.type);
+}
+
 /** 把 schema 字段补全成 HynForm 字段协议。 */
 function resolveFormField(field: HynCrudFormFieldConfig): HynFormField | undefined {
   const label = t(field.label);
-  if (field.config) {
-    return { ...field.config, key: field.config.key ?? field.prop, label } as HynFormField;
-  }
-  if (advancedFormFieldTypes.has(field.type)) {
-    console.warn(`[HynCrudPage] 字段 ${field.prop} 的类型 ${field.type} 需要提供 config`);
-    return undefined;
-  }
-
   const base = {
     key: field.prop,
     prop: field.prop,
@@ -339,16 +410,37 @@ function resolveFormField(field: HynCrudFormFieldConfig): HynFormField | undefin
     rules: field.rules
   };
 
-  if (field.type === 'select' || field.type === 'radio' || field.type === 'checkbox') {
-    return { ...base, options: (field.dict ? getDictOptions(field.dict) : field.options) ?? [] } as HynFormField;
+  switch (field.type) {
+    case 'select':
+    case 'radio':
+    case 'checkbox':
+      return {
+        ...base,
+        options: (field.dict ? getDictOptions(field.dict) : field.options) ?? []
+      } as HynFormField;
+    case 'date':
+    case 'dateRange':
+      return { ...base, valueFormat: 'YYYY-MM-DD' } as HynFormField;
+    case 'number':
+      return {
+        ...base,
+        min: field.min,
+        max: field.max,
+        step: field.step,
+        precision: field.precision
+      } as HynFormField;
+    case 'slot':
+      return { ...base, slot: `${HYN_CRUD_FIELD_SLOT_PREFIX}${field.prop}` } as HynFormField;
+    default:
+      if (isAdvancedFormField(field)) {
+        if (!field.config) {
+          console.warn(`[HynCrudPage] 字段 ${field.prop} 的类型 ${field.type} 需要提供 config`);
+          return undefined;
+        }
+        return { ...base, ...field.config, key: field.config.key ?? field.prop, label } as HynFormField;
+      }
+      return base as HynFormField;
   }
-  if (field.type === 'date' || field.type === 'dateRange') {
-    return { ...base, valueFormat: 'YYYY-MM-DD' } as HynFormField;
-  }
-  if (field.type === 'number') {
-    return { ...base, min: field.min, max: field.max, step: field.step, precision: field.precision } as HynFormField;
-  }
-  return base as HynFormField;
 }
 
 /** 表单字段按当前语言和字典状态实时解析。 */
@@ -461,6 +553,7 @@ const getList = async (): Promise<void> => {
     }
     rows.value = res.data?.rows ?? [];
     total.value = res.data?.total ?? 0;
+    refreshSelectedRows();
   } catch {
     // 请求拦截器已经展示错误信息，这里只保证 loading 复位并保留现有数据。
   } finally {
@@ -471,9 +564,27 @@ const getList = async (): Promise<void> => {
 };
 
 const selectedRowKeys = ref<HynTableKey[]>([]);
-const { ids, single, multiple, handleSelectionChange, clearSelection } = useTableSelection<HynCrudRow>(row =>
-  row[props.schema.rowKey]
+const { ids, selectedRows, single, multiple, handleSelectionChange, clearSelection } = useTableSelection<HynCrudRow>(
+  row => row[props.schema.rowKey]
 );
+
+/** 同时清空表格内部选择和受控主键，避免两套状态不同步。 */
+function resetSelection(): void {
+  clearSelection();
+  selectedRowKeys.value = [];
+}
+
+/** 列表刷新后把当前页的新行对象合并回选择缓存，避免自定义动作读到旧数据。 */
+function refreshSelectedRows(): void {
+  if (selectedRowKeys.value.length === 0) {
+    return;
+  }
+  const selectedKeys = new Set(selectedRowKeys.value.map(String));
+  handleSelectionChange({
+    selectedRows: rows.value.filter(row => selectedKeys.has(String(row[props.schema.rowKey]))),
+    selectedRowKeys: selectedRowKeys.value
+  });
+}
 
 /** 返回行主键，保持 HynTable 选择和高亮协议。 */
 const resolveRowKey = (row: HynCrudRow): HynTableKey => row[props.schema.rowKey];
@@ -481,6 +592,41 @@ const resolveRowKey = (row: HynCrudRow): HynTableKey => row[props.schema.rowKey]
 /** 同步选中结果到批量按钮状态。 */
 function handleTableSelectionChange(payload: HynTableSelectionChange<HynCrudRow>): void {
   handleSelectionChange(payload);
+}
+
+/** 构建动作条件上下文；工具栏没有行数据，行内动作带上当前行。 */
+function buildActionContext(row?: HynCrudRow): HynCrudActionContext<HynCrudRow> {
+  return {
+    row,
+    selectedRowKeys: [...selectedRowKeys.value],
+    selectedRows: [...selectedRows.value]
+  };
+}
+
+/** 可见性允许布尔或函数；只有显式 false 才隐藏。 */
+function resolveActionVisible(
+  visible: HynCrudActionConfig['visible'],
+  context: HynCrudActionContext<HynCrudRow>
+): boolean {
+  try {
+    return typeof visible === 'function' ? visible(context) : visible !== false;
+  } catch (error) {
+    console.warn('[HynCrudPage] visible 执行失败，按可见处理', error);
+    return true;
+  }
+}
+
+/** 禁用态允许布尔或函数；只有显式 true 才禁用。 */
+function resolveActionDisabled(
+  disabled: HynCrudActionConfig['disabled'],
+  context: HynCrudActionContext<HynCrudRow>
+): boolean {
+  try {
+    return typeof disabled === 'function' ? disabled(context) : disabled === true;
+  } catch (error) {
+    console.warn('[HynCrudPage] disabled 执行失败，按可用处理', error);
+    return false;
+  }
 }
 
 /** 排序交给后端，参数遵循 RuoYi 的 `orderByColumn` / `isAsc` 协议。 */
@@ -544,6 +690,9 @@ function resolveActionPermission(action: HynCrudActionConfig): string | undefine
   if (action.permission) {
     return action.permission;
   }
+  if (action.key === 'detail' && props.schema.detail?.permission) {
+    return props.schema.detail.permission;
+  }
   const suffix = lookupStandard(standardActionPermissionKeys, action.key);
   if (!suffix) {
     return undefined;
@@ -573,6 +722,10 @@ const toolbarActions = computed(() =>
     if ((action.key === 'add' || action.key === 'edit') && !hasForm.value) {
       return false;
     }
+    // 查看需要行数据，只允许出现在行内动作里。
+    if (action.key === 'detail') {
+      return false;
+    }
     if ((action.key === 'edit' || action.key === 'delete') && !selectionEnabled.value) {
       return false;
     }
@@ -580,14 +733,18 @@ const toolbarActions = computed(() =>
   })
 );
 
-/** 去掉当前用户没有权限的工具栏动作。 */
-const visibleToolbarActions = computed(() =>
-  toolbarActions.value.filter(action => {
+/** 去掉当前用户没有权限、或当前上下文不可见的工具栏动作。 */
+const visibleToolbarActions = computed(() => {
+  const context = buildActionContext();
+  return toolbarActions.value.filter(action => {
+    if (!resolveActionVisible(action.visible, context)) {
+      return false;
+    }
     const permission = resolveActionPermission(action);
     // 未配置权限视为不需要权限；显式配置了权限就必须通过校验。
     return permission === undefined || permission === '' || checkPermi([permission]);
-  })
-);
+  });
+});
 
 /** 解析动作文案：自定义文案优先，标准动作回退到多语言默认值。 */
 function resolveActionLabel(action: HynCrudActionConfig): string {
@@ -606,15 +763,19 @@ function resolveToolbarType(
   return action.type ?? lookupStandard(standardActionTypes, action.key) ?? '';
 }
 
-/** 工具栏编辑要求正好选中一行，删除要求至少选中一行。 */
+/** 工具栏编辑要求正好选中一行，删除要求至少选中一行；显式 disabled 只能加严，不能放宽。 */
 function isToolbarActionDisabled(action: HynCrudActionConfig): boolean {
+  const context = buildActionContext();
+  let defaultDisabled = false;
   if (action.key === 'edit') {
-    return single.value;
+    defaultDisabled = single.value;
+  } else if (action.key === 'delete') {
+    defaultDisabled = multiple.value;
   }
-  if (action.key === 'delete') {
-    return multiple.value;
+  if (action.disabled === undefined) {
+    return defaultDisabled;
   }
-  return false;
+  return defaultDisabled || resolveActionDisabled(action.disabled, context);
 }
 
 /** 默认行内动作：有表单才有编辑。 */
@@ -639,8 +800,14 @@ const tableRowActions = computed<HynTableAction<HynCrudRow>[]>(() =>
         icon: resolveActionIcon(action) ?? MoreFilled,
         type: action.type ?? lookupStandard(standardActionTypes, action.key),
         permissions: permission ? [permission] : undefined,
-        visible: action.visible,
-        disabled: action.disabled,
+        visible:
+          action.visible === undefined
+            ? undefined
+            : (row: HynCrudRow) => resolveActionVisible(action.visible, buildActionContext(row)),
+        disabled:
+          action.disabled === undefined
+            ? undefined
+            : (row: HynCrudRow) => resolveActionDisabled(action.disabled, buildActionContext(row)),
         onClick: (row: HynCrudRow) => handleRowAction(action.key, row)
       };
     })
@@ -658,7 +825,10 @@ async function runCustomAction(key: string, row?: HynCrudRow): Promise<void> {
   const payload: HynCrudActionPayload = {
     key,
     row,
-    selectedRowKeys: [...selectedRowKeys.value]
+    selectedRowKeys: [...selectedRowKeys.value],
+    selectedRows: buildActionContext(row).selectedRows,
+    refresh: getList,
+    clearSelection: resetSelection
   };
   const handler = props.schema.handlers?.[key];
   if (handler) {
@@ -671,7 +841,13 @@ async function runCustomAction(key: string, row?: HynCrudRow): Promise<void> {
     }
     return;
   }
-  emit('action', payload);
+  try {
+    emit('action', payload);
+  } catch (error) {
+    // 同步抛错时兜底；wrapper 里的异步错误由 wrapper 自己处理。
+    console.error(`[HynCrudPage] 动作 ${key} 未处理或执行失败`, error);
+    modal.msgError(t('app.crud.actionFailed'));
+  }
 }
 
 /** 分发工具栏动作：标准动作走内置流程，其余交给自定义处理函数。 */
@@ -706,9 +882,92 @@ async function handleRowAction(key: string, row: HynCrudRow): Promise<void> {
     case 'export':
       await handleExport();
       return;
+    case 'detail':
+      await openDetail(row);
+      return;
     default:
       await runCustomAction(key, row);
   }
+}
+
+/** 查看弹窗的显隐和标题复用通用弹窗状态，数据单独存放。 */
+const { dialog: detailDialog, dialogLoading: detailLoading, openDialog: openDetailDialog } = useDialogState();
+const detailData = reactive<{ row?: HynCrudRow; data?: HynCrudRow }>({
+  row: undefined,
+  data: undefined
+});
+/** 查看详情请求序号，避免迟到的详情响应覆盖后打开的弹窗。 */
+let detailRequestId = 0;
+
+/** 查看弹窗配置；行内 detail 动作只在需要时读取。 */
+const detailConfig = computed(() => props.schema.detail);
+
+/** 查看字段：显式配置优先，否则复用表格列的可读投影。 */
+const detailFields = computed<HynCrudDetailField<HynCrudRow>[]>(() => {
+  if (props.schema.detail?.fields?.length) {
+    return props.schema.detail.fields;
+  }
+  return (props.schema.columns ?? [])
+    .filter(column => column.type !== 'index')
+    .map(
+      (column): HynCrudDetailField<HynCrudRow> => ({
+        prop: column.prop,
+        label: column.label,
+        dict: column.dict,
+        type: column.type === 'date' ? 'date' : 'text',
+        dateFormat: column.dateFormat,
+        formatter: column.formatter
+      })
+    );
+});
+
+/** 打开查看弹窗；fetch 时按主键查询完整详情。 */
+async function openDetail(row: HynCrudRow): Promise<void> {
+  const rawId = row[props.schema.rowKey];
+  const id = typeof rawId === 'string' ? rawId.trim() : rawId;
+  const shouldFetch = props.schema.detail?.fetch === true;
+  if (shouldFetch && (id === undefined || id === null || id === '')) {
+    modal.msgWarning(t('app.crud.invalidRowKey'));
+    return;
+  }
+  const requestId = ++detailRequestId;
+  const configuredTitle = props.schema.detail?.title;
+  detailData.row = row;
+  detailData.data = row;
+  openDetailDialog(
+    configuredTitle ? t(configuredTitle) : t('app.crud.detailTitle', { title: t(props.schema.title) })
+  );
+  if (!shouldFetch) {
+    return;
+  }
+  detailLoading.value = true;
+  try {
+    const res = await api.get<HynCrudRow>(id);
+    if (requestId !== detailRequestId || !detailDialog.visible) {
+      return;
+    }
+    // 详情接口约定返回完整对象，直接替换摘要行；不要在这里做增量合并。
+    detailData.data = res.data ?? row;
+  } catch (error) {
+    // 请求层负责网络错误提示；主键等本地参数错误在这里给出。
+    reportLocalError(error);
+  } finally {
+    if (requestId === detailRequestId) {
+      detailLoading.value = false;
+    }
+  }
+}
+
+/** 关闭后清掉上一行的数据，避免下次打开闪一下旧内容。 */
+function handleDetailClosed(): void {
+  // 关闭动画结束前用户可能已经重新打开弹窗，此时不能清掉新一轮的详情状态。
+  if (detailDialog.visible) {
+    return;
+  }
+  detailRequestId += 1;
+  detailLoading.value = false;
+  detailData.row = undefined;
+  detailData.data = undefined;
 }
 
 /** 编辑详情请求序号，避免慢响应覆盖后打开的弹窗。 */
@@ -798,8 +1057,7 @@ async function handleDelete(targetIds: Array<string | number>): Promise<void> {
     return;
   }
   modal.msgSuccess(t('app.common.success'));
-  clearSelection();
-  selectedRowKeys.value = [];
+  resetSelection();
   await getList();
 }
 
@@ -821,6 +1079,7 @@ defineExpose({
   refresh: getList,
   openCreate,
   openEdit,
+  openDetail,
   selectedRowKeys
 });
 </script>

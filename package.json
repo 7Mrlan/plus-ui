@@ -24,6 +24,7 @@
     "i18n:audit": "node tools/i18n-audit.mjs",
     "i18n:audit:update": "node tools/i18n-audit.mjs --update-allowlist",
     "lint": "oxlint src && pnpm run lint:hyn-form",
+    "lint:crud": "node tools/check-crud-schema.mjs",
     "lint:fix": "oxlint --fix src",
     "lint:hyn-form": "node tools/check-hyn-form-guards.mjs",
     "lint:lint-staged": "lint-staged",
@@ -31,7 +32,8 @@
     "preview": "vite preview",
     "test:e2e": "playwright test",
     "typecheck": "vue-tsc --noEmit",
-    "upstream:scan": "node tools/upstream-sync-check/index.mjs"
+    "upstream:scan": "node tools/upstream-sync-check/index.mjs",
+    "verify": "pnpm typecheck && oxlint src && pnpm i18n:audit --scope src/views --scope src/components/Hyn --scope src/crud && pnpm lint:crud"
   },
   "dependencies": {
     "@element-plus/icons-vue": "2.3.2",

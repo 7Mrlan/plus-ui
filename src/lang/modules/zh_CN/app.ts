@@ -223,6 +223,10 @@ export default {
     addTitle: '新增{title}',
     // 编辑弹窗标题模板
     editTitle: '编辑{title}',
+    // 查看弹窗标题模板
+    detailTitle: '查看{title}',
+    // 查看时当前行缺少主键
+    invalidRowKey: '当前行缺少主键，无法加载详情',
     // 批量删除确认文案
     deleteConfirm: '确认删除选中的 {count} 项数据？',
     // 自定义动作抛错后的提示

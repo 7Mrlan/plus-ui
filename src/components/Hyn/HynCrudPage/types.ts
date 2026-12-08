@@ -1,6 +1,6 @@
 import type { Component } from 'vue';
 import type { FormItemRule, FormRules } from 'element-plus';
-import type { HynFormField, HynFormFieldType, HynFormOption } from '../HynForm/types';
+import type { HynFormField, HynFormOption } from '../HynForm/types';
 import type {
   HynTableActionType,
   HynTableAlign,
@@ -10,6 +10,7 @@ import type {
   HynTableSortOrder
 } from '../HynTable/types';
 import type { HynTextOverflowMode } from '../shared/overflow';
+import type { HynCrudAdvancedFieldType } from './constants';
 
 /**
  * 通用 CRUD 页面处理的行数据。
@@ -23,7 +24,17 @@ export type HynCrudRow = Record<string, any>;
 export type HynCrudFieldKey<TRow extends object> = Extract<keyof TRow, string>;
 
 /** 渲染器内置的标准动作。 */
-export type HynCrudStandardActionKey = 'add' | 'edit' | 'delete' | 'export';
+export type HynCrudStandardActionKey = 'add' | 'edit' | 'delete' | 'export' | 'detail';
+
+/** 动作可见性或禁用态的运行时上下文。 */
+export interface HynCrudActionContext<TRow extends object = HynCrudRow> {
+  /** 行内动作触发时的当前行；工具栏动作没有行数据。 */
+  row?: TRow;
+  /** 触发时表格已选中的主键。 */
+  selectedRowKeys: HynTableKey[];
+  /** 已加载并选中的行数据，可能包含之前页；未加载页只有主键。 */
+  selectedRows: TRow[];
+}
 
 /**
  * 工具栏或行内动作配置。
@@ -33,7 +44,7 @@ export type HynCrudStandardActionKey = 'add' | 'edit' | 'delete' | 'export';
  * `handlers` 处理；后端下发 schema 时 `icon` 只能使用字符串图标名。
  */
 export interface HynCrudActionConfig<TRow extends object = HynCrudRow> {
-  /** 动作标识；`add`、`edit`、`delete`、`export` 由渲染器内置处理。 */
+  /** 动作标识；`add`、`edit`、`delete`、`export`、`detail` 由渲染器内置处理。 */
   key: string;
   /** 按钮文案的 i18n key；标准动作不传时使用 `app.common.*`。 */
   label?: string;
@@ -43,10 +54,10 @@ export interface HynCrudActionConfig<TRow extends object = HynCrudRow> {
   icon?: string | Component;
   /** 权限标识；不传时按资源路径推导。 */
   permission?: string;
-  /** 行级可见性；仅前端运行时 schema 可用，后端下发时移除。 */
-  visible?: (row: TRow) => boolean;
-  /** 行级禁用态；仅前端运行时 schema 可用，后端下发时移除。 */
-  disabled?: boolean | ((row: TRow) => boolean);
+  /** 动作可见性；仅前端运行时 schema 可用，后端下发时移除。 */
+  visible?: boolean | ((context: HynCrudActionContext<TRow>) => boolean);
+  /** 动作禁用态；仅前端运行时 schema 可用，后端下发时移除。 */
+  disabled?: boolean | ((context: HynCrudActionContext<TRow>) => boolean);
 }
 
 /** 自定义动作触发载荷。 */
@@ -57,6 +68,12 @@ export interface HynCrudActionPayload<TRow extends object = HynCrudRow> {
   row?: TRow;
   /** 触发时表格已选中的主键。 */
   selectedRowKeys: HynTableKey[];
+  /** 已加载并选中的行数据，可能包含之前页；未加载页只有主键。 */
+  selectedRows: TRow[];
+  /** 重新查询当前列表；自定义动作改完数据后调用。 */
+  refresh: () => Promise<void>;
+  /** 清空表格选择；自定义动作删除数据后调用。 */
+  clearSelection: () => void;
 }
 
 /** 自定义动作处理函数。 */
@@ -108,28 +125,57 @@ export interface HynCrudColumnConfig<TRow extends object = HynCrudRow> {
   overflowMode?: HynTextOverflowMode;
   /** 字典编码；存在时渲染为字典标签。 */
   dict?: string;
-  /** 自定义插槽名，作为复杂单元格的逃生口；通用路由页没有父组件传 slot 时不可用。 */
+  /** 自定义单元格插槽名；渲染器会加上 `cell:` 前缀，列表页没有 wrapper 时不可用。 */
   slot?: string;
   /** 单元格格式化函数；仅前端运行时 schema 可用，后端下发时移除。 */
   formatter?: HynTableFormatter<TRow>;
 }
 
 /**
- * 表单字段配置。
+ * 查看弹窗的展示字段。
  *
  * @remarks
- * 常用控件由 `dict` 和基础字段描述；树选择、远程选择等需要函数或复杂数据的
- * 控件通过 `config` 传入完整 HYN 字段配置。
+ * 字段不参与表单提交，只负责把行数据按可读格式展示出来。
  */
-export interface HynCrudFormFieldConfig<TRow extends object = HynCrudRow> {
+export interface HynCrudDetailField<TRow extends object = HynCrudRow> {
+  /** 绑定到行对象的字段名。 */
+  prop: HynCrudFieldKey<TRow>;
+  /** 字段标签的 i18n key。 */
+  label: string;
+  /** 字典编码；存在时渲染为字典标签。 */
+  dict?: string;
+  /** 展示类型，默认普通文本。 */
+  type?: 'text' | 'date';
+  /** 日期展示格式，配合 `type: 'date'` 使用。 */
+  dateFormat?: string;
+  /** 自定义格式化函数；仅前端运行时 schema 可用。 */
+  formatter?: HynTableFormatter<TRow>;
+  /** 在描述列表中占用的列数；`full` 表示占满整行。 */
+  span?: 1 | 2 | 'full';
+}
+
+/** 查看弹窗配置；不传字段时默认复用表格列。 */
+export interface HynCrudDetailConfig<TRow extends object = HynCrudRow> {
+  /** 弹窗标题的 i18n key；不传时使用 `app.crud.detailTitle`。 */
+  title?: string;
+  /** 弹窗宽度，默认 700px。 */
+  width?: string;
+  /** 描述列表列数，默认 1 列。 */
+  columns?: 1 | 2;
+  /** 是否按主键重新查询详情，默认使用当前行数据。 */
+  fetch?: boolean;
+  /** 查看权限；不传时按资源路径推导 `:query`。 */
+  permission?: string;
+  /** 展示字段；不传或为空时复用表格列。 */
+  fields?: HynCrudDetailField<TRow>[];
+}
+
+/** 表单字段公共配置。 */
+export interface HynCrudFormFieldBase<TRow extends object = HynCrudRow> {
   /** 绑定到表单模型的字段名。 */
   prop: HynCrudFieldKey<TRow>;
   /** 字段标签的 i18n key。 */
   label: string;
-  /** HYN 字段类型。 */
-  type: HynFormFieldType;
-  /** 下拉、单选、多选字段使用的字典编码。 */
-  dict?: string;
   /** 是否必填；为 true 时自动生成校验规则。 */
   required?: boolean;
   /** 两列布局中的跨度。 */
@@ -138,21 +184,90 @@ export interface HynCrudFormFieldConfig<TRow extends object = HynCrudRow> {
   placeholder?: string;
   /** 新增时的初始值。 */
   defaultValue?: unknown;
-  /** 字段级校验规则，优先级高于自动生成的必填规则。 */
+  /** 字段级校验规则，追加在自动生成的必填规则之后。 */
   rules?: FormItemRule[];
-  /** 静态选项；传 `dict` 时忽略。 */
-  options?: HynFormOption[];
-  /** 数字字段允许的最小值。 */
-  min?: number;
-  /** 数字字段允许的最大值。 */
-  max?: number;
-  /** 数字字段的步进值。 */
-  step?: number;
-  /** 数字字段的精度。 */
-  precision?: number;
-  /** 完整 HYN 字段配置，用于需要函数或复杂数据的控件。 */
-  config?: HynFormField;
 }
+
+/** 常规输入类字段。 */
+export interface HynCrudBasicFormField<TRow extends object = HynCrudRow> extends HynCrudFormFieldBase<TRow> {
+  /** HYN 字段类型。 */
+  type: 'input' | 'textarea' | 'switch' | 'date' | 'dateRange' | 'display';
+}
+
+/** 数字字段。 */
+export interface HynCrudNumberFormField<TRow extends object = HynCrudRow> extends HynCrudFormFieldBase<TRow> {
+  /** HYN 字段类型。 */
+  type: 'number';
+  /** 允许的最小值。 */
+  min?: number;
+  /** 允许的最大值。 */
+  max?: number;
+  /** 步进值。 */
+  step?: number;
+  /** 精度。 */
+  precision?: number;
+}
+
+/** 字典选项字段。 */
+export interface HynCrudDictFormField<TRow extends object = HynCrudRow> extends HynCrudFormFieldBase<TRow> {
+  /** HYN 字段类型。 */
+  type: 'select' | 'radio' | 'checkbox';
+  /** 字典编码。 */
+  dict: string;
+  /** 字典字段不接受静态选项。 */
+  options?: never;
+}
+
+/** 静态选项字段。 */
+export interface HynCrudOptionsFormField<TRow extends object = HynCrudRow> extends HynCrudFormFieldBase<TRow> {
+  /** HYN 字段类型。 */
+  type: 'select' | 'radio' | 'checkbox';
+  /** 静态选项。 */
+  options: HynFormOption[];
+  /** 静态选项字段不接受字典编码。 */
+  dict?: never;
+}
+
+/** 分布式 Omit，保留 HynFormField 联合各分支的判别字段。 */
+type HynCrudOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never;
+
+/**
+ * 复杂控件配置。
+ *
+ * @remarks
+ * 按字段类型取出对应的 HynFormField 分支；key 和 label 由渲染器按 prop 和 i18n 覆盖。
+ */
+export type HynCrudAdvancedFieldConfig<
+  TType extends HynCrudAdvancedFieldType = HynCrudAdvancedFieldType
+> = HynCrudOmit<Extract<HynFormField, { type: TType }>, 'key' | 'label'> & {
+  key?: string;
+  label?: string;
+};
+
+/** 需要完整 HYN 字段配置的复杂控件；config.type 必须和字段 type 一致。 */
+export type HynCrudAdvancedFormField<TRow extends object = HynCrudRow> = {
+  [TType in HynCrudAdvancedFieldType]: HynCrudFormFieldBase<TRow> & {
+    /** HYN 字段类型。 */
+    type: TType;
+    /** 完整 HYN 字段配置，key 和 label 由渲染器覆盖。 */
+    config: HynCrudAdvancedFieldConfig<TType>;
+  };
+}[HynCrudAdvancedFieldType];
+
+/** 完全由页面插槽接管的字段。 */
+export interface HynCrudSlotFormField<TRow extends object = HynCrudRow> extends HynCrudFormFieldBase<TRow> {
+  /** HYN 字段类型。 */
+  type: 'slot';
+}
+
+/** 表单字段配置，按控件类型收窄可选属性。 */
+export type HynCrudFormFieldConfig<TRow extends object = HynCrudRow> =
+  | HynCrudBasicFormField<TRow>
+  | HynCrudNumberFormField<TRow>
+  | HynCrudDictFormField<TRow>
+  | HynCrudOptionsFormField<TRow>
+  | HynCrudAdvancedFormField<TRow>
+  | HynCrudSlotFormField<TRow>;
 
 /** 新增/编辑弹窗配置。 */
 export interface HynCrudFormConfig<TRow extends object = HynCrudRow> {
@@ -184,6 +299,8 @@ export interface HynCrudPermissions {
   remove?: string;
   /** 导出权限。 */
   export?: string;
+  /** 查看权限。 */
+  query?: string;
 }
 
 /**
@@ -192,7 +309,8 @@ export interface HynCrudPermissions {
  * @remarks
  * 基础字段可序列化，适合后续由后端下发。以下成员属于前端运行时逃生口，
  * 下发前必须剔除或替换：`handlers`、字段 `config`、列 `formatter`、
- * 动作 `visible` / `disabled`、schema `rowDisabled`，以及动作 `icon` 的组件写法。
+ * 查看字段 `formatter`、动作 `visible` / `disabled`、schema `rowDisabled`，
+ * 以及动作 `icon` 的组件写法。
  */
 export interface HynCrudSchema<TRow extends object = HynCrudRow> {
   /** 页面唯一编码，用作菜单和本地注册表的键。 */
@@ -217,6 +335,8 @@ export interface HynCrudSchema<TRow extends object = HynCrudRow> {
   columns: HynCrudColumnConfig<TRow>[];
   /** 新增/编辑弹窗配置；不传时不渲染新增和编辑入口。 */
   form?: HynCrudFormConfig<TRow>;
+  /** 查看弹窗配置；行内动作里出现 `detail` 时才使用。 */
+  detail?: HynCrudDetailConfig<TRow>;
   /** 工具栏动作；不传时按是否有表单和多选自动生成。 */
   toolbar?: HynCrudActionConfig<TRow>[];
   /** 行内动作；不传时默认编辑和删除。 */

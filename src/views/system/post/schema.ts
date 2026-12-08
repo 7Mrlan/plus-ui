@@ -21,6 +21,8 @@ const systemPostSchema: HynCrudSchema<PostVO> = {
   selection: true,
   // 每页条数
   pageSize: 10,
+  // 行内操作：编辑、删除，以及复用列配置生成的查看
+  rowActions: [{ key: 'edit' }, { key: 'delete' }, { key: 'detail' }],
   // 搜索区字段
   search: [
     {

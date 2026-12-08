@@ -225,6 +225,10 @@ export default {
     addTitle: 'Add {title}',
     // 编辑弹窗标题模板
     editTitle: 'Edit {title}',
+    // 查看弹窗标题模板
+    detailTitle: 'View {title}',
+    // 查看时当前行缺少主键
+    invalidRowKey: 'Current row has no primary key',
     // 批量删除确认文案
     deleteConfirm: 'Delete {count} selected record(s)?',
     // 自定义动作抛错后的提示

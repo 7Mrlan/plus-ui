@@ -2,7 +2,7 @@
   <hyn-crud-page v-if="schema" :key="pageCode" :schema="schema" @action="handleUnhandledAction" />
   <div v-else class="p-2 app-container crud-missing">
     <el-card shadow="hover">
-      <el-result icon="warning" :title="t('app.crud.schemaMissing')" :sub-title="pageCode" />
+      <el-result icon="warning" :title="t('app.crud.schemaMissing')" :sub-title="schemaError || pageCode" />
     </el-card>
   </div>
 </template>
@@ -11,7 +11,7 @@
 import { useRoute } from 'vue-router';
 import type { HynCrudActionPayload } from '@/components/Hyn/types';
 import { useAppI18n } from '@/utils/i18n';
-import { getCrudSchema } from '@/crud/registry';
+import { getCrudSchema, getCrudSchemaError } from '@/crud/registry';
 
 const route = useRoute();
 const { t } = useAppI18n();
@@ -39,6 +39,8 @@ function resolvePageCode(): string {
 const pageCode = computed(() => resolvePageCode());
 /** 当前编码对应的 schema；未注册时返回 undefined，模板走缺失提示。 */
 const schema = computed(() => getCrudSchema(pageCode.value));
+/** 当前编码的注册失败原因；有值时优先展示具体错误。 */
+const schemaError = computed(() => getCrudSchemaError(pageCode.value));
 
 /** 未注册处理函数的自定义动作只记录日志，避免点击后毫无反馈。 */
 function handleUnhandledAction(payload: HynCrudActionPayload): void {
