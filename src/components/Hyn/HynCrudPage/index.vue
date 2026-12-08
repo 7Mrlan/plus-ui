@@ -466,7 +466,9 @@ function buildInitialForm(): HynCrudRow {
   return values;
 }
 
+/** 新增/编辑表单模型；打开编辑时由详情接口回填，关闭后恢复到初始值。 */
 const form = ref<HynCrudRow>(buildInitialForm());
+/** 初始表单快照；关闭弹窗时用来重置表单，不随后续编辑变化。 */
 const initialFormData = buildInitialForm();
 const crudDialogRef = ref<HynDialogExpose>();
 const { dialog, dialogLoading, openDialog, closeDialog, resetForm, withDialogLoading } = useFormDialog({
@@ -493,6 +495,7 @@ const rangeValues = reactive<Record<string, [string, string]>>({});
     rangeValues[field.prop] = ['', ''];
   }
 });
+/** 搜索表单实例；重置搜索条件时用它回滚字段状态。 */
 const queryFormRef = ref<ElFormInstance>();
 
 /** 用搜索字段的默认值生成首次查询参数。 */
@@ -507,9 +510,13 @@ function buildInitialQuery(): HynCrudRow {
   return query;
 }
 
+/** 当前页列表数据；只在最新一次列表请求返回后写入。 */
 const rows = ref<HynCrudRow[]>([]);
+/** 当前筛选条件下的总记录数，供分页组件使用。 */
 const total = ref(0);
+/** HYN 表格实例；重置查询时同步默认排序和表头箭头。 */
 const crudTableRef = ref<HynTableExpose>();
+/** 当前排序字段和方向；列表查询和表头箭头共用同一份值。 */
 const sortState = ref<{ prop: string; order: HynTableSortOrder }>({
   prop: props.schema.defaultSort?.prop ?? '',
   order: props.schema.defaultSort?.order ?? null
@@ -563,6 +570,7 @@ const getList = async (): Promise<void> => {
   }
 };
 
+/** 受控选中主键；跨页选择以它为准，表格每次只回放当前页的选中态。 */
 const selectedRowKeys = ref<HynTableKey[]>([]);
 const { ids, selectedRows, single, multiple, handleSelectionChange, clearSelection } = useTableSelection<HynCrudRow>(
   row => row[props.schema.rowKey]
@@ -892,6 +900,7 @@ async function handleRowAction(key: string, row: HynCrudRow): Promise<void> {
 
 /** 查看弹窗的显隐和标题复用通用弹窗状态，数据单独存放。 */
 const { dialog: detailDialog, dialogLoading: detailLoading, openDialog: openDetailDialog } = useDialogState();
+/** 查看弹窗的原始行和详情数据；fetch 后 data 替换为完整对象，row 保留列表行。 */
 const detailData = reactive<{ row?: HynCrudRow; data?: HynCrudRow }>({
   row: undefined,
   data: undefined

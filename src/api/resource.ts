@@ -32,9 +32,9 @@ export interface ResourceApi {
   list<TRow>(query?: ResourceListQuery): AxiosPromise<PageResult<TRow>>;
   /** 查询单条详情。 */
   get<TRow>(id: string | number): AxiosPromise<TRow>;
-  /** 新增记录。 */
+  /** 新增记录；请求体直接交给后端，不在这里做字段裁剪。 */
   add(data: unknown): AxiosPromise<unknown>;
-  /** 修改记录。 */
+  /** 修改记录；主键由请求体携带，URL 只使用资源根路径。 */
   update(data: unknown): AxiosPromise<unknown>;
   /** 删除记录，支持单个主键或主键数组。 */
   remove(ids: string | number | Array<string | number>): AxiosPromise<unknown>;
@@ -48,9 +48,11 @@ export interface ResourceApi {
  * @throws 资源路径为空或不符合约定时抛出，避免把非法 URL 发到后端。
  */
 export function normalizeResourcePath(resource: string): string {
+  // 先去掉首尾空白和多余斜杠，避免拼接出 `//` 或空路径段。
   const normalized = String(resource ?? '')
     .trim()
     .replace(/^\/+|\/+$/g, '');
+  // 只接受安全字符和至少两段路径，拦住协议头、路径回溯和查询串。
   if (!RESOURCE_PATH_PATTERN.test(normalized)) {
     throw new Error(`[resource] 非法资源路径: ${String(resource)}`);
   }
@@ -100,6 +102,7 @@ function normalizeIdentifier(id: string | number): string {
  * 这是纯工厂函数，不持有业务状态；同一个页面重复调用得到的接口行为一致。
  */
 export function createResourceApi(resource: string): ResourceApi {
+  // 路径只校验一次，六个端点复用同一个 basePath，避免每页重复拼接口。
   const basePath = normalizeResourcePath(resource);
 
   return {
@@ -137,6 +140,7 @@ export function createResourceApi(resource: string): ResourceApi {
     },
 
     remove(ids: string | number | Array<string | number>): AxiosPromise<unknown> {
+      // 批量删除按 RuoYi 约定拼成逗号分隔主键；空数组直接拒绝，避免发出空 DELETE。
       let pathIds: string;
       if (Array.isArray(ids)) {
         if (ids.length === 0) {
@@ -153,6 +157,7 @@ export function createResourceApi(resource: string): ResourceApi {
     },
 
     export(query: Record<string, unknown>, fileName: string): Promise<unknown> {
+      // 文件名在发出请求前校验，避免后端返回流后才发现下载名无效。
       if (!fileName) {
         throw new ResourceApiValidationError('导出文件名不能为空');
       }

@@ -182,7 +182,7 @@ export interface HynCrudFormFieldBase<TRow extends object = HynCrudRow> {
   span?: 1 | 2 | 'full';
   /** 占位文案的 i18n key。 */
   placeholder?: string;
-  /** 新增时的初始值。 */
+  /** 字段级初始值；initialValues 已提供同名键时不覆盖。 */
   defaultValue?: unknown;
   /** 字段级校验规则，追加在自动生成的必填规则之后。 */
   rules?: FormItemRule[];
@@ -202,9 +202,9 @@ export interface HynCrudNumberFormField<TRow extends object = HynCrudRow> extend
   min?: number;
   /** 允许的最大值。 */
   max?: number;
-  /** 步进值。 */
+  /** 数字输入框的步进值；不传时使用 HynForm 的控件默认值。 */
   step?: number;
-  /** 精度。 */
+  /** 数字输入框保留的小数位数；不传时不限制精度。 */
   precision?: number;
 }
 
@@ -269,11 +269,11 @@ export type HynCrudFormFieldConfig<TRow extends object = HynCrudRow> =
   | HynCrudAdvancedFormField<TRow>
   | HynCrudSlotFormField<TRow>;
 
-/** 新增/编辑弹窗配置。 */
+/** 新增/编辑弹窗的字段、布局和校验配置；不传 form 时渲染器隐藏新增和编辑。 */
 export interface HynCrudFormConfig<TRow extends object = HynCrudRow> {
   /** 字段列表。 */
   fields: HynCrudFormFieldConfig<TRow>[];
-  /** 新增时的初始模型。 */
+  /** 新增弹窗的初始模型；字段级 defaultValue 只填充这里缺失的键。 */
   initialValues?: Record<string, unknown>;
   /** 表单级校验规则。 */
   rules?: FormRules;
@@ -291,11 +291,11 @@ export interface HynCrudFormConfig<TRow extends object = HynCrudRow> {
 
 /** 标准动作权限标识。 */
 export interface HynCrudPermissions {
-  /** 新增权限。 */
+  /** 新增动作权限标识；不传时按 resource 推导 `system:post:add`。 */
   add?: string;
   /** 编辑权限。 */
   edit?: string;
-  /** 删除权限。 */
+  /** 删除动作权限标识；不传时按 resource 推导 `system:post:remove`。 */
   remove?: string;
   /** 导出权限。 */
   export?: string;
@@ -331,7 +331,7 @@ export interface HynCrudSchema<TRow extends object = HynCrudRow> {
   defaultSort?: { prop: string; order: Exclude<HynTableSortOrder, null> };
   /** 搜索区字段。 */
   search?: HynCrudSearchField<TRow>[];
-  /** 表格列。 */
+  /** 表格列配置；至少一列，字典列优先于自定义 slot。 */
   columns: HynCrudColumnConfig<TRow>[];
   /** 新增/编辑弹窗配置；不传时不渲染新增和编辑入口。 */
   form?: HynCrudFormConfig<TRow>;
